@@ -84,6 +84,12 @@ if echo "$test_line" | grep -qE '[0-9]+ failed'; then
   block
 fi
 
+# Zaman asimi / hata ciktisi "gecti" sayilmaz: parmak izi kaydedilmez, sonraki Stop yeniden dener
+if ! echo "$test_line" | grep -qE '[0-9]+ passed'; then
+  echo "[compile-gate] Test sonucu alinamadi ($test_line); dogrulanamadi." >&2
+  exit 0
+fi
+
 rm -f "$COUNTER_FILE"
 [ -n "$fingerprint" ] && echo "$fingerprint" > "$VERIFIED_FILE"
 exit 0

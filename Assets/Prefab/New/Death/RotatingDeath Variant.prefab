@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 304824369837179350}
   - component: {fileID: 74061506002118690}
   - component: {fileID: 5364501965662986661}
+  - component: {fileID: 2215371818225185079}
   m_Layer: 8
   m_Name: Circle (2)
   m_TagString: Untagged
@@ -171,6 +172,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Death.AcidHeadHost
   mode: 1
   settings: {fileID: 11400000, guid: 14a10761cb40f164cbf75435f4137b55, type: 2}
+--- !u!114 &2215371818225185079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2842644127100557771}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d29991548d87f549b3f802895dba23b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Death.AcidAttractor
 --- !u!1 &6373622127074270675
 GameObject:
   m_ObjectHideFlags: 0
@@ -185,6 +198,7 @@ GameObject:
   - component: {fileID: 781848516730472963}
   - component: {fileID: 7002734323123813675}
   - component: {fileID: 1664713287082503242}
+  - component: {fileID: 3360228874365208959}
   m_Layer: 8
   m_Name: Circle
   m_TagString: Untagged
@@ -342,6 +356,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Death.AcidHeadHost
   mode: 1
   settings: {fileID: 11400000, guid: 14a10761cb40f164cbf75435f4137b55, type: 2}
+--- !u!114 &3360228874365208959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6373622127074270675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d29991548d87f549b3f802895dba23b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Death.AcidAttractor
 --- !u!1 &8835460984818985793
 GameObject:
   m_ObjectHideFlags: 0
@@ -356,6 +382,7 @@ GameObject:
   - component: {fileID: 4429713540273600384}
   - component: {fileID: 6320786776547074368}
   - component: {fileID: 8146054588362981650}
+  - component: {fileID: 5817099474074101354}
   m_Layer: 8
   m_Name: Circle (1)
   m_TagString: Untagged
@@ -513,6 +540,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Death.AcidHeadHost
   mode: 1
   settings: {fileID: 11400000, guid: 14a10761cb40f164cbf75435f4137b55, type: 2}
+--- !u!114 &5817099474074101354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8835460984818985793}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d29991548d87f549b3f802895dba23b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Death.AcidAttractor
 --- !u!1001 &3626287550654344800
 PrefabInstance:
   m_ObjectHideFlags: 0

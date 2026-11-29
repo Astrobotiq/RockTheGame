@@ -224,7 +224,7 @@ t = 0 ölüm karesi. İris ≈0.33 sn'de kapanıyor, o yüzden her şey ilk 0.25
 
 - **AK1. "Sen buradasın" karesi.** Öneri: oyuncu kaybolurken mevcut sprite'ın bir kopyası 0.06 sn `#C7FF70`, 1 kare `#59E047` dolgulu parlar, sonra sıçramanın içinde kaybolur. `PlayerHealth` değişmez; `GhostAfterimage` havuzu kalıbı kullanılır. Tüm tehlikelerde mi (genel ölüm imzası), yalnızca asitte mi? Öneri: tüm tehlikeler, ayrı task (B4). Daha pahalı alternatif: eriyerek batma (2–3 sa, `PaletteSwap` riski).
 - **AK2. Hareketli tehlike kabuğu (`HazardAcid`).** Öneri: B aşaması, yerel uzayda açıya bağlı çukur + kabuk boyunca yayılan wobble. Shader taslağı shader incelemesinde hazır.
-- **AK3. Yakınlık tepkisi.** Öneri: `Someday`. Eklenirse yalnızca hafif menisküs ya da fazladan kabarcık; flaş, çukur ve buhar olmadan.
+- **AK3. Yakınlık tepkisi.** *(2026-11-30: hareketli tehlike yakınlığı için yapıldı, bkz. `systems/hazards.md` "Çekim ve köprü". Oyuncu yakınlığı hâlâ açık.)* Öneri: `Someday`. Eklenirse yalnızca hafif menisküs ya da fazladan kabarcık; flaş, çukur ve buhar olmadan.
 - **AK4. Ölüm vuruşu.** Seçenekler:
   - (a) Hiçbir şey; tepki 0.3 sn'lik pencereye sığdırılır. A aşaması buna göre tasarlandı.
   - (b) İris başlangıcını 0.1–0.15 sn geciktirmek; ölümden kontrole ≈1.4 sn.
@@ -478,6 +478,7 @@ unity command capture_game_view --source screen --width 1920 --height 1080 --sav
 - **B6. Plop** — #code, 0.75 sa
   - `Droplets`'a Collision Planes (`SurfacePlane` child'ı yüzey yüksekliğinde) + Collision tipi sub-emitter `Plop`: burst 2, 2 px, ömür 0.15–0.25.
 - **B7. Hareketli tehlike kabuğu (AK2)** — #code, 1.25 sa
+  - *(2026-11-30: yapılmadı. `HazardAcid`'deki `directionalLobe` yönlü çukur için hazır: negatif genlik.)*
   - `HazardAcid`'e tek `_HazardImpact` (yerel temas, yaş, güç). Mevcut çevre parametresi kodu bir fonksiyona taşınır; açıya bağlı çukur ve iki yana açılan wobble paketleri, çukur `wobble + spike + outline` ile sınırlanır.
   - Aynı `AcidReaction` (yüzey yok) ve yuvarlak damla varyantı (`Acid-Drop.png`, Billboard).
 - **B8. Ses dosyaları** — #art. Sıçrama ×3, cızırtı ×2–3, isteğe bağlı fokurtu (§3.4 kaynakları); genel ölüm vuruşu sesi (AK8).

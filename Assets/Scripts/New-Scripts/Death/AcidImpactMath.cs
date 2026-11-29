@@ -82,6 +82,19 @@ namespace New_Scripts.Death
             return age >= 0f && age < duration && strength > 0f;
         }
 
+        /// <summary>Hareketli tehlikenin yakınlık çekimi: attractDistance'ta 0, contactDistance ve altında 1 (yumuşak).</summary>
+        public static float AttractStrength(float distance, float attractDistance, float contactDistance)
+        {
+            float t = Mathf.Clamp01((distance - contactDistance) / Mathf.Max(attractDistance - contactDistance, 1e-4f));
+            return Mathf.SmoothStep(0f, 1f, 1f - t);
+        }
+
+        /// <summary>Köprü uzadıkça boyun incelir (hacim kabaca korunur: 1/sqrt(uzunluk)).</summary>
+        public static float BridgeNeckWidth(float length, float restLength, float restWidth)
+        {
+            return restWidth * Mathf.Sqrt(restLength / Mathf.Max(length, restLength, 1e-4f));
+        }
+
         private static float ClampToPixels(float value, float size)
         {
             if (size <= 1f) return size * 0.5f;

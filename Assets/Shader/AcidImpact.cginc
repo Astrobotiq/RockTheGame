@@ -60,6 +60,18 @@ float AcidRipple(float px)
     return _RippleAmp * env * fade * sin(6.2831853 * ahead / lambda) * _AcidImpact.w;
 }
 
+// Yakından geçen hareketli tehlikeye doğru yüzey kabarması (px, pozitif). AcidReaction yazar:
+// (x px, güç 0..1, yükseklik px, genişlik px). Yazılmadıkça tam 0.
+float4 _AcidAttract;
+
+float AcidAttractBulge(float px)
+{
+    if (_AcidAttract.y <= 0.0) return 0.0;
+    float dx = abs(px + 0.5 - _AcidAttract.x);
+    float w = max(_AcidAttract.w, 1e-3);
+    return _AcidAttract.y * _AcidAttract.z * exp(-(dx * dx) / (w * w));
+}
+
 // 0..1: temas çevresinde kabarcık yoğunluğu artışı (kaynama), süre boyunca söner.
 float AcidBoil(float2 p)
 {

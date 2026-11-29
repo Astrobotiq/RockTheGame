@@ -1,6 +1,6 @@
 # Tehlikeler
 
-*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-11-18 (asit temas tepkisi).*
+*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-11-30 (asit çekimi ve köprü; 2026-11-18: asit temas tepkisi).*
 
 ## Tasarım niyeti
 
@@ -63,6 +63,20 @@ Oyuncu sabit asite değdiğinde asit temas noktasında tepki verir. Plan ve ara�
 **Doğrulama.** `AcidReaction.DebugImpact(localPoint, age, velocity)` yalnızca Play Mode'da çalışır: `Time.timeScale = 0` iken yaş ilerlemez, kare deterministik olur. Kareler `docs/ui-research/acid-reaction/`.
 
 **Kapsam dışı.** Çok oyunculu rakip (`GhostView`) collider'sız; ölümünde tepki yok.
+
+### Çekim ve köprü (yalnızca görsel, 30 Kasım 2026)
+
+Hareketli bir tehlike asit havuzunun yakınından geçerken asit ona doğru uzanır. Öldüren yalnızca mevcut `DeathZone`'lar; köprü ve kabarma collider eklemez. Akan asitte (`hasSurface` kapalı) yoktur.
+
+- **İşaretçi:** `AcidAttractor`, hareketli tehlike kabuğunda (`MovingDeath`, `RotatingDeath Variant`, `WrappingDeathManager Variant`; `AccelDeath` miras alır). Yeni bir hareketli tehlike prefab'ı yapılırsa eklenmeli.
+- **Ölçüm:** `AcidReaction` her karede yakındaki işaretçilerin yüzeye en yakın noktasını bulur. Güç `AcidImpactMath.AttractStrength`: `attractDistance` (2.5) birimde 0, `contactDistance` (0.3) ve altında 1.
+- **Havuz kabarması:** yalnızca en yakın tehlike. `_AcidAttract` = (x px, güç, yükseklik px, genişlik px); quad'ın tepe payıyla kırpılır (yüksekliği 4 birim olan havuzda ≈3 px, oda 22'deki 2 birimlik havuzda neredeyse 0).
+- **Kabuk sarkması:** menzildeki her tehlike. `HazardAcid` `_HazardAttract` (nesne uzayında yön, güç); `_DripAmount` 0.12 birim, quad payıyla sınırlı. `directionalLobe` negatif genlikle açıya bağlı çukur (asit planı B7) için de kullanılabilir.
+- **Köprü:** `AcidBridge` (prefab `Death/AcidBridge`, havuzun child'ı, ilk ihtiyaçta). `Sprites/Custom/AcidBridge`: havuzun piksel ızgarasında, havuzun renklerinde, konturlu değil; havuzun ve kabuğun arkasında çizilir.
+- **Açılma ve kopma:** `AcidBridgeState` (EditMode testli). Güç `bridge.start` (0.7, ≈1.1 birim) üstünde açılır, boyun `growTime` (0.12 sn) içinde büyür. Boyun `neckWidth × sqrt(restLength / uzunluk)` ile incelir, `breakWidth` (0.25) altında kopar (uzunluk ≈2 birim): tek damla ve yüzeyde `dripImpactStrength` (0.25) darbe, temas parlaması atlanır. Yeniden açılmak için güç önce eşiğin altına inmeli.
+- **Donma ve sıfırlama:** hit-stop'ta boyun yaşı ilerlemez. Ölüm sıfırlamasında ve ışınlanma boyu sıçramada (`maxStep` 1.5) köprü kopmadan kapanır.
+- **Ayarlar:** `AcidReactionSettings.asset` (çekim, köprü), `HazardAcid` materyalleri (`_DripAmount`, `_DripSharpness`).
+- **Test odası:** `RoomNew-AcidTest` (id 104, `TestRooms` sahnesinde x −1200): dikey, yatay ve dönen tehlike. Oyun odalarında şu an hiçbir havuzun yakınından hareketli tehlike geçmiyor.
 
 ## Hareketli tehlikelerin görünüşü
 

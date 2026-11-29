@@ -40,6 +40,25 @@ namespace New_Scripts.Death
         public float maxDropletSpeed = 9f;
         public float pixelsPerUnit = 16f;
 
+        [Header("Çekim (hareketli tehlike yakındayken, yalnızca görsel)")]
+        [Tooltip("Yüzeye bu mesafeden yakın tehlike asidi çekmeye başlar (birim).")]
+        public float attractDistance = 2.5f;
+        [Tooltip("Bu mesafe ve altında çekim tam (birim).")]
+        public float contactDistance = 0.3f;
+        [Tooltip("Havuz kabarmasının yüksekliği (piksel). Quad'ın tepe payıyla kırpılır.")]
+        public float bulgeHeightPx = 3f;
+        public float bulgeWidthPx = 6f;
+
+        [Header("Köprü")]
+        public AcidBridgeState.Params bridge = new AcidBridgeState.Params
+        {
+            start = 0.7f, restLength = 0.5f, neckWidth = 0.5f, breakWidth = 0.25f, growTime = 0.12f, maxStep = 1.5f
+        };
+        public float bridgeBottomWidth = 1f;
+        public float bridgeTopWidth = 0.6f;
+        [Tooltip("Kopan damlanın havuzdaki darbe gücü (0..1).")]
+        [Range(0f, 1f)] public float dripImpactStrength = 0.25f;
+
         [Header("Geri bildirim (boş bırakılabilir)")]
         [Tooltip("Killed'de çalar ve genel Death titreşimini ezer.")]
         public RumbleProfile acidDeathRumble;

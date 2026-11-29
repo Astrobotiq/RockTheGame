@@ -42,6 +42,11 @@ Shader "RockTheGame/HazardAcid"
         _SpikeSpacing ("Spike Spacing", Float) = 0.45
         _SpikeDrift ("Spike Drift (turns/sec)", Float) = 0.03
 
+        [Header(Acid Attraction)]
+        _DripAmount ("Drip Length (world)", Float) = 0.12
+        _DripSharpness ("Drip Sharpness", Float) = 4
+        [HideInInspector] _HazardAttract ("Attract (local dir xy, strength)", Vector) = (0, 0, 0, 0)
+
         [Header(Flow)]
         _FlowSpeed ("Swirl Speed (rad/sec)", Float) = 0.8
         _FlowScale ("Swirl Noise Scale (1/world)", Float) = 3.0
@@ -93,6 +98,8 @@ Shader "RockTheGame/HazardAcid"
             float _OutlineWidth, _ShadeOffset, _HighlightWidth, _HighlightInset, _CoreShadow, _CoreShadowStrength, _CoreBodyRatio;
             float _WobbleAmp, _WobbleWavelength, _WobbleSpeed, _SpikeAmp, _SpikeSpacing, _SpikeDrift;
             float _FlowSpeed, _FlowScale, _FlowAmount;
+            float _DripAmount, _DripSharpness;
+            float4 _HazardAttract; // AcidAttractor yazar: (nesne uzayında yön xy, güç, -)
 
             v2f vert (appdata_t v)
             {
@@ -135,6 +142,15 @@ Shader "RockTheGame/HazardAcid"
                 return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
             }
 
+            // Verilen yöndeki bölgeyi dışa (amp > 0: asit havuzuna sarkma) ya da içe (amp < 0: açıya bağlı
+            // çukur, asit planı B7) iter. dir nesne uzayında birim vektör.
+            float directionalLobe (float2 p, float2 dir, float amp, float sharpness)
+            {
+                float len = length(p);
+                if (len < 1e-4) return 0.0;
+                return amp * pow(max(dot(p / len, dir), 1e-5), sharpness);
+            }
+
             fixed4 frag (v2f i) : SV_Target
             {
                 float2 p = i.localPos;
@@ -167,7 +183,9 @@ Shader "RockTheGame/HazardAcid"
                 float spike = _SpikeAmp * smoothstep(0.45, 1.0, tri);
 
                 float base = sdBase(p, hs);
-                float d = base - wobble - spike;
+                // Sarkma quad'ın (1.5 birim) payını aşmaz.
+                float drip = min(_DripAmount * saturate(_HazardAttract.z), max(0.5 * m - _WobbleAmp - _SpikeAmp, 0.0));
+                float d = base - wobble - spike - directionalLobe(p, _HazardAttract.xy, drip, _DripSharpness);
                 float aa = max(fwidth(d), 1e-4);
                 float alpha = 1.0 - smoothstep(-aa, aa, d);
                 if (alpha <= 0.0) return 0;

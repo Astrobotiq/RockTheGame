@@ -144,5 +144,27 @@ namespace RockTheGame.Tests
             Assert.That(AcidImpactMath.ImpactLive(-0.01f, 0.6f, 1f), Is.False);
             Assert.That(AcidImpactMath.ImpactLive(0.1f, 0.6f, 0f), Is.False);
         }
+
+        [TestCase(5f, 0f)]
+        [TestCase(2.5f, 0f)]
+        [TestCase(1.4f, 0.5f)]
+        [TestCase(0.3f, 1f)]
+        [TestCase(0f, 1f)]
+        public void AttractStrength_RisesFromZeroAtRangeToOneAtContact(float distance, float expected)
+        {
+            Assert.That(AcidImpactMath.AttractStrength(distance, 2.5f, 0.3f), Is.EqualTo(expected).Within(1e-4f));
+        }
+
+        [Test]
+        public void AttractStrength_NeverGrowsWithDistance()
+        {
+            float previous = 1f;
+            for (float d = 0f; d <= 3f; d += 0.05f)
+            {
+                float s = AcidImpactMath.AttractStrength(d, 2.5f, 0.3f);
+                Assert.That(s, Is.LessThanOrEqualTo(previous + 1e-5f), $"d={d}");
+                previous = s;
+            }
+        }
     }
 }

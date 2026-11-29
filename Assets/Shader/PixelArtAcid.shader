@@ -30,6 +30,7 @@ Shader "Sprites/Custom/PixelArtAcid"
 
         [Header(Impact Reaction)]
         [HideInInspector] _AcidImpact ("Impact (x px, y px, age, strength)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _AcidAttract ("Attract (x px, strength, height px, width px)", Vector) = (0, 0, 0, 0)
         _ImpactFPS ("Impact FPS", Float) = 12.0
         _ImpactDuration ("Impact Duration (s)", Float) = 0.6
         _CraterDepth ("Crater Depth (Pixels)", Float) = 3.0
@@ -165,7 +166,7 @@ Shader "Sprites/Custom/PixelArtAcid"
                 float baseAcidHeight = _AcidLevel * pixelScale.y;
                 // Temas tepkisi: çukur + yayılan dalga. Tepe payı dalga tepesini quad içinde tutar (çukur kırpılmaz).
                 float headroom = max(pixelScale.y * (1.0 - _AcidLevel) - _WaveAmplitude - 1.0, 0.0);
-                float impactOffset = AcidCrater(pixelCoords.x) + AcidRipple(pixelCoords.x);
+                float impactOffset = AcidCrater(pixelCoords.x) + AcidRipple(pixelCoords.x) + AcidAttractBulge(pixelCoords.x);
                 float surfaceHeight = baseAcidHeight + wave + min(impactOffset, headroom);
 
                 // 5. Sample the sprite texture

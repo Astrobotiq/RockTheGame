@@ -32,3 +32,5 @@ Her dosyada aynı bölümler var: tasarım niyeti, nasıl çalıştığı, tunab
 Dosyalar 2026-10-05'te koda karşı doğrulandı. Kod değiştiğinde ilgili dosyayı güncelle ve "Son kod doğrulaması" tarihini yenile.
 
 Henüz dosyası olmayan sistemler (gerektiğinde oluştur): oda ve geçiş sistemi (`LevelChange/`), ses, titreşim (`HapticManager`).
+
+**Test odaları** `Assets/Scenes/TestRooms.unity` sahnesinde (2026-11-30'da `NewScene`'den ayrıldı; build listesinde değil). Birinde oynamak için o sahneyi açıp `LevelBootstrapper.startingRoom`'u değiştir.

@@ -50,7 +50,7 @@ Bazı yerlerde yerçekimi ters döner ve karakter tavanda yürür. Yalnızca yuk
 
 ## Test odası
 
-`RoomNew-GravityTest` (id 102, NewScene'de x −960) ve `RoomNew-GravityTestUpper` (id 103, onun sağ üstünde). Oynamak için `LevelBootstrapper.startingRoom`'u geçici olarak `RoomNew-GravityTest` yap, sonra oda 1'e geri al.
+`RoomNew-GravityTest` (id 102, `TestRooms` sahnesinde x −960) ve `RoomNew-GravityTestUpper` (id 103, onun sağ üstünde). Oynamak için `LevelBootstrapper.startingRoom`'u geçici olarak `RoomNew-GravityTest` yap, sonra oda 1'e geri al.
 
 | Bölüm | İçerik |
 |---|---|

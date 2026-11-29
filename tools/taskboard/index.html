@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rock The Game · Görevler</title>
+<style>
+  :root { --bg:#f4f2ec; --col:#e9e6de; --card:#fff; --text:#17161a; --muted:#6d6a65; --line:#d6d2c8; --accent:#d7422b; --user:#1f5fbf; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151417; --col:#1e1d21; --card:#29272d; --text:#eeebe4; --muted:#a29e97; --line:#3a3840; --accent:#ff6a4d; --user:#7fb0ff; }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; gap: 10px; align-items: center; padding: 12px 16px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin-right: auto; }
+  input, select, textarea, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(250px, 1fr)); gap: 12px; padding: 0 16px 16px; overflow-x: auto; }
+  .col { background: var(--col); border-radius: 10px; display: flex; flex-direction: column; min-height: 0; border: 2px solid transparent; }
+  .col.over { border-color: var(--accent); }
+  .col h2 { font-size: 14px; padding: 10px 12px; display: flex; justify-content: space-between; }
+  .col h2 span { color: var(--muted); font-weight: 400; }
+  .list { overflow-y: auto; padding: 0 8px 8px; flex: 1; }
+  .group { font-size: 11px; font-weight: 700; color: var(--muted); margin: 12px 2px 6px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: grab; }
+  .card .title { font-weight: 600; overflow-wrap: anywhere; }
+  .card .desc { color: var(--muted); font-size: 12px; margin-top: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .meta .late { color: var(--accent); font-weight: 700; }
+  .meta .user { color: var(--user); font-weight: 700; }
+  .actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .actions button { font-size: 11px; padding: 2px 8px; }
+  dialog { margin: auto; width: min(640px, 92vw); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  label > * { display: block; width: 100%; margin-top: 4px; color: var(--text); font-size: 14px; }
+  textarea { min-height: 160px; resize: vertical; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  .row .danger { margin-right: auto; color: var(--accent); }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 6px; display: none; max-width: 90vw; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Görevler</h1>
+  <input id="search" type="search" placeholder="Ara…">
+  <select id="category"><option value="">Tüm kategoriler</option><option>#art</option><option>#test</option><option>#level</option><option>#code</option></select>
+  <label style="margin:0;display:flex;gap:6px;align-items:center"><input id="mine" type="checkbox" style="width:auto;margin:0"> Yalnız benim işlemlerim</label>
+  <button class="primary" id="new">+ Yeni task</button>
+</header>
+<main id="board"></main>
+
+<dialog id="dialog">
+  <form id="form" method="dialog">
+    <label>Başlık<input name="title" required></label>
+    <label>Kategori<input name="category" list="cats" placeholder="#code"></label>
+    <datalist id="cats"><option value="#art"><option value="#test"><option value="#level"><option value="#code"></datalist>
+    <label>Tarih (due)<input name="due" type="date"></label>
+    <label>Açıklama<textarea name="desc"></textarea></label>
+    <div id="newOnly">
+      <label>Bölüm<select name="to"></select></label>
+      <label>Alt başlık (isteğe bağlı)<input name="sub" list="subs"></label>
+      <datalist id="subs"></datalist>
+    </div>
+    <div class="row">
+      <button type="button" class="danger" id="delete">Sil</button>
+      <button type="button" id="cancel">Vazgeç</button>
+      <button class="primary">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const form = $('form');
+let data = null, editing = null, dragged = null, toastTimer = null;
+
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').style.display = 'none', 4000);
+}
+
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text) e.textContent = text;
+  return e;
+}
+
+async function load() {
+  try {
+    const next = await (await fetch('/api/tasks')).json();
+    if (next.error) return toast(next.error);
+    if (!data || next.version !== data.version || next.today !== data.today) { data = next; render(); }
+  } catch {
+    toast('Sunucuya ulaşılamıyor. gorevler.cmd açık mı?');
+  }
+}
+
+async function send(op) {
+  try {
+    const res = await fetch('/api/op', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(op) });
+    const body = await res.json();
+    if (!res.ok) { toast(body.error); await load(); return false; }
+    data = body;
+    render();
+    return true;
+  } catch {
+    toast('Kaydedilemedi: sunucu kapalı.');
+    return false;
+  }
+}
+
+function card(task) {
+  const c = el('div', 'card');
+  c.draggable = true;
+  c.ondragstart = () => dragged = task;
+  c.ondblclick = () => openDialog(task);
+  c.append(el('div', 'title', task.title));
+  if (task.desc) c.append(el('div', 'desc', task.desc.replace(/\*\*|`/g, '')));
+
+  const meta = el('div', 'meta');
+  if (task.category) meta.append(el('span', '', task.category));
+  if (task.due) meta.append(el('span', !task.checked && task.due < data.today ? 'late' : '', 'due ' + task.due));
+  if (task.doneDate) meta.append(el('span', '', '✓ ' + task.doneDate));
+  if (task.marker) meta.append(el('span', 'user', task.marker));
+  c.append(meta);
+
+  const actions = el('div', 'actions');
+  const edit = el('button', '', 'Düzenle');
+  edit.onclick = () => openDialog(task);
+  actions.append(edit);
+  for (const to of data.sections.filter(s => s !== task.section)) {
+    const b = el('button', '', '→ ' + to);
+    b.onclick = () => send({ type: 'move', raw: task.raw, to });
+    actions.append(b);
+  }
+  c.append(actions);
+  return c;
+}
+
+function render() {
+  const scroll = {};
+  document.querySelectorAll('.list').forEach(l => scroll[l.dataset.section] = l.scrollTop);
+  const query = $('search').value.toLocaleLowerCase('tr');
+  const category = $('category').value;
+  const visible = data.tasks.filter(t =>
+    (!query || t.raw.toLocaleLowerCase('tr').includes(query)) &&
+    (!category || t.category.includes(category)) &&
+    (!$('mine').checked || t.marker));
+
+  $('board').replaceChildren(...data.sections.map(section => {
+    const col = el('section', 'col');
+    const tasks = visible.filter(t => t.section === section);
+    const h = el('h2', '', section);
+    h.append(el('span', '', String(tasks.length)));
+    const list = el('div', 'list');
+    list.dataset.section = section;
+    let group = '';
+    for (const t of tasks) {
+      if (t.sub !== group) {
+        group = t.sub;
+        const g = el('div', 'group', group.split(' (')[0]);
+        g.title = group;
+        list.append(g);
+      }
+      list.append(card(t));
+    }
+    col.ondragover = e => { e.preventDefault(); col.classList.add('over'); };
+    col.ondragleave = e => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); };
+    col.ondrop = e => {
+      e.preventDefault();
+      col.classList.remove('over');
+      if (dragged && dragged.section !== section) send({ type: 'move', raw: dragged.raw, to: section });
+      dragged = null;
+    };
+    col.append(h, list);
+    return col;
+  }));
+  document.querySelectorAll('.list').forEach(l => l.scrollTop = scroll[l.dataset.section] || 0);
+}
+
+function openDialog(task) {
+  editing = task;
+  form.reset();
+  $('newOnly').hidden = !!task;
+  $('delete').hidden = !task;
+  form.to.replaceChildren(...data.sections.map(s => new Option(s)));
+  $('subs').replaceChildren(...[...new Set(Object.values(data.subsections).flat())].map(s => new Option(s, s)));
+  if (task) for (const k of ['title', 'category', 'due', 'desc']) form[k].value = task[k];
+  $('dialog').showModal();
+}
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  const task = Object.fromEntries(['title', 'category', 'due', 'desc'].map(k => [k, form[k].value]));
+  const ok = await send(editing
+    ? { type: 'edit', raw: editing.raw, task }
+    : { type: 'add', to: form.to.value, sub: form.sub.value, task });
+  if (ok) $('dialog').close();
+};
+$('delete').onclick = async () => {
+  if (confirm(`"${editing.title}" TASKS.md'den silinsin mi?`) && await send({ type: 'remove', raw: editing.raw })) $('dialog').close();
+};
+$('cancel').onclick = () => $('dialog').close();
+$('new').onclick = () => openDialog(null);
+$('search').oninput = $('category').onchange = $('mine').onchange = () => data && render();
+
+load();
+// Claude ya da editör dosyayı değiştirirse pano kendini yeniler.
+setInterval(load, 3000);
+</script>
+</body>
+</html>

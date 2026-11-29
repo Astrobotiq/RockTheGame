@@ -52,6 +52,9 @@ namespace New_Scripts.LevelChange
 
         private bool _isCurrent = false;
 
+        /// <summary>Oyuncu şu anda bu odada mı.</summary>
+        public bool IsCurrent => _isCurrent;
+
         private void Awake()
         {
             if (triggers == null)

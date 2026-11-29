@@ -1,0 +1,361 @@
+<meta charset="utf-8">
+<title>Çarklı Güneş Makinesi</title>
+<style>
+  /* Layout: tek sütun; üstte 16:9 sahne, altında ayarlar */
+  :root { --bg:#f2efe8; --fg:#17161a; --muted:#625e66; --line:#17161a; --accent:#b23a22; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#17161a; --fg:#f2efe8; --muted:#aaa5ae; --line:#f2efe8; --accent:#ff8a6b; color-scheme:dark } }
+  :root[data-theme="dark"] { --bg:#17161a; --fg:#f2efe8; --muted:#aaa5ae; --line:#f2efe8; --accent:#ff8a6b; color-scheme:dark }
+  body { background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:24px 16px; display:flex; flex-direction:column; gap:16px; }
+  h1 { margin:0; font-size:22px; }
+  p { margin:0; color:var(--muted); max-width:65ch; }
+  canvas { width:100%; height:auto; aspect-ratio:16/9; display:block; border:3px solid var(--line); box-sizing:border-box; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; }
+  label { display:flex; gap:8px; align-items:center; }
+  output { font-variant-numeric:tabular-nums; min-width:3.5em; }
+  input { accent-color:var(--accent); }
+  button { font:inherit; padding:4px 16px; background:none; color:var(--fg); border:2px solid var(--line); cursor:pointer; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+</style>
+<main>
+  <h1>Çarklı güneş makinesi</h1>
+  <p>Kaba bir deneme: tek bir döngü süresi güneşi ve çarkları birlikte sürüyor. Renkler ve yerleşim son hal değil.</p>
+  <canvas id="scene" width="1280" height="720" aria-label="Dönen çarklar ve kolun ucunda doğup batan güneş"></canvas>
+  <div class="controls">
+    <button id="pause" type="button">Durdur</button>
+    <label>Döngü <input id="period" type="range" min="10" max="90" value="40"><output id="periodOut"></output></label>
+    <label>Çark hızı <input id="speed" type="range" min="1" max="6" value="3"><output id="speedOut"></output></label>
+  </div>
+  <div class="controls">
+    <label><input id="ink" type="checkbox" checked> Da Vinci çizimi</label>
+    <label><input id="paper" type="checkbox" checked> Parşömen zemin</label>
+    <label><input id="tick" type="checkbox"> Tık tık dönsün</label>
+    <label><input id="sky" type="checkbox"> Gökyüzü rengi değişsin</label>
+    <label><input id="level" type="checkbox"> Platform ve node göster</label>
+  </div>
+  <p>Çark hızı 1× iken büyük çark güneşle birebir döner ve çok yavaş görünür. Üstünde, aradaki hız düşürücünün makine gövdesinin içinde olduğunu varsayıyoruz.</p>
+</main>
+<script>
+const cv = document.getElementById('scene'), g = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, MODULE = 13, HUB = { x: 640, y: 560 }, ARM = 410;
+
+function dots(base, dot, gap, r) {
+  const c = document.createElement('canvas'); c.width = c.height = gap;
+  const x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, gap, gap);
+  x.fillStyle = dot; x.beginPath(); x.arc(gap / 2, gap / 2, r, 0, TAU); x.fill();
+  return g.createPattern(c, 'repeat');
+}
+const fills = {
+  a: dots('#8d8794', '#6f6a78', 9, 2.6),
+  b: dots('#b3a48f', '#968770', 9, 2.6),
+  c: dots('#7f969a', '#637c81', 9, 2.6),
+  body: dots('#4b4753', '#3d3a45', 12, 3),
+};
+
+// Her çark yalnızca diş sayısını ve neye bağlı olduğunu bilir; yarıçap ve konum hesaplanır.
+const gears = [{ teeth: 24, x: HUB.x, y: HUB.y, fill: 'a', spokes: 6 }];
+function mesh(from, teeth, dirDeg, fill, spokes) {
+  const p = gears[from], phi = dirDeg * Math.PI / 180, d = MODULE * (p.teeth + teeth) / 2;
+  gears.push({ teeth, from, phi, fill, spokes, x: p.x + Math.cos(phi) * d, y: p.y + Math.sin(phi) * d });
+}
+function sameShaft(from, teeth, fill) {
+  const p = gears[from];
+  gears.push({ teeth, from, shaft: true, fill, spokes: 0, x: p.x, y: p.y });
+}
+mesh(0, 12, 180, 'b', 4);   // 1
+mesh(1, 18, 155, 'c', 5);   // 2
+mesh(0, 10, 0, 'c', 0);     // 3
+mesh(3, 20, -28, 'b', 5);   // 4
+sameShaft(4, 9, 'a');       // 5
+
+function angles(drive) {
+  const out = [];
+  gears.forEach((q, i) => {
+    if (i === 0) out[i] = drive;
+    else if (q.shaft) out[i] = out[q.from];
+    else {
+      const n = gears[q.from].teeth / q.teeth;
+      out[i] = q.phi + Math.PI + Math.PI / q.teeth + (q.phi - out[q.from]) * n;
+    }
+  });
+  return out;
+}
+
+function drawGear(q, angle) {
+  const r = MODULE * q.teeth / 2, tip = r + MODULE * .85, root = r - MODULE, pitch = TAU / q.teeth;
+  const path = new Path2D();
+  for (let k = 0; k < q.teeth; k++) {
+    const c = k * pitch;
+    [[-.34, root], [-.17, tip], [.17, tip], [.34, root]].forEach(([o, rad], j) => {
+      const a = c + o * pitch, x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+      if (k === 0 && j === 0) path.moveTo(x, y); else path.lineTo(x, y);
+    });
+  }
+  path.closePath();
+  if (q.spokes) {
+    const outer = root - r * .14, inner = r * .3, step = TAU / q.spokes;
+    for (let s = 0; s < q.spokes; s++) {
+      const a0 = s * step + .16, a1 = (s + 1) * step - .16;
+      const hole = new Path2D();
+      hole.arc(0, 0, outer, a0, a1);
+      hole.arc(0, 0, inner, a1, a0, true);
+      hole.closePath();
+      path.addPath(hole);
+    }
+  }
+  g.save();
+  g.translate(q.x + 7, q.y + 9); g.rotate(angle);
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.fill(path, 'evenodd');
+  g.restore();
+  g.save();
+  g.translate(q.x, q.y); g.rotate(angle);
+  g.fillStyle = fills[q.fill]; g.fill(path, 'evenodd');
+  g.strokeStyle = '#2b2831'; g.lineWidth = 3; g.stroke(path);
+  circle(0, 0, Math.max(10, r * .13), '#2b2831');
+  g.fillStyle = '#d8d2c4'; g.fillRect(-3, -3, 6, 6);
+  g.restore();
+}
+
+function circle(x, y, r, fill) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = fill; g.fill(); }
+
+// --- Da Vinci: koyu mürekkep, opak dolgu, tarama gölgesi. Soluk çizgi yok. ---
+const INK = '#2a170a';
+const TONES = { a: '#e3c283', b: '#cf9a55', c: '#eedcae' };
+const rnd = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+
+function ring(x, y, r, width, dash) {
+  g.beginPath(); g.arc(x, y, r, 0, TAU);
+  g.lineWidth = width; g.strokeStyle = INK; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]);
+}
+function line(x0, y0, x1, y1, width) {
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1);
+  g.lineWidth = width; g.strokeStyle = INK; g.stroke();
+}
+// Solak taraması: çizgiler sol üstten sağ alta iner.
+function hatch(cx, cy, R, gap, width) {
+  g.beginPath();
+  for (let o = -R * 2; o <= R * 2; o += gap) {
+    g.moveTo(cx - R + o, cy - R); g.lineTo(cx + R + o, cy + R);
+  }
+  g.lineWidth = width; g.strokeStyle = INK; g.stroke();
+}
+// Işık sol üstte sabit: çark dönse de gölge yerinde kalır. Çağıran önce şekle clip eder.
+function shade(x, y, R) {
+  const outside = (k, r) => {
+    const p = new Path2D();
+    p.rect(x - R * 2, y - R * 2, R * 4, R * 4);
+    p.arc(x - R * k, y - R * k, R * r, 0, TAU);
+    g.clip(p, 'evenodd');
+  };
+  g.save(); outside(.3, .95); hatch(x, y, R, 7, 1.6); g.restore();
+  g.save(); outside(.42, 1.2);
+  g.translate(x, y); g.rotate(Math.PI / 2); hatch(0, 0, R, 7, 1.4);
+  g.restore();
+}
+
+function inkPath(q) {
+  const r = MODULE * q.teeth / 2, tip = r + MODULE * .85, root = r - MODULE, pitch = TAU / q.teeth;
+  const path = new Path2D();
+  for (let k = 0; k < q.teeth; k++) {
+    [[-.34, root], [-.17, tip], [.17, tip], [.34, root]].forEach(([o, rad], j) => {
+      const a = (k + o) * pitch, wob = rad + (rnd(k * 4 + j + q.teeth) - .5) * 2.4;
+      const x = Math.cos(a) * wob, y = Math.sin(a) * wob;
+      if (k === 0 && j === 0) path.moveTo(x, y); else path.lineTo(x, y);
+    });
+  }
+  path.closePath();
+  if (q.spokes) {
+    const outer = root - r * .16, inner = r * .3, step = TAU / q.spokes;
+    for (let s = 0; s < q.spokes; s++) {
+      const a0 = s * step + .17, a1 = (s + 1) * step - .17;
+      const hole = new Path2D();
+      hole.arc(0, 0, outer, a0, a1);
+      hole.arc(0, 0, inner, a1, a0, true);
+      hole.closePath();
+      path.addPath(hole);
+    }
+  }
+  return path;
+}
+
+function drawGearInk(q, angle) {
+  const r = MODULE * q.teeth / 2, tip = r + MODULE * .85, root = r - MODULE;
+  const path = inkPath(q);
+  g.save(); g.translate(q.x + 7, q.y + 9); g.rotate(angle);
+  g.fillStyle = 'rgba(42,23,10,.35)'; g.fill(path, 'evenodd'); g.restore();
+
+  g.save(); g.translate(q.x, q.y); g.rotate(angle);
+  g.fillStyle = TONES[q.fill]; g.fill(path, 'evenodd');
+  g.clip(path, 'evenodd'); g.rotate(-angle);
+  shade(0, 0, tip);
+  g.restore();
+
+  g.save(); g.translate(q.x, q.y); g.rotate(angle);
+  g.lineJoin = 'round'; g.strokeStyle = INK;
+  g.lineWidth = 4; g.stroke(path);
+  g.translate(1.8, 1.2); g.lineWidth = 1.2; g.stroke(path); g.translate(-1.8, -1.2);
+  ring(0, 0, root - r * .07, 2);
+  const spokes = q.spokes || 6;
+  for (let s = 0; s < spokes; s++) {
+    const a = s * TAU / spokes, c = Math.cos(a), n = Math.sin(a);
+    line(c * r * .26, n * r * .26, c * (root - r * .12), n * (root - r * .12), q.spokes ? 1.6 : 2.4);
+    circle(c * (root - r * .075), n * (root - r * .075), 3.6, INK); // ahşap pim
+  }
+  const hub = Math.max(14, r * .2);
+  circle(0, 0, hub, TONES.c); ring(0, 0, hub, 3.5); ring(0, 0, hub * .72, 1.4);
+  g.fillStyle = INK; g.fillRect(-hub * .38, -hub * .38, hub * .76, hub * .76); // kare mil
+  line(-hub * .38, -hub * .38, -hub * .72, -hub * .72, 3); // kama
+  g.restore();
+
+  // pergel izleri: dönmez, kâğıtta durur gibi
+  ring(q.x, q.y, r, 1.1, [9, 7]);
+  line(q.x - tip - 14, q.y, q.x - tip + 6, q.y, 1.4); line(q.x + tip - 6, q.y, q.x + tip + 14, q.y, 1.4);
+  line(q.x, q.y - tip - 14, q.x, q.y - tip + 6, 1.4);
+}
+
+function drawSunInk(alpha, drive) {
+  const x = HUB.x + Math.cos(alpha) * ARM, y = HUB.y + Math.sin(alpha) * ARM;
+  g.save(); g.translate(HUB.x, HUB.y); g.rotate(alpha);
+  g.fillStyle = TONES.b; g.fillRect(0, -11, ARM, 22);
+  g.lineWidth = 3.5; g.strokeStyle = INK; g.strokeRect(0, -11, ARM, 22);
+  line(20, -3, ARM - 80, -4, 1.2); line(40, 4, ARM - 100, 5, 1.2); // ahşap damarı
+  [140, 250].forEach(d => { for (let i = 0; i < 4; i++) line(d + i * 6, -13, d + i * 6 + 8, 13, 3); }); // ip sargısı
+  g.restore();
+
+  g.save(); g.translate(x, y);
+  g.lineJoin = 'round';
+  // İki ışın katmanı ters yönlere döner: arkada uzun alevler, önde sivri ışınlar.
+  const rays = (angle, color, shape, spine) => {
+    g.save(); g.rotate(angle);
+    for (let i = 0; i < 12; i++) {
+      g.rotate(TAU / 12);
+      g.beginPath(); shape(); g.closePath();
+      g.fillStyle = color; g.fill();
+      g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
+      if (spine) line(60, 0, spine, 0, 1.4);
+    }
+    g.restore();
+  };
+  rays(drive * .5, '#d9531e', () => {
+    g.moveTo(58, -15);
+    g.bezierCurveTo(86, -26, 92, 10, 120, 3);
+    g.bezierCurveTo(96, 24, 82, -4, 58, 15);
+  });
+  rays(-drive * .5, '#f09a1a', () => { g.moveTo(60, -12); g.lineTo(96, 0); g.lineTo(60, 12); }, 90);
+  circle(0, 0, 64, '#f7b92a');
+  circle(0, 0, 46, '#ffd54a');
+  g.save(); g.beginPath(); g.arc(0, 0, 64, 0, TAU); g.clip(); shade(0, 0, 64); g.restore();
+  ring(0, 0, 64, 4.5); ring(0, 0, 55, 1.4); ring(0, 0, 46, 2.5); ring(0, 0, 24, 1.2, [6, 5]);
+  for (let i = 0; i < 36; i++) {
+    const a = i * TAU / 36;
+    line(Math.cos(a) * 55, Math.sin(a) * 55, Math.cos(a) * 64, Math.sin(a) * 64, 1.4);
+  }
+  circle(0, 0, 7, INK); line(-34, 0, 34, 0, 1.4); line(0, -34, 0, 34, 1.4);
+  g.restore();
+}
+
+function drawBodyInk() {
+  const top = HUB.y;
+  g.fillStyle = '#8c5f30'; g.fillRect(0, top, 1280, 720 - top);
+  g.save(); g.beginPath(); g.rect(0, top + 46, 1280, 720); g.clip(); hatch(640, 640, 760, 11, 1.8); g.restore();
+  line(0, top, 1280, top, 8); line(0, top + 46, 1280, top + 46, 4);
+  for (let x = 0; x < 1280; x += 160) {
+    line(x, top, x, top + 46, 3);
+    circle(x + 22, top + 23, 6, INK); circle(x + 138, top + 23, 6, INK);
+    line(x + 40, top + 15, x + 118, top + 17, 1.4); line(x + 52, top + 31, x + 104, top + 30, 1.4);
+  }
+}
+
+const specks = Array.from({ length: 900 }, (_, i) => [rnd(i) * 1280, rnd(i + 1000) * 720, rnd(i + 2000) * 2 + .5]);
+
+const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
+const clamp = v => Math.min(1, Math.max(0, v));
+
+function drawSky(height) {
+  const paper = $('paper').checked;
+  const day = paper ? [240, 228, 196] : [169, 207, 216];
+  let color = mix(day, day, 0);
+  if ($('sky').checked) {
+    const night = [38, 36, 66], dusk = [226, 128, 94];
+    color = height < 0 ? mix(dusk, night, clamp(-height * 2.5)) : mix(dusk, day, clamp(height * 2));
+  }
+  g.fillStyle = color; g.fillRect(0, 0, 1280, 720);
+  if (paper) {
+    g.fillStyle = 'rgba(122,84,40,.35)';
+    specks.forEach(([x, y, s]) => g.fillRect(x, y, s, s));
+  }
+}
+
+function drawSun(alpha) {
+  const x = HUB.x + Math.cos(alpha) * ARM, y = HUB.y + Math.sin(alpha) * ARM;
+  g.strokeStyle = '#2b2831'; g.lineWidth = 16;
+  g.beginPath(); g.moveTo(HUB.x, HUB.y); g.lineTo(x, y); g.stroke();
+  g.strokeStyle = '#8d8794'; g.lineWidth = 6; g.stroke();
+  g.save(); g.translate(x, y); g.rotate(alpha);
+  g.fillStyle = '#f2a93b';
+  for (let i = 0; i < 12; i++) {
+    g.rotate(TAU / 12);
+    g.beginPath(); g.moveTo(68, -11); g.lineTo(98, 0); g.lineTo(68, 11); g.fill();
+  }
+  circle(0, 0, 62, '#f2a93b'); circle(0, 0, 44, '#ffd65c'); circle(0, 0, 10, '#2b2831');
+  g.restore();
+}
+
+function drawBody() {
+  g.fillStyle = fills.body; g.fillRect(0, HUB.y, 1280, 720 - HUB.y);
+  g.fillStyle = '#2b2831'; g.fillRect(0, HUB.y - 4, 1280, 8);
+  for (let x = 30; x < 1280; x += 90) circle(x, HUB.y + 24, 6, '#8d8794');
+}
+
+function drawLevel() {
+  const slab = (x, y, w, h) => {
+    g.fillStyle = '#e8955a'; g.fillRect(x, y, w, h);
+    g.fillStyle = '#ff5fa8'; g.fillRect(x, y, w, 12);
+    g.strokeStyle = '#17161a'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
+  };
+  slab(0, 650, 330, 70); slab(950, 650, 330, 70); slab(470, 470, 340, 40);
+  [[300, 230], [980, 250]].forEach(([x, y]) => {
+    ['#1f7c8c', '#f6f3d0', '#1ea39a', '#ffb300', '#ff4a1c', '#ffe600']
+      .forEach((c, i) => circle(x, y, 62 - i * 10, c));
+  });
+}
+
+function tickStep(angle, step) {
+  const n = angle / step, i = Math.floor(n), f = clamp((n - i - .7) / .3);
+  const c = 1.9, u = f - 1;
+  return (i + 1 + (c + 1) * u * u * u + c * u * u) * step; // sona doğru hafif taşarak atlar
+}
+
+let time = 0, last = null, paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function render() {
+  const period = +$('period').value, speed = +$('speed').value;
+  $('periodOut').textContent = period + ' sn';
+  $('speedOut').textContent = speed + '×';
+  let turn = time / period * TAU;
+  if ($('tick').checked) turn = tickStep(turn * speed, TAU / gears[0].teeth) / speed;
+  const alpha = Math.PI * 1.3 + turn;
+  drawSky(-Math.sin(alpha));
+  const ink = $('ink').checked;
+  (ink ? drawSunInk : drawSun)(alpha, turn * speed);
+  (ink ? drawBodyInk : drawBody)();
+  const a = angles(turn * speed);
+  gears.forEach((q, i) => (ink ? drawGearInk : drawGear)(q, a[i]));
+  if ($('level').checked) drawLevel();
+}
+function frame(now) {
+  if (last !== null && !paused) time += Math.min(.1, (now - last) / 1000);
+  last = now;
+  render();
+  requestAnimationFrame(frame);
+}
+function syncButton() { $('pause').textContent = paused ? 'Oynat' : 'Durdur'; }
+$('pause').addEventListener('click', () => { paused = !paused; syncButton(); });
+// Döngü süresi değişince güneş yerinden zıplamasın.
+let period = +$('period').value;
+$('period').addEventListener('input', () => { const p = +$('period').value; time *= p / period; period = p; });
+syncButton();
+render();
+requestAnimationFrame(frame);
+</script>

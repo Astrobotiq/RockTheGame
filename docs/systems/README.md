@@ -11,6 +11,7 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 | [`movement-core.md`](movement-core.md) | Koşma, zıplama, havaya giriş yoluna göre yerçekimi, coyote/buffer, dash, hit-stop | §5.1, §5.2 |
 | [`grapple.md`](grapple.md) | Hedef seçimi, yerden kanca, tek/çift kanca, slingshot, dönen node, spiral node | §5.2 |
 | [`wall-movement.md`](wall-movement.md) | Tırmanma, kenardan çıkma, kayma, duvar zıplaması | §5.2 |
+| [`gravity.md`](gravity.md) | Yerçekimi alanları: yön işareti, bölge ve takipçi, yerçekimi node'u, takla görseli, test odası | §6.2 |
 | [`death-respawn.md`](death-respawn.md) | Ölüm anı, respawn dizisi, neyin sıfırlandığı, checkpoint'ler | §5.3 |
 | [`platforms.md`](platforms.md) | Sürücü + strateji, taşıma, tetiklenen/kırılan/tek yönlü platform, launch pad, wrapping | §6.2 |
 | [`hazards.md`](hazards.md) | Diken, asit, hareketli/hızlanan/dönen/akan ölümcül nesneler | §6.2 |
@@ -22,6 +23,8 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 | [`npc-dialogue.md`](npc-dialogue.md) | NPC diyalog levhası: köşede küçük beton levha, harf harf yazım, oyuncuyu kapatınca köşe değiştirme/soluklaşma; tetik ve satır seçimi | §7, UI |
 | [`camera.md`](camera.md) | Takip, öne bakış, oda override'ı, konumla algılanan bölgeler, `FrameArea` çerçevesi, blend ve confiner, editör araçları | — |
 | [`touch-animation.md`](touch-animation.md) | Dekorda temasta tek seferlik animasyon (`TouchAnimationTrigger`): tabela, zincir vb. için tekrar kullanılan bileşen | — |
+| [`background.md`](background.md) | Seviye arka planı: tarama ve şekil shader'ları, kameraya bağlı quad, ayarlar | — |
+| [`clockwork.md`](clockwork.md) | Çarklı güneş makinesi (Da Vinci çizimi) ve oda süre sınırı (güneş saati): prefab, çark bağlama, ayarlar | §6.2, §8 |
 | [`multiplayer.md`](multiplayer.md) | Hayalet rakip, yarış ve birlikte modları, bayrak cezası, taşıyıcılar, yarış kaydı (MP 1 kodda: assembly, taşıyıcı arayüzü, mesajlar) | §9 |
 
 Her dosyada aynı bölümler var: tasarım niyeti, nasıl çalıştığı, tunable'lar (asset'teki gerçek değerler), kod yolları ve **bilinen kenar durumlar / GDD ile farklar**. Son bölüm, kodun GDD'den ayrıldığı yerleri listeler; hangisinin doğru olduğu geliştiricinin kararıdır.

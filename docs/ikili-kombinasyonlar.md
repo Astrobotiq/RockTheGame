@@ -1,138 +1,376 @@
-# İkili kombinasyon listesi (taslak)
+# İkili kombinasyon listesi (taslak, 2026-11-27)
 
-18 elemandan C(18,2) = 153 çift. İşaretler benim ilk değerlendirmem, oyun hissi tasarımcının (senin) kararı: gamepad ile denenmeden kesin değil.
+23 elemandan 253 çift. İşaretler ilk değerlendirme; gamepad ile denenmedi.
 
-- ✅ anlamlı, doğrudan oda fikri çıkar
-- ➖ olur ama dikkat ister (okunurluk, benzer his, üst üste binen fırlatma vb.)
-- ❌ elenir (aynı aileden, anlamsız ya da birbirini bozar)
+✅ anlamlı · ➖ olur ama dikkat ister · ❌ elenir
 
-**Elemanlar:** Node: normal, dönen, spiral, ters spiral, çiçek · Teknik: çift kanca, slingshot, duvar · Platform: hareketli, tetiklenen, kırılan, tek yönlü, bounce pad · Tehlike: asit, dönen/hareketli ölümcül · Diğer: slingshot yenileyici, anahtar-kapı, yere basmadan ödül
+Takip (yaptım / eledim / not) bu dosyada değil, takip sayfasında tutulur.
 
-## 1. Node × Node (10)
-- ✅ normal + dönen
-- ✅ normal + spiral
-- ✅ normal + ters spiral
-- ✅ normal + çiçek
-- ➖ dönen + çiçek
-- ➖ spiral + çiçek
-- ➖ ters spiral + çiçek
-- ❌ dönen + spiral
-- ❌ dönen + ters spiral
-- ❌ spiral + ters spiral
+"Oda" sütunu: iki eleman o oda prefab'ında birlikte bulunuyor. Birleştirildikleri anlamına gelmez. Normal node, hareketli node, ters spiral, yerçekimi, teknikler ve diken otomatik taranmadı.
 
-## 2. Node × Teknik (15)
-- ✅ normal + çift kanca
-- ✅ normal + slingshot
-- ✅ normal + duvar
-- ✅ dönen + duvar
-- ✅ spiral + duvar
-- ✅ ters spiral + duvar
-- ✅ çiçek + çift kanca
-- ✅ çiçek + duvar
-- ➖ dönen + çift kanca
-- ➖ dönen + slingshot
-- ➖ spiral + çift kanca
-- ➖ ters spiral + çift kanca
-- ➖ çiçek + slingshot
-- ❌ spiral + slingshot
-- ❌ ters spiral + slingshot
+## Normal node (22)
 
-## 3. Node × Platform (25)
-- ✅ normal + hareketli / tetiklenen / kırılan / tek yönlü / bounce pad (5)
-- ✅ dönen + hareketli / tetiklenen / tek yönlü (3)
-- ✅ spiral + hareketli / tetiklenen / tek yönlü (3)
-- ✅ ters spiral + hareketli / tetiklenen / tek yönlü (3)
-- ✅ çiçek + hareketli / tetiklenen / kırılan / tek yönlü / bounce pad (5)
-- ➖ dönen + kırılan
-- ➖ dönen + bounce pad
-- ➖ spiral + kırılan
-- ➖ spiral + bounce pad
-- ➖ ters spiral + kırılan
-- ➖ ters spiral + bounce pad
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Hareketli node | ✅ |  |  |
+| Dönen node | ✅ |  |  |
+| Spiral node | ✅ |  |  |
+| Ters spiral | ✅ |  |  |
+| Çiçek node | ✅ |  |  |
+| Yerçekimi node | ✅ |  |  |
+| Çift kanca | ✅ |  |  |
+| Slingshot | ✅ |  |  |
+| Duvar | ✅ |  |  |
+| Hareketli platform | ✅ |  |  |
+| Tetiklenen platform | ✅ |  |  |
+| Kırılan platform | ✅ |  |  |
+| Tek yönlü platform | ✅ |  |  |
+| Bounce pad | ✅ |  |  |
+| Takas bloğu | ✅ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ✅ |  |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
 
-## 4. Node × Tehlike (10)
-- ✅ normal + asit
-- ✅ normal + ölümcül nesne
-- ✅ dönen + asit
-- ✅ spiral + asit
-- ✅ ters spiral + asit
-- ✅ çiçek + asit
-- ✅ çiçek + ölümcül nesne
-- ➖ dönen + ölümcül nesne
-- ➖ spiral + ölümcül nesne
-- ➖ ters spiral + ölümcül nesne
+## Hareketli node (yeni) (21)
 
-## 5. Node × Diğer (15)
-- ✅ her node (normal, dönen, spiral, ters spiral, çiçek) + slingshot yenileyici / anahtar-kapı / yere basmadan ödül (15)
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Dönen node | ➖ |  |  |
+| Spiral node | ➖ |  |  |
+| Ters spiral | ➖ |  |  |
+| Çiçek node | ✅ |  |  |
+| Yerçekimi node | ➖ |  |  |
+| Çift kanca | ✅ |  |  |
+| Slingshot | ✅ |  |  |
+| Duvar | ✅ |  |  |
+| Hareketli platform | ➖ |  |  |
+| Tetiklenen platform | ✅ |  |  |
+| Kırılan platform | ✅ |  |  |
+| Tek yönlü platform | ✅ |  |  |
+| Bounce pad | ✅ |  |  |
+| Takas bloğu | ➖ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ✅ |  |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
 
-## 6. Teknik × Teknik (3)
-- ✅ çift kanca + slingshot
-- ✅ slingshot + duvar
-- ➖ çift kanca + duvar
+## Dönen node (20)
 
-## 7. Teknik × Platform (15)
-- ✅ çift kanca + hareketli
-- ✅ çift kanca + tetiklenen
-- ✅ çift kanca + tek yönlü
-- ✅ çift kanca + bounce pad
-- ✅ slingshot + hareketli
-- ✅ slingshot + tek yönlü
-- ✅ duvar + tetiklenen
-- ✅ duvar + kırılan
-- ✅ duvar + bounce pad
-- ➖ çift kanca + kırılan
-- ➖ slingshot + tetiklenen
-- ➖ slingshot + kırılan
-- ➖ slingshot + bounce pad (iki fırlatma üst üste)
-- ➖ duvar + hareketli
-- ❌ duvar + tek yönlü
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Spiral node | ❌ |  | Spiral varken tur sayacı bağlanmaz. |
+| Ters spiral | ❌ |  | Spiral varken tur sayacı bağlanmaz. |
+| Çiçek node | ➖ |  |  |
+| Yerçekimi node | ❌ |  |  |
+| Çift kanca | ➖ |  |  |
+| Slingshot | ➖ |  |  |
+| Duvar | ✅ |  |  |
+| Hareketli platform | ✅ |  |  |
+| Tetiklenen platform | ✅ |  |  |
+| Kırılan platform | ➖ |  |  |
+| Tek yönlü platform | ✅ | 17 |  |
+| Bounce pad | ➖ |  |  |
+| Takas bloğu | ➖ |  |  |
+| Diken | ➖ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ➖ |  |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ | 17 |  |
 
-## 8. Teknik × Tehlike (6)
-- ✅ çift kanca / slingshot / duvar + asit (3)
-- ✅ çift kanca / slingshot / duvar + ölümcül nesne (3)
+## Spiral node (19)
 
-## 9. Teknik × Diğer (9)
-- ✅ çift kanca + anahtar-kapı
-- ✅ çift kanca + yere basmadan ödül
-- ✅ slingshot + slingshot yenileyici
-- ✅ slingshot + anahtar-kapı
-- ✅ slingshot + yere basmadan ödül
-- ✅ duvar + anahtar-kapı
-- ✅ duvar + yere basmadan ödül
-- ➖ çift kanca + slingshot yenileyici
-- ➖ duvar + slingshot yenileyici
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Ters spiral | ❌ |  |  |
+| Çiçek node | ➖ | 21 |  |
+| Yerçekimi node | ❌ |  |  |
+| Çift kanca | ➖ |  |  |
+| Slingshot | ❌ |  |  |
+| Duvar | ✅ |  |  |
+| Hareketli platform | ✅ |  |  |
+| Tetiklenen platform | ✅ |  |  |
+| Kırılan platform | ➖ |  |  |
+| Tek yönlü platform | ✅ |  |  |
+| Bounce pad | ➖ | 21 |  |
+| Takas bloğu | ➖ | 21 |  |
+| Diken | ➖ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ➖ | 21 |  |
+| Yerçekimi bölgesi | ➖ |  | Ters yerçekiminde spiral henüz test edilmedi. |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
 
-## 10. Platform × Platform (10)
-- ✅ hareketli + kırılan
-- ✅ hareketli + tek yönlü
-- ✅ hareketli + bounce pad
-- ✅ tetiklenen + tek yönlü
-- ✅ tetiklenen + bounce pad
-- ✅ kırılan + tek yönlü
-- ✅ kırılan + bounce pad
-- ✅ tek yönlü + bounce pad (GDD'deki sık üçlünün parçası)
-- ➖ hareketli + tetiklenen
-- ➖ tetiklenen + kırılan
+## Ters spiral (18)
 
-## 11. Platform × Tehlike (10)
-- ✅ her platform (hareketli, tetiklenen, kırılan, tek yönlü, bounce pad) + asit / ölümcül nesne (10)
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Çiçek node | ➖ |  |  |
+| Yerçekimi node | ❌ |  |  |
+| Çift kanca | ➖ |  |  |
+| Slingshot | ❌ |  |  |
+| Duvar | ✅ |  |  |
+| Hareketli platform | ✅ |  |  |
+| Tetiklenen platform | ✅ |  |  |
+| Kırılan platform | ➖ |  |  |
+| Tek yönlü platform | ✅ |  |  |
+| Bounce pad | ➖ |  |  |
+| Takas bloğu | ➖ |  |  |
+| Diken | ➖ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ➖ |  |  |
+| Yerçekimi bölgesi | ➖ |  | Ters yerçekiminde spiral henüz test edilmedi. |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
 
-## 12. Platform × Diğer (15)
-- ✅ hareketli / tetiklenen / kırılan / tek yönlü / bounce pad + anahtar-kapı (5)
-- ✅ hareketli / tetiklenen / kırılan / tek yönlü / bounce pad + yere basmadan ödül (5)
-- ✅ hareketli / tetiklenen / kırılan / tek yönlü + slingshot yenileyici (4)
-- ➖ bounce pad + slingshot yenileyici
+## Çiçek node (17)
 
-## 13. Tehlike × Tehlike (1)
-- ✅ asit + ölümcül nesne
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Yerçekimi node | ➖ |  |  |
+| Çift kanca | ✅ |  |  |
+| Slingshot | ➖ |  |  |
+| Duvar | ✅ |  |  |
+| Hareketli platform | ✅ |  |  |
+| Tetiklenen platform | ✅ |  |  |
+| Kırılan platform | ✅ |  |  |
+| Tek yönlü platform | ✅ |  |  |
+| Bounce pad | ✅ | 21 |  |
+| Takas bloğu | ✅ | 21 |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ✅ | 21 |  |
+| Yerçekimi bölgesi | ➖ |  |  |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
 
-## 14. Tehlike × Diğer (6)
-- ✅ asit / ölümcül nesne + slingshot yenileyici / anahtar-kapı / yere basmadan ödül (6)
+## Yerçekimi node (yeni) (16)
 
-## 15. Diğer × Diğer (3)
-- ✅ slingshot yenileyici + anahtar-kapı
-- ✅ slingshot yenileyici + yere basmadan ödül
-- ✅ anahtar-kapı + yere basmadan ödül
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Çift kanca | ➖ |  |  |
+| Slingshot | ➖ |  |  |
+| Duvar | ✅ |  |  |
+| Hareketli platform | ✅ |  |  |
+| Tetiklenen platform | ✅ |  |  |
+| Kırılan platform | ✅ |  |  |
+| Tek yönlü platform | ✅ |  |  |
+| Bounce pad | ➖ |  |  |
+| Takas bloğu | ➖ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ➖ |  |  |
+| Yerçekimi bölgesi | ✅ |  | Node bir bölge olmadan çalışmaz; bu çift node tanıtım odası. |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Çift kanca (15)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Slingshot | ✅ |  |  |
+| Duvar | ➖ |  |  |
+| Hareketli platform | ✅ |  |  |
+| Tetiklenen platform | ✅ |  |  |
+| Kırılan platform | ➖ |  |  |
+| Tek yönlü platform | ✅ |  |  |
+| Bounce pad | ✅ |  |  |
+| Takas bloğu | ✅ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ✅ |  |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ➖ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Slingshot (14)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Duvar | ✅ |  |  |
+| Hareketli platform | ✅ |  |  |
+| Tetiklenen platform | ➖ |  |  |
+| Kırılan platform | ➖ |  |  |
+| Tek yönlü platform | ✅ |  |  |
+| Bounce pad | ➖ |  | İki fırlatma üst üste biner. |
+| Takas bloğu | ➖ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ✅ |  |  |
+| Yerçekimi bölgesi | ➖ |  | Ters yerçekiminde slingshot henüz test edilmedi. |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Duvar (13)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Hareketli platform | ➖ |  |  |
+| Tetiklenen platform | ✅ |  |  |
+| Kırılan platform | ✅ |  |  |
+| Tek yönlü platform | ❌ |  |  |
+| Bounce pad | ✅ |  |  |
+| Takas bloğu | ✅ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ✅ |  |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ➖ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Hareketli platform (12)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Tetiklenen platform | ➖ | 11, 18, 19, 20 |  |
+| Kırılan platform | ✅ | 3, 11, 15, 20 |  |
+| Tek yönlü platform | ✅ | 13, 15, 20 |  |
+| Bounce pad | ✅ | 11, 13, 15, 20, 22 |  |
+| Takas bloğu | ➖ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ | 2, 3, 18, 22 |  |
+| Ölümcül nesne | ✅ | 13, 19, 20 |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ | 11, 20 |  |
+| Yere basmadan ödül | ✅ | 15 |  |
+
+## Tetiklenen platform (11)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Kırılan platform | ➖ | 11, 20 |  |
+| Tek yönlü platform | ✅ | 20 |  |
+| Bounce pad | ✅ | 11, 20 |  |
+| Takas bloğu | ➖ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ | 18 |  |
+| Ölümcül nesne | ✅ | 19, 20 |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ | 11, 20 |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Kırılan platform (10)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Tek yönlü platform | ✅ | 4, 9, 15, 20 |  |
+| Bounce pad | ✅ | 11, 15, 20 |  |
+| Takas bloğu | ➖ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ | 3 |  |
+| Ölümcül nesne | ✅ | 4, 20 |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ | 11, 20 |  |
+| Yere basmadan ödül | ✅ | 15 |  |
+
+## Tek yönlü platform (9)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Bounce pad | ✅ | 12, 13, 14, 15, 16, 20 |  |
+| Takas bloğu | ✅ |  |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ | 12 |  |
+| Ölümcül nesne | ✅ | 4, 13, 16, 20 |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ | 6, 16 |  |
+| Anahtar-kapı | ✅ | 20 |  |
+| Yere basmadan ödül | ✅ | 14, 15, 17 |  |
+
+## Bounce pad (8)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Takas bloğu | ✅ | 21 |  |
+| Diken | ✅ |  |  |
+| Asit | ✅ | 12, 22 |  |
+| Ölümcül nesne | ✅ | 13, 16, 20, 21 |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ➖ | 16 |  |
+| Anahtar-kapı | ✅ | 11, 20 |  |
+| Yere basmadan ödül | ✅ | 14, 15 |  |
+
+## Takas bloğu (yeni) (7)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Diken | ✅ |  |  |
+| Asit | ✅ |  |  |
+| Ölümcül nesne | ✅ | 21 | Hareketli ölümcül nesne hücrelerden geçer: blok köprü ya da kalkan olur, barikat olmaz. |
+| Yerçekimi bölgesi | ➖ |  |  |
+| Slingshot yenileyici | ➖ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Diken (yeni) (6)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Asit | ➖ |  |  |
+| Ölümcül nesne | ✅ |  |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Asit (5)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Ölümcül nesne | ✅ |  |  |
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Ölümcül nesne (4)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Yerçekimi bölgesi | ✅ |  |  |
+| Slingshot yenileyici | ✅ | 16 |  |
+| Anahtar-kapı | ✅ | 20 |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Yerçekimi bölgesi (yeni) (3)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Slingshot yenileyici | ✅ |  |  |
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Slingshot yenileyici (2)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Anahtar-kapı | ✅ |  |  |
+| Yere basmadan ödül | ✅ |  |  |
+
+## Anahtar-kapı (1)
+
+| Eşi | | Oda | Not |
+|---|---|---|---|
+| Yere basmadan ödül | ✅ |  |  |
 
 ## Toplam
-✅ 119 · ➖ 28 · ❌ 6 = 153
+
+✅ 187 · ➖ 57 · ❌ 9 = 253

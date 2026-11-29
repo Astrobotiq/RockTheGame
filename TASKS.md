@@ -8,38 +8,21 @@
 
 ### Hareketli node'lar (docs/hareketli-node-plani.md, branch `feature/moving-nodes`)
 
-- [ ] **Hareketli node gamepad testi** #test - `Node-Moving` prefab'ını bir odaya koy (startPoint/endPoint dünya koordinatı); taşıma, üç bırakış, yerden hop, duvara taşınma; çarpan 1 ve taşınan X'in sönmemesi hissi, due 2026-11-19
-
 ### Çok oyunculu
-
-- [ ] **MP 0: Steam'i iki bilgisayarda dene** #test - MP 9 kodda; build al, ikisinde Steam açık, lobide "Bağlantı: Steam", host Host ol → davet, diğeri kabul eder; yarış, bayrak, ceza, bitiş (docs/multiplayer-arkadasla-test.md §3a), due 2026-11-09
-- [ ] **MPG5: Hayalet kontur testi** #test - Multiplayer Play Mode: ölüp platform fazını kaydır, kontur hayaletin altında mı, tehlike ölümde görünüyor mu, gerçek nesnelerin arkasında mı, krem halka bantlarında okunuyor mu; sonra arkadaşla Steam (protokol 4); `feel-notlari.md`, due 2026-11-30
 
 ### Çok oyunculu: balon cezası (docs/multiplayer-ceza-balonu-plani.md)
 
-- [ ] **BB3: Balon cezası kural testleri** #test - `PenaltyFlowTests` yeni süreyle yeşil (3 → 2, 22 → 11, oda 1, ölüyken bekler, sonraki ölüm hedefte); yeni: asitten geçerken ölmez, patlamadan sonra collider açık, kapıda oda değişir, iptalde oyuncu serbest (testleri insan onaylar); iki pencerede ilk bakış. **Durum 2026-11-24:** `PenaltyFlowTests` bu cümledeki testlerin hepsini içeriyor (+ ses, poz, rakip snapshot) ve yeşil; testleri onayladın (2026-11-24); kalan: iki pencerede ilk bakış, due 2026-11-29
-- [ ] **BB7: Balon cezası gamepad testi** #test - iki pencere: süre ve hız (yavaş mı, sıkıcı mı), salınım, kapıda kamera kaydırması, sıfırlama pop'u görünüyor mu, ceza ölüm gibi mi duruyor, rakip penceresinde balonlu hayalet; değerler `feel-notlari.md`'ye, due 2026-12-01
-
 ### Çok oyunculu: pause ve yarıştan çıkış (docs/multiplayer-pause-plani.md)
 
-- [ ] **MPP3: Çok oyunculu pause testi** #test - iki oyuncu (Multiplayer Play Mode, sonra Steam): Start duraklatır, süre akıyor, rakip seni koptu saymıyor, devamda hayalet sıçramıyor, Quit rakibi anında lobiye atıyor, iki modda da; notlar `feel-notlari.md`'ye, due 2026-11-28
-
 ### Bounce pad: sıvı ışık + nota (docs/ui-research/bounce-pad/oneri.md, mockup `bounce-pad-yonler.html`)
-
-- [ ] **Nota sesi kulak testi** #test - müzik üstünde notalar uyumlu mu, detune var mı, zincir tırmanışı, ses sınırı ve aralık, enstrümanlar ayırt ediliyor mu, due 2026-11-23
-- [ ] **Bounce pad gamepad testi** #test - üç şekil; sıvı kenarda vuruş alanı okunuyor mu, her zıplamada renk ve ses farkı, patlama çok mu uzun/kısa, flaş rahatsız ediyor mu; değişiklikler `feel-notlari.md`'ye, due 2026-11-24
 
 ### Çiçek K4: kâğıt pasiflora (docs/flower-k4-plani.md, mockup `ui-research/flower-node/mockup/K4-kagit-pasiflora.html`; yalnızca görünüm, döngü ve kurallar değişmez)
 
 
 ### Çiçek hareket, tepki ve polen (docs/flower-hareket-plani.md; hepsi `FlowerBloom.cs`'e dokunduğu için sırayla, paralel değil)
 
-- [ ] **T13: Tepki PlayMode testleri** #test - yaklaşınca tepki, uzak çiçek etkilenmez, tutununca `Grip01` artar, kapalı çiçek sessiz, `FlowerNodeRulesTests` yeşil, due 2026-11-27
-- [ ] **T18: Tepki + polen gamepad ve CRT turu** #test - ortho 8/10/22, gökyüzü ve iplik tacı üstünde polen, pembe karakterle karışma, tepki yönü ve kol süpürmesi; değerler `feel-notlari.md`'ye, due 2026-11-28
 
 ### Teleport platformlar: takas blokları (docs/teleport-platform-plani.md, branch `feature/teleport-blocks`; DK Bananza Switcheroo Goo, tetik dash)
-
-- [ ] **TP6: Teleport bloklar gamepad testi** #test - tünel dash'in izi gibi mi (dokunduğum kadarı), okunurluk, dash durmasın mı dursun mu, tünel, bekleyen hücre; notlar `feel-notlari.md`'ye, due 2026-11-24
 
 ### Dünya etkileşimi: halka kırpma, asit çekimi, halka birleşmesi (docs/dunya-etkilesimi-plani.md, branch `feature/world-interaction`; yalnızca görsel)
 
@@ -72,6 +55,17 @@
 
 ## Someday
 
+### Diken yolu (spec: `docs/superpowers/specs/2026-11-29-spike-path-design.md`)
+
+- [ ] **SP1: Şekil örnekleme** #code - `SpikePathMath`: yay/oval ve yuvarlak kutu noktaları (kutupsal açı), örnekleme, 5 EditMode testi; ayrıntı: `docs/superpowers/plans/2026-11-29-spike-path.md`
+- [ ] **SP2: Alt yollar ve öldürme bandı** #code - görünür aralıklar, kapalı halka, 0°'yi geçen aralık, cömert bant, kısaltma, hedefe oturma hesabı + testler; ayrıntı: `docs/superpowers/plans/2026-11-29-spike-path.md`
+- [ ] **SP3: SpikePath bileşeni** #code - şerit mesh (UV0 s,n / UV1 L / UV2 teğet), alt yol başına trigger `EdgeCollider2D`, `SpikePathSettingsSO`; collider birikmesi ve kısa aralık testleri; ayrıntı: `docs/superpowers/plans/2026-11-29-spike-path.md`
+- [ ] **SP4: Shader ve Yumuşak stil** #code - `RockTheGame/SpikePath`, `M_SpikePath`, önizlemeden port, oda 9'da üç yön çekimi; ayrıntı: `docs/superpowers/plans/2026-11-29-spike-path.md`
+- [ ] **SP5: Kuvars stili** #code - prizma kümeleri, ışık hep sol üstten, kutu/çizgi/tarama arka planı çekimleri; ayrıntı: `docs/superpowers/plans/2026-11-29-spike-path.md`
+- [ ] **SP6: Editör** #code - stil düğmeleri, Scene tutamaçları, hedefe otur, ölçek uyarısı, menü, prefab; ayrıntı: `docs/superpowers/plans/2026-11-29-spike-path.md`
+- [ ] **SP7: Test odası ve doküman** #level - `RoomNew-MovingNodeTest`'e örnekler, Play Mode öldürme kontrolü, iki arka planda çekim, `hazards.md`, PlayMode suite; ayrıntı: `docs/superpowers/plans/2026-11-29-spike-path.md`
+- [ ] **SP8: Diken yolu gamepad testi** #test - okunurluk (CRT, node önünde), Yumuşak/Kuvars hissi, uç sıyırma (`killFraction`), boy/aralık, renk; `feel-notlari.md`; SP7'den sonra
+
 ### CRT
 
 - [ ] **CRT: slot mask prototipi** #code - mevcut shader'a dokunmadan kopya (`CRTFilter` → yeni shader); fiziksel piksel uzayında (`positionCS`) kanal bazlı slot mask (R/G/B dikey çubuklar, pitch ve gap parametre), kalın scanline bandı + aralık, gain telafisi; sanal piksel hücresine hizalı (6×6/8×8 fiziksel piksel); önce `docs/systems/`'te CRT doc'u var mı bak; alternatif: Lottes CRT shader'ını port etmek (lisansı doğrula); sebep: şu an gerçek CRT fosfor görünümü yok, referans: yakın plan fotoğrafta R/G/B çubuklar ve kalın scanline (kullanıcı şimdilik ilgilenmek istemedi)
@@ -83,8 +77,6 @@
 
 ### Çiçek: ek fikirler (docs/flower-hareket-plani.md "Dışarıda")
 
-- [ ] **Çiçek: şerit yönlenmesi (shader)** #code - iplik şeritleri elin yönüne eğilir (F5); T18 sonrası his yetersizse
-- [ ] **Çiçek: nişan çekimi + durağan çiçekte `Apply` atlama + Profiler** #code - uzanan eli takip eden yaprak (F7; nişan bilgisi bugün `TargetVisualizer`'da özel), durağan çiçekte her kare `SetPropertyBlock` israfı, 8 çiçekli ölçüm
 - [ ] **Polen: snap püfü ve uzak katman** #code - seçenek B'den; tutunurken damlama ilk sürümde yok (G-polen.md)
 
 ### Teknik borç ve build
@@ -140,7 +132,63 @@
 - [ ] **Teleport bloklar: yumuşak kenar çizimi** #code - TP6'da basamaklı kenar rahatsız ederse; `ApplyToView`'u marching squares mesh + `PolygonCollider2D` ile değiştir, kenar dash açısıyla düz; `SwapBlockGrid` ve testleri değişmez (docs/teleport-platform-plani.md "Sonraya")
 - [ ] **Basamak çıkma (≤ 0.13 birim)** #code - TP6'da çapraz tünelde yukarı yürüyememek rahatsız ederse; `KinematicPhysicsHandler`'da yürürken küçük basamağa otomatik çıkma, `PlayerStatsSO` tunable; 45°'ye kadar tünelde yürünür, dik basamak duvar kalır; bütün PlayMode testleri + gamepad his testi (docs/teleport-platform-plani.md "Sonraya")
 
+### Peri ve cam kavanoz (docs/superpowers/specs/2026-11-29-fairy-jar-design.md + plans/2026-11-29-fairy-jar.md; sırayla)
+
+- [ ] **FJ1: Peri hareketi ve `Fairy`** #code - `FairyMotionMath` (yörünge, süzülme, uçuş kavisi, `RespawnWait`), `FairySettingsSO`, durumlar InJar/Flying/Spent/Live; EditMode testleri + kullanılmış peri PlayMode testi (plan Task 1)
+- [ ] **FJ2: Kavanoz düşüş matematiği** #code - `FairyJarFallMath` + EditMode testleri (plan Task 2)
+- [ ] **FJ3: `GravityZone.Flipped` olayı** #code - yalnızca node çevirince yayınlanır, ölüm sıfırlaması tetiklemez; test + `gravity.md` (plan Task 3)
+- [ ] **FJ4: `FairyJar` bileşeni** #code - katı, dash taraması (`SwapBlockPair` kalıbı), `Flipped`'te kinematik düşüş, ölüm ve `RoomStateReset` sıfırlaması; J1–J5 + Review Focus PlayMode testleri (geliştirici onayı), tam PlayMode paketi (plan Task 4)
+- [ ] **FJ5: Peri/kavanoz prefab'ları ve çileklerin değişimi** #code - Editor gerekir; çilekleri listele (bağlantı varsa dur, sor), yer tutucu görseller, yerçekimi test odasına kavanoz, GDD + `collectibles.md` + `gravity.md` (plan Task 5)
+- [ ] **DJ1: Oda 6 kavanoz tutorial'ı akışı** #code - `DashJarTutorialFlow` + `DashJarTutorialSettingsSO` + EditMode testleri; ilk kol son node'a tutununca zaman 0'da kalır (plan Task 6)
+- [ ] **DJ2: Tutorial bileşeni ve ipuçları** #code - `DashJarTutorial`, ortak `TutorialTimeScale` / `TutorialHintGroup` (oda 5 de kullanır), `dash-jar-tutorial.md` (plan Task 7)
+- [ ] **DJ3: Oda 6 yerleşimi** #level - çilek yerine kavanoz (tepeden ≤ 5, dash sonu son node'a ≤ 9 birim), peri hedefi son node, üç ipucu grubu; Play Mode ölçümü (plan Task 8)
+- [ ] **FJ6: Peri, kavanoz ve oda 6 gamepad testi** #test - zaman durmaları, nişan toleransı 20°, dash'in kavanozdan geçişi, hit-stop 0.05, yörünge, kavanoz düşüşü 40/30; `feel-notlari.md` (plan Task 9)
+- [ ] **Peri ve cam: son görsel** #art - halftone/Bauhaus çizgisi, level arka planında okunurluk; FJ5'in yer tutucularının yerine
+
 ## Done
+
+- [x] ~~**Çiçek: şerit yönlenmesi (shader)** #code~~ (2026-11-29) - Yapılmadan kapatıldı (kullanıcı isteği). Eski kapsam: iplik şeritleri elin yönüne eğilir (F5); T18 sonrası his yetersizse
+- [x] ~~**Çiçek: nişan çekimi + durağan çiçekte `Apply` atlama + Profiler** #code~~ (2026-11-29) - Yapılmadan kapatıldı (kullanıcı isteği). Eski kapsam: uzanan eli takip eden yaprak (F7; nişan bilgisi bugün `TargetVisualizer`'da özel), durağan çiçekte her kare `SetPropertyBlock` israfı, 8 çiçekli ölçüm
+- [x] ~~**T13: Tepki PlayMode testleri** #test~~ (2026-11-29) - Kullanıcı isteğiyle kapatıldı. Listedeki testler tam yazılmadı: yalnızca dash rüzgârı + polen (`FlowerDashWindTests`) ve `FlowerNodeRulesTests` 6/6 yeşil; yaklaşınca/uzak çiçek/`Grip01`/kapalı çiçek testleri yok. Eski kapsam: yaklaşınca tepki, uzak çiçek etkilenmez, tutununca `Grip01` artar, kapalı çiçek sessiz, `FlowerNodeRulesTests` yeşil, due 2026-11-27
+- [x] ~~**T18: Tepki + polen gamepad ve CRT turu** #test~~ (2026-11-29) - Kullanıcı isteğiyle kapatıldı. Bu oturumda dash rüzgârı (14°, kullanıcı gücü beğendi) ve dash poleni eklendi; ortho 8/10/22 ve CRT turu yapıldığına dair not yok. Eski kapsam: ortho 8/10/22, gökyüzü ve iplik tacı üstünde polen, pembe karakterle karışma, tepki yönü ve kol süpürmesi; değerler `feel-notlari.md`'ye, due 2026-11-28
+
+### Teleport platformlar: takas blokları (docs/teleport-platform-plani.md, branch `feature/teleport-blocks`; DK Bananza Switcheroo Goo, tetik dash)
+
+- [x] ~~**TP6: Teleport bloklar gamepad testi** #test~~ (2026-11-29) - tünel dash'in izi gibi mi (dokunduğum kadarı), okunurluk, dash durmasın mı dursun mu, tünel, bekleyen hücre; notlar `feel-notlari.md`'ye, due 2026-11-24 [👤 Kullanıcı Active → Done, 2026-11-29]
+
+### Dünya etkileşimi: halka kırpma, asit çekimi, halka birleşmesi (docs/dunya-etkilesimi-plani.md, branch `feature/world-interaction`; yalnızca görsel)
+
+- [x] ~~**GF10: Ters yerçekiminde oda geçişi desteği** #code~~ (2026-11-29) - `UnfreezeFromTransition` yerçekimine bakmadan dünya yukarısına `+JumpVelocity` veriyor; öneri: destek yerçekimine karşı geçişte verilsin (normalde Up, tersken Down), yerçekimi yönünde geçişte hız korunsun; PlayMode testi, gamepad doğrulaması GF9'da (docs/systems/gravity.md), due 2026-11-30 [👤 Kullanıcı Active → Done, 2026-11-29]
+- [x] ~~**GF9: Yerçekimi alanları gamepad testi** #test~~ (2026-11-29) - dönüş okunuyor mu, sınırda salınım, tavanda zıplama/coyote/duvar hissi, node'un 360° çevirmesi, OncePerConnection; `feel-notlari.md`, due 2026-12-01 [👤 Kullanıcı Active → Done, 2026-11-29]
+
+### Bounce pad: sıvı ışık + nota (docs/ui-research/bounce-pad/oneri.md, mockup `bounce-pad-yonler.html`)
+
+- [x] ~~**Nota sesi kulak testi** #test~~ (2026-11-29) - sentez sesler beğenilmedi; vibrafon ve arp (VCSL CC0) seçildi, nota sönüşü titreşime de eklendi, kullanıcı onayladı, due 2026-11-23
+- [x] ~~**Bounce pad gamepad testi** #test~~ (2026-11-29) - üç şekil; sıvı kenarda vuruş alanı okunuyor mu, her zıplamada renk ve ses farkı, patlama çok mu uzun/kısa, flaş rahatsız ediyor mu; değişiklikler `feel-notlari.md`'ye, due 2026-11-24 [👤 Kullanıcı Active → Done, 2026-11-29]
+
+### Çok oyunculu: pause ve yarıştan çıkış (docs/multiplayer-pause-plani.md)
+
+- [x] ~~**MPP3: Çok oyunculu pause testi** #test~~ (2026-11-29) - iki oyuncu (Multiplayer Play Mode, sonra Steam): Start duraklatır, süre akıyor, rakip seni koptu saymıyor, devamda hayalet sıçramıyor, Quit rakibi anında lobiye atıyor, iki modda da; notlar `feel-notlari.md`'ye, due 2026-11-28 [👤 Kullanıcı Active → Done, 2026-11-29]
+
+### Çok oyunculu
+
+- [x] ~~**MP 0: Steam'i iki bilgisayarda dene** #test~~ (2026-11-29) - MP 9 kodda; build al, ikisinde Steam açık, lobide "Bağlantı: Steam", host Host ol → davet, diğeri kabul eder; yarış, bayrak, ceza, bitiş (docs/multiplayer-arkadasla-test.md §3a), due 2026-11-09 [👤 Kullanıcı Active → Done, 2026-11-29]
+- [x] ~~**MPG5: Hayalet kontur testi** #test~~ (2026-11-29) - Multiplayer Play Mode: ölüp platform fazını kaydır, kontur hayaletin altında mı, tehlike ölümde görünüyor mu, gerçek nesnelerin arkasında mı, krem halka bantlarında okunuyor mu; sonra arkadaşla Steam (protokol 4); `feel-notlari.md`, due 2026-11-30 [👤 Kullanıcı Active → Done, 2026-11-29]
+
+### Hareketli node'lar (docs/hareketli-node-plani.md, branch `feature/moving-nodes`)
+
+- [x] ~~**Hareketli node gamepad testi** #test~~ (2026-11-29) - `Node-Moving` prefab'ını bir odaya koy (startPoint/endPoint dünya koordinatı); taşıma, üç bırakış, yerden hop, duvara taşınma; çarpan 1 ve taşınan X'in sönmemesi hissi, due 2026-11-19 [👤 Kullanıcı Active → Done, 2026-11-29]
+
+### Yerçekimi alanları (docs/yercekimi-alani-plani.md)
+
+- [x] ~~**GF1: Yerçekimi işareti ve fizik sensörleri** #code~~ (2026-11-24) - `PlayerController.GravitySign`/`SetGravitySign`/`GravityChanged`; `KinematicPhysicsHandler` zemin/tavan sensörü, tek yönlü platform ve tavan köşe düzeltmesi aynalandı, `RefreshSensors` (yön dönünce bayat sensör olmasın). `GravityRulesTests` G1/G1b/G2a/G2b/G2c. Commit yok
+- [x] ~~**GF2: Ters yerçekiminde hava hareketi** #code~~ (2026-11-24) - `NormalState` yerçekimi/zıplama/apex/terminal hız/değişken zıplama/tavan kesmesi `* sign`; yerdeyken dönüş = `WalkOff` coyote, buffer korunur, yenileme yok. G3/G3b/G4/G4b/G4c. EditMode 828/828, PlayMode 160/160 (bir koşuda SP8c/SP8d tek seferlik kaldı, tekrarda geçti). Hareketli yüzey zıplama katkısı dünya ekseninde bırakıldı (GF8'de bak). Commit yok
+- [x] ~~**GF3: Ters yerçekiminde duvar ve kenar** #code~~ (2026-11-24) - duvarda kayma yerçekimi yönüne, duvar ve tırmanma zıplaması dikeyde aynalı, kenar algılama ve `ClimbTarget` aynalı (kenar duvarın alt ucunda), kenardan çıkış için stick yerçekimine karşı yönde (ters yerçekiminde aşağı; stick ekran-yönlü kaldı). G5/G5b/G6/G6b/G6c. Commit yok
+- [x] ~~**GF4: Ters yerçekiminde sallanma** #code~~ (2026-11-24) - tek ve çift kanca yerçekimi `* sign`, tek kanca hop yukarı hızı `* sign`, S1/S2 eğim kontrolü `Vector2.up * sign`; spiral ve slingshot dokunulmadı (SP testleri yeşil, ters yerçekiminde ayrıca denenmedi). G7/G8/G8b/G8c. EditMode 828/828, PlayMode 170/170 (`H2_LaunchPad_IgnoresJumpButton` aralıklı kalıyor, launch pad zamanlamasından gibi, GF ile ilgisiz görünüyor; temel durumda doğrulanmadı). Commit yok
+- [x] ~~**GF5: Yerçekimi bölgesi** #code~~ (2026-11-25) - `GravityZone` + `GravityZoneTracker` + `GravityZoneSelection`; takipçi trigger callback yerine her fizik adımında sorgular (gecikmeli yön sınırda hızı büyütebilirdi), oyuncuya `PlayerController.Awake` ekler (sahne değişmedi), `OnEndRespawn`'da `Recompute`. G9–G11b, `GravityZoneSelectionTests`. Commit yok
+- [x] ~~**GF6: Yerçekimi node'u** #code~~ (2026-11-25) - `GravityZone.Flip`/`ResetToAuthored` (ölümde), `GravityDirectionEventChannelSO` + `Gravity/SO/GravityDirectionChanged.asset`, `GravityFlipRotationEffect`, `Node-GravityFlip` varyantı (zone ve kanal sahnede atanacak). G12–G13c. EditMode 835/835, PlayMode 182/182 (iki koşu). Commit yok
+- [x] ~~**GF7: Takla görseli ve yer tutucu oklar** #code~~ (2026-11-25) - NewScene'de Player altına `Visual` kökü (gövde, gözler, toz FX), `PlayerGravityVisual` + `GravityFlipVisualMath`, `GravityFlipVisualDuration` 0,15; flipX/dash yönü/gözler/kollar/animatör dikey hızı aynalandı; `GravityArrowsVisual` + `Shader/GravityArrows` + `Prefab/New/Gravity/GravityZone.prefab`. Play Mode çekimi alındı. EditMode 841/841, PlayMode 186/186 (iki koşu). Takla hissi denenmedi (GF9). Commit yok
+- [x] ~~**GF8: Yerçekimi test odası ve doküman** #level~~ (2026-11-25) - `RoomNew-GravityTest` (id 102) + `RoomNew-GravityTestUpper` (103), NewScene x −960; başlangıç odası 1 olarak bırakıldı. Play Mode turu ışınlayarak (gamepad yok). `systems/gravity.md`, GDD §6.2, `bozulmamali-davranislar.md` G1–G15, hareket/duvar/kanca notları. Bulgu: yukarı oda geçişi ters yerçekiminde de dünya yönünde zıplatıyor (kamerada sorun görülmedi). EditMode 841/841, PlayMode 186/186 (iki koşu). Commit yok
 
 ### Çok oyunculu: balon cezası (docs/multiplayer-ceza-balonu-plani.md)
 
@@ -149,6 +197,8 @@
 - [x] ~~**BB4: Balon görseli ve uçma pozu** #art~~ (2026-11-24) - `Sprites/PenaltyBubble` shader'ı (halftone nokta dolgu kenara doğru büyür, yanardöner kenar, dünyaya sabit parlak yay, patlama halkası), hız yönünde esneme, şişme OutBack, uçma pozu (oyuncu kökü ~70° yatar, patlamada ve iptalde sıfırlanır); gerçek animasyon ayrı iş, hayalet pozu yatmaz
 - [x] ~~**BB5: Balon sesi ve titreşimi** #code~~ (2026-11-24) - şişme, yolculuk döngüsü, pop cue'ları (2D, SFX grubu) + `PenaltyVibrationSettingsSO`; sesler **yer tutucu** (`Assets/Audio/SFX/Penalty`, Python ile sentez, kulakla ayarlanır)
 - [x] ~~**BB6: Rakip balonu görür** #code~~ (2026-11-24) - `SnapshotMessage.InBubble` (ikinci bayrak baytının boş biti, paket büyümedi), protokol **v6** (v5'i `LeaveMessage` almıştı), balonda hız sıçraması ışınlanma sayılmaz, `GhostView` hayaletin çevresine soluk balon çizer; codec, builder, interpolator, GhostView EditMode + broadcaster PlayMode testleri
+- [x] ~~**BB3: Balon cezası kural testleri** #test~~ (2026-11-29) - `PenaltyFlowTests` yeni süreyle yeşil (3 → 2, 22 → 11, oda 1, ölüyken bekler, sonraki ölüm hedefte); yeni: asitten geçerken ölmez, patlamadan sonra collider açık, kapıda oda değişir, iptalde oyuncu serbest (testleri insan onaylar); iki pencerede ilk bakış. **Durum 2026-11-24:** `PenaltyFlowTests` bu cümledeki testlerin hepsini içeriyor (+ ses, poz, rakip snapshot) ve yeşil; testleri onayladın (2026-11-24); kalan: iki pencerede ilk bakış, due 2026-11-29 [👤 Kullanıcı Active → Done, 2026-11-29]
+- [x] ~~**BB7: Balon cezası gamepad testi** #test~~ (2026-11-29) - iki pencere: süre ve hız (yavaş mı, sıkıcı mı), salınım, kapıda kamera kaydırması, sıfırlama pop'u görünüyor mu, ceza ölüm gibi mi duruyor, rakip penceresinde balonlu hayalet; değerler `feel-notlari.md`'ye, due 2026-12-01 [👤 Kullanıcı Active → Done, 2026-11-29]
 
 ### Teleport bloklar (docs/teleport-platform-plani.md)
 

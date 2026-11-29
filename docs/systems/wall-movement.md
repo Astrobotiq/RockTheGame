@@ -1,10 +1,12 @@
 # Duvar: tırmanma, kenardan çıkma, kayma, duvar zıplaması
 
-*GDD §5.1, §5.2 "Duvar". Son kod doğrulaması: 2026-11-20 (stamina göstergesi halka yerine karakter yanıp sönmesi; 2026-11-16: duvara yapışma, temas kaybı kilitlemez; duvar zıplaması buffer'lı; ledge climb fizik adımında; tutunmaya giriş toleranslı; havadan duvar zıplaması; duvardan ayrılınca coyote yok; yer/hava tek durum `NormalState`).*
+*GDD §5.1, §5.2 "Duvar". Son kod doğrulaması: 2026-11-25 (ters yerçekimi; 2026-11-20: stamina göstergesi halka yerine karakter yanıp sönmesi; 2026-11-16: duvara yapışma, temas kaybı kilitlemez; duvar zıplaması buffer'lı; ledge climb fizik adımında; tutunmaya giriş toleranslı; havadan duvar zıplaması; duvardan ayrılınca coyote yok; yer/hava tek durum `NormalState`).*
 
 ## Tasarım niyeti
 
 Celeste kökenli "oyuncu dostu" katman. Duvar bir kurtarma alanı: yakalanırsın, biraz tırmanırsın, kayarsın, oradan zıplar, dash atar ya da kanca fırlatırsın. Sınırlı dayanıklılık (~6 sn) ve sınırlı kayma (~2 sn), duvarın kalıcı bir sığınak olmasını engeller.
+
+**Ters yerçekimi:** kayma yerçekimi yönüne (ekranda yukarı), zıplamaların dikeyi aynalı, kenar duvarın alt ucunda ve çıkış için stick ekranda aşağı tutulur; tırmanma stick'i ekran-yönlüdür. Ayrıntı: [`gravity.md`](gravity.md).
 
 ## İki ayrı durum
 

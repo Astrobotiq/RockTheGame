@@ -1,6 +1,6 @@
 # Ölüm ve yeniden doğma
 
-*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-11-23 (`PlayerHealth.LastKiller`; önceki: 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`).*
+*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-11-29 (güneş saati ölümü; önceki: 2026-11-23 `PlayerHealth.LastKiller`, 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`).*
 
 ## Tasarım niyeti
 
@@ -18,7 +18,9 @@ Can barı yok, tek temas öldürür. Ölüm hızlı ve ucuz olmalı ki "bir daha
    - `CollectibleInventoryManager`: envanterdeki geçici altınları geri alır.
    - `RoomKeyManager`: anahtarlar kalıcı değilse kapıyı eski hâline döndürür.
 
-Ölüm katmanı (`PlayerController.deathLayerMask`) öldürmez. Yalnızca kenardan çıkmanın tehlikeli bir yüzeye tırmanmasını engellemek için kullanılır (bkz. [`wall-movement.md`](wall-movement.md)). Öldüren her zaman `DeathZone`'dur. Tehlike türleri: [`hazards.md`](hazards.md).
+Ölüm katmanı (`PlayerController.deathLayerMask`) öldürmez. Yalnızca kenardan çıkmanın tehlikeli bir yüzeye tırmanmasını engellemek için kullanılır (bkz. [`wall-movement.md`](wall-movement.md)). Tehlikede öldüren her zaman `DeathZone`'dur. Tehlike türleri: [`hazards.md`](hazards.md).
+
+`DeathZone` dışında tek öldürme yolu güneş saatidir: odanın güneşi batınca `RoomSunTimer` doğrudan `PlayerHealth.Kill()` çağırır (`LastKiller` null). Bkz. [`clockwork.md`](clockwork.md).
 
 ## Ölüm efekti (karakterin kendi pikselleri)
 
@@ -81,6 +83,7 @@ Asit öldürünce kafa asitte kalır, ölümler arasında birikir.
 | Süreli yeniden doğan toplanabilirler (örn. slingshot yenileyici) | Hemen geri gelir | `Collectible.respawnsAfterDelay` |
 | Oyuncunun kaynakları (dash, slingshot, dayanıklılık) | Dolar | `OnStartRespawn` |
 | Duvar kayma süresi | İlk yere inişte dolar | `NormalState.OnLand` |
+| Güneş saati (`RoomSunTimer`) | Doğuşa döner | `IResettable`; süre kontrol oyuncuya geçince işler |
 | Dönen node, `OncePerNode` modu | **Sıfırlanmaz** | `FullRotationNode` `IResettable` değil |
 | Uyuyan odalardaki nesneler | **Sıfırlanmaz** | `IResettable` kaydı `OnEnable`/`OnDisable`'da yapılıyor; yalnızca o an aktif olan oda ve komşuları sıfırlanır |
 

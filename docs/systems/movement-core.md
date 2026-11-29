@@ -1,10 +1,12 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2 "Temel hareket" ve "His". Son kod doğrulaması: 2026-11-20 (spiral çıkışı `SpiralRelease`, SP8; `AirOverspeedReduce` 20; dash süresi fizik adımında; hit-stop platformları durdurur; havada duvar çarpması; köşe düzeltmesi; havaya giriş `AirEntry` profilleri; yer/hava tek durum `NormalState`).*
+*GDD §5.1, §5.2 "Temel hareket" ve "His". Son kod doğrulaması: 2026-11-25 (ters yerçekimi; 2026-11-20: spiral çıkışı `SpiralRelease`, SP8; `AirOverspeedReduce` 20; dash süresi fizik adımında; hit-stop platformları durdurur; havada duvar çarpması; köşe düzeltmesi; havaya giriş `AirEntry` profilleri; yer/hava tek durum `NormalState`).*
 
 ## Tasarım niyeti
 
 Celeste'ten alınan "oyuncu dostu" katman. Kanca oyunun kalbi, bu dosyadaki hareketler onu taşıyan zemin: hızlı tepki veren koşma, basılı tutma süresine göre yükselen zıplama, kenardan düşünce kısa bir tolerans ve tek hakkı olan bir dash.
+
+**Ters yerçekimi:** koşma değişmez; zıplama, apex, terminal hız, coyote ve tavan kesmesi `GravitySign` ile aynalanır, dash dünya yönünde kalır. Ayrıntı: [`gravity.md`](gravity.md).
 
 ## Kontroller
 

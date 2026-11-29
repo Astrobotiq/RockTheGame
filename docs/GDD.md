@@ -128,6 +128,10 @@ Her odanın kendi checkpoint'i ve gerekirse kendi kamera ayarı (yakınlık/uzak
 - **Fırlatma pedleri (launch pad)**: üstüne basınca belirli bir yönde fırlatır. Hareketli ve döngüsel versiyonları var.
 - **Takas blokları**: eş boyutlu pembe ve mavi iki çerçeve; dash'in süpürdüğü kısım karşı çerçevede aynı yerde belirir (bloğun tamamı değil), böylece tünel, merdiven ya da köprü kurulur.
 
+**Yerçekimi** (ayrıntı: [`systems/gravity.md`](systems/gravity.md))
+- **Yerçekimi bölgeleri**: içine girince yön yukarı/aşağı döner, hız korunur; çıkınca aşağı döner. Karakter tavanda yürür, bütün hareket seti aynalanır.
+- **Yerçekimi node'u**: etrafında bir tur dönünce odayı kaplayan bölge çevrilir.
+
 **Tehlikeler**
 - **Asit** ve akan asit.
 - **Dönen, hızlanan, hareket eden ve sınırdan sınıra döngüyle akan ölümcül nesneler.**
@@ -142,6 +146,7 @@ Her odanın kendi checkpoint'i ve gerekirse kendi kamera ayarı (yakınlık/uzak
 **Diğer**
 - **Kapılar** ve **anahtar-kapı bulmacaları.**
 - **NPC'ler** (bkz. §7).
+- **Güneş saati** (oda süre sınırı): odaya girince arka plandaki makinede güneş doğar; batana kadar odadan çıkılmazsa oyuncu ölür ve güneş yeniden doğar. Yalnız güneş makinesi olan odalarda. Ayrıntı: [`systems/clockwork.md`](systems/clockwork.md).
 
 ### 6.3 Hedef zorluk eğrisi
 Şu an 22 oda mevcut. Sıklıkla kullanılan üçlü: **fırlatma pedi + hareketli/dönen ölümcül tuzak + tek yönlü platform**. Dönen node ve wrapping sistemleri nadir, "vitrin" mekanikler. 60 odaya çıkarken her yeni dünya/tema en az bir yeni ve ayırt edici mekanik tanıtmalıdır; ayrıntılı eğri henüz yazılmadı (bkz. §12).

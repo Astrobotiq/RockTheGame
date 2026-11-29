@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kapı ve anahtar: 4 yön</title>
+<style>
+  body{margin:0;background:#1b1620;color:#eee8da;font:15px/1.45 system-ui,Segoe UI,sans-serif}
+  header,section{max-width:1140px;margin:0 auto;padding:14px 20px}
+  h1{margin:6px 0;font-size:24px} h2{margin:0 0 4px;font-size:20px}
+  canvas{display:block;width:100%;height:auto;border:3px solid #140c1c;background:#f2efe8}
+  .bar{position:sticky;top:0;z-index:2;background:#1b1620;border-bottom:1px solid #3a3040}
+  .bar>div{max-width:1140px;margin:0 auto;padding:10px 20px;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  button,select{font:inherit;background:#f1e6c7;color:#140c1c;border:0;padding:5px 12px;cursor:pointer}
+  .row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+  dl{display:grid;grid-template-columns:130px 1fr;gap:2px 12px;margin:8px 0 0}
+  dt{color:#fcae04} dd{margin:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kapı ve anahtar: 4 yön</h1>
+  <p>Solda oyun içi ölçek, sağda yakın plan. Sahneler kendi kendine döner: anahtarlar toplanır, kapı açılır, sonra arkandan kapanır. Zemin, sahnedeki <b>Şekiller</b> arka planının renkleriyle çizildi. Bunlar canvas eskizidir, oyundaki shader değildir.</p>
+</header>
+<div class="bar"><div>
+  <label>Kapı boyu <select id="h"><option>3</option><option>4</option><option selected>5</option><option>7.5</option></select> birim</label>
+  <label>Anahtar <select id="n"><option>1</option><option>2</option><option selected>3</option></select></label>
+  <label>Zemin <select id="bg"><option value="shapes">Şekiller (kırık beyaz)</option><option value="hatch">Tarama (mavi)</option></select></label>
+  <label><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+</div></div>
+<main id="main"></main>
+
+<script>
+const INK='#140c1c', PAPER='#f1e6c7', YEL='#fcae04', RED='#fc1e00', TEAL='#289aa4', DEEP='#04586c', BLUE='#597dce', NAVY='#30346d', PURP='#5a6088';
+const KEYC=[RED,YEL,BLUE];
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const inCubic=t=>t*t*t, outCubic=t=>1-Math.pow(1-t,3);
+const outBack=t=>{const c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+const wob=(since,f=38,d=7)=>since<0?0:Math.sin(since*f)*Math.exp(-since*d);
+const rnd=i=>{const x=Math.sin(i*91.7+13.1)*43758.5453;return x-Math.floor(x)};
+
+function poly(c,pts){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()}
+function fillStroke(c,fill,lw,stroke=INK){c.fillStyle=fill;c.fill();if(lw){c.lineWidth=lw;c.strokeStyle=stroke;c.stroke()}}
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+
+/* ---------- arka plan ve dünya ---------- */
+function mix(hex,base,a){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(hex),B=p(base);return `rgb(${A.map((v,i)=>Math.round(lerp(B[i],v,a)))})`}
+function background(c,w,h,u,kind){
+  if(kind==='hatch'){
+    c.fillStyle='#5270a6';c.fillRect(0,0,w,h);c.strokeStyle=mix('#77c888','#5270a6',.25);c.lineWidth=u*.16;
+    for(let x=-h;x<w+h;x+=u*.5){c.beginPath();c.moveTo(x,0);c.lineTo(x+h,h);c.stroke();c.beginPath();c.moveTo(x,h);c.lineTo(x+h,0);c.stroke()}
+    return;
+  }
+  const base='#f2efe8';c.fillStyle=base;c.fillRect(0,0,w,h);
+  const cols=['#e55d40','#f57a8e','#1fb7b2','#fdd98a','#ad6a9c','#0a0a0a'].map(x=>mix(x,base,.35));
+  const cell=u*4.2;let i=0;
+  for(let y=0;y<h+cell;y+=cell)for(let x=0;x<w+cell;x+=cell){
+    i++; if(rnd(i)>.7)continue;
+    c.save();c.translate(x+rnd(i+1)*cell*.6,y+rnd(i+2)*cell*.6);c.rotate(rnd(i+3)*6.3);
+    const s=u*lerp(1.4,3.2,rnd(i+4)),col=cols[Math.floor(rnd(i+5)*5)],t=Math.floor(rnd(i+6)*3);
+    c.beginPath(); if(t===0)c.arc(0,0,s/2,0,7); else if(t===1)c.rect(-s*.4,-s*.4,s*.8,s*.8); else poly(c,[[0,-s*.55],[s*.48,s*.3],[-s*.48,s*.3]]);
+    if(rnd(i+7)<.25){c.fillStyle=col;c.fill()}else{c.strokeStyle=col;c.lineWidth=Math.max(1.5,u*.09);c.stroke()}
+    c.restore();
+    c.fillStyle=cols[Math.floor(rnd(i+8)*6)];c.fillRect(x+rnd(i+9)*cell,y+rnd(i+10)*cell,u*.35,u*.35);
+  }
+}
+function terrain(c,x,y,w,h,u){
+  c.fillStyle='#e9a06b';c.fillRect(x,y,w,h);
+  c.fillStyle='#d98a55';for(let yy=y+u*.45;yy<y+h;yy+=u*.28)c.fillRect(x,yy,w,u*.07);
+  c.fillStyle='#f04fb0';c.fillRect(x,y,w,Math.min(h,u*.36));
+  for(let xx=x;xx<x+w-u*.1;xx+=u*.5){c.fillRect(xx+u*.06,y+u*.3,Math.min(u*.3,x+w-xx),u*.18)}
+  c.strokeStyle=INK;c.lineWidth=Math.max(1.5,u*.07);c.strokeRect(x,y,w,h);
+}
+function player(c,x,y,u,t){
+  c.save();c.translate(x,y+Math.sin(t*3)*u*.03);
+  c.fillStyle='#c73fad';poly(c,[[-u*.2,-u*.35],[-u*.75,-u*.5],[-u*.65,u*.15]]);c.fill();
+  rr(c,-u*.35,-u*.65,u*.7,u*.7,u*.22);fillStroke(c,'#ff51de',u*.08);
+  poly(c,[[-u*.28,-u*.62],[-u*.32,-u*.98],[-u*.08,-u*.78],[u*.04,-u*1.05],[u*.15,-u*.78],[u*.34,-u*.96],[u*.28,-u*.62]]);fillStroke(c,'#ff51de',u*.07);
+  c.fillStyle=INK;c.fillRect(u*.02,-u*.45,u*.08,u*.16);c.fillRect(u*.19,-u*.45,u*.08,u*.16);
+  c.restore();
+}
+
+/* ---------- yönler ----------
+   door(c,u,H,s): kapının sol üstü (0,0), genişlik u, boy H*u.
+   s: {n, got, since[i], open 0..1 (açılma ilerlemesi), openT, closing, hitT, t}
+   key(c,u,i,t): merkez (0,0)                                                     */
+const lw=u=>Math.max(1.6,u*.08);
+
+const DIRS=[
+{ id:'A', name:'A · Teller ve Penalar', tag:'"Rock" tarafı: kapı gergin tellerden bir duvar, anahtar gitar penası.',
+  info:{
+    'Kapalı':'Koyu klavye gövdesi, anahtar sayısı kadar kalın tel. Boy kaç olursa olsun teller sadece uzar.',
+    'İlerleme':'Her pena bir teli koparır (tel rengi = pena rengi). Kalan teller = kalan iş.',
+    'Açılış':'Son tel kopunca gövde üst köprünün içine fırlar.',
+    'Arkandan':'Gövde iner, teller gerilir ve titrer. Ses, titreşim ve görüntü aynı anda "twang".',
+    'Risk':'Kopan tel "kapı zayıflıyor, kırabilirim" diye okunabilir.',
+    'Yapım':'Kolay-orta: tek SDF shader ve tel titreşimi.'},
+  door(c,u,H,s){
+    const h=H*u, cap=u*.34;
+    const lift=s.closing? 1-inCubic(s.open) : inCubic(s.open);
+    const bodyH=(h)*(s.closing? 1-lift : 1-lift);
+    c.save();c.beginPath();c.rect(-u*.8,0,u*2.6,h+u);c.clip();
+    if(bodyH>2){
+      c.fillStyle=INK;c.fillRect(u*.04,0,u*.92,bodyH);
+      c.strokeStyle='#3a2c46';c.lineWidth=lw(u)*.7;
+      for(let y=bodyH-u*.5;y>0;y-=u*.75){c.beginPath();c.moveTo(u*.08,y);c.lineTo(u*.92,y);c.stroke()}
+      for(let i=0;i<s.n;i++){
+        const x=u*(s.n===1?.5:s.n===2?.34+i*.32:.23+i*.27);
+        const cut=i<s.got && !s.closing, since=s.since[i]??-1;
+        const amp=cut?0:u*.14*(wob(s.hitT,46,4)+(s.got>0&&i>=s.got?wob(s.t-s.last,52,6)*.7:0));
+        c.strokeStyle=KEYC[i];c.lineWidth=u*.11;c.lineCap='round';
+        if(cut){ // kopan tel uçlara doğru kıvrılır
+          const k=outBack(clamp(since*3));const len=lerp(bodyH/2,u*.55,k);
+          for(const [y0,d] of [[0,1],[bodyH,-1]]){
+            c.beginPath();c.moveTo(x,y0);c.quadraticCurveTo(x+u*.05,y0+d*len*.6,x+u*.28*k+u*.1*wob(since,30,4),y0+d*len);c.stroke();
+          }
+        }else{c.beginPath();c.moveTo(x,0);c.quadraticCurveTo(x+amp*2,bodyH/2,x,bodyH);c.stroke()}
+      }
+      c.strokeStyle=PAPER;c.lineWidth=lw(u);c.strokeRect(u*.04,0,u*.92,bodyH);
+      rr(c,-u*.05,bodyH-cap,u*1.1,cap,u*.08);fillStroke(c,PAPER,lw(u));
+    }
+    c.restore();
+    rr(c,-u*.12,-u*.06,u*1.24,cap,u*.08);fillStroke(c,PAPER,lw(u));
+    for(let i=0;i<s.n;i++){c.fillStyle=i<s.got?KEYC[i]:INK;c.beginPath();c.arc(u*(.5+(i-(s.n-1)/2)*.3),u*.11,u*.07,0,7);c.fill()}
+  },
+  key(c,u,i){
+    c.beginPath();c.moveTo(0,u*.55);c.bezierCurveTo(-u*.2,u*.4,-u*.62,-u*.1,-u*.45,-u*.36);c.bezierCurveTo(-u*.3,-u*.58,u*.3,-u*.58,u*.45,-u*.36);c.bezierCurveTo(u*.62,-u*.1,u*.2,u*.4,0,u*.55);
+    fillStroke(c,KEYC[i],lw(u)*1.3);
+    c.strokeStyle=PAPER;c.lineWidth=lw(u);c.beginPath();c.moveTo(u*.02,-u*.28);c.lineTo(-u*.14,u*.02);c.lineTo(u*.1,-u*.02);c.lineTo(-u*.04,u*.28);c.stroke();
+  }
+},
+{ id:'B', name:'B · Şekil Kilidi', tag:'Bauhaus: kapıda delikler var, anahtarlar o deliklere oturan şekiller.',
+  info:{
+    'Kapalı':'Kağıt rengi beton blok, kalın mürekkep kenar; her anahtar için bir oyuk (üçgen, kare, yarım disk).',
+    'İlerleme':'Toplanan şekil uçup oyuğuna oturur. Neyin eksik olduğu bir bakışta okunur.',
+    'Açılış':'Dolu şekiller döner, blok dilimlere ayrılır ve dilimler sırayla yukarı çekilir.',
+    'Arkandan':'Dilimler domino gibi üst üste düşer, her biri küçük bir vuruş.',
+    'Risk':'En "arayüz" duran yön. Beyaz zeminde yalnız kalın kenarla ayrışır, gövde zeminden koyu olmalı.',
+    'Yapım':'Kolay: SDF şekiller. UI diliyle bire bir uyumlu.'},
+  shape(c,i,r){c.beginPath();if(i===0)poly(c,[[0,-r],[r*.95,r*.7],[-r*.95,r*.7]]);else if(i===1)c.rect(-r*.75,-r*.75,r*1.5,r*1.5);else{c.arc(0,r*.35,r,Math.PI,0);c.closePath()}},
+  door(c,u,H,s){
+    const h=H*u, slices=Math.max(3,Math.round(H)), sh=h/slices;
+    for(let k=slices-1;k>=0;k--){
+      let p;
+      if(s.closing) p=1-inCubic(clamp(s.open*1.7-(slices-1-k)*.7/slices));
+      else p=inCubic(clamp(s.open*1.7-k*.7/slices));
+      if(p>=.999)continue;
+      const y=lerp(k*sh,-sh*.15,p), sx=1-p*.45;
+      const shake=u*.05*wob(s.hitT-(slices-1-k)*.03);
+      c.fillStyle=k%2?'#9a9791':'#b3afa6';c.fillRect(u*(1-sx)/2+shake,y,u*sx,sh);
+      c.strokeStyle=INK;c.lineWidth=lw(u)*1.5;c.strokeRect(u*(1-sx)/2+shake,y,u*sx,sh);
+    }
+    const a=s.closing?1:1-clamp(s.open*2.4);
+    if(a<=0)return;
+    c.globalAlpha=a;
+    for(let i=0;i<s.n;i++){
+      const cy=h*(i+1)/(s.n+1), filled=i<s.got, since=s.since[i]??-1;
+      c.save();c.translate(u*.5,cy);
+      const pop=1+.35*wob(since,26,6);c.scale(pop,pop);
+      if(filled&&s.open>0&&!s.closing)c.rotate(s.open*5);
+      this.shape(c,i,u*.34); fillStroke(c,filled?KEYC[i]:INK,lw(u));
+      if(!filled){c.save();c.scale(.5,.5);this.shape(c,i,u*.34);c.strokeStyle=KEYC[i];c.lineWidth=lw(u)*2.2;c.stroke();c.restore()}
+      c.restore();
+    }
+    c.globalAlpha=1;
+  },
+  socket(H,i,n){return [.5,H*(i+1)/(n+1)]},
+  key(c,u,i,t){c.rotate(Math.sin(t*2+i)*.25);this.shape(c,i,u*.5);fillStroke(c,KEYC[i],lw(u)*1.4)}
+},
+{ id:'C', name:'C · Obur Bekçi', tag:'Canlı engel: kapı uyuyan, şekerci bir yaratık. Anahtar yerine küp şeker.',
+  info:{
+    'Kapalı':'Uyuyan uzun bir surat. Ağzının yanında anahtar sayısı kadar boş diş yuvası.',
+    'İlerleme':'Her küp şeker ağzına uçar; çiğner, bir dişi yerine gelir, gözleri biraz daha açılır.',
+    'Açılış':'Kocaman esner ve yere doğru eriyip yassılaşır; açıkken şapkası görünür.',
+    'Arkandan':'Aniden dikilir, kaşlar çatık. NPC mizahı ve 4. duvar şakaları için hazır bir yüz.',
+    'Risk':'"Düşman yok" kuralıyla karışabilir: tehlikeli sanılmamalı. Duvarına tırmanılan bir surat tuhaf (belki güzel tuhaf).',
+    'Yapım':'Orta-zor: yüz animasyonu, 7.5 boyda gövdenin sıkıcı durmaması.'},
+  door(c,u,H,s){
+    const h=H*u;
+    const p=s.closing? 1-outBack(s.open) : inCubic(clamp((s.open-.3)/.7));
+    const vis=Math.max(u*.45,h*(1-p));
+    const breathe=s.open?0:Math.sin(s.t*2)*u*.025;
+    const w=u*(1+.35*clamp(p)+.18*wob(s.hitT,30,6));
+    c.save();c.translate(u*.5,h-vis);
+    rr(c,-w/2,-breathe,w,vis+breathe,u*.3);fillStroke(c,DEEP,lw(u)*1.5);
+    c.save();rr(c,-w/2,-breathe,w,vis+breathe,u*.3);c.clip();
+    c.fillStyle='#0b6d82';for(let y=u*2.7;y<vis;y+=u*.85){c.beginPath();c.ellipse(0,y,w*.34,u*.2,0,0,7);c.fill()}
+    c.restore();
+    if(vis>u*1.4){
+      const awake=s.closing?1:clamp(s.got/s.n+(s.open>0?1:0));
+      const lid=Math.max(.1,awake);
+      for(const sx of [-1,1]){
+        c.fillStyle=PAPER;c.beginPath();c.ellipse(sx*u*.22,u*.55,u*.16,u*.18*lid,0,0,7);c.fill();
+        c.fillStyle=INK;if(lid>.2){c.beginPath();c.arc(sx*u*.22,u*.57,u*.065,0,7);c.fill()}
+        if(s.closing){c.strokeStyle=INK;c.lineWidth=lw(u)*1.4;c.beginPath();c.moveTo(sx*u*.4,u*.24);c.lineTo(sx*u*.07,u*.42);c.stroke()}
+      }
+      const yawn=s.closing?0:Math.sin(Math.PI*clamp(s.open*1.8));
+      const chew=s.last>=0?Math.abs(wob(s.t-s.last,22,3)):0;
+      const mh=u*(.3+yawn*.9+chew*.3);
+      rr(c,-u*.38,u*.9,u*.76,mh,u*.12);fillStroke(c,INK,lw(u));
+      for(let i=0;i<s.n;i++){
+        const tw=u*.7/s.n, x=-u*.35+i*tw;
+        c.fillStyle=i<s.got?PAPER:'#3a2c46';c.fillRect(x+u*.02,u*.92,tw-u*.04,u*.2);
+      }
+      if(!s.got&&!s.open&&!s.closing){
+        c.fillStyle=PAPER;c.font=`bold ${u*.42}px system-ui`;
+        const f=(s.t*.6)%1;c.globalAlpha=1-f;c.fillText('z',u*.5+f*u*.3,u*.3-f*u*.7);c.globalAlpha=1;
+      }
+    }
+    // şapka (üst kapak): açıkken de görünür
+    rr(c,-w*.62,-u*.18-breathe,w*1.24,u*.24,u*.1);fillStroke(c,YEL,lw(u));
+    c.restore();
+  },
+  socket(){return [.5,1.0]},
+  key(c,u,i,t){
+    c.rotate(Math.sin(t*1.7+i)*.2);
+    poly(c,[[-u*.38,-u*.18],[0,-u*.42],[u*.42,-u*.2],[u*.04,u*.04]]);fillStroke(c,'#ffffff',lw(u));
+    poly(c,[[-u*.38,-u*.18],[u*.04,u*.04],[u*.04,u*.5],[-u*.38,u*.26]]);fillStroke(c,PAPER,lw(u));
+    poly(c,[[u*.04,u*.04],[u*.42,-u*.2],[u*.42,u*.24],[u*.04,u*.5]]);fillStroke(c,'#cdd2e4',lw(u));
+  }
+},
+{ id:'D', name:'D · Şeker Ambalajı', tag:'Ana karakterin dünyası: kapı büzgülü uçlu dev bir şeker ambalajı, anahtarlar fiyonk.',
+  info:{
+    'Kapalı':'Çizgili ambalaj, iki ucu büzgülü (karakterin taç ve pelerininin akrabası). Anahtar sayısı kadar iple bağlı.',
+    'İlerleme':'Her fiyonk bir bağı çözer; ip savrulup düşer, ambalaj biraz kabarır.',
+    'Açılış':'Ambalaj burgu gibi döner, çizgiler hızlanır ve yukarı sarılır.',
+    'Arkandan':'Yukarıdan açılıp iner, bağlar "şak" diye tekrar düğümlenir.',
+    'Risk':'Çizgiler kalabalık "Şekiller" zemininde gürültüye karışabilir. Karaktere benzediği için dost nesne sanılabilir.',
+    'Yapım':'Orta: şerit shader\'ı kolay, büzgü ve ip animasyonu ek iş.'},
+  door(c,u,H,s){
+    const h=H*u;
+    const p=s.closing? 1-inCubic(s.open) : inCubic(clamp((s.open-.15)/.85));
+    const vis=h*(1-p);
+    const frill=(y,d)=>{poly(c,[[u*.28,y],[-u*.12,y+d*u*.42],[u*.16,y+d*u*.3],[u*.36,y+d*u*.48],[u*.52,y+d*u*.3],[u*.72,y+d*u*.48],[u*.86,y+d*u*.3],[u*1.12,y+d*u*.42],[u*.72,y]]);fillStroke(c,'#a36bff',lw(u))};
+    if(vis>u*.4){
+      frill(vis,1);
+      c.save();rr(c,0,0,u,vis,u*.28);c.clip();
+      c.fillStyle='#a36bff';c.fillRect(0,0,u,vis);
+      const phase=s.open*u*14, step=u*.8;
+      c.fillStyle=NAVY;
+      for(let y=-step*2+(phase%step);y<vis+step;y+=step)poly(c,[[0,y],[u,y-u*.55],[u,y-u*.17],[0,y+u*.38]]),c.fill();
+      c.fillStyle='rgba(255,255,255,.35)';c.fillRect(u*.14,0,u*.12,vis);
+      c.restore();
+      rr(c,0,0,u,vis,u*.28);c.strokeStyle=INK;c.lineWidth=lw(u)*1.5;c.stroke();
+    }
+    frill(0,-1);
+    for(let i=0;i<s.n;i++){
+      const y=h*(i+1)/(s.n+1), cut=i<s.got&&!s.closing, since=s.since[i]??-1;
+      if(s.closing&&y>vis)continue;
+      if(!s.closing&&y>vis)continue;
+      c.save();
+      if(cut){const f=Math.max(0,since);if(f>.7){c.restore();continue}c.globalAlpha=1-f/.7;c.translate(f*u*1.6,f*f*u*5);c.translate(u/2,y);c.rotate(f*6);c.translate(-u/2,-y)}
+      const sq=s.closing?wob(s.hitT,34,6):0;
+      c.fillStyle=KEYC[i];c.strokeStyle=INK;c.lineWidth=lw(u);
+      c.fillRect(-u*.05,y-u*.09,u*1.1,u*.18);c.strokeRect(-u*.05,y-u*.09,u*1.1,u*.18);
+      c.translate(u*.5,y);c.scale(1+sq*.5,1+sq*.5);this.bow(c,u*.7,KEYC[i]);
+      c.restore();
+    }
+  },
+  bow(c,u,col){
+    poly(c,[[0,0],[-u*.55,-u*.35],[-u*.55,u*.3]]);fillStroke(c,col,lw(u));
+    poly(c,[[0,0],[u*.55,-u*.35],[u*.55,u*.3]]);fillStroke(c,col,lw(u));
+    rr(c,-u*.14,-u*.16,u*.28,u*.3,u*.08);fillStroke(c,col,lw(u));
+  },
+  socket(H,i,n){return [.5,H*(i+1)/(n+1)]},
+  key(c,u,i,t){c.rotate(Math.sin(t*2.4+i)*.22);this.bow(c,u*1.05,KEYC[i]);c.strokeStyle=INK;c.lineWidth=lw(u);c.beginPath();c.moveTo(-u*.05,u*.15);c.lineTo(-u*.22,u*.55);c.moveTo(u*.05,u*.15);c.lineTo(u*.22,u*.55);c.stroke()}
+}
+];
+
+/* ---------- zaman çizelgesi ---------- */
+const COLLECT=1.1, FIRST=1.2, OPEN_DUR=1.2, HOLD=1.8, CLOSE_DUR=.55, AFTER=1.8, FLY=.38;
+function state(t,n){
+  const openAt=FIRST+(n-1)*COLLECT+FLY+.45, closeAt=openAt+OPEN_DUR+HOLD, total=closeAt+CLOSE_DUR+AFTER;
+  t%=total;
+  const picks=[...Array(n)].map((_,i)=>FIRST+i*COLLECT);
+  const s={t,n,got:0,since:[],picks,last:-1,open:0,closing:false,hitT:-1,total};
+  picks.forEach((p,i)=>{const a=p+FLY;if(t>=a){s.got++;s.since[i]=t-a;s.last=a}});
+  if(t>=openAt)s.open=clamp((t-openAt)/OPEN_DUR);
+  if(t>=closeAt){s.closing=true;s.open=clamp((t-closeAt)/CLOSE_DUR);s.hitT=t>=closeAt+CLOSE_DUR?t-closeAt-CLOSE_DUR:-1;
+    if(s.open>=1)s.open=1; s.got=n;}
+  // kapanma bittikten sonra kapı tekrar "kapalı" durur
+  return s;
+}
+
+/* ---------- sahneler ---------- */
+const W=1100, HG=470, GAME=720;
+const main=document.getElementById('main'), cards=[];
+for(const d of DIRS){
+  const sec=document.createElement('section');
+  sec.innerHTML=`<h2>${d.name}</h2><div>${d.tag}</div>
+  <div class="row"><button data-a="play">Durdur</button><button data-a="step">Anahtar topla / ilerlet</button><button data-a="reset">Baştan</button></div>
+  <canvas width="${W}" height="${HG}"></canvas>
+  <dl>${Object.entries(d.info).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  main.appendChild(sec);
+  const card={d,c:sec.querySelector('canvas').getContext('2d'),t:0,playing:true,stopAt:null};
+  sec.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.a, playBtn=sec.querySelector('[data-a=play]');
+    if(a==='play'){card.playing=!card.playing;card.stopAt=null}
+    if(a==='reset'){card.t=0;card.playing=true;card.stopAt=null}
+    if(a==='step'){
+      const n=+val('n'), s=state(card.t,n), openAt=FIRST+(n-1)*COLLECT+FLY+.45;
+      const marks=[...s.picks.map(p=>p+FLY+.5),openAt+OPEN_DUR+.4,openAt+OPEN_DUR+HOLD+CLOSE_DUR+.8,s.total];
+      const base=card.t-s.t; card.stopAt=base+marks.find(m=>m>s.t+.05); card.playing=true;
+    }
+    playBtn.textContent=card.playing?'Durdur':'Oynat';
+  });
+  cards.push(card);
+}
+function val(id){return document.getElementById(id).value}
+
+function scene(card){
+  const {c,d}=card, H=+val('h'), n=+val('n'), s=state(card.t,n);
+  if(s.closing&&s.open>=1)s.closing=true;
+  c.save();c.clearRect(0,0,W,HG);
+
+  /* oyun ölçeği */
+  const u=36;
+  c.save();c.beginPath();c.rect(0,0,GAME,HG);c.clip();
+  background(c,GAME,HG,u,val('bg'));
+  const floorY=HG-70, top=floorY-H*u, doorX=GAME-190;
+  terrain(c,-4,floorY,GAME+8,80,u);
+  terrain(c,doorX-u*2,-4,u*5,top+4,u);
+  player(c,70,floorY,u,s.t);
+  const keyPos=i=>[[190,floorY-80],[300,floorY-190],[410,floorY-100]][i];
+  c.save();c.translate(doorX,top);d.door(c,u,H,s);c.restore();
+  for(let i=0;i<n;i++){
+    const [kx,ky]=keyPos(i), f=(s.t-s.picks[i])/FLY;
+    if(f>=1)continue;
+    const [sx,sy]=d.socket?d.socket(H,i,n):[.5,H*(i+1)/(n+1)];
+    const tx=doorX+sx*u, ty=top+sy*u, k=f<0?0:f*f;
+    if(f>=0)for(let j=1;j<5;j++){const kk=Math.max(0,f-j*.07)**2;c.fillStyle=KEYC[i];c.globalAlpha=.5-j*.1;c.fillRect(lerp(kx,tx,kk)-4,lerp(ky,ty,kk)-Math.sin(Math.PI*kk)*60-4,8,8)}
+    c.globalAlpha=1;
+    c.save();c.translate(lerp(kx,tx,k),lerp(ky,ty,k)+(f<0?Math.sin(s.t*3+i)*4:-Math.sin(Math.PI*k)*60));d.key(c,u*.95,i,s.t);c.restore();
+  }
+  c.restore();
+
+  /* yakın plan */
+  c.save();c.beginPath();c.rect(GAME,0,W-GAME,HG);c.clip();c.translate(GAME,0);
+  const z=Math.min(86,(HG-90)/(H+.4)), pw=W-GAME;
+  background(c,pw,HG,z*.6,val('bg'));
+  const zy=(HG-H*z)/2-8;
+  terrain(c,-4,zy+H*z,pw+8,HG,z*.5);
+  terrain(c,70,-4,z+110,zy+4,z*.5);
+  c.save();c.translate(125,zy);d.door(c,z,H,s);c.restore();
+  const kz=62;
+  for(let i=0;i<n;i++){c.save();c.translate(pw-70,150+i*95);c.globalAlpha=s.t<s.picks[i]?1:.18;d.key(c,kz,i,s.t);c.restore()}
+  c.restore();
+  c.fillStyle=INK;c.fillRect(GAME-3,0,6,HG);
+
+  if(document.getElementById('crt').checked){c.fillStyle='rgba(20,12,28,.11)';for(let y=0;y<HG;y+=4)c.fillRect(0,y,W,2)}
+  c.restore();
+}
+
+let prev=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  for(const card of cards){
+    if(card.playing){card.t+=dt;if(card.stopAt!==null&&card.t>=card.stopAt){card.t=card.stopAt;card.playing=false;card.stopAt=null}}
+    scene(card);
+  }
+  requestAnimationFrame(frame);
+}
+// ?t=3.2 verilirse o anda donar (ekran görüntüsü kontrolü için)
+const q=new URLSearchParams(location.search);
+if(q.has('t'))cards.forEach(c=>{c.t=+q.get('t');c.playing=false});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

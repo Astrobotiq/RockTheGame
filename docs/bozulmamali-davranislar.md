@@ -92,13 +92,35 @@ Yerçekimi çarpanları `PlayerStats.asset`'ten okunur; korunan şey hangi giri�
 | SP7 | Ters dönen spiral, tutunurken kendi yönünde `reverseEveryDegrees` (360°) dönünce yön değiştirir ve tutundukça her seferinde tekrarlar; bırakınca ilk yönüne döner. Normal spiral hiç yön değiştirmez. *(17 Kasım 2026)* |
 | SP8 | Spiralden tetiği bırakarak çıkış, bırakış hızından hızlıdır (spin teğetinde itme + kısa süre havada fren yok). Yalnızca spiral node'a özel; kopma, çift kanca, slingshot ve respawn'da verilmez; spinin tersine ya da çok yavaşken verilmez. *(20 Kasım 2026)* |
 
+## Yerçekimi
+
+Ters yerçekimi `PlayerController.GravitySign` ile ([`gravity.md`](systems/gravity.md)). Normal yerçekimindeki bütün kurallar değişmeden geçerlidir. *(25 Kasım 2026)*
+
+| ID | Kural |
+|---|---|
+| G1 | Ters yerçekiminde oyuncu tavana düşer ve orada yerde sayılır; sensörler yer değiştirir. |
+| G2 | Tek yönlü platform yerçekimine göre çalışır: yerçekimi yönünde gelince durdurur, tersinden geçilir. Yön değişimi hıza dokunmaz. |
+| G3 | Tavanda tam zıplama normal tam zıplamayla aynı yüksekliği verir; tavana inmek dash hakkını yeniler. |
+| G4 | Yerdeyken yön dönerse coyote işler, tamponlu zıplama korunur, hiçbir hak yenilenmez; karşı yüzeye çarpmak yükselişi keser. |
+| G5 | Ters yerçekiminde duvarda kayma yerçekimi yönüne, duvar zıplaması duvardan dışarı ve yerçekimine karşıdır. |
+| G6 | Kenar duvarın alt ucundadır; çıkış için stick yerçekimine karşı tutulur; duvardayken yön dönerse duvarda kalınır. |
+| G7 | Ters yerçekiminde durgun tutunan oyuncu node'un üstünde dinlenir ve stick ekran-yönlü iter (sağ sağa). Stick bırakılmadıkça dönüş yönü yerçekimi değişse de aynı kalır. |
+| G8 | Sallanırken yön dönerse ip kopmaz, sarkaç yeni yöne salınır; hafif eğik yüzeye çarpınca inilir, dik yüzeyde kanca kopar. |
+| G9 | Bölgeye girince hız korunur, yalnızca çekim yönü değişir. |
+| G10 | Bölgeden çıkınca yön aşağıdır; kenarı açık bölgede salınım büyümez; kapalı bölge sayılmaz. |
+| G11 | Işınlanmadan sonra yön konumdan türetilir; üst üste bölgelerde son girilen kazanır. |
+| G12 | Node etrafında bir tur bölgeyi çevirir; aynı tutunuşta yalnızca bir kez. |
+| G13 | Ölünce bölge yazıldığı yöne, oyuncu respawn konumunun yönüne döner; ölüm yoksa bölge yönünü korur. |
+| G14 | Yön dönünce bakış yönü (dash yönü) korunur; görsel kök 180° döner, fizik objesi dönmez; animasyon yerçekimine göre dikey hızı okur. |
+| G15 | Bölge okları bölgenin o anki yönünü gösterir. |
+
 ## Düzeltilen sapmalar
 
 - **S1 ve S2, 20° ve üstü eğimler (5 Kasım 2026):** Tek kanca çarpışmayı 0.5 yarıçaplı daireyle arıyordu. Oyuncunun 1x1 kutusunun köşesi yüzeye önce değiyor, daire yüzeye ulaşamıyor ve karakter sallanmada takılı kalıyordu; 50° ve 60°'de kanca da kopmuyordu. Artık arama oyuncunun kendi kutusuyla yapılıyor. Çift kanca hâlâ 0.4 yarıçaplı daire kullanıyor ve eğimde test edilmedi.
 
 ## Testler
 
-`Assets/Tests/PlayMode/`: `DashRulesTests`, `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`. D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre bantları (W1'in ~6 sn'si) `PlayerStatsSanityTests`'te. Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
+`Assets/Tests/PlayMode/`: `DashRulesTests`, `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`, `GravityRulesTests`. D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre bantları (W1'in ~6 sn'si) `PlayerStatsSanityTests`'te. Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
 
 ## Henüz kural olmayanlar
 

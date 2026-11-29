@@ -8362,6 +8362,7 @@ GameObject:
   - component: {fileID: 2209841978651567477}
   - component: {fileID: 5325641396400589383}
   - component: {fileID: 1279227873726922342}
+  - component: {fileID: 2379918871472944546}
   m_Layer: 0
   m_Name: Circle-BG
   m_TagString: Untagged
@@ -8455,6 +8456,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32d8de5055a14504194899af4cc54af7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.RoomClippedRenderer
+--- !u!114 &2379918871472944546
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3776206779443049395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37375b8c3db1afc4295b1fc0c7433e70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.NodeHaloLink
+  tint: {r: 0.93333334, g: 0.44705883, b: 0.5176471, a: 1}
 --- !u!1 &3863807080951226162
 GameObject:
   m_ObjectHideFlags: 0
@@ -11569,6 +11583,7 @@ GameObject:
   - component: {fileID: 6406880576279276602}
   - component: {fileID: 6066792544700026179}
   - component: {fileID: 2202833667983495635}
+  - component: {fileID: 1108279749703880604}
   m_Layer: 0
   m_Name: Circle-BG
   m_TagString: Untagged
@@ -11662,6 +11677,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32d8de5055a14504194899af4cc54af7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.RoomClippedRenderer
+--- !u!114 &1108279749703880604
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8221511283909385236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37375b8c3db1afc4295b1fc0c7433e70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.NodeHaloLink
+  tint: {r: 0.93333334, g: 0.44705883, b: 0.5176471, a: 1}
 --- !u!1 &8358860970664716301
 GameObject:
   m_ObjectHideFlags: 0

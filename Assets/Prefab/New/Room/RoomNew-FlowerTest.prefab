@@ -680,6 +680,7 @@ GameObject:
   - component: {fileID: 5142302536975865448}
   - component: {fileID: 7351122588428388957}
   - component: {fileID: 6785784088359188733}
+  - component: {fileID: 235411299687916740}
   m_Layer: 0
   m_Name: Circle-BG
   m_TagString: Untagged
@@ -773,6 +774,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32d8de5055a14504194899af4cc54af7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.RoomClippedRenderer
+--- !u!114 &235411299687916740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4276774422279764869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37375b8c3db1afc4295b1fc0c7433e70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.NodeHaloLink
+  tint: {r: 0.93333334, g: 0.44705883, b: 0.5176471, a: 1}
 --- !u!1 &4502706724855906459
 GameObject:
   m_ObjectHideFlags: 0

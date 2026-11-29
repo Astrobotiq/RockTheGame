@@ -45,6 +45,11 @@ namespace New_Scripts.Player
         public float DashDuration = 0.15f;
         public float DashImpactMultiplier = 2f;
         public float DashEndMomentumMultiplier = 0.15f;
+        [Tooltip("Dash takas bloğu malzemesini yararken hız çarpanı. Süre aynı kalır, mesafe kısalır. 1 = direnç yok.")]
+        [Range(0.1f, 1f)]
+        public float DashMaterialSpeedMultiplier = 0.5f;
+        [Tooltip("Slingshot fırlatışı bu hızın altına inene kadar takas bloğu malzemesini taşır (birim/sn).")]
+        public float SlingshotSwapMinSpeed = 20f;
         public float DashSpeed => DashDistance / DashDuration;
 
         [Header("Moving Node")]

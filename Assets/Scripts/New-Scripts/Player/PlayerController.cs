@@ -190,6 +190,9 @@ namespace New_Scripts.Player
             CurrentState?.UpdateState();
         }
 
+        /// <summary>Durum bu adımın hızını belirledikten sonra, hareket çözülmeden hemen önce.</summary>
+        public event Action BeforeMove;
+
         private void FixedUpdate()
         {
             if (_isPaused) return;
@@ -204,6 +207,7 @@ namespace New_Scripts.Player
             bool isDashing = CurrentState is DashState;
             float ceilingCorrection = isDashing || IsInNormalAir ? Stats.CeilingCornerCorrection : 0f;
             float dashCorrection = isDashing ? Stats.DashCornerCorrection : 0f;
+            BeforeMove?.Invoke();
             Velocity = physicsHandler.Move(Velocity * Time.fixedDeltaTime, ceilingCorrection, dashCorrection);
         }
 

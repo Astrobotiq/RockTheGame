@@ -34,6 +34,8 @@ MonoBehaviour:
   DashDuration: 0.16
   DashImpactMultiplier: 0.5
   DashEndMomentumMultiplier: 0.28
+  DashMaterialSpeedMultiplier: 0.5
+  SlingshotSwapMinSpeed: 20
   MovingNodeLaunchMultiplier: 1
   MovingNodeCarryDecayTime: 0.6
   MovingNodeInertia: 0.6

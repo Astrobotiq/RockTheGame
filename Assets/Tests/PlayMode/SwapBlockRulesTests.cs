@@ -43,6 +43,25 @@ namespace RockTheGame.Tests.PlayMode
 
         // ---- Kurulum ----
 
+        private float _materialMultiplier;
+
+        // SB1-SB6 geometri kurallarını sınar ve dash'in bloğu sonuna kadar yarmasına dayanır: direnç kapalı koşarlar.
+        // Direncin kendisi SB7'de, asset'teki gerçek değerle sınanır.
+        [UnitySetUp]
+        public IEnumerator DisableMaterialDrag()
+        {
+            _materialMultiplier = Player.Stats.DashMaterialSpeedMultiplier;
+            Player.Stats.DashMaterialSpeedMultiplier = 1f;
+            yield break;
+        }
+
+        [UnityTearDown]
+        public IEnumerator RestoreMaterialDrag()
+        {
+            Player.Stats.DashMaterialSpeedMultiplier = _materialMultiplier;
+            yield break;
+        }
+
         private static void EnsureTiles()
         {
             if (_solidTile != null) return;
@@ -76,7 +95,7 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         /// <summary>İki çerçeveyi verilen sol-alt köşelere kurar; pair Awake'te bütün hücreleri A'ya boyar.</summary>
-        private Rig SpawnPair(Vector2 originA, Vector2 originB)
+        private Rig SpawnPair(Vector2 originA, Vector2 originB, int cols = N)
         {
             EnsureTiles();
             var root = new GameObject("SwapBlockPair_Test");
@@ -87,6 +106,7 @@ namespace RockTheGame.Tests.PlayMode
             rig.Pair = root.AddComponent<SwapBlockPair>();
             rig.FrameA = MakeFrame(root.transform, "FrameA", originA, out Tilemap a, out rig.CompA);
             rig.FrameB = MakeFrame(root.transform, "FrameB", originB, out Tilemap b, out rig.CompB);
+            SetField(rig.Pair, "cols", cols);
             SetField(rig.Pair, "frameA", a);
             SetField(rig.Pair, "frameB", b);
             SetField(rig.Pair, "pinkTile", _solidTile);
@@ -490,6 +510,132 @@ namespace RockTheGame.Tests.PlayMode
             Assert.AreEqual(baseline.Distance, withBlock.Distance, 0.01f, "çapraz dash bloğa takıldı");
             Assert.AreEqual(baseline.ExitVelocity.x, withBlock.ExitVelocity.x, 0.05f, "çıkış hızı (x) değişti");
             Assert.AreEqual(baseline.ExitVelocity.y, withBlock.ExitVelocity.y, 0.05f, "çıkış hızı (y) değişti");
+        }
+
+        // ---- SB7 ----
+
+        private sealed class Trace
+        {
+            public readonly List<float> Speeds = new List<float>();
+            public float Distance;
+            public Vector2 ExitVelocity;
+            public int SolidOverlaps;
+        }
+
+        /// <summary>Dash boyunca her fizik adımının hızını ve gövdenin katı bir hücreyle çakışmasını kaydeder.</summary>
+        private IEnumerator TraceDash(Vector2 direction, Trace trace)
+        {
+            Input.LeftStick = direction;
+            yield return PressDash();
+            Assert.IsInstanceOf<DashState>(Player.CurrentState, "dash başlamadı");
+            Vector2 start = Player.PlayerRigidbody.position;
+
+            float deadline = Time.unscaledTime + Timeout;
+            while (Player.CurrentState is DashState && Time.unscaledTime < deadline)
+            {
+                yield return new WaitForFixedUpdate();
+                if (Player.IsPaused) continue;
+                if (Player.CurrentState is DashState) trace.Speeds.Add(Player.Velocity.magnitude);
+                Bounds b = Player.PlayerCollider.bounds;
+                foreach (var hit in Physics2D.OverlapBoxAll(b.center, b.size * 0.98f, 0f, 1 << GroundLayer))
+                    if (hit is CompositeCollider2D) trace.SolidOverlaps++;
+            }
+
+            Input.LeftStick = Vector2.zero;
+            trace.Distance = Vector2.Dot(Player.PlayerRigidbody.position - start, direction.normalized);
+            trace.ExitVelocity = Player.Velocity;
+            yield return WaitForHitStopEnd();
+        }
+
+        [UnityTest]
+        public IEnumerator SB7_DashInsideThickMaterial_StaysSlowed_SameDuration_ShorterDistance()
+        {
+            yield return LandOnFloor();
+            var baseline = new Trace();
+            yield return TraceDash(Vector2.right, baseline);
+            yield return ResetPlayerAt(Origin);
+            yield return WaitForGround();
+
+            Player.Stats.DashMaterialSpeedMultiplier = 0.5f;
+            Rect body = PlayerRect();
+            var rig = SpawnPair(OriginForBodyRows(body, 0.1f), new Vector2(body.xMin + 30f, body.yMin - 1f), 80);
+
+            var slowed = new Trace();
+            yield return TraceDash(Vector2.right, slowed);
+
+            float slow = Player.Stats.DashSpeed * 0.5f;
+            Assert.AreEqual(baseline.Speeds.Count, slowed.Speeds.Count, "dash süresi değişmemeli");
+            for (int i = 0; i < slowed.Speeds.Count; i++)
+                Assert.AreEqual(slow, slowed.Speeds[i], 0.1f, $"adım {i}: malzemenin içinde hız sabit kalmalı");
+            Assert.AreEqual(baseline.Distance * 0.5f, slowed.Distance, 0.1f, "mesafe yarıya inmeli");
+            Assert.AreEqual(baseline.ExitVelocity.x * 0.5f, slowed.ExitVelocity.x, 0.1f, "içeride biten dash yavaş çıkar");
+            Assert.AreEqual(0, slowed.SolidOverlaps, "oyuncu katı hücreye gömülmemeli");
+            Assert.Greater(rig.Grid.CountSolid(SwapBlockSide.B), 0);
+        }
+
+        [UnityTest]
+        public IEnumerator SB7_LeavingThinMaterial_RestoresFullSpeed()
+        {
+            yield return LandOnFloor();
+            Player.Stats.DashMaterialSpeedMultiplier = 0.5f;
+            Rect body = PlayerRect();
+            SpawnPair(OriginForBodyRows(body, 1.5f), new Vector2(body.xMin + 30f, body.yMin - 1f), 4);
+
+            var trace = new Trace();
+            yield return TraceDash(Vector2.right, trace);
+
+            float full = Player.Stats.DashSpeed;
+            Assert.IsTrue(trace.Speeds.Exists(v => Mathf.Abs(v - full * 0.5f) < 0.1f), "malzemede yavaşlamalı");
+            Assert.AreEqual(full, trace.Speeds[trace.Speeds.Count - 1], 0.1f, "çıkınca tam hıza dönmeli");
+            Assert.AreEqual(full * Player.Stats.DashEndMomentumMultiplier, trace.ExitVelocity.x, 0.1f, "çıkış hızı normal");
+            Assert.AreEqual(0, trace.SolidOverlaps, "oyuncu katı hücreye gömülmemeli");
+        }
+
+        [UnityTest]
+        public IEnumerator SB7_DiagonalDashIntoMaterial_IsSlowedButNotStuck()
+        {
+            yield return LandOnFloor();
+            Player.Stats.DashMaterialSpeedMultiplier = 0.5f;
+            Rect body = PlayerRect();
+            SpawnPair(new Vector2(body.xMax, Origin.y - 1f), new Vector2(body.xMin + 40f, Origin.y - 1f), 80);
+
+            var trace = new Trace();
+            yield return TraceDash(new Vector2(1f, 1f), trace);
+
+            for (int i = 0; i < trace.Speeds.Count; i++)
+                Assert.AreEqual(Player.Stats.DashSpeed * 0.5f, trace.Speeds[i], 0.1f, $"adım {i}: yavaş ama takılmadan");
+            Assert.AreEqual(0, trace.SolidOverlaps, "oyuncu katı hücreye gömülmemeli");
+        }
+
+        // ---- SB8 ----
+
+        [UnityTest]
+        public IEnumerator SB8_SlingshotLaunchIntoMaterial_SwapsItAndFliesThrough()
+        {
+            Vector2 node = Origin + new Vector2(0f, 4f);
+            var rig = SpawnPair(node + new Vector2(-1.5f, 1f), node + new Vector2(30f, 0f));
+            float blockTop = rig.FrameA.position.y + 3f;
+
+            yield return GrabWithLeft(node);
+            Input.RightStick = (node - Player.PlayerRigidbody.position).normalized;
+            Input.IsRightTriggerHeld = true;
+            yield return WaitForState<SlingshotState>();
+            AssertNothingMoved(rig, "geri çekilirken");
+
+            float highest = Player.PlayerRigidbody.position.y;
+            int solidOverlaps = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                highest = Mathf.Max(highest, Player.PlayerRigidbody.position.y);
+                Bounds b = Player.PlayerCollider.bounds;
+                foreach (var hit in Physics2D.OverlapBoxAll(b.center, b.size * 0.98f, 0f, 1 << GroundLayer))
+                    if (hit is CompositeCollider2D) solidOverlaps++;
+            }
+
+            Assert.Greater(rig.Grid.CountSolid(SwapBlockSide.B) + rig.Grid.CountPending(), 0, "fırlatış hücre taşımalı");
+            Assert.Greater(highest - 0.5f, blockTop, "fırlatış bloğun içinden geçmeli");
+            Assert.AreEqual(0, solidOverlaps, "oyuncu katı hücreye gömülmemeli");
         }
 
         // ---- SB5 ----

@@ -13,6 +13,13 @@ namespace New_Scripts.Player.States
         private readonly Vector2 _dashDirection;
         
         private float _dashTimer;
+        private bool _resisted;
+
+        /// <summary>Son fizik adımında dash hızına uygulanan çarpan (1 = dirençsiz).</summary>
+        public float SpeedScale { get; private set; } = 1f;
+
+        /// <summary>Bu fizik adımında dash bir malzemeyi yarıyor; oyuncunun FixedUpdate'inden önce çağrılır.</summary>
+        public void Resist() => _resisted = true;
 
         public DashState(PlayerController context, Vector2 direction)
         {
@@ -53,7 +60,9 @@ namespace New_Scripts.Player.States
                 return;
             }
 
-            _context.Velocity = _dashDirection * _stats.DashSpeed;
+            SpeedScale = _resisted ? _stats.DashMaterialSpeedMultiplier : 1f;
+            _resisted = false;
+            _context.Velocity = _dashDirection * (_stats.DashSpeed * SpeedScale);
             _dashTimer += Time.fixedDeltaTime;
         }
 

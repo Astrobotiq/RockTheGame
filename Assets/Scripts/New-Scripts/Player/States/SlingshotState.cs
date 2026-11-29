@@ -19,6 +19,9 @@ namespace New_Scripts.Player.States
         private SlingshotPhase currentPhase;
         private float stateTimer;
 
+        /// <summary>Geri çekilme bitti, node'a doğru fırlatılıyor.</summary>
+        public bool IsLaunching => currentPhase == SlingshotPhase.Launch;
+
         public SlingshotState(PlayerController context)
         {
             this.context = context;
@@ -140,8 +143,10 @@ namespace New_Scripts.Player.States
                                    * (0.5f * stats.MovingNodeLaunchMultiplier);
             context.LeftAnchor = null;
             context.RightAnchor = null;
-            context.TransitionToState(new NormalState(context, relativeVelocity,
-                AirEntry.SlingshotLaunch(stats.SlingshotGrappleLockout, nodeVelocity, stats.MovingNodeCarryDecayTime)));
+            var flight = new NormalState(context, relativeVelocity,
+                AirEntry.SlingshotLaunch(stats.SlingshotGrappleLockout, nodeVelocity, stats.MovingNodeCarryDecayTime));
+            flight.IsSlingshotFlight = IsLaunching;
+            context.TransitionToState(flight);
         }
     }
 }

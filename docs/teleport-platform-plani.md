@@ -26,6 +26,8 @@ pembe (önce)    pembe (sonra)    mavi (sonra)
 | Ne kadarı geçer | **Yalnızca oyuncunun kutusunun dash boyunca süpürdüğü alan.** Gerisi yerinde kalır. | Geliştirici (2026-11-23, en önemli şart) |
 | Çözünürlük | Malzeme, gözle sürekli görünecek kadar ince bir ızgara: varsayılan hücre **0.125 birim** (1 birimde 8 hücre). İki çerçeve aynı boyda, A'daki *i* hücresi ile B'deki *i* hücresi eş. Her hücre her an ya A'da ya B'dedir, aynı anda ikisinde olamaz (değişmez kural). Tünelin kenarı ızgaraya oturur ama bu boyda tırtık okunmaz. Okunursa hücre küçültülür ya da gerçek poligon kesimine geçilir (Yaklaşımlar 3). | Claude önerisi |
 | Dash sırasında | Dash **durmaz** (akış sütunu), malzemenin içinden geçerken her fizik adımında süpürülen alan karşıya geçer. Kalın bir duvardan geçmek gövde boyunda bir tünel açar, karşı tarafta da aynı şekilde bir şerit kurar. | Claude önerisi, his testinde bakılır |
+| Slingshot | Fırlatış da hücre taşır (`SlingshotSwapMinSpeed` 20 altına inene kadar). Direnç yok. | Tetik: geliştirici (2026-11-29); eşik ve dirençsizlik Claude önerisi |
+| Dash direnci | Dash malzemeyi yararken hızı `DashMaterialSpeedMultiplier` (0.5) ile çarpılır, çıkınca tam hıza döner; süre aynı, mesafe kısalır. "Orada hiçbir şey yokmuş gibi" hissi istenmiyor. `DashState` bu iş için değiştirildi. | Geliştirici (2026-11-29) |
 | Süpürülen alan | Oyuncunun `BoxCollider2D` kutusunun adımın başından sonuna kadar taradığı alan: başlangıç kutusu + bitiş kutusu + aradaki köşeleri birleştiren şekil (iki kutunun dışbükey zarfı). Merkezi bu alanın içinde kalan hücreler geçer. Yatay ya da dikey dash'te bu bir dikdörtgen, **çapraz dash'te eğik bir bant** (altıgen) olur, dikdörtgen değil. | Claude önerisi |
 | Çapraz tünelin kenarı | Bant ızgaraya oturduğu için kenarlar 0.125'lik basamaklar halinde. Fizikte eğim ya da basamak çıkma yok (`KinematicPhysicsHandler`), bu yüzden **çapraz tünelin tabanında yürüyerek yukarı çıkılamaz**: her 0.125'lik basamak duvar gibi durdurur. Aşağı doğru yürünür (her basamaktan küçük düşüşler). Dash ve zıplama tünelden geçer. İlk sürümde böyle bırakılır: çapraz tünel dash'le geçmek ya da karşı tarafta eğik bir barikat/rampa şekli kurmak için. Poligon kesimi (Yaklaşımlar 3) bunu çözmez, çünkü fizik eğimi de desteklemiyor. TP6'da sorun çıkarsa çözüm fizikte küçük bir basamak çıkma (≤ 0.13 birim) olur. Bu, oyuncu fiziğine dokunur ve ayrı bir task'tır. | Claude önerisi |
 | Geri alma | Simetrik: B'deki bir hücreye dash atılırsa hücre A'ya döner. | Claude önerisi |
@@ -95,7 +97,7 @@ pembe (önce)    pembe (sonra)    mavi (sonra)
 
 ### TP6: Gamepad testi (`#test`, ~1 sa)
 - Çapraz tünel: basamaklı kenar göze batıyor mu, tabanında yürüyememek sinir bozuyor mu (basamak çıkma task'ı gerekir mi)?
-- Tünelin dash'in tam izi gibi hissettirmesi ("dokunduğum kadarı gitti") en önemli soru. Hangi kısmın dolu olduğu, hangi çerçevenin hangisiyle eş olduğu okunuyor mu? Dash'in durmaması mı iyi, yoksa bloğa çarpıp durması mı (yumruk hissi)? Tünel açmak eğlenceli mi, kafa mı karıştırıyor? Bekleyen hücre anlaşılıyor mu? Notlar `feel-notlari.md`'ye.
+- Tünelin dash'in tam izi gibi hissettirmesi ("dokunduğum kadarı gitti") en önemli soru. Hangi kısmın dolu olduğu, hangi çerçevenin hangisiyle eş olduğu okunuyor mu? Dash'in durmaması mı iyi, yoksa bloğa çarpıp durması mı (yumruk hissi)? Dash direnci (0.5) "bir şey karşı geliyor" hissini veriyor mu, kalın bloğun içinde kalmak sinir bozuyor mu? Tünel açmak eğlenceli mi, kafa mı karıştırıyor? Bekleyen hücre anlaşılıyor mu? Notlar `feel-notlari.md`'ye.
 
 ## Sonraya (Someday)
 

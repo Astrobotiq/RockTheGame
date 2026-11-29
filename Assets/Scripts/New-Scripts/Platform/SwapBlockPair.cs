@@ -64,6 +64,7 @@ namespace New_Scripts.Platform
         private SwapBlockGrid _grid;
         private PlayerController _player;
         private bool _wasDashing;
+        private bool _wasSlinging;
         private bool _feedbackPlayedThisDash;
         private bool _colliderStale;
         private TilemapCollider2D _colliderA, _colliderB;
@@ -95,6 +96,8 @@ namespace New_Scripts.Platform
 
         private void OnDisable()
         {
+            if (_player != null) _player.BeforeMove -= SweepSlingshot;
+            _player = null;
             if (LevelResetManager.Instance != null) LevelResetManager.Instance.Unregister(this);
         }
 
@@ -128,44 +131,93 @@ namespace New_Scripts.Platform
                 RefreshCollider(_colliderB, _compositeB);
             }
 
-            if (_player == null) _player = FindFirstObjectByType<PlayerController>();
+            if (_player == null)
+            {
+                _player = FindFirstObjectByType<PlayerController>();
+                if (_player != null) _player.BeforeMove += SweepSlingshot;
+            }
             if (_player == null || _player.PlayerCollider == null || !_player.PlayerCollider.isActiveAndEnabled) return;
 
             bool dashing = _player.CurrentState is DashState && !_player.IsPaused;
-            if (dashing && !_wasDashing)
-            {
-                _grid.BeginSweep();
-                _feedbackPlayedThisDash = false;
-            }
+            if (dashing && !_wasDashing) BeginSwapRun();
             _wasDashing = dashing;
 
-            Bounds b = _player.PlayerCollider.bounds;
-            var playerRect = new Rect(b.min, b.size);
-            // Bekleme payı süpürmedeki boşlukla aynı: oyuncuya payın içinde yaklaşan hücre katılaşmaz, yoksa temas
-            // halindeki katı hücre oyuncuyu iter ve sıkıştırır (bkz. SwapBlockSweep).
-            float margin = skinWidth * SwapBlockSweep.ClearanceFactor;
-            var occupiedRect = new Rect(playerRect.xMin - margin, playerRect.yMin - margin,
-                playerRect.width + 2f * margin, playerRect.height + 2f * margin);
+            PlayerRects(out Rect playerRect, out Rect occupiedRect);
             var changed = new List<Vector2Int>();
 
             if (dashing)
             {
-                SwapBlockSweep.ForPlayer(playerRect, _player.Velocity, Time.fixedDeltaTime, cellSize, skinWidth,
+                // Direnç tam hızlık bir adımın önüne bakar: yavaş adımın oyduğu mesafeye bakılsaydı önü bir adım boş
+                // kalır, hız her adımda yavaş-hızlı salınırdı. Oyma ise oyuncunun bu adımda gerçekten gideceği kadardır.
+                var dash = (DashState)_player.CurrentState;
+                Vector2 fullVelocity = _player.Velocity / dash.SpeedScale;
+                SwapBlockSweep.ForPlayer(playerRect, fullVelocity, Time.fixedDeltaTime, cellSize, skinWidth,
                     out Rect start, out Vector2 delta);
-
-                var fromA = _grid.SwapCells(
-                    SweptCells(start, delta, FrameOrigin(frameA)),
-                    SwapBlockSide.A, (c, s) => Occupied(c, s, occupiedRect));
-                var fromB = _grid.SwapCells(
-                    SweptCells(start, delta, FrameOrigin(frameB)),
-                    SwapBlockSide.B, (c, s) => Occupied(c, s, occupiedRect));
-                changed.AddRange(fromA);
-                changed.AddRange(fromB);
-                PlaySwapFeedback(fromA, fromB);
+                float scale = 1f;
+                if (HasSolid(start, delta, frameA, SwapBlockSide.A) || HasSolid(start, delta, frameB, SwapBlockSide.B))
+                {
+                    dash.Resist();
+                    scale = _player.Stats.DashMaterialSpeedMultiplier;
+                }
+                SwapSwept(playerRect, fullVelocity * scale, occupiedRect, changed);
             }
 
             changed.AddRange(_grid.ResolvePending((c, s) => Occupied(c, s, occupiedRect)));
             ApplyToView(changed);
+        }
+
+        // Slingshot dash gibi FixedUpdate'te öngörülemez (ilk fırlatma adımında önceki hız 0): hız belli olduktan sonra,
+        // hareketten hemen önce süpürülür. Direnç yalnızca dash'te.
+        private void SweepSlingshot()
+        {
+            bool slinging = _player.CurrentState is SlingshotState { IsLaunching: true }
+                            || _player.CurrentState is NormalState { IsSlingshotFlight: true };
+            if (slinging && !_wasSlinging) BeginSwapRun();
+            _wasSlinging = slinging;
+            if (!slinging || _grid == null || !_player.PlayerCollider.isActiveAndEnabled) return;
+
+            PlayerRects(out Rect playerRect, out Rect occupiedRect);
+            var changed = new List<Vector2Int>();
+            // NormalState tavan/duvar sensörüne (0.04) hareketten önce bakar: oyulmamış hücreyi görüp fırlatışı sıfırlamasın
+            // diye hareket yönünde iki skin fazla oyulur.
+            Vector2 v = _player.Velocity;
+            var reach = new Vector2(v.x != 0f ? Mathf.Sign(v.x) : 0f, v.y != 0f ? Mathf.Sign(v.y) : 0f)
+                        * (2f * skinWidth / Time.fixedDeltaTime);
+            SwapSwept(playerRect, v + reach, occupiedRect, changed);
+            ApplyToView(changed);
+        }
+
+        private void BeginSwapRun()
+        {
+            _grid.BeginSweep();
+            _feedbackPlayedThisDash = false;
+        }
+
+        private void PlayerRects(out Rect playerRect, out Rect occupiedRect)
+        {
+            Bounds b = _player.PlayerCollider.bounds;
+            playerRect = new Rect(b.min, b.size);
+            // Bekleme payı süpürmedeki boşlukla aynı: oyuncuya payın içinde yaklaşan hücre katılaşmaz, yoksa temas
+            // halindeki katı hücre oyuncuyu iter ve sıkıştırır (bkz. SwapBlockSweep).
+            float margin = skinWidth * SwapBlockSweep.ClearanceFactor;
+            occupiedRect = new Rect(playerRect.xMin - margin, playerRect.yMin - margin,
+                playerRect.width + 2f * margin, playerRect.height + 2f * margin);
+        }
+
+        private void SwapSwept(Rect playerRect, Vector2 velocity, Rect occupiedRect, List<Vector2Int> changed)
+        {
+            SwapBlockSweep.ForPlayer(playerRect, velocity, Time.fixedDeltaTime, cellSize, skinWidth,
+                out Rect start, out Vector2 delta);
+
+            var fromA = _grid.SwapCells(
+                SweptCells(start, delta, FrameOrigin(frameA)),
+                SwapBlockSide.A, (c, s) => Occupied(c, s, occupiedRect));
+            var fromB = _grid.SwapCells(
+                SweptCells(start, delta, FrameOrigin(frameB)),
+                SwapBlockSide.B, (c, s) => Occupied(c, s, occupiedRect));
+            changed.AddRange(fromA);
+            changed.AddRange(fromB);
+            PlaySwapFeedback(fromA, fromB);
         }
 
         /// <summary>Çapraz zarf + oyuncunun fiziğinin gerçekte izlediği X-sonra-Y yolu (bkz. SwapBlockSweep.AxisLegs).</summary>
@@ -177,7 +229,14 @@ namespace New_Scripts.Platform
             return cells;
         }
 
-        private Vector2 FrameOrigin(Tilemap frame) => frame.CellToWorld(Vector3Int.zero);
+        private bool HasSolid(Rect start, Vector2 delta, Tilemap frame, SwapBlockSide side)
+        {
+            foreach (var cell in SweptCells(start, delta, FrameOrigin(frame)))
+                if (_grid.IsSolid(cell, side)) return true;
+            return false;
+        }
+
+        private Vector2 FrameOrigin(Tilemap frame) =>frame.CellToWorld(Vector3Int.zero);
 
         private bool Occupied(Vector2Int cell, SwapBlockSide side, Rect playerRect)
         {

@@ -18,6 +18,10 @@ namespace New_Scripts.Player.States
         /// <summary>Spiral çıkışının fren tutma süresi sürüyor mu (SP8); iz efekti bunu okur.</summary>
         public bool IsInAirBrakeHold => !IsOnGround && _airBrakeHoldTimer > 0f;
 
+        /// <summary>Slingshot fırlatışı hâlâ <see cref="PlayerStatsSO.SlingshotSwapMinSpeed"/> üstünde mi (takas bloğu okur).
+        /// Bir kez altına inince geri açılmaz: düşerken yeniden hızlanmak fırlatış sayılmaz.</summary>
+        public bool IsSlingshotFlight { get; set; }
+
         // ---- Hava alanları: her havaya girişte BeginAir sıfırlar ----
         private Vector2 _currentVelocity;
         private float _grappleLockoutTimer;
@@ -90,6 +94,7 @@ namespace New_Scripts.Player.States
         private void OnLand()
         {
             IsOnGround = true;
+            IsSlingshotFlight = false;
 
             Vector2 currentVelocity = _context.Velocity;
             currentVelocity.y = 0f;
@@ -127,6 +132,7 @@ namespace New_Scripts.Player.States
         private void BeginAir(Vector2 inheritedVelocity, AirEntry entry)
         {
             IsOnGround = false;
+            IsSlingshotFlight = false;
             _currentVelocity = inheritedVelocity + new Vector2(0f, entry.CarriedVelocity.y);
             _carriedVelocityX = entry.CarriedVelocity.x;
             _carriedDecayRate = entry.CarriedDecayTime > 0f ? Mathf.Abs(_carriedVelocityX) / entry.CarriedDecayTime : 0f;
@@ -275,6 +281,7 @@ namespace New_Scripts.Player.States
                 _carriedVelocityX = Mathf.MoveTowards(_carriedVelocityX, 0f, _carriedDecayRate * Time.fixedDeltaTime);
 
             ApplyAirVelocity();
+            if (_context.Velocity.magnitude < _stats.SlingshotSwapMinSpeed) IsSlingshotFlight = false;
         }
 
         /// <summary>Celeste modunda zıplamanın başlangıç hızını düşürür ve tutma süresini başlatır (tam yükseklik aynı kalır).</summary>

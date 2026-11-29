@@ -11,6 +11,8 @@ namespace New_Scripts.Audio
         public AudioCueSO cue;
         [Tooltip("Klibin gerçek notası (MIDI). A4 = 69.")]
         public int rootMidi = 69;
+        [Tooltip("Klibin ses şiddeti zarfı (saniye → 0..1), titreşim için. Palette sağ tık > Bake Rumble Envelopes.")]
+        public AnimationCurve envelope = new AnimationCurve();
     }
 
     /// <summary>Bounce pad enstrümanı: 2–3 kök örnek bölgesi.</summary>
@@ -32,10 +34,13 @@ namespace New_Scripts.Audio
         public readonly AudioCueSO Cue;
         public readonly float PitchMultiplier;
         public readonly Color Color;
+        /// <summary>Çalan klibin şiddet zarfı (klip saniyesi → 0..1). Çıkarılmadıysa null ya da boş.</summary>
+        public readonly AnimationCurve Envelope;
 
         public NoteInfo(int midi, float frequency, int degreeClass, int octave, int instrument,
-            AudioCueSO cue, float pitchMultiplier, Color color)
+            AudioCueSO cue, float pitchMultiplier, Color color, AnimationCurve envelope = null)
         {
+            Envelope = envelope;
             Midi = midi;
             Frequency = frequency;
             DegreeClass = degreeClass;
@@ -98,6 +103,7 @@ namespace New_Scripts.Audio
 
             AudioCueSO cue = null;
             float pitch = 1f;
+            AnimationCurve envelope = null;
             NoteInstrument instrument = instruments != null && choice.Instrument < instruments.Length
                 ? instruments[choice.Instrument]
                 : null;
@@ -107,11 +113,34 @@ namespace New_Scripts.Audio
                 for (int i = 0; i < roots.Length; i++) roots[i] = instrument.zones[i].rootMidi;
                 NoteZone zone = instrument.zones[NoteMath.NearestZone(roots, midi)];
                 cue = zone.cue;
+                envelope = zone.envelope;
                 pitch = NoteMath.PitchRatio(midi - zone.rootMidi);
             }
 
             Color color = degreeColors != null && degreeClass < degreeColors.Length ? degreeColors[degreeClass] : Color.white;
-            return new NoteInfo(midi, NoteMath.Frequency(midi), degreeClass, octave, choice.Instrument, cue, pitch, color);
+            return new NoteInfo(midi, NoteMath.Frequency(midi), degreeClass, octave, choice.Instrument, cue, pitch, color, envelope);
         }
+
+#if UNITY_EDITOR
+        [ContextMenu("Bake Rumble Envelopes")]
+        public void BakeRumbleEnvelopes()
+        {
+            foreach (NoteInstrument instrument in instruments)
+            foreach (NoteZone zone in instrument.zones)
+            {
+                var cue = new UnityEditor.SerializedObject(zone.cue);
+                var clip = (AudioClip)cue.FindProperty("audioClips").GetArrayElementAtIndex(0).objectReferenceValue;
+                clip.LoadAudioData();
+                var samples = new float[clip.samples * clip.channels];
+                if (!clip.GetData(samples, 0))
+                {
+                    Debug.LogError($"Zarf okunamadı: {clip.name}", clip);
+                    continue;
+                }
+                zone.envelope = NoteRumble.Envelope(samples, clip.frequency * clip.channels);
+            }
+            UnityEditor.EditorUtility.SetDirty(this);
+        }
+#endif
     }
 }

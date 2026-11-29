@@ -180,11 +180,6 @@ namespace New_Scripts.Platform
         {
             _cooldownTimer = triggerCooldown;
 
-            if (vibrationSettings != null && HapticManager.Instance != null)
-            {
-                HapticManager.Instance.Vibrate(vibrationSettings.LaunchPadProfile);
-            }
-
             // Fırlatma vektörünü hesapla: transform.up ya da (daire) merkezden temas noktasına, dışa
             Vector2 launchDirection = LaunchDirectionMath.Resolve(directionMode,
                 transform.TransformPoint(outwardCenterOffset), hit.bounds.center, LaunchUp);
@@ -217,11 +212,14 @@ namespace New_Scripts.Platform
             }
 
             // Nota: fiziksel 'thump' yukarıda anında çaldı, nota onun üstüne biner. Seçilen nota görsele de gider.
-            if (noteSystem != null && noteSystem.TryPlay(out NoteInfo note))
+            NoteInfo note = default;
+            bool notePlayed = noteSystem != null && noteSystem.TryPlay(out note);
+            if (notePlayed)
             {
                 LastNote = note;
                 NotePlayed?.Invoke(note);
             }
+            VibrateLaunch(notePlayed, note);
             Launched?.Invoke();
 
             onLaunch?.Invoke();
@@ -236,6 +234,20 @@ namespace New_Scripts.Platform
             {
                 onLaunchComplete?.Invoke();
             }
+        }
+
+        /// <summary>Vuruş titreşimi; nota çaldıysa sönüşü aynı profile kuyruk olarak eklenir.</summary>
+        private void VibrateLaunch(bool notePlayed, in NoteInfo note)
+        {
+            if (vibrationSettings == null || HapticManager.Instance == null) return;
+
+            RumbleProfile profile = vibrationSettings.LaunchPadProfile;
+            if (notePlayed && vibrationSettings.NoteRumbleEnabled)
+            {
+                profile = NoteRumble.Compose(profile, note.Envelope, note.PitchMultiplier, note.Midi,
+                    vibrationSettings.NoteRumbleStrength, vibrationSettings.NoteRumbleDuration);
+            }
+            HapticManager.Instance.Vibrate(profile);
         }
 
         private async UniTaskVoid PlayScaleTweenAsync(CancellationToken ct)

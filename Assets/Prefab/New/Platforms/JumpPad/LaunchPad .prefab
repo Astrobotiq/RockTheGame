@@ -99,6 +99,10 @@ MonoBehaviour:
   triggerCooldown: 0.2
   detectionOffset: {x: -0.06, y: -0.9}
   detectionSize: {x: 3.22, y: 0.1}
+  detectionCollider: {fileID: 0}
+  directionMode: 0
+  outwardCenterOffset: {x: 0, y: 0}
+  launchAngleOffset: 0
   playerStats: {fileID: 11400000, guid: 22273e4ea4801a34c95f250701c43d99, type: 2}
   trajectorySteps: 60
   stepDeltaTime: 0.02
@@ -113,7 +117,7 @@ MonoBehaviour:
   sfxPlayChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
   launchSoundCue: {fileID: 11400000, guid: 47446636165db6342b911291d6875ccc, type: 2}
   noteSystem: {fileID: 11400000, guid: 58495134f4c31ca46a257654257fbdb5, type: 2}
-  vibrationSettings: {fileID: 0}
+  vibrationSettings: {fileID: 11400000, guid: 6a6f3eea5cbfcbe428807afc4114dd1c, type: 2}
   squashDuration: 0.05
   squashAmountScaleY: 0.6
   stretchAmountScaleX: 1.3

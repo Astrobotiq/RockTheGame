@@ -219,7 +219,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3165157c3bc158649a30e4e0057f80fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Platform.LiquidLightPad
-  pad: {fileID: 0}
+  pad: {fileID: 2964363439285967099}
   bodySize: {x: 3.2, y: 0.5647059}
   idleFlowSpeed: 0.6
   hitFlowBoost: 5
@@ -233,3 +233,14 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8200233704650849238, guid: 69bdb5eaa3060cb43afc6c98ea13285f, type: 3}
   m_PrefabInstance: {fileID: 8731792104316745687}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2964363439285967099 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5768555252720054060, guid: 69bdb5eaa3060cb43afc6c98ea13285f, type: 3}
+  m_PrefabInstance: {fileID: 8731792104316745687}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12bdb6aa418e7c24e99ad2e1bd8223f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Platform.LaunchPad

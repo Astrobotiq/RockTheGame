@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yerçekimi Alanı Kâğıt</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --paper2:#E4D6AF; --ultra:#1F3FA6; --ochre:#E8B53C; --violet:#4B3E95; --dim:#5a4f5f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font:15px/1.55 "Segoe UI", "Bahnschrift", system-ui, sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:0 16px; }
+  header { position:relative; padding:38px 0 20px; }
+  .cut { display:inline-block; padding:8px 22px 6px 16px; color:var(--paper);
+    filter:drop-shadow(4px 5px 0 rgba(20,12,28,.28)); }
+  .cut.blue { background:var(--ultra); clip-path:polygon(2% 8%,30% 0,62% 6%,98% 1%,100% 52%,96% 100%,58% 93%,22% 100%,0 88%,3% 46%); }
+  .cut.ochre { background:var(--ochre); color:var(--ink); clip-path:polygon(0 4%,46% 0,100% 7%,97% 58%,100% 96%,40% 100%,4% 93%,1% 50%); }
+  .cut.violet { background:var(--violet); clip-path:polygon(3% 0,100% 6%,96% 48%,99% 100%,52% 94%,0 100%,4% 52%); }
+  h1 { margin:0 0 10px; font:700 58px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; }
+  h1 .cut { transform:rotate(-1.5deg); }
+  h1 small { display:block; font-size:24px; margin-top:12px; color:var(--ink); font-weight:600; }
+  header p { margin:12px 0 0; max-width:72ch; color:var(--dim); }
+  .bar { position:sticky; top:0; z-index:5; background:var(--paper); display:flex; flex-wrap:wrap; gap:8px; padding:10px 0;
+    align-items:center; border-bottom:3px dashed rgba(20,12,28,.35); }
+  button, label.tog { background:#fffaf0; color:var(--ink); border:2px solid var(--ink); padding:7px 12px; font:600 14px "Bahnschrift", "Segoe UI", sans-serif; cursor:pointer;
+    box-shadow:3px 3px 0 rgba(20,12,28,.3); }
+  button.big { background:var(--ultra); color:var(--paper); font-size:16px; padding:9px 20px; }
+  button:active { transform:translate(2px,2px); box-shadow:1px 1px 0 rgba(20,12,28,.3); }
+  button:focus-visible, label.tog:focus-within { outline:3px solid var(--ochre); outline-offset:2px; }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color:var(--ultra); }
+  .panel { margin:26px 0 34px; }
+  .panel h2 { margin:0 0 8px; font:700 26px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .panel h2 .ref { font:600 14px "Segoe UI", sans-serif; color:var(--dim); }
+  .stage { position:relative; border:3px solid var(--ink); background:#000; box-shadow:6px 7px 0 rgba(20,12,28,.25); }
+  canvas { display:block; width:100%; height:auto; }
+  .crt .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px);
+    box-shadow:inset 0 0 70px rgba(0,0,0,.5); }
+  .desc { display:grid; grid-template-columns:1fr 1fr; gap:4px 26px; padding:14px 0 0; color:var(--dim); font-size:14px; }
+  .desc p { margin:0 0 6px; }
+  .desc b { color:var(--ink); }
+  .desc .full { grid-column:1 / -1; color:var(--ink); }
+  .notes { color:var(--dim); font-size:14px; padding-bottom:44px; }
+  .notes h3 { color:var(--ink); font:700 22px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; margin:26px 0 6px; }
+  .notes li { margin-bottom:4px; }
+  .sw { display:inline-block; width:14px; height:14px; vertical-align:-2px; margin-right:4px; border:2px solid var(--ink); }
+  @media (max-width:640px){ h1 { font-size:38px; } .desc { grid-template-columns:1fr; } }
+</style>
+</head>
+<body class="crt">
+<div class="wrap">
+<header>
+  <h1><span class="cut blue">Kâğıt</span><small>yerçekimi alanı, v3</small></h1>
+  <p>Alan kâğıt gibi davranır. Kâğıt sarkar, düşer, yığılır, katlanır, rüzgârda savrulur. Yönü bu davranış söyler: şeyler hangi yüzeye düşüyorsa, hangi yüzeyden sarkıyorsa, hangi yüzeyde ayakta duruyorsa yerçekimi oraya. Çevrilme anı her varyantta kâğıdın fiziksel bir hareketi. Üç panel aynı anda çevrilir.</p>
+</header>
+
+<div class="bar">
+  <button class="big" id="flip">Yönü çevir (Space / A)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik çevir</label>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="lowres"> CRT çözünürlüğü (480)</label>
+  <label class="tog"><input type="checkbox" id="dark"> Koyu oda</label>
+  <label class="tog"><input type="checkbox" id="pause"> Dondur (P)</label>
+</div>
+
+<div id="panels"></div>
+
+<div class="notes">
+  <h3>Kaynaklar ve neyi aldık</h3>
+  <ul>
+    <li><b>V1, Matisse'in kesik kâğıtları:</b> makasla serbest kesilmiş organik formlar, düz guaj renk, parçaların zemine iğnelenmiş gibi hafif gölgesi. Belirli bir eseri değil, kesme tekniğini ve "renkle çizmek" fikrini aldık.</li>
+    <li><b>V2, açılır kitap (pop-up) ve kirigami:</b> ortadan katlanıp ayağa kalkan karton, katın bir yanı aydınlık bir yanı gölgede, sayfa çevirince her şeyin yatıp yeniden kalkması.</li>
+    <li><b>V3, origami ve kâğıt kurdele:</b> akordeon katlama, Miura tipi ok katları, katlanmış baklava ağırlık. Ağırlık altında katların açılması sarkmayı anlatıyor.</li>
+  </ul>
+  <h3>Mevcut görsellerle fark</h3>
+  <p>Ters dönen spiral node Op Art (Vasarely) dilinde: sert siyah-beyaz geometri ve optik titreşim. Halftone platformlar baskı noktası dilinde. Bu üç varyantta ne optik desen ne nokta tramı var; dil, düz renkli kesik kâğıt, kat gölgesi ve kâğıdın ağırlığı.</p>
+  <h3>Palet</h3>
+  <p><span class="sw" style="background:#1F3FA6"></span>Guaj ultramarin <span class="sw" style="background:#F1E6C7"></span>Kâğıt <span class="sw" style="background:#E8B53C"></span>Hardal <span class="sw" style="background:#4B3E95"></span>Mor karton <span class="sw" style="background:#140C1C"></span>Mürekkep.
+  Yeşil (asit), kırmızı (fırlatma pedi) ve pembe (oyuncu) kullanılmadı. Hardal her yerde opak; gökyüzüyle karışıp yeşile dönmüyor. Gölgeler yarı saydam mürekkep, bu yüzden yalnızca koyulaştırıyor.</p>
+  <h3>Bakılacak riskler</h3>
+  <ul>
+    <li>Yön bilgisi renkte değil, hiçbir varyantta aşağı/yukarı için renk değişmiyor. İstenirse ikinci ipucu olarak eklenebilir.</li>
+    <li>V2'nin çevrilen sayfası kısa bir an alanın yarısını kapatıyor; oyunda oyuncu ve tehlikeler hep üstte çizilmeli.</li>
+    <li>V3'ün sarkan kurdeleleri kanca ipiyle karışabilir. Oyunda bir kanca sahnesinde yan yana bakmak gerek.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+const W = 960, H = 540;
+const ROOM = { left:40, right:920, ceil:70, floor:470 };
+const Z = { x:320, r:920, t:ROOM.ceil, b:ROOM.floor };
+Z.w = Z.r - Z.x; Z.h = Z.b - Z.t;
+const INK = '#140C1C', CREAM = '#F1E6C7', CREAM_B = '#C9BB93', BACKW = '#FBF7EC';
+const ULTRA = '#1F3FA6', ULTRA_L = '#3A5CC4', ULTRA_D = '#1A2E80';
+const OCHRE = '#E8B53C', OCHRE_D = '#B5852A';
+const VIOLET = '#5B4AA6', VIOLET_D = '#362A78';
+
+const S = { t:0, dt:0, dir:1, prev:-1, flipAt:-10, nextAuto:3, dark:false };
+const P = { x:440, vx:130, y:ROOM.floor-18, vy:0, k:0 };
+
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const easeIn = t=>t*t*t;
+const easeInOut = t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const easeBack = t=>{ const c=1.9; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); };
+const frac = v=>v-Math.floor(v);
+const hash = n=>frac(Math.sin(n*127.1+.3)*43758.5453);
+const since = ()=>S.t - S.flipAt;
+// yumuşak yön işareti: çevrilmeden sonra 0.5 sn'de eskiden yeniye kayar (gölgeler için)
+const softDir = ()=> since()<0.5 ? lerp(S.prev, S.dir, easeInOut(since()/0.5)) : S.dir;
+// u: yerçekimi kenarından alanın içine uzaklık
+const Y = (d,u) => d>0 ? Z.b - u : Z.t + u;
+function mix(a,b,t){
+  const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16);
+  const c=(s)=>Math.round(lerp((pa>>s)&255,(pb>>s)&255,t));
+  return `rgb(${c(16)},${c(8)},${c(0)})`;
+}
+function smoothPath(ctx, pts){
+  const n=pts.length, m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const s=m(pts[n-1],pts[0]); ctx.beginPath(); ctx.moveTo(s[0],s[1]);
+  for(let i=0;i<n;i++){ const p=pts[i], q=m(p,pts[(i+1)%n]); ctx.quadraticCurveTo(p[0],p[1],q[0],q[1]); }
+  ctx.closePath();
+}
+function poly(ctx, pts){ ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); }
+function clipZone(ctx){ ctx.beginPath(); ctx.rect(Z.x, Z.t, Z.w, Z.h); ctx.clip(); }
+
+function flip(){ S.prev = S.dir; S.dir = -S.dir; S.flipAt = S.t; S.nextAuto = S.t + 3; }
+
+// ---------- ortak sahne ----------
+function drawRoom(ctx){ ctx.fillStyle = S.dark ? '#221C2E' : '#71BAEA'; ctx.fillRect(0,0,W,H); }
+function drawPipe(ctx){
+  ctx.strokeStyle = S.dark ? '#4a4366' : '#3b3a55'; ctx.lineWidth = 9; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ROOM.left, 112); ctx.lineTo(500,112); ctx.lineTo(500,190); ctx.lineTo(ROOM.right,190); ctx.stroke();
+  ctx.fillStyle = '#5b5a75'; [[170,112],[400,112],[500,150],[700,190],[840,190]].forEach(([x,y])=>ctx.fillRect(x-9,y-9,18,18));
+}
+function drawSolids(ctx){
+  const orange = '#E9A06B', edge = '#F04FB0';
+  ctx.fillStyle = orange;
+  ctx.fillRect(0, ROOM.floor, W, H-ROOM.floor);
+  ctx.fillRect(0, 0, W, ROOM.ceil);
+  ctx.fillRect(ROOM.right, 0, W-ROOM.right, H);
+  ctx.fillRect(0, 0, ROOM.left, H);
+  ctx.strokeStyle = S.dark ? '#5b5476' : '#3b3a55'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(620, ROOM.ceil); ctx.lineTo(620, 258); ctx.stroke();
+  ctx.fillStyle = orange; ctx.fillRect(570, 258, 100, 30);
+  ctx.fillStyle = edge;
+  ctx.fillRect(ROOM.left, ROOM.floor, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(ROOM.left, ROOM.ceil-7, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(570,258,100,5); ctx.fillRect(570,283,100,5);
+  ctx.fillStyle = 'rgba(20,12,28,.35)';
+  for(let x=ROOM.left+6; x<ROOM.right; x+=14){ ctx.fillRect(x, ROOM.floor+2, 3, 3); ctx.fillRect(x+7, ROOM.ceil-5, 3, 3); }
+}
+function drawPlayer(ctx){
+  const facing = P.vx>=0?1:-1;
+  ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(P.k*Math.PI*facing);
+  ctx.fillStyle = '#FF51DE'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-15,-18,30,36,9); ctx.fill(); ctx.stroke();
+  const f = Math.cos(P.k*Math.PI) < 0 ? -facing : facing;
+  ctx.fillStyle = '#fff'; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*2,-5,5,0,7); ctx.fill(); });
+  ctx.fillStyle = INK; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*4,-5,2.4,0,7); ctx.fill(); });
+  ctx.restore();
+}
+
+// ================= V1: MAKAS (Matisse kesik kâğıt) =================
+// Alan = elle kesilmiş guaj kâğıt tabakası. Kesik formlar yerçekimine doğru süzülüp düşer ve yığılır.
+function mkLobed(k, amp, seed){
+  const a=[], n=k*6;
+  for(let i=0;i<n;i++){ const th=i/n*Math.PI*2; const r=1+amp*Math.sin(k*th+seed)+0.14*(hash(seed*13+i)-.5); a.push([Math.cos(th)*r*.75, Math.sin(th)*r*.75]); }
+  return a;
+}
+function mkFrond(seed){
+  const L=[], R=[], n=16;
+  for(let j=0;j<=n;j++){
+    const t=j/n, y=-1+2*t, env=Math.sin(Math.PI*t)*.55, bend=.18*Math.sin(t*2.2+seed);
+    L.push([bend-env*(.5+.5*Math.abs(Math.sin(t*Math.PI*3.5+seed))), y]);
+    R.push([bend+env*(.5+.5*Math.abs(Math.sin(t*Math.PI*3.5+seed+1.3))), y]);
+  }
+  return L.concat(R.reverse());
+}
+function mkLeaf(seed){
+  const a=[], n=16;
+  for(let i=0;i<n;i++){ const th=i/n*Math.PI*2, x=Math.cos(th); a.push([x*.95, Math.sin(th)*.42*(1+.3*x) + .25*x*x - .1 + .06*(hash(seed+i)-.5)]); }
+  return a;
+}
+const V1front = i => S.dark ? [CREAM, '#7E9BEA', OCHRE][i%3] : [CREAM, ULTRA, OCHRE][i%3];
+const V1back  = i => i%3===0 ? '#D9CCA6' : BACKW;
+const V1pile = Array.from({length:11},(_,i)=>{
+  const type=i%3, size=22+hash(i*3.1)*15;
+  return { x:Z.x+42+i*51+hash(i)*12, size, type,
+    shape: type===0?mkFrond(i):type===1?mkLobed(5+(i%3),.36,i):mkLeaf(i),
+    rot: type===0? Math.PI/2+(hash(i+4)-.5)*.6 : (hash(i+9)-.5)*1.1,
+    restU: (type===0?.46:type===1?.66:.42)*size, ci:(i*2)%3 };
+});
+const V1fall = Array.from({length:12},(_,i)=>({
+  x0:Z.x+30+hash(i*7.7)*(Z.w-60), y:Z.t+hash(i*2.3)*Z.h, vy:60, size:12+hash(i*5.1)*10,
+  shape: i%2? mkLeaf(i+40) : mkLobed(4+i%3,.42,i+40), ci:i%3, ph:hash(i)*6.28 }));
+
+function cutPiece(ctx, shape, x, y, size, rot, sx, sy, front, back, shY){
+  const c=Math.cos(rot), s=Math.sin(rot);
+  const pts = shape.map(([a,b])=>{ const px=a*size*sx, py=b*size*sy; return [x+px*c-py*s, y+px*s+py*c]; });
+  ctx.save(); ctx.translate(3, 4*shY); smoothPath(ctx,pts); ctx.fillStyle='rgba(20,12,28,.3)'; ctx.fill(); ctx.restore();
+  smoothPath(ctx,pts); ctx.fillStyle = sx>=0 ? front : back; ctx.fill();
+}
+function V1(ctx){
+  const d=S.dir, sp=since(), sh=softDir();
+  // kâğıt tabakası: elle kesilmiş sol kenar; çevrilince kenar bir an çırpınır
+  const flut = 11*Math.max(0, 1-sp/0.7);
+  const edge=[];
+  for(let y=Z.t-20; y<=Z.b+20; y+=9) edge.push([Z.x + 6*Math.sin(y*.04+1) + 3.5*Math.sin(y*.11+2) + (hash(y)-.5)*3.5 + flut*Math.sin(y*.05-sp*16), y]);
+  const sheet=()=>{ ctx.beginPath(); edge.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.lineTo(Z.r+10,Z.b+20); ctx.lineTo(Z.r+10,Z.t-20); ctx.closePath(); };
+  ctx.save(); ctx.translate(-6, 7*sh); sheet(); ctx.fillStyle='rgba(20,12,28,.32)'; ctx.fill(); ctx.restore();
+  sheet(); ctx.fillStyle = S.dark ? '#2F2B60' : '#5A8FD8'; ctx.fill();
+  ctx.save(); sheet(); ctx.clip();
+  // düşen kesikler: hızları yumuşakça yeni yöne döner (kâğıt havada yavaşlayıp ters süzülür)
+  for(const f of V1fall){
+    f.vy += (60*d - f.vy)*Math.min(1, S.dt*2.2);
+    f.y += f.vy*S.dt;
+    if(f.vy>0 && f.y>Z.b+30){ f.y=Z.t-30; f.x0=Z.x+30+Math.random()*(Z.w-60); }
+    if(f.vy<0 && f.y<Z.t-30){ f.y=Z.b+30; f.x0=Z.x+30+Math.random()*(Z.w-60); }
+    const x = f.x0 + Math.sin(S.t*1.3+f.ph)*24;
+    cutPiece(ctx, f.shape, x, f.y, f.size, Math.sin(S.t*1.7+f.ph)*.9, Math.cos(S.t*2.1+f.ph), 1, V1front(f.ci), V1back(f.ci), sh);
+  }
+  // yığın: çevrilince sırayla havalanır, yaprak gibi dönüp karşı yüzeye düşer
+  V1pile.forEach((p,i)=>{
+    const delay=(p.x-Z.x)/Z.w*.28 + hash(i+20)*.08;
+    const t=clamp((sp-delay)/.9,0,1);
+    let x=p.x, y, rot=p.rot+Math.sin(S.t*1.1+i)*.04, sx=1, sy;
+    if(t<1){
+      const e=easeInOut(t);
+      y = lerp(Y(S.prev,p.restU), Y(d,p.restU), e);
+      x += Math.sin(t*Math.PI*2+i)*24*Math.sin(Math.PI*t);
+      rot += (hash(i+3)>.5?1:-1)*Math.PI*2*e;
+      sx = Math.cos(t*Math.PI*4);
+      sy = S.prev*Math.cos(Math.PI*e);
+    } else { y=Y(d,p.restU); sy=d; }
+    cutPiece(ctx, p.shape, x, y, p.size, rot, sx, sy, V1front(p.ci), V1back(p.ci), sh);
+  });
+  ctx.restore();
+}
+
+// ================= V2: AÇILIR SAYFA (pop-up kitap / kirigami) =================
+// Yerçekimi tarafı kitabın açık sayfası; ortadan katlı kartonlar ayakta durur. Çevrilme = sayfa çevirme.
+const V2els = [
+  {x:338,w:74,h:150,type:'tower',l:0},{x:455,w:96,h:118,type:'arch',l:0},{x:690,w:84,h:172,type:'tent',l:0},{x:812,w:92,h:132,type:'tree',l:0},
+  {x:392,w:60,h:82,type:'tent',l:1},{x:548,w:112,h:72,type:'arch',l:1},{x:742,w:66,h:98,type:'tree',l:1},{x:858,w:52,h:70,type:'tower',l:1}];
+function arcPts(cx,cy,rx,ry,n=12){ const a=[]; for(let i=0;i<=n;i++){ const th=Math.PI-i/n*Math.PI; a.push([cx+rx*Math.cos(th), cy+ry*Math.sin(th)]); } return a; }
+function v2shape(type,w){
+  switch(type){
+    case 'tent': return { o:[[0,0],[w/2,1],[w,0]] };
+    case 'tower': return { o:[[0,0],[0,.55],[w*.2,.55],[w*.2,.8],[w*.4,.8],[w*.4,1],[w*.6,1],[w*.6,.8],[w*.8,.8],[w*.8,.55],[w,.55],[w,0]] };
+    case 'tree': return { o:[[w*.4,0],[w*.4,.18],[0,.18],[w*.3,.5],[w*.1,.5],[w*.5,1],[w*.9,.5],[w*.7,.5],[w,.18],[w*.6,.18],[w*.6,0]] };
+    case 'arch': return { o:[[0,0],[0,.55],...arcPts(w/2,.55,w/2,.45),[w,0]], h:[[w*.27,0],[w*.27,.42],...arcPts(w/2,.42,w*.23,.26,8),[w*.73,0]] };
+  }
+}
+V2els.forEach(e=> e.s = v2shape(e.type, e.w));
+const BASE = 7; // sayfanın kalınlığı
+function popEl(ctx, e, side, fold){
+  if(fold<=0.01) return;
+  const hh=e.h*fold;
+  const map=([px,v])=>[e.x+px, Y(side, BASE + v*hh)];
+  const outer=e.s.o.map(map), hole=e.s.h?e.s.h.map(map):null;
+  const path=()=>{ ctx.beginPath(); [outer,hole].forEach(pp=>{ if(!pp) return; pp.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); }); };
+  const k = 1-Math.min(1,fold);                    // yattıkça koyulaşır
+  ctx.save(); ctx.translate(8, -4*side); path(); ctx.fillStyle='rgba(20,12,28,.22)'; ctx.fill('evenodd'); ctx.restore();
+  path(); ctx.fillStyle = mix(e.l===0?(S.dark?'#7062BE':VIOLET):CREAM, INK, k*.35); ctx.fill('evenodd');
+  ctx.save(); ctx.beginPath(); ctx.rect(e.x+e.w/2, Z.t-50, e.w, Z.h+100); ctx.clip();
+  path(); ctx.fillStyle = mix(e.l===0?(S.dark?'#463A8E':VIOLET_D):CREAM_B, INK, k*.35); ctx.fill('evenodd'); ctx.restore();
+  path(); ctx.strokeStyle=INK; ctx.lineWidth=3; ctx.lineJoin='round'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(e.x+e.w/2, Y(side,BASE)); ctx.lineTo(e.x+e.w/2, Y(side,BASE+hh*(e.type==='arch'?.42:1))); ctx.lineWidth=2; ctx.stroke();
+}
+function V2(ctx){
+  const d=S.dir, sp=since(), sh=softDir();
+  ctx.save(); clipZone(ctx);
+  // açık kenar: kitabın sayfa kenarları; yerçekimi ucunda kıvrılır, dalga yerçekimine akar
+  for(let j=4;j>=0;j--){
+    const pts=[];
+    for(let y=Z.t; y<=Z.b; y+=6){
+      const u = .5 + .5*sh*((y-Z.t)/Z.h*2-1);    // 0 ters uç, 1 yerçekimi ucu
+      const amp = 1.5 + 4.5*u, curl = 16*u*u*u;
+      pts.push([Z.x + 4 + j*5 - curl*(1-j*.15) + amp*Math.sin(y*.045 - S.t*3.2*d + j*.6), y]);
+    }
+    ctx.lineJoin='round';
+    ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.strokeStyle=INK; ctx.lineWidth=6; ctx.stroke();
+    ctx.strokeStyle = j%2?CREAM_B:CREAM; ctx.lineWidth=3; ctx.stroke();
+  }
+  // sayfa tabanı
+  const baseSide = sp<.45 ? S.prev : d;
+  const by0=Y(baseSide,0), by1=Y(baseSide,BASE);
+  ctx.fillStyle=CREAM; ctx.fillRect(Z.x+26, Math.min(by0,by1), Z.w, BASE);
+  ctx.fillStyle=INK; ctx.fillRect(Z.x+26, baseSide>0? by1-1 : by1-1, Z.w, 2);
+  // figürler: arka sıra, ön sıra. Sürekli: bir katlanma dalgası soldan sağa geçer.
+  for(const l of [0,1]) V2els.filter(e=>e.l===l).forEach(e=>{
+    const dA=(e.x-Z.x)/Z.w*.1, dB=(e.x-Z.x)/Z.w*.18;
+    const down=clamp((sp-dA)/.25,0,1), up=clamp((sp-.62-dB)/.38,0,1);
+    const wave = 1 - .2*Math.pow(Math.max(0,Math.sin(S.t*1.4 - e.x*.011)),8);
+    if(up>0) popEl(ctx, e, d, easeBack(up)*wave);
+    else popEl(ctx, e, S.prev, (1-easeIn(down))*wave);
+  });
+  // sayfa çevirme: menteşe alanın ortasında, sayfa eski yüzeyden yenisine döner; serbest kenar geride kalır
+  const pt=clamp((sp-.14)/.6,0,1);
+  if(pt>0 && pt<1){
+    const th=easeInOut(pt)*Math.PI, yh=(Z.t+Z.b)/2, L=Z.h/2-6;
+    const yE = yh + Math.cos(th)*L*S.prev, ctrl = yE + S.prev*Math.sin(th)*55;
+    const x0=Z.x+30, x1=Z.r-12;
+    const pg=()=>{ ctx.beginPath(); ctx.moveTo(x0,yh); ctx.lineTo(x1,yh); ctx.lineTo(x1,yE); ctx.quadraticCurveTo((x0+x1)/2, ctrl, x0, yE); ctx.closePath(); };
+    ctx.save(); ctx.translate(6,6); pg(); ctx.fillStyle='rgba(20,12,28,.25)'; ctx.fill(); ctx.restore();
+    const g=ctx.createLinearGradient(0,yh,0,(yE+ctrl)/2+.01);
+    const face = Math.cos(th)>0 ? CREAM : '#E0D2A9';
+    g.addColorStop(0, mix(Math.cos(th)>0?CREAM:'#E0D2A9', INK, .25)); g.addColorStop(.35, face); g.addColorStop(1, face);
+    pg(); ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=3; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ================= V3: AKORDEON KURDELE (origami / kâğıt kurdele) =================
+// Ters yüzeyden akordeon kurdeleler sarkar; ağırlık üst katları gerer. Açık kenarda Miura ok katları.
+const V3rib = [
+  {x:392,L:205,n:9,w:26,c:[ULTRA_L,ULTRA_D]},{x:468,L:150,n:7,w:22,c:[CREAM,CREAM_B]},
+  {x:722,L:235,n:10,w:28,c:[VIOLET,VIOLET_D]},{x:800,L:168,n:8,w:22,c:[OCHRE,OCHRE_D]},{x:872,L:212,n:9,w:24,c:[CREAM,CREAM_B]}];
+let V3off = 0;
+function ribbon(ctx, r, i){
+  const sp=since(), delay=i*.07;
+  const closeT=clamp((sp-delay)/.28,0,1), openT=clamp((sp-delay-.26)/.75,0,1);
+  let side, lf;
+  if(openT>0){ side=S.dir; lf = Math.max(.04, 1 - Math.exp(-5*openT)*Math.cos(10*openT)*(1-openT)); }
+  else { side=S.prev; lf = 1 - .96*easeIn(closeT); }
+  const gy=side, A=[r.x, Y(side, Z.h)];
+  const wts=[]; for(let k=0;k<r.n;k++) wts.push(1 + .8*(1-k/(r.n-1)));
+  const sum=wts.reduce((a,b)=>a+b,0), total=r.L*lf;
+  const pts=[A]; let cum=0;
+  for(let k=0;k<r.n;k++){
+    cum += total*wts[k]/sum;
+    const sway = Math.sin(S.t*1.3+i*1.7-(k+1)*.5)*(k+1)*1.3*lf + Math.sin(S.t*.8+i)*.07*cum;
+    pts.push([r.x+sway, A[1]+gy*cum]);
+  }
+  const hw=r.w/2;
+  ctx.lineJoin='round';
+  for(let k=0;k<r.n;k++){
+    const p=pts[k], q=pts[k+1], lk=Math.abs(q[1]-p[1]);
+    const tilt = Math.min(1, lk/(r.w*.5)) * r.w*.22;
+    const tp = (k%2?1:-1)*tilt, tq=-tp;
+    const quad=[[p[0]-hw,p[1]-tp],[p[0]+hw,p[1]+tp],[q[0]+hw,q[1]+tq],[q[0]-hw,q[1]-tq]];
+    ctx.save(); ctx.translate(4, 4*softDir()); poly(ctx,quad); ctx.fillStyle='rgba(20,12,28,.2)'; ctx.fill(); ctx.restore();
+    poly(ctx,quad); ctx.fillStyle=r.c[k%2]; ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=2; ctx.stroke();
+  }
+  // uçta katlanmış baklava ağırlık
+  const e=pts[r.n], s=10+r.w*.1, hk=18*Math.max(.5,Math.min(1,lf+.3));
+  const top=[e[0],e[1]], mid=e[1]+gy*hk, bot=e[1]+gy*hk*2.2;
+  poly(ctx,[top,[e[0]-s,mid],[e[0],bot]]); ctx.fillStyle=r.c[0]; ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=2; ctx.stroke();
+  poly(ctx,[top,[e[0]+s,mid],[e[0],bot]]); ctx.fillStyle=r.c[1]; ctx.fill(); ctx.stroke();
+  // raptiye
+  ctx.fillStyle=INK; ctx.beginPath(); ctx.arc(A[0], A[1]+gy*5, 5, 0, 7); ctx.fill();
+}
+function V3(ctx){
+  const sp=since(), sh=softDir();
+  ctx.save(); clipZone(ctx);
+  // kenar şeridi: V katları yerçekimi yönünü gösterir ve o yöne kayar; çevrilince kat kat devrilir
+  V3off += 26*S.dir*S.dt;
+  const period=32, x0=Z.x+3, x1=Z.x+33, xm=(x0+x1)/2, a=11, th=14;
+  const base=((V3off%period)+period)%period;
+  for(let y=Z.t-2*period+base; y<Z.b+period; y+=period){
+    const distOld = S.prev>0 ? (Z.b-y) : (y-Z.t);
+    const t=clamp((sp - clamp(distOld/Z.h,0,1)*.4)/.22,0,1);
+    const pd = S.prev*Math.cos(Math.PI*t);
+    const yy = y;
+    const L=[[x0,yy],[xm,yy+a*pd],[xm,yy+th+a*pd],[x0,yy+th]];
+    const R=[[xm,yy+a*pd],[x1,yy],[x1,yy+th],[xm,yy+th+a*pd]];
+    const cL = pd>=0 ? CREAM : '#B8A982', cR = pd>=0 ? '#B8A982' : CREAM;
+    ctx.save(); ctx.translate(3,3*sh); poly(ctx,L); ctx.fillStyle='rgba(20,12,28,.28)'; ctx.fill(); poly(ctx,R); ctx.fill(); ctx.restore();
+    ctx.strokeStyle=INK; ctx.lineWidth=2; ctx.lineJoin='round';
+    poly(ctx,L); ctx.fillStyle=cL; ctx.fill(); ctx.stroke();
+    poly(ctx,R); ctx.fillStyle=cR; ctx.fill(); ctx.stroke();
+  }
+  V3rib.forEach((r,i)=>ribbon(ctx,r,i));
+  ctx.restore();
+}
+
+// ---------- paneller ----------
+const DEFS = [
+  { fn:V1, num:'V1', name:'Makas', cls:'blue', ref:'Matisse, kesik kâğıt (cut-outs)',
+    what:'Alan, makasla kesilmiş guaj mavisi bir kâğıt tabakası; sol kenarı elle kesilmiş gibi dalgalı ve gölgeli. İçinde yosun, yıldız ve yaprak biçimli kesikler yavaşça süzülüp düşüyor, yerçekimi tarafında yığılıyor. Gölgeler de yerçekimi yönüne düşüyor.',
+    flip:'Yığılmış parçalar sırayla havalanır, yaprak gibi dönerek karşı yüzeye düşer; dönerken arkalarındaki beyaz kâğıt görünür. Düşmekte olanlar havada yavaşlayıp ters yöne süzülür. Kesik kenar bir an çırpınır.',
+    plus:'Yön hem hareketten (düşüş) hem durağan yığından okunuyor; donmuş karede bile belli. En organik, en "elle yapılmış" his.',
+    minus:'Tabaka alanın içinde gökyüzü tonunu değiştiriyor; bölge net ama oda iki tonlu görünür. Düşen parçalar kalabalık bir odada göz yorabilir, sayı az tutulmalı.',
+    shader:'Uygun. Düşen parçalar hücre ızgarası + hash ile, 6 biçimlik küçük bir atlastan; yığın ve uçuş hücre başına gecikmeli geçiş. Kesik kenar gürültü fonksiyonu.' },
+  { fn:V2, num:'V2', name:'Açılır sayfa', cls:'ochre', ref:'Pop-up kitap ve kirigami',
+    what:'Yerçekimi tarafı açılır bir kitabın sayfası. Ortadan katlı karton kuleler, kemerler, çadırlar ayakta duruyor; katın bir yarısı aydınlık, öbürü gölgede. Açık kenarda sayfa kenarları; yerçekimi ucunda kıvrılıyor, dalgaları o yöne akıyor. Bir katlanma dalgası figürleri arada bir yarıya kadar yatırıp kaldırıyor.',
+    flip:'Figürler sırayla katlanıp yatar, alanın ortasındaki menteşeden büyük bir sayfa çevrilir, figürler yeni yüzeyde yaylanarak açılır.',
+    plus:'Çevrilme anı en sinematik olanı; "sayfa çevrildi" fikri yerçekiminin dönmesini tek hareketle anlatıyor. Figürler zemin gibi okunuyor.',
+    minus:'Çevrilen sayfa 0.6 sn alanın yarısını kapatıyor. Figürler oda dekoruyla karışıp "alan" yerine "arka plan" gibi algılanabilir.',
+    shader:'Orta. Figürler tekrar eden SDF biçimler, katlanma = yükseklik ölçeği + ton; sayfa menteşe etrafında dönen tek bant. Figürleri atlas olarak vermek daha kolay.' },
+  { fn:V3, num:'V3', name:'Akordeon kurdele', cls:'violet', ref:'Origami, Miura katı, kâğıt kurdele',
+    what:'Yerçekimine ters yüzeyden akordeon gibi katlanmış kâğıt kurdeleler sarkıyor, uçlarında katlanmış baklava ağırlıklar. Ağırlık yüzünden üst katlar gergin, alttakiler sıkışık. Rüzgârda hafifçe savruluyorlar. Açık kenarda V biçimli kat şeridi yerçekimi yönünü gösteriyor ve o yöne kayıyor.',
+    flip:'Kurdeleler soldan sağa sırayla raptiyelerine doğru akordeon gibi kapanır, karşı yüzeyde yeniden açılıp yay gibi sallanarak sarkar. Kenardaki V katları uçtan uca tek tek devrilir.',
+    plus:'Sarkma yerçekimini en fiziksel biçimde anlatıyor. Kenar şeridi 480 genişlikte bile ok gibi okunuyor. Oyuncunun yürüdüğü bantta hiçbir şey yok.',
+    minus:'Sarkan kurdeleler kanca ipiyle ya da sarkaçla karışabilir. Alçak tavanlı odalarda kurdeleler kısaltılmalı.',
+    shader:'Uygun. Kenar şeridi tek shader (tekrarlayan V, kayan uv, hücre başına çevrilme). Kurdele sayısı az; her biri bir quad şeridi ya da shader içinde kurdele başına parametrik çizim.' },
+];
+const root = document.getElementById('panels');
+const panels = DEFS.map(D=>{
+  const el = document.createElement('section'); el.className='panel';
+  el.innerHTML = `<h2><span class="cut ${D.cls}">${D.num}</span> ${D.name} <span class="ref">${D.ref}</span></h2>
+    <div class="stage"><canvas width="${W}" height="${H}"></canvas></div>
+    <div class="desc">
+      <p class="full"><b>Ne:</b> ${D.what}</p>
+      <p><b>Çevrilince:</b> ${D.flip}</p>
+      <p><b>Artı:</b> ${D.plus}</p>
+      <p><b>Eksi:</b> ${D.minus}</p>
+      <p><b>Shader:</b> ${D.shader}</p>
+    </div>`;
+  root.appendChild(el);
+  return { D, ctx: el.querySelector('canvas').getContext('2d') };
+});
+const off = document.createElement('canvas'); off.width = W/2; off.height = H/2; const offCtx = off.getContext('2d');
+
+const $ = id=>document.getElementById(id);
+$('flip').onclick = flip;
+$('crt').onchange = e=> document.body.classList.toggle('crt', e.target.checked);
+$('dark').onchange = e=> S.dark = e.target.checked;
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); flip(); }
+  if(e.code==='KeyP'){ $('pause').checked = !$('pause').checked; }
+});
+let padA = false;
+
+function step(dt){
+  S.t += dt; S.dt = dt;
+  if($('auto').checked && S.t > S.nextAuto) flip();
+  P.x += P.vx*dt;
+  if(P.x > 860){ P.x = 860; P.vx = -Math.abs(P.vx); }
+  if(P.x < 360){ P.x = 360; P.vx = Math.abs(P.vx); }
+  const s = S.dir;
+  P.vy += 2600*s*dt; P.vy = clamp(P.vy, -900, 900);
+  P.y += P.vy*dt;
+  if(s>0 && P.y >= ROOM.floor-18){ P.y = ROOM.floor-18; P.vy = 0; }
+  if(s<0 && P.y <= ROOM.ceil+18){ P.y = ROOM.ceil+18; P.vy = 0; }
+  const target = s<0 ? 1 : 0;
+  P.k += clamp(target-P.k, -dt/0.15, dt/0.15);
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g=>g) : null;
+  const a = !!(gp && gp.buttons[0] && gp.buttons[0].pressed);
+  if(a && !padA) flip(); padA = a;
+  if(!$('pause').checked) step(dt); else S.dt = 0;
+  const low = $('lowres').checked;
+  for(const {D, ctx} of panels){
+    const c = low ? offCtx : ctx;
+    c.save(); if(low) c.setTransform(.5,0,0,.5,0,0);
+    drawRoom(c); D.fn(c); drawPipe(c); drawSolids(c); drawPlayer(c);
+    c.restore();
+    if(low){ ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, W, H); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

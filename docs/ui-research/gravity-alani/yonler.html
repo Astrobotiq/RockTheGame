@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yerçekimi Alanı Yönleri</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --sig:#FFD21A; --muted:#4E4A4E; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper);
+    font:14px/1.45 "Bahnschrift", "Segoe UI", system-ui, sans-serif; }
+  header, .bar, .grid, .notes { max-width:1240px; margin:0 auto; }
+  header { padding:22px 16px 6px; display:grid; grid-template-columns:auto 1fr; gap:4px 18px; align-items:end; }
+  header .tag { grid-row:span 2; background:var(--sig); color:var(--ink); font:700 13px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif;
+    padding:10px 10px 8px; letter-spacing:.08em; clip-path:polygon(0 0,100% 0,100% 70%,82% 100%,0 100%); }
+  h1 { margin:0; font:700 26px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; letter-spacing:.06em; text-transform:uppercase; }
+  header p { margin:0; color:#cfc6b0; max-width:900px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:12px 16px; align-items:center; }
+  button, label.tog, select { background:var(--paper); color:var(--ink); border:0; padding:8px 12px; font:700 13px "Bahnschrift", sans-serif;
+    cursor:pointer; text-transform:uppercase; letter-spacing:.04em; }
+  button.big { background:var(--sig); font-size:15px; padding:10px 18px; }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color:var(--ink); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(520px,1fr)); gap:14px; padding:6px 16px 16px; }
+  .panel { background:#000; border:3px solid var(--paper); position:relative; }
+  .panel h2 { margin:0; padding:8px 10px 6px; background:var(--paper); color:var(--ink); display:flex; justify-content:space-between; align-items:baseline;
+    font:700 16px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; letter-spacing:.05em; }
+  .panel h2 small { font-weight:600; opacity:.65; font-size:12px; }
+  .stage { position:relative; }
+  canvas { display:block; width:100%; height:auto; }
+  .crt .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 3px);
+    box-shadow:inset 0 0 60px rgba(0,0,0,.5); }
+  .desc { padding:8px 10px 10px; font-size:13px; color:#cfc6b0; border-top:3px solid var(--paper); }
+  .desc b { color:var(--paper); }
+  .desc ul { margin:4px 0 0 18px; padding:0; }
+  .notes { padding:0 16px 30px; color:#cfc6b0; font-size:13px; }
+  .notes h3 { color:var(--paper); font:700 15px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; letter-spacing:.05em; margin:18px 0 6px; }
+  .notes table { border-collapse:collapse; width:100%; }
+  .notes td, .notes th { border-top:1px solid #3a3340; padding:6px 8px; text-align:left; vertical-align:top; }
+  .notes th { color:var(--paper); }
+</style>
+</head>
+<body class="crt">
+<header>
+  <div class="tag">G.ZONE<br>R&amp;D</div>
+  <h1>Yerçekimi alanı: 4 yön · grafik gerçekçilik</h1>
+  <p>Marathon'dan alınan ilkeler (varlıklar değil): <b>işlevsel işaretleme</b> (alan bir tesis bölgesi gibi etiketlenir), <b>sınırlı malzeme + tek sinyal rengi</b>, <b>İsviçre / Designers Republic tipografisi</b>, <b>geçişte glitch</b>. Yön bilgisini şekil taşır, renk ikinci sırada. Sahne: solu normal, sağdaki çerçeve yerçekimi alanı (sol kenarı açık). Dört panel aynı anda çevrilir.</p>
+</header>
+
+<div class="bar">
+  <button class="big" id="flip">Yönü çevir (Space / A)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik</label>
+  <select id="pal" title="Palet">
+    <option value="sinyal">Palet: Sinyal (kâğıt / sarı)</option>
+    <option value="neon">Palet: Neon (ultraviyole / papaya)</option>
+    <option value="bugun">Palet: Bugünkü (mavi / kırmızı)</option>
+  </select>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="lowres"> CRT çözünürlüğü (480)</label>
+  <label class="tog"><input type="checkbox" id="dark"> Koyu oda</label>
+  <label class="tog"><input type="checkbox" id="pause"> Dondur (P)</label>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="notes">
+  <h3>Neden bu dört</h3>
+  <table>
+    <tr><th>Marathon ilkesi</th><th>Bizde karşılığı</th></tr>
+    <tr><td>İşlevsel mimari, gösterişsiz</td><td>Alan bir “fizik kuralı” değil, bir tesisin işaretlenmiş bölgesi gibi okunur: zemin şeridi, cetvel, etiket.</td></tr>
+    <tr><td>Grafik tasarım dünyayı anlatır</td><td>Etiket bloğu (“G.03 · −1.0 G ▲”), süper grafik ok, kayan bant yazısı. Okunması gerekmez, varlığı yeter.</td></tr>
+    <tr><td>Sınırlı malzeme, tek renk vurgusu</td><td>Her alan yalnız mürekkep + bir sinyal rengi. Aşağı sakin (kâğıt), yukarı alarm (sarı).</td></tr>
+    <tr><td>Glitch’li arayüz</td><td>Çevrilme anı 0.2–0.35 sn glitch (karakter bozulması, RGB kayması, satır kayması). Kalıcı değil; yalnızca değişimi haber verir.</td></tr>
+  </table>
+  <h3>Bakılacak riskler</h3>
+  <ul>
+    <li><b>CRT çözünürlüğü:</b> “CRT çözünürlüğü (480)” ile bak. Kıl çizgiler ve küçük yazı orada kayboluyor; o yüzden yazılar süs, bilgi taşımıyor.</li>
+    <li><b>Yarı saydamlık yasak:</b> sarı, gökyüzü mavisinin üstünde yarı saydam olunca yeşile döner (asit rengi). Sinyal rengi hep opak; saydamlık gerekiyorsa tarama çizgisi ya da halftone ile.</li>
+    <li><b>Renk çakışmaları:</b> sarı ananasla, kırmızı fırlatma pedi ve tehlikeyle, yeşil asitle, pembe oyuncuyla çakışıyor. Bu yüzden yeşil ve pembe hiç kullanılmadı.</li>
+    <li><b>Şerit + CRT tarama çizgisi</b> çapraz desende moiré yapabilir (M1); oyunda çekimle bakılmalı.</li>
+    <li>Tüm desenler shader ile yapılabilir (bugünkü <code>GravityArrows</code> quad’ının yerine). Glitch için yalnız “son çevrilme zamanı” parametresi yeter.</li>
+  </ul>
+</div>
+
+<script>
+const W = 960, H = 540;
+const ROOM = { left:40, right:920, ceil:70, floor:470 };
+const Z = { x:300, y:ROOM.ceil, w:600, h:ROOM.floor-ROOM.ceil };
+const FONT = (w, px) => `${w} ${px}px "Bahnschrift SemiCondensed", Bahnschrift, "Arial Narrow", sans-serif`;
+const PALS = {
+  sinyal: { down:'#F1E6C7', up:'#FFD21A' },
+  neon:   { down:'#6A3BFF', up:'#FF7A00' },
+  bugun:  { down:'#2F6BFF', up:'#FC1E00' },
+};
+const INK = '#140C1C', PAPER = '#F1E6C7';
+
+const S = { t:0, dir:1, prev:1, flipAt:-10, nextAuto:2.6, pal:'sinyal', dark:false };
+const P = { x:420, vx:130, y:ROOM.floor-18, vy:0, k:0 };
+
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const easeOut = t=>1-Math.pow(1-t,3);
+const easeBack = t=>{ const c=1.9; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); };
+const frac = v=>v-Math.floor(v);
+const hash = n=>frac(Math.sin(n*127.1)*43758.5453);
+const col = d => PALS[S.pal][d>0?'down':'up'];
+const since = ()=>S.t - S.flipAt;
+const prog = dur=>clamp(since()/dur,0,1);
+const gsideY = d => d>0 ? Z.y+Z.h : Z.y;          // yerçekimi tarafı kenarı
+const markInk = ()=> S.dark ? PAPER : INK;
+
+function flip(){ S.prev = S.dir; S.dir = -S.dir; S.flipAt = S.t; S.nextAuto = S.t + 3.2; }
+
+// ---------- ortak sahne ----------
+function drawRoom(ctx){
+  ctx.fillStyle = S.dark ? '#221C2E' : '#71BAEA'; ctx.fillRect(0,0,W,H);
+  // arka boru
+  ctx.strokeStyle = S.dark ? '#3a3350' : '#3b3a55'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(ROOM.left, 100); ctx.lineTo(700,100); ctx.lineTo(700,175); ctx.lineTo(905,175); ctx.stroke();
+  ctx.fillStyle = '#5b5a75'; [[180,100],[460,100],[700,140],[820,175]].forEach(([x,y])=>ctx.fillRect(x-8,y-8,16,16));
+}
+function drawSolids(ctx){
+  const orange = '#E9A06B', edge = '#F04FB0';
+  ctx.fillStyle = orange;
+  ctx.fillRect(0, ROOM.floor, W, H-ROOM.floor);
+  ctx.fillRect(0, 0, W, ROOM.ceil);
+  ctx.fillRect(ROOM.right, 0, W-ROOM.right, H);
+  ctx.fillRect(0, 0, ROOM.left, H);
+  ctx.fillRect(540, 255, 120, 30); // ortadaki blok
+  ctx.fillStyle = edge;
+  ctx.fillRect(ROOM.left, ROOM.floor, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(ROOM.left, ROOM.ceil-7, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(540,255,120,6); ctx.fillRect(540,279,120,6);
+  ctx.fillStyle = 'rgba(20,12,28,.35)';
+  for(let x=ROOM.left+6; x<ROOM.right; x+=14){ ctx.fillRect(x, ROOM.floor+2, 3, 3); ctx.fillRect(x+7, ROOM.ceil-5, 3, 3); }
+}
+function drawPlayer(ctx){
+  const facing = P.vx>=0?1:-1;
+  ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(P.k*Math.PI*facing);
+  ctx.fillStyle = '#FF51DE'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-15,-18,30,36,9); ctx.fill(); ctx.stroke();
+  const f = Math.cos(P.k*Math.PI) < 0 ? -facing : facing;
+  ctx.fillStyle = '#fff'; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*2,-5,5,0,7); ctx.fill(); });
+  ctx.fillStyle = INK; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*4,-5,2.4,0,7); ctx.fill(); });
+  ctx.restore();
+}
+function clipZone(ctx){ ctx.beginPath(); ctx.rect(Z.x,Z.y,Z.w,Z.h); ctx.clip(); }
+function glitchText(str, amt, seed){
+  if(amt<=0) return str;
+  const g = '▓▒░#%01/\\<>';
+  return [...str].map((c,i)=> hash(i*3.1+seed)<amt ? g[Math.floor(hash(i+seed*7)*g.length)] : c).join('');
+}
+function crop(ctx, x, y, sx, sy, len=14){
+  ctx.beginPath(); ctx.moveTo(x+sx*4, y); ctx.lineTo(x+sx*(4+len), y); ctx.moveTo(x, y+sy*4); ctx.lineTo(x, y+sy*(4+len)); ctx.stroke();
+}
+
+// ---------- M1: Uyarı şeridi ----------
+function M1(ctx){
+  const d = S.dir, c = col(d), p = easeOut(prog(.28)), gl = 1-prog(.35);
+  const bandH = 18;
+  const yOf = dd => dd>0 ? Z.y+Z.h-bandH : Z.y;
+  const by = lerp(yOf(S.prev), yOf(d), p);
+  ctx.save(); clipZone(ctx);
+  // şerit: zemin işaretlemesi
+  ctx.save(); ctx.beginPath(); ctx.rect(Z.x, by, Z.w, bandH); ctx.clip();
+  ctx.fillStyle = INK; ctx.fillRect(Z.x, by, Z.w, bandH);
+  ctx.fillStyle = c;
+  const off = (S.t*40)%28;
+  for(let x=Z.x-40+off; x<Z.x+Z.w+40; x+=28){
+    ctx.beginPath(); ctx.moveTo(x,by+bandH); ctx.lineTo(x+14,by+bandH); ctx.lineTo(x+14+bandH,by); ctx.lineTo(x+bandH,by); ctx.fill();
+  }
+  ctx.restore();
+  // ok sütunu (sağ kenar)
+  const cx = Z.x+Z.w-42;
+  for(let i=0;i<6;i++){
+    const u = i/5; // 0 = karşı taraf, 1 = yerçekimi tarafı
+    const y = d>0 ? lerp(Z.y+50, Z.y+Z.h-50, u) : lerp(Z.y+Z.h-50, Z.y+50, u);
+    const a = 0.15 + 0.85*Math.pow(frac(u - S.t*0.9),3);
+    ctx.globalAlpha = a; ctx.strokeStyle = markInk(); ctx.lineWidth = 6; ctx.lineJoin='miter';
+    ctx.beginPath(); ctx.moveTo(cx-14, y-7*d); ctx.lineTo(cx, y+7*d); ctx.lineTo(cx+14, y-7*d); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  // çerçeve: kesik çizgi, açık kenar dahil
+  ctx.save(); ctx.strokeStyle = markInk(); ctx.globalAlpha=.7; ctx.lineWidth = 2; ctx.setLineDash([10,7]);
+  ctx.strokeRect(Z.x+1, Z.y+1, Z.w-2, Z.h-2); ctx.restore();
+  // etiket bloğu: yerçekiminin karşı köşesinde
+  const lx = Z.x+12 + (gl>0 ? (hash(Math.floor(S.t*30))-.5)*14*gl : 0);
+  const ly = d>0 ? Z.y+14 : Z.y+Z.h-62;
+  ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx+150,ly); ctx.lineTo(lx+150,ly+36); ctx.lineTo(lx+136,ly+48); ctx.lineTo(lx,ly+48); ctx.fill();
+  ctx.fillStyle = INK; ctx.font = FONT(600,12); ctx.fillText(glitchText('GRV.ZONE / 03', gl, 1), lx+8, ly+15);
+  ctx.font = FONT(700,22); ctx.fillText(glitchText(d>0?'+1.0 G ▼':'−1.0 G ▲', gl, 2), lx+8, ly+40);
+}
+
+// ---------- M2: Alan çizgileri ----------
+function M2(ctx){
+  const d = S.dir, c = col(d), gl = 1-prog(.25);
+  ctx.save(); clipZone(ctx);
+  const n = 16;
+  const drawLines = (dx, color)=>{
+    ctx.strokeStyle = color;
+    for(let i=0;i<n;i++){
+      const u = frac(i/n - S.t*0.12);
+      const g = Z.h * Math.pow(u, 1.9);
+      const y = d>0 ? Z.y+Z.h-g : Z.y+g;
+      ctx.globalAlpha = (0.12 + 0.7*(1-u)) * (color===markInk()?1:.8);
+      ctx.lineWidth = lerp(3, 1, u);
+      const slice = gl>0 ? (hash(i+Math.floor(S.t*40))-.5)*30*gl : 0;
+      ctx.beginPath(); ctx.moveTo(Z.x+dx+slice, y); ctx.lineTo(Z.x+Z.w+dx+slice, y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  };
+  if(gl>0){ drawLines(-7*gl, '#00E5FF'); drawLines(7*gl, '#FF2BD6'); }
+  drawLines(0, markInk());
+  // yerçekimi tarafı: kalın sinyal çizgisi + tik
+  const gy = gsideY(d);
+  ctx.fillStyle = c; ctx.fillRect(Z.x, d>0?gy-6:gy, Z.w, 6);
+  ctx.fillStyle = markInk();
+  for(let x=Z.x+20; x<Z.x+Z.w; x+=40) ctx.fillRect(x, d>0?gy-14:gy+6, 2, 8);
+  ctx.restore();
+  // sol (açık) kenar cetveli
+  ctx.save(); ctx.strokeStyle = markInk(); ctx.fillStyle = markInk(); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(Z.x, Z.y); ctx.lineTo(Z.x, Z.y+Z.h); ctx.stroke();
+  for(let y=0; y<=Z.h; y+=20){
+    const big = y%100===0;
+    ctx.fillRect(Z.x, Z.y+y-1, big?16:7, 2);
+    if(big && y>0 && y<Z.h){ ctx.font = FONT(600,11); ctx.fillText(String(d>0? y/100 : (Z.h-y)/100), Z.x+20, Z.y+y+4); }
+  }
+  // köşe kesim işaretleri
+  ctx.lineWidth = 2; ctx.globalAlpha=.8;
+  crop(ctx, Z.x-6, Z.y+6, -1, 1); crop(ctx, Z.x+Z.w+6, Z.y+6, 1, 1);
+  crop(ctx, Z.x-6, Z.y+Z.h-6, -1, -1); crop(ctx, Z.x+Z.w+6, Z.y+Z.h-6, 1, -1);
+  ctx.globalAlpha = 1;
+  // küçük teknik etiket
+  ctx.font = FONT(600,12);
+  const txt = glitchText(`Δg ${d>0?'+1.00':'−1.00'}  ·  FIELD 03  ·  ${d>0?'DOWN':'UP'}`, gl, 5);
+  ctx.fillText(txt, Z.x+Z.w-ctx.measureText(txt).width-60, d>0? Z.y+22 : Z.y+Z.h-14);
+  ctx.restore();
+}
+
+// ---------- M3: Süper grafik ----------
+function M3(ctx){
+  const d = S.dir, c = col(d), pr = prog(.32), gl = 1-prog(.3);
+  const a0 = S.prev>0?0:Math.PI, a1 = d>0?0:Math.PI;
+  const ang = lerp(a0, a1, easeBack(pr));
+  ctx.save(); clipZone(ctx);
+  // dev ok, kırpılmış
+  ctx.save(); ctx.translate(Z.x+Z.w*0.6, Z.y+Z.h*0.5); ctx.rotate(ang);
+  const shaft=110, head=300, len=560;
+  const path = ()=>{ ctx.beginPath();
+    ctx.moveTo(-shaft/2,-len/2); ctx.lineTo(shaft/2,-len/2); ctx.lineTo(shaft/2,len/2-150);
+    ctx.lineTo(head/2,len/2-150); ctx.lineTo(0,len/2); ctx.lineTo(-head/2,len/2-150); ctx.lineTo(-shaft/2,len/2-150); ctx.closePath(); };
+  // yarı saydam dolgu sarıyı maviyle yeşile karıştırır (asit rengi): opak tarama çizgileri kullan
+  path(); ctx.save(); ctx.clip(); ctx.fillStyle = c;
+  const hs = (S.t*30)%24;
+  for(let y=-len/2-24+hs; y<len/2; y+=24){ ctx.fillRect(-head/2, y, head, 9); }
+  ctx.restore();
+  path(); ctx.globalAlpha = .9; ctx.strokeStyle = markInk(); ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+  // dev sayı
+  ctx.globalAlpha = .22; ctx.fillStyle = markInk(); ctx.font = FONT(700,230);
+  ctx.fillText(d>0?'+1':'−1', Z.x+14, d>0? Z.y+Z.h-30 : Z.y+200);
+  ctx.globalAlpha = 1;
+  // glitch: satır kayması
+  if(gl>0){
+    for(let i=0;i<7;i++){
+      const y = Z.y + hash(i+Math.floor(S.t*24))*Z.h, h = 4+hash(i*9)*14;
+      ctx.fillStyle = i%2? c : markInk(); ctx.globalAlpha = .6*gl;
+      ctx.fillRect(Z.x + (hash(i*5+S.t)-.5)*80, y, Z.w, h);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  // bant yazısı (karşı kenar), sürekli kayar
+  const by = d>0 ? Z.y : Z.y+Z.h-22;
+  ctx.save(); ctx.beginPath(); ctx.rect(Z.x, by, Z.w, 22); ctx.clip();
+  ctx.fillStyle = INK; ctx.fillRect(Z.x, by, Z.w, 22);
+  ctx.fillStyle = c; ctx.font = FONT(700,14);
+  const tick = (d>0?'YERÇEKİMİ ALANI ▼ AŞAĞI ':'YERÇEKİMİ ALANI ▲ YUKARI ') + '— G.03 — ';
+  const tw = ctx.measureText(tick).width, off = (S.t*60)%tw;
+  for(let x=Z.x-off; x<Z.x+Z.w; x+=tw) ctx.fillText(glitchText(tick, gl, 9), x, by+16);
+  ctx.restore();
+  ctx.strokeStyle = markInk(); ctx.lineWidth = 3; ctx.strokeRect(Z.x+1.5, Z.y+1.5, Z.w-3, Z.h-3);
+}
+
+// ---------- M4: Halftone basınç ----------
+function M4(ctx){
+  const d = S.dir, pv = S.prev, p = easeOut(prog(.4));
+  // tarama cephesi: eski yerçekimi tarafından yeniye
+  const front = lerp(gsideY(pv), gsideY(d), p);
+  const sp = 20, maxR = 8.5;
+  ctx.save(); clipZone(ctx);
+  for(let row=-1; row<=Z.h/sp+1; row++){
+    for(let colI=0; colI<=Z.w/sp; colI++){
+      const x = Z.x + colI*sp + (row%2? sp/2:0);
+      const yBase = Z.y + row*sp;
+      // satır hangi tarafta? cephenin geçtiği yer yeni yönü kullanır
+      const passed = yBase >= Math.min(front, gsideY(pv)) && yBase <= Math.max(front, gsideY(pv));
+      const dd = (p>=1 || passed) ? d : pv;
+      const y = yBase + ((S.t*14)%sp)*dd;
+      const g = dd>0 ? (Z.y+Z.h - y) : (y - Z.y);
+      const u = clamp(1 - g/Z.h, 0, 1);
+      const r = maxR*Math.pow(u, 1.6);
+      if(r<0.6) continue;
+      ctx.fillStyle = dd===d ? col(d) : col(pv);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  // tarama cephesi çizgisi
+  if(p<1){ ctx.fillStyle = markInk(); ctx.fillRect(Z.x, front-2, Z.w, 4); }
+  // zemin ışığı
+  const gy = gsideY(d);
+  ctx.shadowColor = col(d); ctx.shadowBlur = 22; ctx.fillStyle = col(d);
+  ctx.fillRect(Z.x, d>0?gy-5:gy, Z.w, 5);
+  ctx.shadowBlur = 0;
+  ctx.restore();
+  // dikdörtgen olmayan sekme etiketi (çerçeveden taşar)
+  const tx = Z.x+Z.w-120, ty = d>0 ? Z.y-0 : Z.y+Z.h;
+  ctx.fillStyle = col(d);
+  ctx.beginPath();
+  if(d>0){ ctx.moveTo(tx,ty); ctx.lineTo(tx+100,ty); ctx.lineTo(tx+100,ty+26); ctx.lineTo(tx+14,ty+26); ctx.lineTo(tx,ty+12); }
+  else   { ctx.moveTo(tx,ty); ctx.lineTo(tx+100,ty); ctx.lineTo(tx+100,ty-26); ctx.lineTo(tx+14,ty-26); ctx.lineTo(tx,ty-12); }
+  ctx.fill();
+  ctx.fillStyle = INK; ctx.font = FONT(700,15); ctx.fillText(d>0?'▼ G 1.0':'▲ G 1.0', tx+22, d>0?ty+18:ty-8);
+  ctx.strokeStyle = markInk(); ctx.lineWidth = 2; ctx.globalAlpha=.55; ctx.strokeRect(Z.x+1, Z.y+1, Z.w-2, Z.h-2); ctx.globalAlpha=1;
+}
+
+const DIRS = [
+  { id:'M1', name:'Uyarı şeridi', sub:'zemin işaretlemesi', fn:M1,
+    html:`<b>Ne:</b> yerçekiminin olduğu kenarda kayan çapraz şerit, “yeni zeminin burası” der. Sağda yerçekimi yönünde yürüyen ok sütunu, karşı köşede etiket bloğu.
+    <ul><li><b>Çevrilince:</b> şerit alanı boydan boya geçip karşı kenara oturur, etiket 0.35 sn bozulur.</li>
+    <li><b>Artı:</b> en hızlı okunan; içerisi boş kalır, oyuncu ve node'lar temiz görünür. <b>Eksi:</b> şerit klişe olabilir, CRT çizgileriyle moiré riski.</li></ul>` },
+  { id:'M2', name:'Alan çizgileri', sub:'İsviçre ızgarası', fn:M2,
+    html:`<b>Ne:</b> yerçekimi tarafına doğru sıklaşan ve oraya akan ince çizgiler (alan çizgisi gibi), açık kenarda cetvel, köşelerde kesim işaretleri.
+    <ul><li><b>Çevrilince:</b> akış tersine döner, 0.25 sn RGB kayması ve satır kesilmesi.</li>
+    <li><b>Artı:</b> en sakin ve en “ürün tasarımı” olanı; açık kenarı cetvel belli eder. <b>Eksi:</b> 480 çözünürlükte ince çizgiler zayıflıyor.</li></ul>` },
+  { id:'M3', name:'Süper grafik', sub:'yön levhası', fn:M3,
+    html:`<b>Ne:</b> alanın içine kırpılmış dev ok ve dev “−1”, bir tesisin duvar levhası gibi. Karşı kenarda kayan bant yazısı.
+    <ul><li><b>Çevrilince:</b> ok yaylanarak 180° döner, satır kayması glitch'i.</li>
+    <li><b>Artı:</b> uzaktan bile okunur, en “Designers Republic”. <b>Eksi:</b> en baskın olanı; oyuncunun ve tehlikelerin arkasında gürültü yapabilir, büyük odalarda tekrar gerekir.</li></ul>` },
+  { id:'M4', name:'Halftone basınç', sub:'baskı + zemin ışığı', fn:M4,
+    html:`<b>Ne:</b> yerçekimi tarafına doğru büyüyen ve oraya kayan halftone noktalar (halftone platformlarla aynı dil), o kenarda parlayan zemin ışığı, çerçeveden taşan sekme etiket.
+    <ul><li><b>Çevrilince:</b> bir tarama cephesi eski zeminden yeniye geçer, geçtiği yerde desen yön değiştirir.</li>
+    <li><b>Artı:</b> oyunun mevcut baskı diliyle en uyumlu; geçiş en okunaklı. <b>Eksi:</b> nokta dokusu node halkalarıyla yarışabilir.</li></ul>` },
+];
+
+// ---------- kurulum ----------
+const grid = document.getElementById('grid');
+const panels = DIRS.map(D=>{
+  const el = document.createElement('div'); el.className='panel';
+  el.innerHTML = `<h2><span>${D.id} · ${D.name}</span><small>${D.sub}</small></h2><div class="stage"><canvas width="${W}" height="${H}"></canvas></div><div class="desc">${D.html}</div>`;
+  grid.appendChild(el);
+  return { D, ctx: el.querySelector('canvas').getContext('2d') };
+});
+const off = document.createElement('canvas'); off.width = W/2; off.height = H/2; const offCtx = off.getContext('2d');
+
+const $ = id=>document.getElementById(id);
+$('flip').onclick = flip;
+$('pal').onchange = e=> S.pal = e.target.value;
+$('crt').onchange = e=> document.body.classList.toggle('crt', e.target.checked);
+$('dark').onchange = e=> S.dark = e.target.checked;
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); flip(); }
+  if(e.code==='KeyP'){ $('pause').checked = !$('pause').checked; }
+});
+let padA = false;
+
+function step(dt){
+  S.t += dt;
+  if($('auto').checked && S.t > S.nextAuto) flip();
+  // oyuncu: alan içinde yürür
+  P.x += P.vx*dt;
+  if(P.x > 870){ P.x = 870; P.vx = -Math.abs(P.vx); }
+  if(P.x < 360){ P.x = 360; P.vx = Math.abs(P.vx); }
+  const s = S.dir;
+  P.vy += 2600*s*dt; P.vy = clamp(P.vy, -900, 900);
+  P.y += P.vy*dt;
+  if(s>0 && P.y >= ROOM.floor-18){ P.y = ROOM.floor-18; P.vy = 0; }
+  if(s<0 && P.y <= ROOM.ceil+18){ P.y = ROOM.ceil+18; P.vy = 0; }
+  const target = s<0 ? 1 : 0;
+  P.k += clamp(target-P.k, -dt/0.15, dt/0.15);
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g=>g) : null;
+  const a = !!(gp && gp.buttons[0] && gp.buttons[0].pressed);
+  if(a && !padA) flip(); padA = a;
+  if(!$('pause').checked) step(dt);
+  const low = $('lowres').checked;
+  for(const {D, ctx} of panels){
+    const c = low ? offCtx : ctx;
+    c.save(); if(low) c.setTransform(.5,0,0,.5,0,0);
+    drawRoom(c); D.fn(c); drawSolids(c); drawPlayer(c);
+    c.restore();
+    if(low){ ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, W, H); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

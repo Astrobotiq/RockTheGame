@@ -47,6 +47,20 @@ namespace New_Scripts.Player.Visual
             {
                 spriteRenderer = GetComponentInChildren<SpriteRenderer>() ?? GetComponent<SpriteRenderer>();
             }
+
+            // Awake/OnDestroy: ölüyken (obje kapalı) yön dönse de bakış yönü kaymasın.
+            if (playerController != null) playerController.GravityChanged += OnGravityChanged;
+        }
+
+        private void OnDestroy()
+        {
+            if (playerController != null) playerController.GravityChanged -= OnGravityChanged;
+        }
+
+        // Görsel kök 180° dönünce X aynalanır; aynı karede flipX çevrilir ki bakış yönü (dash yönü) korunsun.
+        private void OnGravityChanged(int sign)
+        {
+            if (spriteRenderer != null) spriteRenderer.flipX = !spriteRenderer.flipX;
         }
 
         private void Update()
@@ -66,7 +80,8 @@ namespace New_Scripts.Player.Visual
             float horizontalSpeed = Mathf.Abs(playerController.Velocity.x);
             animator.SetFloat(SpeedHash, horizontalSpeed);
             animator.SetBool(IsGroundedHash, playerController.IsGrounded);
-            animator.SetFloat(VerticalVelocityHash, playerController.Velocity.y);
+            // Yerçekimine göre dikey hız: + = yerçekimine karşı (yükseliyor).
+            animator.SetFloat(VerticalVelocityHash, playerController.Velocity.y * playerController.GravitySign);
 
             // Gelişmiş State/Yetenek Parametreleri (Gelecekteki animasyon genişletmeleri için)
             var currentState = playerController.CurrentState;
@@ -95,7 +110,7 @@ namespace New_Scripts.Player.Visual
             // Spiral motoru çalışırken yön spinden gelir (CCW sağ, CW sol); stick ve hız turda sürekli dönerdi.
             if (playerController.SpiralFacingSign != 0)
             {
-                spriteRenderer.flipX = playerController.SpiralFacingSign < 0;
+                SetFacing(playerController.SpiralFacingSign < 0);
                 return;
             }
 
@@ -108,12 +123,14 @@ namespace New_Scripts.Player.Visual
             // Girdi varsa girdiye göre, yoksa anlık hıza göre yön belirle
             if (Mathf.Abs(horizontalInput) > 0.01f)
             {
-                spriteRenderer.flipX = horizontalInput < 0f;
+                SetFacing(horizontalInput < 0f);
             }
             else if (Mathf.Abs(playerController.Velocity.x) > 0.01f)
             {
-                spriteRenderer.flipX = playerController.Velocity.x < 0f;
+                SetFacing(playerController.Velocity.x < 0f);
             }
         }
+
+        private void SetFacing(bool left) => spriteRenderer.flipX = left ^ (playerController.GravitySign < 0);
     }
 }

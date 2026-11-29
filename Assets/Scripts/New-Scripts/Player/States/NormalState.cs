@@ -65,6 +65,9 @@ namespace New_Scripts.Player.States
 
         public void EnterState()
         {
+            // LeaveGround aynı durumu yeniden EnterState'e sokar; çift abonelik olmasın.
+            _context.GravityChanged -= OnGravityChanged;
+            _context.GravityChanged += OnGravityChanged;
             if (IsOnGround) OnLand();
             else ApplyAirVelocity();
         }
@@ -83,6 +86,18 @@ namespace New_Scripts.Player.States
 
         public void ExitState()
         {
+            _context.GravityChanged -= OnGravityChanged;
+        }
+
+        /// <summary>Yerçekimine göre "yukarı" bileşeni: +1'de y, −1'de −y.</summary>
+        private float Up(float worldY) => worldY * _context.GravitySign;
+
+        /// <summary>Yerdeyken yön dönerse kenardan düşmüş gibi sayılır (tasarım §5.5b): coyote başlar, tamponlu zıplama
+        /// korunur, hiçbir hak yenilenmez. Havadayken yalnızca değişken zıplama tutması biter.</summary>
+        private void OnGravityChanged(int sign)
+        {
+            if (IsOnGround) LeaveGround(_context.Velocity, AirEntry.WalkOff(_stats.CoyoteTimeDuration));
+            else _varJumpTimer = 0f;
         }
 
         // =====================================================================
@@ -209,7 +224,7 @@ namespace New_Scripts.Player.States
                     HapticManager.Instance.Vibrate(_context.VibrationSettings.Jump);
                 }
 
-                Vector2 jumpVelocityVector = new Vector2(_context.Velocity.x, _stats.JumpVelocity);
+                Vector2 jumpVelocityVector = new Vector2(_context.Velocity.x, _stats.JumpVelocity * _context.GravitySign);
 
                 IMovingSurface movingSurface = _context.PhysicsHandler.CurrentMovingSurface;
                 // Yerden zıplarken yalnızca boost'lu yüzeyde (JumpBoostMultiplier > 0) yüzey hızı eklenir.
@@ -267,7 +282,7 @@ namespace New_Scripts.Player.States
         {
             DecrementTimers();
 
-            if (_context.IsGrounded && _currentVelocity.y <= 0.01f)
+            if (_context.IsGrounded && Up(_currentVelocity.y) <= 0.01f)
             {
                 OnLand();
                 return;
@@ -287,10 +302,11 @@ namespace New_Scripts.Player.States
         /// <summary>Celeste modunda zıplamanın başlangıç hızını düşürür ve tutma süresini başlatır (tam yükseklik aynı kalır).</summary>
         private void TryBeginHoldJump(float jumpSpeed, float carriedY)
         {
-            if (!_stats.CelesteVariableJump || jumpSpeed <= 0f) return;
+            float upSpeed = Up(jumpSpeed);
+            if (!_stats.CelesteVariableJump || upSpeed <= 0f) return;
 
             _holdJump = true;
-            _currentVelocity.y = PlayerStatsSO.HoldJumpSpeed(jumpSpeed, Mathf.Abs(_stats.Gravity), _stats.VarJumpTime) + carriedY;
+            _currentVelocity.y = PlayerStatsSO.HoldJumpSpeed(upSpeed, Mathf.Abs(_stats.Gravity), _stats.VarJumpTime) * _context.GravitySign + carriedY;
             _varJumpSpeed = _currentVelocity.y;
             _varJumpTimer = _stats.VarJumpTime;
         }
@@ -341,7 +357,7 @@ namespace New_Scripts.Player.States
                     HapticManager.Instance.Vibrate(_context.VibrationSettings.Jump);
                 }
 
-                Vector2 jumpVelocityVector = new Vector2(_currentVelocity.x, _stats.JumpVelocity);
+                Vector2 jumpVelocityVector = new Vector2(_currentVelocity.x, _stats.JumpVelocity * _context.GravitySign);
 
                 IMovingSurface lastSurface = _context.PhysicsHandler.LastMovingSurface;
                 if (lastSurface != null && lastSurface.JumpBoostMultiplier > 0f)
@@ -383,27 +399,29 @@ namespace New_Scripts.Player.States
         private void ApplyCustomGravity()
         {
             float gravityMultiplier = 1f;
+            // Yükselme/düşme koşulları yerçekimine göre: up > 0 = yerçekimine karşı gidiyor.
+            float up = Up(_currentVelocity.y);
 
             if (_isJumping)
             {
                 if (_bypassJumpGravity)
                 {
-                    if (_currentVelocity.y < 0f)
+                    if (up < 0f)
                     {
                         gravityMultiplier = _stats.FallGravityMultiplier;
                     }
-                    else if (_currentVelocity.y > 0f)
+                    else if (up > 0f)
                     {
                         gravityMultiplier = _stats.JumpEndEarlyGravityMultiplier * _endEarlyGravityMultiplier;
                     }
                 }
                 else
                 {
-                    if (_currentVelocity.y < 0f)
+                    if (up < 0f)
                     {
                         gravityMultiplier = _stats.FallGravityMultiplier;
                     }
-                    else if (!_holdJump && _currentVelocity.y > 0f && !_context.Input.IsJumpHeld)
+                    else if (!_holdJump && up > 0f && !_context.Input.IsJumpHeld)
                     {
                         gravityMultiplier = _stats.JumpEndEarlyGravityMultiplier * _endEarlyGravityMultiplier;
                     }
@@ -415,14 +433,15 @@ namespace New_Scripts.Player.States
                 }
             }
 
-            float gravityStep = _stats.Gravity * gravityMultiplier * Time.fixedDeltaTime;
+            float gravityStep = _stats.Gravity * gravityMultiplier * Time.fixedDeltaTime * _context.GravitySign;
             _currentVelocity.y += gravityStep;
-            _currentVelocity.y = Mathf.Max(_currentVelocity.y, _stats.TerminalVelocity);
+            _currentVelocity.y = _context.GravitySign * Mathf.Max(Up(_currentVelocity.y), _stats.TerminalVelocity);
 
             // Celeste: tuş basılıyken yukarı hız tutma süresi boyunca düşmez; bırakınca süre biter.
             if (_varJumpTimer > 0f)
             {
-                if (_context.Input.IsJumpHeld) _currentVelocity.y = Mathf.Max(_currentVelocity.y, _varJumpSpeed);
+                if (_context.Input.IsJumpHeld)
+                    _currentVelocity.y = _context.GravitySign * Mathf.Max(Up(_currentVelocity.y), Up(_varJumpSpeed));
                 else _varJumpTimer = 0f;
             }
         }
@@ -460,7 +479,7 @@ namespace New_Scripts.Player.States
 
         private void HandleVerticalObstructions()
         {
-            if (_currentVelocity.y > 0f && _context.IsTouchingCeiling)
+            if (Up(_currentVelocity.y) > 0f && _context.IsTouchingCeiling)
             {
                 _currentVelocity.y = 0f;
                 _varJumpTimer = 0f;
@@ -529,7 +548,7 @@ namespace New_Scripts.Player.States
                 }
             }
 
-            if (_currentVelocity.y < 0f && _context.CurrentWallSlideTime > 0f)
+            if (Up(_currentVelocity.y) < 0f && _context.CurrentWallSlideTime > 0f)
             {
                 if (_context.Input.LeftStick.x < -0.1f && _context.CanGrabWall(-1))
                 {

@@ -76,6 +76,7 @@ namespace New_Scripts.Player.Visual
         private void LateUpdate()
         {
             float dt = Time.deltaTime;
+            float gravity = player.GravitySign;
             Vector2 shoulder = armController.transform.position;
             Vector2? anchor = arm == ActiveArm.Left ? player.LeftAnchor : player.RightAnchor;
             Transform node = arm == ActiveArm.Left ? player.LeftAnchorNode : player.RightAnchorNode;
@@ -104,8 +105,13 @@ namespace New_Scripts.Player.Visual
                 if (ArmShapeMath.ShouldSnap(_handPos, shoulder, settings.IdleReach))
                     SnapTo(shoulder);
 
-                Vector2 target = ArmShapeMath.IdleHandTarget(shoulder, armController.AimDirection,
-                    player.Velocity, settings.IdleReach, settings.DroopTrail);
+                // Serbest elin hedefi yerçekimi uzayında (aşağı = yerçekimi) hesaplanır, sonda dünyaya aynalanır.
+                // Omuz gövde merkezinin yüksekliğinde olduğu için kendisi aynalanmaz.
+                Vector2 aim = armController.AimDirection;
+                Vector2 velocity = player.Velocity;
+                aim.y *= gravity;
+                velocity.y *= gravity;
+                Vector2 target = ArmShapeMath.IdleHandTarget(shoulder, aim, velocity, settings.IdleReach, settings.DroopTrail);
                 float side = arm == ActiveArm.Left ? -1f : 1f;
                 int wallDir = player.PhysicsHandler.ClingingWallDirection;
                 float bodyY = player.transform.position.y;
@@ -116,7 +122,7 @@ namespace New_Scripts.Player.Visual
                     bool climbing = player.CurrentState is WallClimbingState;
                     if (!_wasOnWall) _wallPhase = arm == ActiveArm.Right ? 0.5f : 0f;
                     if (climbing)
-                        _wallPhase = ArmShapeMath.WallPhaseStep(_wallPhase, bodyY - _prevBodyY,
+                        _wallPhase = ArmShapeMath.WallPhaseStep(_wallPhase, (bodyY - _prevBodyY) * gravity,
                             settings.WallHandLow, settings.WallHandHigh);
                     float rel = climbing
                         ? ArmShapeMath.WallHandOffsetY(_wallPhase, settings.WallHandLow, settings.WallHandHigh)
@@ -128,7 +134,9 @@ namespace New_Scripts.Player.Visual
                 else if (dragging)
                 {
                     // Yerdeyken kol zeminde sürünür, hızın gerisinde kalır.
-                    target = ArmShapeMath.GroundDragTarget(shoulder, side, _playerCollider.bounds.min.y,
+                    Bounds bounds = _playerCollider.bounds;
+                    float groundY = gravity > 0f ? bounds.min.y : 2f * bodyY - bounds.max.y;
+                    target = ArmShapeMath.GroundDragTarget(shoulder, side, groundY,
                         settings.GroundHandHeight, settings.IdleSpread, player.Velocity.x,
                         settings.GroundTrail, settings.IdleReach);
                 }
@@ -138,6 +146,7 @@ namespace New_Scripts.Player.Visual
                     target.x += side * settings.IdleSpread;
                     target.y = Mathf.Max(target.y, shoulder.y - settings.IdleDrop);
                 }
+                if (gravity < 0f) target.y = 2f * bodyY - target.y;
                 _handX.Target = target.x; _handY.Target = target.y;
                 _handX.Step(dt); _handY.Step(dt);
                 _handPos = new Vector2(_handX.Value, _handY.Value);
@@ -153,7 +162,7 @@ namespace New_Scripts.Player.Visual
             float len = dir.magnitude;
             Vector2 perp = len < 1e-4f ? Vector2.up : new Vector2(-dir.y, dir.x) / len;
             Vector2 midTarget = (shoulder + _handPos) * 0.5f
-                                + perp * ArmShapeMath.BowForLength(len, settings.IdleReach, settings.IdleBow);
+                                + perp * (ArmShapeMath.BowForLength(len, settings.IdleReach, settings.IdleBow) * gravity);
 
             _midX.Target = midTarget.x; _midY.Target = midTarget.y;
             _midX.Step(dt); _midY.Step(dt);
@@ -180,12 +189,12 @@ namespace New_Scripts.Player.Visual
             // Yerde sürünen el düz yatar ve gövdeden dışarı bakar.
             Vector2 handDir = dragging ? new Vector2(Mathf.Sign(_handPos.x - shoulder.x), 0f) : dir;
             // Duvardaki el parmakları yukarı bakar; flipY ile avuç duvara döner.
-            if (onWall) handDir = new Vector2(player.PhysicsHandler.ClingingWallDirection * 0.001f, 1f);
+            if (onWall) handDir = new Vector2(player.PhysicsHandler.ClingingWallDirection * 0.001f, gravity);
             if (handDir.sqrMagnitude > 1e-8f) hand.right = handDir;
             _handRenderer.sprite = anchor.HasValue ? settings.ClosedHand
                 : wallGrip ? settings.WallGripHand : settings.OpenHand;
             // Sola bakarken el baş aşağı görünmesin.
-            _handRenderer.flipY = handDir.x < 0f;
+            _handRenderer.flipY = handDir.x < 0f ^ gravity < 0f;
         }
     }
 }

@@ -22,6 +22,12 @@ namespace New_Scripts.Player
         public bool IsTouchingCeiling { get; private set; }
         public int ClingingWallDirection { get; set; }
 
+        /// <summary>
+        /// Yerçekimi işareti (+1 aşağı, −1 yukarı). <see cref="IsGrounded"/> yerçekimi tarafındaki yüzeye,
+        /// <see cref="IsTouchingCeiling"/> karşı taraftakine bakar. PlayerController yazar.
+        /// </summary>
+        public int GravitySign { get; set; } = 1;
+
         private Rigidbody2D _body;
         private BoxCollider2D _boxCollider;
         private readonly RaycastHit2D[] _hitBuffer = new RaycastHit2D[16];
@@ -120,6 +126,12 @@ namespace New_Scripts.Player
             return deltaMovement / Time.fixedDeltaTime;
         }
 
+        /// <summary>
+        /// Sensörleri bulunduğu konumda yeniden okur. Yerçekimi işareti değişince eski yöne ait IsGrounded/IsTouchingCeiling
+        /// bir fizik adımı bayat kalmasın diye çağrılır.
+        /// </summary>
+        public void RefreshSensors() => UpdateSensors(_body.position);
+
         private void ResolvePenetrations(ref Vector2 position)
         {
             int overlapCount = Physics2D.OverlapBox(position + _boxCollider.offset, _boxCollider.bounds.size,
@@ -192,7 +204,8 @@ namespace New_Scripts.Player
 
                 if (isOneWay)
                 {
-                    if (directionY > 0) continue;
+                    // Tek yönlü platform yalnızca yerçekimi yönünde ilerlerken engeldir.
+                    if (directionY * GravitySign > 0) continue;
                     if (_hitBuffer[i].distance == 0) continue;
                 }
 
@@ -214,7 +227,9 @@ namespace New_Scripts.Player
         /// </summary>
         private void TryCeilingCornerCorrection(ref Vector2 position, ref Vector2 movement, Vector2 desired, float maxDistance)
         {
-            if (desired.y <= movementThreshold || movement.y >= desired.y - movementThreshold) return;
+            // "Yukarı" = yerçekimine karşı yön.
+            int g = GravitySign;
+            if (desired.y * g <= movementThreshold || movement.y * g >= desired.y * g - movementThreshold) return;
 
             bool noHorizontal = Mathf.Abs(desired.x) < movementThreshold;
             int sign = desired.x > 0f && !noHorizontal ? 1 : -1;
@@ -227,7 +242,7 @@ namespace New_Scripts.Player
 
                 Vector2 shifted = new Vector2(position.x + offsetX, position.y);
                 float upward = ResolveVerticalCollisions(shifted, new Vector2(0f, desired.y)).y;
-                if (upward <= movement.y + movementThreshold) continue;
+                if (upward * g <= movement.y * g + movementThreshold) continue;
 
                 position = shifted;
                 movement.y = upward;
@@ -283,7 +298,7 @@ namespace New_Scripts.Player
             verticalBoxSize.x -= boxShrinkOffset;
 
             int groundHitCount = Physics2D.BoxCast(position + _boxCollider.offset, verticalBoxSize, 0f,
-                Vector2.down, _groundAndOneWayFilter, _hitBuffer, groundedDistance + skinWidth);
+                new Vector2(0f, -GravitySign), _groundAndOneWayFilter, _hitBuffer, groundedDistance + skinWidth);
 
             IsGrounded = false;
             _currentMovingSurface = null;
@@ -315,7 +330,7 @@ namespace New_Scripts.Player
             }
 
             int ceilingHitCount = Physics2D.BoxCast(position + _boxCollider.offset, verticalBoxSize, 0f,
-                Vector2.up, _groundFilter, _hitBuffer, groundedDistance + skinWidth);
+                new Vector2(0f, GravitySign), _groundFilter, _hitBuffer, groundedDistance + skinWidth);
             IsTouchingCeiling = HasValidSensorHit(ceilingHitCount, groundLayerMask);
         }
 

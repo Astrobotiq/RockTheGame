@@ -20,6 +20,7 @@ MonoBehaviour:
   SwingGravity: 25
   SwingInitialBoost: 5
   SwingForceMultiplier: 28
+  SwingStickReleaseThreshold: 0.2
   MaxSwingSpeed: 28
   SwingCollisionRadius: 0.5
   MaxWallAngle: 45
@@ -50,6 +51,9 @@ MonoBehaviour:
   ClimbVerticalJumpVelocity: 14
   MaxWallStamina: 6
   StaminaWarningThreshold: 1.5
+  StaminaFlashHzAtThreshold: 7
+  StaminaFlashHzAtZero: 12
+  StaminaFlashAmount: 0.7
   WallSnapRaycastDistance: 2
   WallSnapSafetyOffset: 0.02
   WallClimbContactTolerance: 0.15
@@ -79,6 +83,7 @@ MonoBehaviour:
   SwingHopForwardSpeed: 10
   SwingHopUpwardSpeed: 12
   SwingHopDuration: 0.15
+  GravityFlipVisualDuration: 0.15
   SpiralDriveAccel: 60
   SpiralOpposeAccel: 45
   SpiralInputInfluence: 0.4

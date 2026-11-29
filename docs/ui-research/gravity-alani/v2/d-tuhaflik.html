@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uzay Bükülmesi</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --uv:#5B2BFF; --cy:#00E5FF; --mut:#cfc6b0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper);
+    font:14px/1.45 "Bahnschrift", "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width:1500px; margin:0 auto; padding:0 16px; }
+  header { position:relative; padding:26px 0 10px; display:grid; grid-template-columns:auto 1fr; gap:6px 22px; align-items:end; overflow:hidden; }
+  header .tag { grid-row:span 2; background:var(--uv); color:#fff; padding:14px 14px 22px;
+    font:700 15px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; letter-spacing:.1em;
+    clip-path:polygon(0 0,100% 0,100% 62%,70% 100%,0 100%); }
+  header .tag b { display:block; font-size:44px; letter-spacing:0; margin-top:6px; }
+  h1 { margin:0; font:700 52px/.9 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; letter-spacing:.01em; }
+  h1 span { color:var(--uv); -webkit-text-stroke:1px var(--paper); }
+  header p { margin:0; color:var(--mut); max-width:980px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:12px 0; align-items:center; position:sticky; top:0; background:var(--ink); z-index:5; }
+  button, label.tog { background:var(--paper); color:var(--ink); border:0; padding:8px 12px; font:700 13px "Bahnschrift", sans-serif;
+    cursor:pointer; text-transform:uppercase; letter-spacing:.04em; }
+  button.big { background:var(--uv); color:#fff; font-size:15px; padding:10px 20px; clip-path:polygon(0 0,100% 0,100% 70%,92% 100%,0 100%); }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color:var(--uv); }
+  .state { font:700 13px Consolas, monospace; color:var(--mut); margin-left:auto; }
+  .panel { display:grid; grid-template-columns:minmax(0,2.1fr) minmax(280px,1fr); gap:0; margin:0 0 22px; border:3px solid var(--paper); }
+  .panel .stage { position:relative; background:#000; }
+  canvas { display:block; width:100%; height:auto; }
+  .crt .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 3px);
+    box-shadow:inset 0 0 60px rgba(0,0,0,.5); }
+  .desc { padding:0 16px 14px; color:var(--mut); font-size:13.5px; border-left:3px solid var(--paper); }
+  .desc .hd { margin:0 -16px 10px; padding:12px 16px 10px; background:var(--paper); color:var(--ink); }
+  .desc .hd .id { font:700 40px/.85 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; float:left; margin-right:12px; color:var(--uv); }
+  .desc .hd h2 { margin:0; font:700 22px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; }
+  .desc .hd small { font:600 12px Bahnschrift, sans-serif; opacity:.7; text-transform:uppercase; letter-spacing:.05em; }
+  .desc b { color:var(--paper); }
+  .desc p { margin:6px 0; }
+  .desc .sh { margin-top:10px; padding-top:8px; border-top:1px dashed #4a4252; font-size:12.5px; }
+  @media (max-width:900px){ .panel { grid-template-columns:1fr; } .desc { border-left:0; border-top:3px solid var(--paper); } h1 { font-size:34px; } }
+  .notes { color:var(--mut); font-size:13px; padding-bottom:30px; }
+  .notes h3 { color:var(--paper); font:700 16px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; letter-spacing:.05em; margin:18px 0 6px; }
+  .notes li { margin:3px 0; }
+</style>
+</head>
+<body class="crt">
+<div class="wrap">
+<header>
+  <div class="tag">G.ZONE / D<b>∿</b></div>
+  <h1>Uzay <span>bükülmesi</span></h1>
+  <p>Açı: <b>tuhaflık</b>. Alanın içinde uzayın kendisi başka davranıyor: arka plan bükülüyor, kırılıyor, aynalanıyor; zerreler yerçekimine akıyor; sınır gergin bir yüzey gibi titriyor. Bükülme yalnızca <b>arka planı</b> örnekler; zemin, blok, oyuncu her zaman düz ve okunaklı kalır. Renkler opak ve düz. Üç panel aynı anda çevrilir.</p>
+</header>
+
+<div class="bar">
+  <button class="big" id="flip">Yönü çevir (Space / A)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik (3 sn)</label>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="lowres"> CRT çözünürlüğü (480)</label>
+  <label class="tog"><input type="checkbox" id="dark"> Koyu oda</label>
+  <label class="tog"><input type="checkbox" id="tex"> Arka plan dokusu</label>
+  <label class="tog"><input type="checkbox" id="pause"> Dondur (P)</label>
+  <span class="state" id="state">▼ AŞAĞI</span>
+</div>
+
+<div id="list"></div>
+
+<div class="notes">
+  <h3>Ortak notlar</h3>
+  <ul>
+    <li><b>Bükülme yalnız arka planı örnekler.</b> Unity'de URP 2D Renderer'ın <i>Camera Sorting Layer Texture</i>'ı (ya da arka plan katmanını ayrı bir RT'ye çizmek) ile yapılır. Alan quad'ı zeminlerden ve oyuncudan önce çizilir; böylece oynanabilir her şey düz kalır.</li>
+    <li><b>Düz gökyüzü sorunu:</b> gökyüzü tek renk olduğu için bükülme yalnız boru gibi detayların olduğu yerde görünür. "Arka plan dokusu" ile dokulu bir arka planda nasıl okunduğuna bak. Bu yüzden her varyantın bükülmeden bağımsız bir yön taşıyıcısı da var (birikinti / V dilimleri / zerre çizgileri).</li>
+    <li><b>Tüm odayı kaplayan alan:</b> sınır görünmez; yönü yalnız iç işaretler taşır. Üçünde de iç işaret var.</li>
+    <li>Yeşil, sarı, pembe ve kırmızı kullanılmadı (asit, ananas, oyuncu, fırlatma pedi). Vurgu: ultraviyole <code>#5B2BFF</code> + mürekkep + beyaz.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+const W = 960, H = 540;
+const ROOM = { left:40, right:920, ceil:70, floor:470 };
+const Z = { x:300, y:ROOM.ceil, w:ROOM.right-300, h:ROOM.floor-ROOM.ceil };
+const INK = '#140C1C', PAPER = '#F1E6C7', UV = '#5B2BFF', CY = '#00E5FF', WHITE = '#FFFFFF';
+
+const S = { t:0, dir:1, prev:1, flipAt:-10, nextAuto:3, flips:0, scroll:0, warp:1, warpV:0, fx:600, fy:300, dark:false, tex:false };
+const P = { x:420, vx:130, y:ROOM.floor-18, vy:0, k:0 };
+
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const easeOut = t=>1-Math.pow(1-t,3);
+const easeInOut = t=>t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+const easeBack = t=>{ const c=1.9; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); };
+const frac = v=>v-Math.floor(v);
+const hash = n=>frac(Math.sin(n*127.1+311.7)*43758.5453);
+const since = ()=>S.t - S.flipAt;
+const prog = d=>clamp(since()/d,0,1);
+const markInk = ()=> S.dark ? PAPER : INK;
+const gEdge = d => d>0 ? Z.y+Z.h : Z.y;     // yerçekimi tarafı kenarı
+const aEdge = d => d>0 ? Z.y : Z.y+Z.h;     // karşı kenar
+
+function flip(){
+  S.prev = S.dir; S.dir = -S.dir; S.flipAt = S.t; S.flips++;
+  S.nextAuto = S.t + 3; S.fx = P.x; S.fy = P.y;
+  document.getElementById('state').textContent = S.dir>0 ? '▼ AŞAĞI' : '▲ YUKARI';
+}
+
+// ---------- arka plan (bükülecek katman) ----------
+let R = 1;
+const BG = document.createElement('canvas');
+const TMP = document.createElement('canvas');
+function sizeLayers(){
+  if(BG.width !== W*R){ BG.width = TMP.width = W*R; BG.height = TMP.height = H*R; }
+}
+function renderBG(){
+  sizeLayers();
+  const b = BG.getContext('2d'); b.setTransform(R,0,0,R,0,0);
+  b.fillStyle = S.dark ? '#221C2E' : '#71BAEA'; b.fillRect(0,0,W,H);
+  if(S.tex){
+    b.fillStyle = S.dark ? '#2b2439' : '#65AEDF';
+    for(let x=0; x<W; x+=60) b.fillRect(x,0,4,H);
+    for(let y=10; y<H; y+=60) b.fillRect(0,y,W,4);
+    b.fillStyle = S.dark ? '#332a44' : '#5DA4D6';
+    for(let x=30; x<W; x+=120) for(let y=40; y<H; y+=120) b.fillRect(x-9,y-9,18,18);
+  }
+  const pipe = S.dark ? '#3a3350' : '#3b3a55', joint = S.dark ? '#4a4466' : '#5b5a75';
+  b.strokeStyle = pipe; b.lineWidth = 8; b.lineJoin = 'round';
+  b.beginPath(); b.moveTo(ROOM.left,100); b.lineTo(700,100); b.lineTo(700,175); b.lineTo(800,175); b.lineTo(800,ROOM.floor); b.stroke();
+  b.beginPath(); b.moveTo(800,175); b.lineTo(905,175); b.stroke();
+  b.beginPath(); b.moveTo(ROOM.left,380); b.lineTo(ROOM.right,380); b.stroke();
+  b.beginPath(); b.moveTo(430,ROOM.ceil); b.lineTo(430,220); b.lineTo(500,220); b.stroke();
+  b.lineWidth = 4;
+  b.beginPath(); b.moveTo(120,ROOM.ceil); b.lineTo(120,380); b.stroke();
+  b.beginPath(); b.moveTo(620,380); b.lineTo(620,ROOM.floor); b.stroke();
+  b.fillStyle = joint;
+  [[180,100],[460,100],[700,140],[800,175],[800,300],[200,380],[380,380],[560,380],[740,380],[430,150],[620,430]]
+    .forEach(([x,y])=>b.fillRect(x-9,y-9,18,18));
+  b.fillRect(496,208,22,24);
+}
+
+// ---------- ortak sahne ----------
+function drawSolids(c){
+  const orange = '#E9A06B', edge = '#F04FB0';
+  c.fillStyle = orange;
+  c.fillRect(0, ROOM.floor, W, H-ROOM.floor);
+  c.fillRect(0, 0, W, ROOM.ceil);
+  c.fillRect(ROOM.right, 0, W-ROOM.right, H);
+  c.fillRect(0, 0, ROOM.left, H);
+  c.fillRect(540, 255, 120, 30);
+  c.fillStyle = edge;
+  c.fillRect(ROOM.left, ROOM.floor, ROOM.right-ROOM.left, 7);
+  c.fillRect(ROOM.left, ROOM.ceil-7, ROOM.right-ROOM.left, 7);
+  c.fillRect(540,255,120,6); c.fillRect(540,279,120,6);
+  c.fillStyle = 'rgba(20,12,28,.35)';
+  for(let x=ROOM.left+6; x<ROOM.right; x+=14){ c.fillRect(x, ROOM.floor+2, 3, 3); c.fillRect(x+7, ROOM.ceil-5, 3, 3); }
+}
+function drawPlayer(c){
+  const facing = P.vx>=0?1:-1;
+  c.save(); c.translate(P.x, P.y); c.rotate(P.k*Math.PI*facing);
+  c.fillStyle = '#FF51DE'; c.strokeStyle = INK; c.lineWidth = 3;
+  c.beginPath(); c.roundRect(-15,-18,30,36,9); c.fill(); c.stroke();
+  const f = Math.cos(P.k*Math.PI) < 0 ? -facing : facing;
+  c.fillStyle = '#fff'; [-6,7].forEach(ex=>{ c.beginPath(); c.arc(ex+f*2,-5,5,0,7); c.fill(); });
+  c.fillStyle = INK; [-6,7].forEach(ex=>{ c.beginPath(); c.arc(ex+f*4,-5,2.4,0,7); c.fill(); });
+  c.restore();
+}
+// arka plandan dikdörtgen örnekle (mantıksal koordinat), kanvas dışını kırp
+function blit(c, sx,sy,sw,sh, dx,dy,dw,dh){
+  if(sy<0){ const k=-sy/sh; dy+=dh*k; dh*=1-k; sh+=sy; sy=0; }
+  if(sy+sh>H){ const k=(sy+sh-H)/sh; dh*=1-k; sh=H-sy; }
+  if(sx<0){ const k=-sx/sw; dx+=dw*k; dw*=1-k; sw+=sx; sx=0; }
+  if(sx+sw>W){ const k=(sx+sw-W)/sw; dw*=1-k; sw=W-sx; }
+  if(sw<=0.01||sh<=0.01) return;
+  c.drawImage(BG, sx*R, sy*R, sw*R, sh*R, dx, dy, dw, dh);
+}
+
+// =====================================================================
+// V1 · Gerilim zarı
+// =====================================================================
+function V1(c){
+  const d = S.dir, sn = since();
+  const jig = Math.exp(-sn*4);
+  const s = lerp(S.prev, d, easeBack(prog(.5)));          // sarkma tarafı (-1..1, taşmalı)
+  const A = 54;
+  const edgeX = y=>{
+    const yn = (y-Z.y)/Z.h;
+    const bulge = 6 + A*((1+s)/2*Math.pow(yn,2.2) + (1-s)/2*Math.pow(1-yn,2.2));
+    const wob = (3 + 16*jig) * Math.sin(yn*15 - S.t*5*d) * (0.6+0.4*Math.sin(yn*4 + S.t*1.3));
+    return Z.x - bulge - wob;
+  };
+  const interior = ()=>{
+    c.beginPath(); c.moveTo(Z.x+Z.w, Z.y);
+    for(let y=Z.y; y<=Z.y+Z.h; y+=5) c.lineTo(edgeX(y), y);
+    c.lineTo(edgeX(Z.y+Z.h), Z.y+Z.h); c.lineTo(Z.x+Z.w, Z.y+Z.h); c.closePath();
+  };
+  // içerisi: sıvının arkasından bakılmış arka plan
+  c.save(); interior(); c.clip();
+  const amp = 5 + 20*jig, step = 3, x0 = Z.x-90;
+  for(let y=Z.y; y<Z.y+Z.h; y+=step){
+    const yn = (y-Z.y)/Z.h;
+    const ph = yn*22 - S.t*3.2*d;
+    const dx = amp*Math.sin(ph) + amp*0.4*Math.sin(ph*2.3+1.7);
+    const dy = amp*0.5*Math.cos(ph*0.7);
+    blit(c, x0+dx, y+dy, Z.x+Z.w-x0, step, x0, y, Z.x+Z.w-x0, step);
+  }
+  c.fillStyle = UV; c.globalAlpha = S.dark ? .22 : .13; c.fillRect(x0, Z.y, Z.x+Z.w-x0, Z.h); c.globalAlpha = 1;
+
+  // damlalar: karşı yüzeyden kopar, yerçekimine düşer
+  const vis = clamp((sn-.4)/.3, 0, 1);
+  if(vis>0){
+    for(let i=0;i<5;i++){
+      const T = 2.4 + hash(i*5.1)*1.2, l = frac(S.t/T + hash(i*2.3));
+      const x = Z.x + 70 + hash(i*9.7 + Math.floor(S.t/T + hash(i*2.3)))*(Z.w-120);
+      const ea = aEdge(d);
+      let y, r, len;
+      if(l<.35){ const g=l/.35; r = (2+5*g)*vis; y = ea + d*(3+16*g); len = Math.abs(y-ea)-r+2; }
+      else { const q=(l-.35)/.65; r = 7*vis; y = ea + d*(19 + q*q*(Z.h-40)); len = 6+34*q; }
+      drop(c, x, y, r, len, d);
+    }
+  }
+  // birikinti: yerçekimi tarafında yatan sıvı; çevrilince şerit olarak öbür yana düşer
+  const fl = .42;
+  if(sn < fl){
+    const q = Math.pow(sn/fl, 2), yc = lerp(gEdge(S.prev), gEdge(d), q);
+    const th = 10 + 10*Math.sin(q*Math.PI);
+    c.beginPath();
+    for(let x=x0; x<=Z.x+Z.w; x+=8) c.lineTo(x, yc - th + 9*Math.sin(x*.03 + S.t*9) );
+    for(let x=Z.x+Z.w; x>=x0; x-=8) c.lineTo(x, yc + th + 9*Math.sin(x*.03 + S.t*9 + 1.2));
+    c.closePath(); c.fillStyle = UV; c.fill(); c.strokeStyle = markInk(); c.lineWidth = 3; c.stroke();
+  } else {
+    const yb = gEdge(d), splash = 1 + 4*Math.exp(-(sn-fl)*6);
+    c.beginPath(); c.moveTo(x0, yb);
+    for(let x=x0; x<=Z.x+Z.w; x+=6){
+      const h = 13 + splash*(3*Math.sin(x*.045 + S.t*2.6) + 2*Math.sin(x*.13 - S.t*4.1));
+      c.lineTo(x, yb - d*h);
+    }
+    c.lineTo(Z.x+Z.w, yb); c.closePath();
+    c.fillStyle = UV; c.fill(); c.strokeStyle = markInk(); c.lineWidth = 3; c.stroke();
+    c.fillStyle = WHITE;
+    for(let x=Z.x+30; x<Z.x+Z.w; x+=90){
+      const xx = x + 20*Math.sin(S.t*.7 + x);
+      c.fillRect(xx, yb - d*(8 + 2*Math.sin(xx*.045+S.t*2.6)) - 2, 22, 3);
+    }
+  }
+  c.restore();
+
+  // zar: kalın, titreyen gerilim yüzeyi
+  c.save();
+  c.beginPath(); c.rect(0, Z.y, W, Z.h); c.clip();
+  const edgePath = ()=>{ c.beginPath(); for(let y=Z.y-4; y<=Z.y+Z.h+4; y+=4) c.lineTo(edgeX(y), y); };
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  edgePath(); c.strokeStyle = markInk(); c.lineWidth = 12; c.stroke();
+  edgePath(); c.strokeStyle = UV; c.lineWidth = 6; c.stroke();
+  c.beginPath(); for(let y=Z.y; y<=Z.y+Z.h; y+=4) c.lineTo(edgeX(y)+6, y);
+  c.strokeStyle = WHITE; c.lineWidth = 2; c.setLineDash([26,40]); c.lineDashOffset = -S.t*70*d; c.stroke();
+  c.restore();
+}
+function drop(c, x, y, r, len, d){
+  if(r<.5) return;
+  const tip = y - d*(r+len);
+  c.beginPath(); c.moveTo(x-r, y);
+  c.quadraticCurveTo(x-r*.35, y - d*(r+len*.45), x, tip);
+  c.quadraticCurveTo(x+r*.35, y - d*(r+len*.45), x+r, y);
+  c.arc(x, y, r, 0, Math.PI, d<0);
+  c.closePath();
+  c.fillStyle = UV; c.fill(); c.strokeStyle = markInk(); c.lineWidth = 2.5; c.stroke();
+}
+
+// =====================================================================
+// V2 · Kırık ayna
+// =====================================================================
+function V2(c){
+  const d = S.dir, sn = since();
+  const k = .32, cx = Z.x + Z.w*.5, bh = 76, tooth = 30, xr = Z.x+Z.w;
+  const sh = lerp(S.prev, d, easeInOut(prog(.3)));          // V (1) / Λ (-1)
+  const Ly = (cv, x)=> cv - sh*k*Math.abs(x-cx);
+  const span = k*(Z.w*.5) + 20;
+  const i0 = Math.floor((Z.y - span - S.scroll)/bh) - 1, i1 = Math.ceil((Z.y+Z.h + span - S.scroll)/bh) + 1;
+  const cOf = i => S.scroll + i*bh;
+  const xlOf = i => Z.x - ((i & 1) ? tooth : 0);
+  const gl = 1 - prog(.3);
+
+  c.save(); c.beginPath(); c.rect(Z.x-tooth-2, Z.y, Z.w+tooth+2, Z.h); c.clip();
+  for(let i=i0; i<i1; i++){
+    const a = cOf(i), b = cOf(i+1), xl = xlOf(i);
+    const band = ()=>{ c.beginPath();
+      c.moveTo(xl, Ly(a,xl)); c.lineTo(cx, Ly(a,cx)); c.lineTo(xr, Ly(a,xr));
+      c.lineTo(xr, Ly(b,xr)); c.lineTo(cx, Ly(b,cx)); c.lineTo(xl, Ly(b,xl)); c.closePath(); };
+    const mcy = (Ly(a,cx)+Ly(b,cx))/2;
+    const m = (i + S.flips) & 1, mOld = (i + S.flips - 1) & 1;
+    const o = clamp(S.prev>0 ? (Z.y+Z.h-mcy)/Z.h : (mcy-Z.y)/Z.h, 0, 1);
+    const q = clamp((sn - o*.28)/.16, 0, 1);
+    const sy = q<1 ? (mOld?-1:1)*Math.cos(Math.PI*q) : (m?-1:1);
+    c.save(); band(); c.clip();
+    c.translate((hash(i*1.7)-.5)*40, (hash(i*3.3)-.5)*56 + mcy);
+    c.scale(1, sy); c.translate(0, -mcy);
+    c.drawImage(BG, 0, 0, W, H);
+    c.restore();
+    if(Math.abs(sy) < .35){ band(); c.fillStyle = (i&1) ? UV : WHITE; c.fill(); }
+  }
+  // dikişler
+  const seam = (dx, color, lw, yoff)=>{
+    c.strokeStyle = color; c.lineWidth = lw;
+    for(let i=i0; i<=i1; i++){
+      const a = cOf(i), xl = Z.x - tooth;
+      c.beginPath(); c.moveTo(xl+dx, Ly(a,xl)+yoff); c.lineTo(cx+dx, Ly(a,cx)+yoff); c.lineTo(xr+dx, Ly(a,xr)+yoff); c.stroke();
+    }
+  };
+  c.lineJoin = 'miter';
+  seam(0, UV, 9, d*7);
+  if(gl>0){ const j = (hash(Math.floor(S.t*30))-.5)*16*gl; seam(-8*gl+j, CY, 4, 0); seam(8*gl-j, WHITE, 4, 0); }
+  seam(0, markInk(), 5, 0);
+  // kırık kenar: dişlerin dikey kenarları
+  c.strokeStyle = markInk(); c.lineWidth = 5;
+  for(let i=i0; i<i1; i++){
+    const xl = xlOf(i);
+    c.beginPath(); c.moveTo(xl, Ly(cOf(i),xl)); c.lineTo(xl, Ly(cOf(i+1),xl)); c.stroke();
+  }
+  c.restore();
+}
+
+// =====================================================================
+// V3 · Kütle bükümü
+// =====================================================================
+function V3(c){
+  const d = S.dir, sn = since(), a = S.warp;
+  const env = Math.exp(-sn*5);
+  // 1) satırlar: yerçekimi tarafına sündürme (TMP'ye)
+  const t = TMP.getContext('2d'); t.setTransform(1,0,0,1,0,0);
+  t.drawImage(BG, 0, 0);
+  const p = 1 + .9*Math.abs(a), xs = (Z.x-20)*R, ws = (W - Z.x + 20)*R;
+  for(let y=Z.y; y<Z.y+Z.h; y+=2){
+    const yn = (y-Z.y)/Z.h;
+    const us = a>=0 ? Math.pow(yn,p) : 1-Math.pow(1-yn,p);
+    const ys = Z.y + us*Z.h;
+    t.drawImage(BG, xs, ys*R, ws, 2*R, xs, y*R, ws, 2*R);
+  }
+  // 2) sütunlar: ortası yerçekimine sarkar, sınırda kırık
+  const B = 42, cw = 3;
+  for(let x=Z.x; x<Z.x+Z.w; x+=cw){
+    const xn = (x-Z.x)/Z.w;
+    const off = a*B*(.45 + .55*Math.sin(Math.PI*xn)) + 4*env*Math.sin(x*.05 + S.t*30);
+    c.drawImage(TMP, x*R, (Z.y-off)*R, cw*R, Z.h*R, x, Z.y, cw, Z.h);
+  }
+  c.save(); c.beginPath(); c.rect(Z.x, Z.y, Z.w, Z.h); c.clip();
+  // 3) şok halkası: çevrilme noktasından negatif kabuk
+  const sd = .55;
+  if(sn < sd){
+    const r = easeOut(sn/sd)*820, ri = r*.55;
+    c.save();
+    c.beginPath(); c.arc(S.fx, S.fy, r, 0, 7); c.arc(S.fx, S.fy, ri, 0, 7, true);
+    c.globalCompositeOperation = 'difference'; c.fillStyle = WHITE; c.fill('evenodd');
+    c.restore();
+    c.beginPath(); c.arc(S.fx, S.fy, r, 0, 7); c.strokeStyle = WHITE; c.lineWidth = 12; c.stroke();
+    c.strokeStyle = INK; c.lineWidth = 4; c.stroke();
+    c.beginPath(); c.arc(S.fx, S.fy, ri, 0, 7); c.strokeStyle = UV; c.lineWidth = 6; c.stroke();
+  }
+  // 4) zerreler (halkanın üstünde: mor tersine dönünce asit yeşili olur): hızlandıkça uzayan çizgiler
+  const vis = clamp((sn-.15)/.25, 0, 1);
+  if(vis>0){
+    c.lineCap = 'butt';
+    for(let i=0;i<36;i++){
+      const T = 1.0 + hash(i*4.1)*.9, ph = S.t/T + hash(i*1.9), l = frac(ph);
+      const x = Z.x + 14 + hash(i*7.3 + Math.floor(ph)*.37)*(Z.w-28);
+      const u = l*l, y = aEdge(d) + d*u*Z.h, L = (4 + 70*l)*vis;
+      c.strokeStyle = (i%5===0) ? UV : markInk(); c.lineWidth = (i%5===0) ? 5 : 3;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - d*L); c.stroke();
+    }
+  }
+  c.restore();
+  // 5) gergin tel: açık kenar titrer, çentikler yerçekimine akar
+  c.save(); c.beginPath(); c.rect(0, Z.y, W, Z.h); c.clip();
+  const wire = (dx)=>{ c.beginPath();
+    for(let y=Z.y-4; y<=Z.y+Z.h+4; y+=5){
+      const j = (1.5 + 12*env)*Math.sin(y*.35 + S.t*48)*Math.sin(y*.021 + S.t*1.4);
+      c.lineTo(Z.x + dx + j, y);
+    } };
+  wire(0); c.strokeStyle = markInk(); c.lineWidth = 9; c.stroke();
+  wire(0); c.strokeStyle = UV; c.lineWidth = 4; c.stroke();
+  c.strokeStyle = UV; c.lineWidth = 5; c.lineJoin = 'miter'; c.lineCap = 'butt';
+  const gap = 48, o = frac(S.t*1.2)*gap*d;
+  for(let y=Z.y-gap+o; y<Z.y+Z.h+gap; y+=gap){
+    c.beginPath(); c.moveTo(Z.x+8, y-d*9); c.lineTo(Z.x+18, y); c.lineTo(Z.x+28, y-d*9); c.stroke();
+  }
+  c.restore();
+}
+
+const VARS = [
+  { id:'V1', name:'Gerilim zarı', sub:'Aeon Flux · sıvı uzay', fn:V1, html:`
+    <p><b>Ne:</b> Alan, yüzey gerilimiyle duran bir sıvı gibi. Açık kenar kalın, titreyen bir zar; ağır ucu yerçekimine doğru sarkar. İçeride arka plan suyun arkasından bakılmış gibi dalgalanır, dalgalar yerçekimine akar. Karşı yüzeyden damlalar kopup düşer, yerçekimi tarafında mor bir birikinti yatar.</p>
+    <p><b>Çevrilince:</b> Birikinti kalkar, şerit olarak alanı geçip karşı yüzeye çarpar ve çalkalanır. Zar jöle gibi sallanır, sarkma öbür uca geçer.</p>
+    <p><b>Artı:</b> Yön üç yerden okunur (sarkma, damla, birikinti); tüm odayı kaplayan alanda birikinti ve damla tek başına yeter. En tekinsiz ve organik olanı.</p>
+    <p><b>Eksi:</b> Birikinti oyuncunun ayağının altında, zemin kalınlaşmış gibi görünebilir. Damla sayısı az kalmalı, yoksa gürültü olur.</p>
+    <p class="sh"><b>Shader:</b> Kenar sinüslü bir SDF, iç dalga arka plan dokusunun UV kaydırması, damlalar hash'li hücrelerde birkaç tane, birikinti dalgalı bir eşik. Tek quad.</p>` },
+  { id:'V2', name:'Kırık ayna', sub:'kaleydoskop dilimler', fn:V2, html:`
+    <p><b>Ne:</b> Alanın içi dev V dilimlerine bölünmüş; V'nin ucu yerçekimini gösterir. Her dilim arka planı biraz kaydırılmış, her ikinci dilim ters aynalanmış gösterir. Dilimler sürekli yerçekimine doğru kayar. Açık kenar diş diş, kırık bir kesik.</p>
+    <p><b>Çevrilince:</b> V'ler düzleşip Λ olur; dilimler eski zeminden yeniye doğru sırayla takla atar (karo çevirme), yan dönünce bir an mor/beyaz yanar. Dikişlerde kısa RGB kayması.</p>
+    <p><b>Artı:</b> En grafik ve en keskin; V şekli ok gibi okunur, renk gerekmez. Çevrilme anı en gösterişli ve en net.</p>
+    <p><b>Eksi:</b> Oyuncunun arkasına en çok çizgiyi bu koyuyor. Sakin sürüm için dilimleri büyütmek ya da dikişleri inceltmek gerekebilir.</p>
+    <p class="sh"><b>Shader:</b> Dilim no = floor((y ± k·|x−cx| + kayma) / boy). Dilime göre UV kaydırma ve aynalama, dikişler fract ile, çevirme gecikmesi dilim no + son çevrilme zamanından. Tek quad.</p>` },
+  { id:'V3', name:'Kütle bükümü', sub:'Akira · uzay çöker', fn:V3, html:`
+    <p><b>Ne:</b> Uzay yerçekimi tarafına çekilir: arka plandaki borular alanın ortasında yerçekimine doğru eğilir, sınırda kırılıp kayar. Zerreler hızlandıkça uzayan çizgiler halinde düşer. Açık kenar gergin bir tel gibi titrer, üstündeki çentikler yerçekimine akar.</p>
+    <p><b>Çevrilince:</b> Çevrilme noktasından (node) negatif renkli bir şok kabuğu yayılır; bükülme yay gibi öbür yöne savrulup oturur, tel bir an sert titrer.</p>
+    <p><b>Artı:</b> "Burada uzay başka" fikrini en doğrudan veren. Zerre çizgileri tüm odayı kaplayan alanda da yön verir; içerisi en boş kalan.</p>
+    <p><b>Eksi:</b> Düz gökyüzünde bükülme yalnız boru gibi detay varsa görünür ("Arka plan dokusu" ile bak). Negatif kabuk gökyüzünü kahverengi-turuncuya çevirir, kısa kalmalı.</p>
+    <p class="sh"><b>Shader:</b> Ayrılabilir UV bükmesi (y için üs, x için sinüs ofset) + hash'li sütunlarda zerre çizgileri + son çevrilme zamanından halka yarıçapı, kabukta 1−renk. Tek quad.</p>` },
+];
+
+// ---------- kurulum ----------
+const list = document.getElementById('list');
+const panels = VARS.map(V=>{
+  const el = document.createElement('div'); el.className = 'panel';
+  el.innerHTML = `<div class="stage"><canvas width="${W}" height="${H}"></canvas></div>
+    <div class="desc"><div class="hd"><span class="id">${V.id}</span><h2>${V.name}</h2><small>${V.sub}</small></div>${V.html}</div>`;
+  list.appendChild(el);
+  return { V, ctx: el.querySelector('canvas').getContext('2d') };
+});
+const low = document.createElement('canvas'); low.width = W/2; low.height = H/2; const lowCtx = low.getContext('2d');
+
+const $ = id=>document.getElementById(id);
+$('flip').onclick = flip;
+$('crt').onchange = e=> document.body.classList.toggle('crt', e.target.checked);
+$('dark').onchange = e=> S.dark = e.target.checked;
+$('tex').onchange = e=> S.tex = e.target.checked;
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); flip(); }
+  if(e.code==='KeyP'){ $('pause').checked = !$('pause').checked; }
+});
+let padA = false;
+
+function step(dt){
+  S.t += dt;
+  if($('auto').checked && S.t > S.nextAuto) flip();
+  S.scroll += dt*34*S.dir;
+  S.warpV += (70*(S.dir - S.warp) - 6*S.warpV)*dt; S.warp += S.warpV*dt;
+  P.x += P.vx*dt;
+  if(P.x > 870){ P.x = 870; P.vx = -Math.abs(P.vx); }
+  if(P.x < 360){ P.x = 360; P.vx = Math.abs(P.vx); }
+  const s = S.dir;
+  P.vy += 2600*s*dt; P.vy = clamp(P.vy, -900, 900);
+  P.y += P.vy*dt;
+  if(s>0 && P.y >= ROOM.floor-18){ P.y = ROOM.floor-18; P.vy = 0; }
+  if(s<0 && P.y <= ROOM.ceil+18){ P.y = ROOM.ceil+18; P.vy = 0; }
+  P.k += clamp((s<0?1:0)-P.k, -dt/0.15, dt/0.15);
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g=>g) : null;
+  const a = !!(gp && gp.buttons[0] && gp.buttons[0].pressed);
+  if(a && !padA) flip(); padA = a;
+  if(!$('pause').checked) step(dt);
+  const lo = $('lowres').checked;
+  R = lo ? .5 : 1;
+  renderBG();
+  for(const {V, ctx} of panels){
+    const c = lo ? lowCtx : ctx;
+    c.save(); c.setTransform(R,0,0,R,0,0);
+    c.drawImage(BG, 0, 0, W, H);
+    V.fn(c);
+    drawSolids(c); drawPlayer(c);
+    c.restore();
+    if(lo){ ctx.imageSmoothingEnabled = false; ctx.drawImage(low, 0, 0, W, H); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

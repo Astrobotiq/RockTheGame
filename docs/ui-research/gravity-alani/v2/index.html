@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yerçekimi Alanı v2: 12 varyant</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --sig:#FFD21A; --uv:#4B1BFF; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper); font:14px/1.45 Bahnschrift, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 40px; }
+  h1 { font:700 30px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; letter-spacing:.05em; margin:0 0 8px; }
+  p.sub { color:#cfc6b0; margin:0 0 20px; max-width:800px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(480px,1fr)); gap:14px; }
+  a.card { display:block; text-decoration:none; color:inherit; border:3px solid var(--paper); background:#000; transition:transform .18s cubic-bezier(.3,1.6,.5,1); }
+  a.card:hover, a.card:focus { transform:translate(-4px,-4px); box-shadow:6px 6px 0 var(--sig); outline:none; }
+  .head { background:var(--paper); color:var(--ink); padding:8px 12px; display:flex; justify-content:space-between; align-items:baseline;
+    font:700 18px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; letter-spacing:.05em; }
+  .head small { font-size:12px; opacity:.65; }
+  .body { padding:10px 12px 12px; color:#cfc6b0; font-size:13px; }
+  .body ol { margin:4px 0 6px 18px; padding:0; }
+  .body b { color:var(--paper); }
+  .pick { display:inline-block; background:var(--sig); color:var(--ink); font-weight:700; padding:1px 6px; margin-top:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Yerçekimi alanı v2 · 4 açı × 3 varyant</h1>
+  <p class="sub">Dört ajan, aynı brif (<code>BRIEF.md</code>), dört ayrı açı. Her sayfada Space / gamepad A ile çevir, CRT çözünürlüğü ve koyu oda anahtarları var. v1 (çekingen, ince çizgiler) için: <a href="../yonler.html" style="color:var(--sig)">yonler.html</a>.</p>
+  <div class="grid">
+    <a class="card" href="a-livery.html"><div class="head"><span>A · Livery</span><small>F1 · WipEout · tesis levhası</small></div><div class="body">
+      <ol><li><b>Yan panel:</b> zemin tarafında F1 yan paneli gibi kalın şeritler, yarış numarası plakası; çevrilince sarı bıçak boyayı karşı kenara siler.</li>
+      <li><b>Hız pedi:</b> alanı kesen dev chevron'lar yerçekimine akar; çevrilince düzleşip ters bükülür.</li>
+      <li><b>Tesis levhası:</b> zeminde ok karoları, dev insan piktogramı; çevrilince karolar split-flap gibi döner.</li></ol>
+      <span class="pick">Ajanın seçimi: V2</span></div></a>
+    <a class="card" href="b-sinyal.html"><div class="head"><span>B · Sinyal</span><small>Designers Republic · GITS · MGS2</small></div><div class="body">
+      <ol><li><b>Kurumsal plaka:</b> dev chevron'lar, kayan dev “AŞAĞI ▼” yazısı, barkod kenar; çevrilince bant kayması + “YUKARI” damgası.</li>
+      <li><b>Taşıyıcı sinyal:</b> yerçekimine sıklaşan tarama çizgileri, osiloskop; çevrilince eski TV gibi dikey kayma.</li>
+      <li><b>Kesinti:</b> boşta en sade: şakul taşları yönü gösterir; çevrilince tek siyah kare + negatif kekeme.</li></ol>
+      <span class="pick">Ajanın seçimi: V1</span></div></a>
+    <a class="card" href="c-urun.html"><div class="head"><span>C · Ürün</span><small>techwear · endüstriyel</small></div><div class="body">
+      <ol><li><b>Gergin zar:</b> kayışlarla neon raya gerilen ripstop zar, yerçekimine sarkar; çevrilince ray fermuar gibi karşıya geçer.</li>
+      <li><b>Akan kayış:</b> chevron baskılı dokuma kayışlar yerçekimine akar; çevrilince sarsılıp ters akar.</li>
+      <li><b>Işıklı ray:</b> perfore alüminyum raylar, akrilik tüpte düşen bilyeler; çevrilince ışık karşı raya geçer.</li></ol>
+      <span class="pick">Ajanın seçimi: V2</span></div></a>
+    <a class="card" href="d-tuhaflik.html"><div class="head"><span>D · Tuhaflık</span><small>Aeon Flux · Morimoto · Akira</small></div><div class="body">
+      <ol><li><b>Gerilim zarı:</b> açık kenar titreyen sıvı zar, yerçekimi tarafında mor birikinti; çevrilince birikinti karşıya düşer.</li>
+      <li><b>Kırık ayna:</b> arka planı aynalayan dev V dilimleri; çevrilince V'ler Λ'ya döner.</li>
+      <li><b>Kütle bükümü:</b> uzay yerçekimi tarafına çekilir, borular eğilir; çevrilince negatif şok kabuğu yayılır.</li></ol>
+      <span class="pick">Ajanın seçimi: V3</span></div></a>
+  </div>
+</main>
+</body>
+</html>

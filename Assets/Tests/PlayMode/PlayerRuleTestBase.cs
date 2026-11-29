@@ -284,6 +284,12 @@ namespace RockTheGame.Tests.PlayMode
             return SpawnBox("Floor", new Vector2(Player.PlayerRigidbody.position.x, topY - 0.5f), new Vector2(60f, 1f), 0f);
         }
 
+        /// <summary>Alt yuzeyi verilen yukseklikte olan genis tavan (SpawnFloor'un aynasi).</summary>
+        protected GameObject SpawnCeiling(float bottomY)
+        {
+            return SpawnBox("Ceiling", new Vector2(Player.PlayerRigidbody.position.x, bottomY + 0.5f), new Vector2(60f, 1f), 0f);
+        }
+
         /// <summary>Sol yuzeyi verilen x'te olan dik duvar.</summary>
         protected GameObject SpawnWall(float leftX, float topY = float.NaN)
         {
@@ -291,6 +297,13 @@ namespace RockTheGame.Tests.PlayMode
             float top = float.IsNaN(topY) ? y + 30f : topY;
             float height = top - (y - 30f);
             return SpawnBox("Wall", new Vector2(leftX + 1f, top - height / 2f), new Vector2(2f, height), 0f);
+        }
+
+        /// <summary>Alt ucu verilen yukseklikte olan, yukari uzanan dik duvar (SpawnWall'un aynasi; ters yercekimi kenari).</summary>
+        protected GameObject SpawnWallHanging(float leftX, float bottomY)
+        {
+            const float height = 60f;
+            return SpawnBox("Wall", new Vector2(leftX + 1f, bottomY + height / 2f), new Vector2(2f, height), 0f);
         }
 
         protected GameObject SpawnBox(string name, Vector2 center, Vector2 size, float rotationZ)

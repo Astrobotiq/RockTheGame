@@ -23,6 +23,8 @@ namespace New_Scripts.Player
         public float SwingGravity = 25f;
         public float SwingInitialBoost = 5f;
         public float SwingForceMultiplier = 10f;
+        [Tooltip("Sallanırken stick X bunun altına inince bırakılmış sayılır; dönüş yönü yeniden okunur.")]
+        public float SwingStickReleaseThreshold = 0.2f;
         public float MaxSwingSpeed = 17f;
         public float SwingCollisionRadius = 0.5f;
         public float MaxWallAngle = 45f;
@@ -131,6 +133,10 @@ namespace New_Scripts.Player
         public float SwingHopUpwardSpeed = 12f;
         [Tooltip("Sıçramanın ne kadar süreceği (Bu süre bitince sarkaç başlar)")]
         public float SwingHopDuration = 0.15f;
+
+        [Header("Gravity Flip")]
+        [Tooltip("Yerçekimi dönünce görselin yarım takla süresi (sn). Fizik anında döner.")]
+        public float GravityFlipVisualDuration = 0.15f;
         
         [Header("Spiral Node")]
         [Tooltip("Spiral yönünde, hedef hızın altındayken teğet ivme. |Gravity|'den büyük olmalı (tam tur garantisi).")]

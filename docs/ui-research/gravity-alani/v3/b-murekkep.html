@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mürekkep ve Baskı</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --washi:#E8DCB8; --ai:#1F3B78; --usu:#6d6a72; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font:14px/1.5 "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width:1500px; margin:0 auto; padding:0 16px; }
+  header { padding:28px 0 12px; display:grid; grid-template-columns:auto 1fr; gap:4px 22px; align-items:center; }
+  .seal { grid-row:span 2; width:86px; height:86px; background:var(--ai); color:var(--paper);
+    display:grid; place-items:center; font:700 13px/1.1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif;
+    text-align:center; letter-spacing:.08em; border-radius:6px 18px 6px 22px; transform:rotate(-4deg);
+    box-shadow:3px 3px 0 var(--ink); }
+  .seal b { display:block; font-size:34px; letter-spacing:0; }
+  h1 { margin:0; font:700 48px/.95 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; letter-spacing:.01em; }
+  h1 span { color:var(--ai); }
+  header p { margin:0; max-width:980px; color:#3a3340; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:12px 0; align-items:center; position:sticky; top:0; background:var(--paper); z-index:5;
+    border-bottom:4px solid var(--ink); }
+  button, label.tog { background:var(--washi); color:var(--ink); border:2px solid var(--ink); padding:7px 12px; font:700 13px "Bahnschrift", sans-serif;
+    cursor:pointer; letter-spacing:.03em; border-radius:2px 10px 2px 10px; }
+  button.big { background:var(--ink); color:var(--paper); font-size:15px; padding:9px 20px; }
+  button.big:active { transform:translateY(2px); }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color:var(--ai); }
+  .state { font:700 14px Consolas, monospace; margin-left:auto; padding:6px 10px; background:var(--ai); color:var(--paper); }
+  .panel { display:grid; grid-template-columns:minmax(0,2.1fr) minmax(280px,1fr); margin:20px 0 26px; border:4px solid var(--ink); background:var(--washi); }
+  .panel .stage { position:relative; background:#000; align-self:start; }
+  canvas { display:block; width:100%; height:auto; }
+  .crt .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 3px);
+    box-shadow:inset 0 0 60px rgba(0,0,0,.5); }
+  .desc { padding:0 16px 14px; font-size:13.5px; border-left:4px solid var(--ink); }
+  .desc .hd { margin:0 -16px 10px; padding:12px 16px 10px; background:var(--ink); color:var(--paper); }
+  .desc .hd .id { font:700 40px/.85 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; float:left; margin-right:12px; color:#8fb0e8; }
+  .desc .hd h2 { margin:0; font:700 22px/1.05 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; }
+  .desc .hd small { font:600 12px Bahnschrift, sans-serif; opacity:.75; letter-spacing:.04em; }
+  .desc p { margin:6px 0; }
+  .desc .sh { margin-top:10px; padding-top:8px; border-top:2px dashed #9b927c; font-size:12.5px; }
+  @media (max-width:900px){ .panel { grid-template-columns:1fr; } .desc { border-left:0; border-top:4px solid var(--ink); } h1 { font-size:32px; } }
+  .notes { font-size:13px; padding-bottom:30px; color:#3a3340; }
+  .notes h3 { color:var(--ink); font:700 17px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; margin:18px 0 6px; }
+  .notes li { margin:3px 0; }
+</style>
+</head>
+<body class="crt">
+<div class="wrap">
+<header>
+  <div class="seal">G·ALAN<b>墨</b></div>
+  <h1>Mürekkep ve <span>baskı</span></h1>
+  <p>Açı: <b>Doğu Asya mürekkebi ve baskısı.</b> Yerçekimini su, yağmur, akan mürekkep ve sarkan kumaşla anlatan üç varyant: ukiyo-e ahşap baskı yağmuru, sumi-e fırça mürekkebi, Japon kumaş desenleri. Bilimkurgu, neon, etiket yok. Renkler opak ve düz; geçişler kademeli düz alanlarla yapıldı. Üç panel aynı anda çevrilir.</p>
+</header>
+
+<div class="bar">
+  <button class="big" id="flip">Yönü çevir (Space / A)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik (3 sn)</label>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="lowres"> CRT çözünürlüğü (480)</label>
+  <label class="tog"><input type="checkbox" id="dark"> Koyu oda</label>
+  <label class="tog"><input type="checkbox" id="pause"> Dondur (P)</label>
+  <span class="state" id="state">▼ AŞAĞI</span>
+</div>
+
+<div id="list"></div>
+
+<div class="notes">
+  <h3>Ortak notlar</h3>
+  <ul>
+    <li><b>Yön, şekille okunur:</b> V1'de bulut bandı kaynağı, sıçramalar varışı gösterir; V2'de fırça darbesinin ağır başı ve sivri kuyruğu, damlaların sarkması; V3'te pulların kubbesi ve perdenin serbest ucu. Donmuş karede bile yön belli.</li>
+    <li><b>Tüm odayı kaplayan alan:</b> açık kenar görünmez; V1'de yağmur ve bulut bandı, V2'de damlalar, V3'te perde ve çiçekler yönü tek başına taşır.</li>
+    <li><b>Yarı saydamlık yok.</b> Ukiyo-e'nin bokashi geçişi ve sumi-e'nin mürekkep sulanması, önceden karıştırılmış opak kademelerle yapıldı (gökyüzüyle karışıp yeşile kayma riski yok).</li>
+    <li><b>Mevcut dillerden farkı:</b> halftone platformlar nokta ızgarası, ters spiral node Op Art çizgi titreşimi. Burada nokta ızgarası ve optik titreşim yok: çizgi, fırça izi, kademeli düz alan ve tekrar eden kumaş motifi var.</li>
+    <li>Yeşil, sarı, kırmızı ve pembe kullanılmadı. Ana renkler: çivit (ai) mavisi, sumi mürekkebi, kâğıt rengi. Sakura yerine beyaz erik (ume) çiçeği.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+const W = 960, H = 540;
+const ROOM = { left:40, right:920, ceil:70, floor:470 };
+const Z = { x:300, y:ROOM.ceil, w:ROOM.right-300, h:ROOM.floor-ROOM.ceil };
+const INK = '#140C1C', PAPER = '#F1E6C7';
+
+const S = { t:0, dir:1, prev:1, flipAt:-10, nextAuto:3, flips:0, scroll:0, dark:false, snap:[] };
+const P = { x:420, vx:130, y:ROOM.floor-18, vy:0, k:0 };
+
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const easeOut = t=>1-Math.pow(1-t,3);
+const easeIn = t=>t*t*t;
+const frac = v=>v-Math.floor(v);
+const hash = n=>frac(Math.sin(n*127.1+311.7)*43758.5453);
+const vnoise = x=>{ const i=Math.floor(x), f=x-i, s=f*f*(3-2*f); return lerp(hash(i), hash(i+1), s); };
+const since = ()=>S.t - S.flipAt;
+const prog = d=>clamp(since()/d,0,1);
+const markInk = ()=> S.dark ? PAPER : INK;
+const gEdge = d => d>0 ? Z.y+Z.h : Z.y;     // yerçekimi tarafı
+const aEdge = d => d>0 ? Z.y : Z.y+Z.h;     // karşı taraf
+// opak kademe rengi: p 0..1 boyunca listeyi sırayla geçer, sonra null
+const stepCol = (p, cols)=> p>=1 ? null : cols[Math.floor(clamp(p,0,.999)*cols.length)];
+
+function flip(){
+  S.snap = dripSnapshot();
+  S.prev = S.dir; S.dir = -S.dir; S.flipAt = S.t; S.flips++;
+  S.nextAuto = S.t + 3;
+  document.getElementById('state').textContent = S.dir>0 ? '▼ AŞAĞI' : '▲ YUKARI';
+}
+
+// ---------- ortak sahne ----------
+function drawBG(c){
+  c.fillStyle = S.dark ? '#221C2E' : '#71BAEA'; c.fillRect(0,0,W,H);
+  const pipe = S.dark ? '#3a3350' : '#3b3a55', joint = S.dark ? '#4a4466' : '#5b5a75';
+  c.strokeStyle = pipe; c.lineWidth = 8; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(ROOM.left,100); c.lineTo(700,100); c.lineTo(700,175); c.lineTo(800,175); c.lineTo(800,ROOM.floor); c.stroke();
+  c.beginPath(); c.moveTo(800,175); c.lineTo(905,175); c.stroke();
+  c.beginPath(); c.moveTo(ROOM.left,380); c.lineTo(ROOM.right,380); c.stroke();
+  c.lineWidth = 4;
+  c.beginPath(); c.moveTo(120,ROOM.ceil); c.lineTo(120,380); c.stroke();
+  c.fillStyle = joint;
+  [[180,100],[460,100],[700,140],[800,175],[800,300],[200,380],[380,380],[560,380],[740,380]]
+    .forEach(([x,y])=>c.fillRect(x-9,y-9,18,18));
+}
+function drawSolids(c){
+  const orange = '#E9A06B', edge = '#F04FB0';
+  c.fillStyle = orange;
+  c.fillRect(0, ROOM.floor, W, H-ROOM.floor);
+  c.fillRect(0, 0, W, ROOM.ceil);
+  c.fillRect(ROOM.right, 0, W-ROOM.right, H);
+  c.fillRect(0, 0, ROOM.left, H);
+  c.fillRect(540, 255, 120, 30);
+  c.fillStyle = edge;
+  c.fillRect(ROOM.left, ROOM.floor, ROOM.right-ROOM.left, 7);
+  c.fillRect(ROOM.left, ROOM.ceil-7, ROOM.right-ROOM.left, 7);
+  c.fillRect(540,255,120,6); c.fillRect(540,279,120,6);
+  c.fillStyle = 'rgba(20,12,28,.35)';
+  for(let x=ROOM.left+6; x<ROOM.right; x+=14){ c.fillRect(x, ROOM.floor+2, 3, 3); c.fillRect(x+7, ROOM.ceil-5, 3, 3); }
+}
+function drawPlayer(c){
+  const facing = P.vx>=0?1:-1;
+  c.save(); c.translate(P.x, P.y); c.rotate(P.k*Math.PI*facing);
+  c.fillStyle = '#FF51DE'; c.strokeStyle = INK; c.lineWidth = 3;
+  c.beginPath(); c.roundRect(-15,-18,30,36,9); c.fill(); c.stroke();
+  const f = Math.cos(P.k*Math.PI) < 0 ? -facing : facing;
+  c.fillStyle = '#fff'; [-6,7].forEach(ex=>{ c.beginPath(); c.arc(ex+f*2,-5,5,0,7); c.fill(); });
+  c.fillStyle = INK; [-6,7].forEach(ex=>{ c.beginPath(); c.arc(ex+f*4,-5,2.4,0,7); c.fill(); });
+  c.restore();
+}
+
+// =====================================================================
+// V1 · Ukiyo-e ani sağanak (Hiroshige yağmuru + bokashi + baskı kayması)
+// =====================================================================
+const BAND = { cum:[14,28,44], amp:[3,6,11], w:[38,52,74], spd:[6,10,16] };
+function bokashiCols(){ return S.dark ? ['#7F8FD0','#56619E','#3A4074'] : ['#12245A','#23468A','#3C6DB2']; }
+const scallop = (x,w)=>{ const u = 2*frac(x/w)-1; return Math.sqrt(Math.max(0,1-u*u)); };
+function band(c, dir, k, ox, oy, shrink){
+  const surf = aEdge(dir), cols = bokashiCols();
+  c.beginPath(); c.moveTo(Z.x+ox, surf - dir*20); c.lineTo(Z.x+Z.w+ox, surf - dir*20);
+  for(let x=Z.x+Z.w; x>=Z.x; x-=4){
+    const off = (BAND.cum[k] + BAND.amp[k]*scallop(x + S.t*BAND.spd[k] + k*17, BAND.w[k]))*shrink;
+    c.lineTo(x+ox, surf + dir*off + oy);
+  }
+  c.closePath(); c.fillStyle = cols[k]; c.fill();
+}
+function V1(c){
+  const d = S.dir, sn = since(), ink = markInk();
+  c.save(); c.beginPath(); c.rect(Z.x, Z.y, Z.w, Z.h); c.clip();
+
+  // eski bulut: bloklar dıştan içe doğru yüzeye çekilir
+  if(sn < .3){
+    for(let k=2;k>=0;k--){
+      const q = clamp((sn - (2-k)*.05)/.12, 0, 1);
+      if(q<1) band(c, S.prev, k, 0, 0, 1-easeIn(q));
+    }
+  }
+  // yeni bulut: üç baskı bloğu sırayla basılır, kayık gelir, yerine oturur
+  for(let k=2;k>=0;k--){
+    const q = clamp((sn - .06 - (2-k)*.07)/.1, 0, 1);
+    if(q<=0) continue;
+    const mis = 1-easeOut(q);
+    band(c, d, k, (k-1)*9*mis + 5*mis, -d*7*mis, 1);
+  }
+
+  // yağmur: ince, eğik, başı kalın çizgiler. Eski yağmur eski yöne düşmeye devam eder.
+  const rainCol = S.dark ? ['#F1E6C7','#9fb1e6'] : [INK, '#F1E6C7'];
+  for(let i=0;i<52;i++){
+    const T = .55 + hash(i*3.1)*.35, o = hash(i*1.7)*T;
+    const n = Math.floor((S.t+o)/T), start = n*T - o, l = (S.t-start)/T;
+    const dir = start < S.flipAt ? S.prev : d;
+    if(start > S.flipAt && start < S.flipAt + .16) continue;   // bulut basılmadan yağmur yok
+    const gust = start > S.flipAt ? .55*Math.exp(-(start-S.flipAt)*4) : 0;
+    const slant = .2 + gust;
+    const span = Z.h - 44;
+    const xb = Z.x - 50 + hash(i*7.3 + n*.37)*(Z.w+30);
+    const y0 = aEdge(dir) + dir*40;
+    const yh = y0 + dir*l*span, xh = xb + slant*l*span;
+    const L = (46 + hash(i*5.9)*54) * Math.min(1, l*span/50+.1);
+    const xt = xh - slant*L, yt = yh - dir*L;
+    const wHead = 3.6, wTail = .8;
+    c.beginPath();
+    c.moveTo(xh - wHead/2, yh); c.lineTo(xh + wHead/2, yh);
+    c.lineTo(xt + wTail/2, yt); c.lineTo(xt - wTail/2, yt); c.closePath();
+    c.fillStyle = rainCol[i%4===0 ? 1 : 0]; c.fill();
+
+    // bir önceki damlanın sıçraması (Hokusai köpük pençesi)
+    const a = S.t - start;
+    if(a < .22 && n>0){
+      const pstart = start - T, pdir = pstart < S.flipAt ? S.prev : d;
+      if(pstart > S.flipAt && pstart < S.flipAt+.16) continue;
+      const pgust = pstart > S.flipAt ? .55*Math.exp(-(pstart-S.flipAt)*4) : 0;
+      const px = Z.x - 50 + hash(i*7.3 + (n-1)*.37)*(Z.w+30) + (.2+pgust)*span;
+      const yb = gEdge(pdir), e = Math.sin(a/.22*Math.PI), sp = 4 + 10*(a/.22);
+      c.lineWidth = 3; c.lineCap = 'round'; c.strokeStyle = ink;
+      for(const s of [-1,1]){
+        c.beginPath(); c.moveTo(px + s*2, yb);
+        c.quadraticCurveTo(px + s*sp*.5, yb - pdir*16*e, px + s*sp, yb - pdir*(9*e));
+        c.stroke();
+        c.fillStyle = S.dark ? '#9fb1e6' : PAPER;
+        c.beginPath(); c.arc(px + s*(sp+3), yb - pdir*(9*e+4), 2.4*e+.5, 0, 7); c.fill();
+      }
+    }
+  }
+  c.restore();
+
+  // açık kenar: oyulmuş kalıp çizgisi, kesikler yerçekimine akar
+  c.save(); c.beginPath(); c.rect(0, Z.y, W, Z.h); c.clip();
+  const seg = 56, gap = 12, off = ((S.scroll*1.6) % (seg+gap) + (seg+gap)) % (seg+gap);
+  for(let y=Z.y-(seg+gap)+off, m=0; y<Z.y+Z.h+seg; y+=seg+gap, m++){
+    const id = Math.round((y - off)/(seg+gap));
+    const w1 = 6 + 3*hash(id*2.1), w2 = 6 + 3*hash(id*2.1+1);
+    c.beginPath(); c.moveTo(Z.x-w1/2, y); c.lineTo(Z.x+w1/2, y); c.lineTo(Z.x+w2/2, y+seg); c.lineTo(Z.x-w2/2, y+seg); c.closePath();
+    c.fillStyle = markInk(); c.fill();
+  }
+  c.fillStyle = bokashiCols()[1]; c.fillRect(Z.x+6, Z.y, 3, Z.h);
+  c.restore();
+}
+
+// =====================================================================
+// V2 · Sumi-e: tek fırça darbesi, damlayan mürekkep, sıçrama
+// =====================================================================
+function sumiCols(){ return S.dark ? [PAPER,'#a59f8f','#6b6578'] : [INK,'#3E4C66','#5583AE']; }
+const DR = [0,1,2,3,4].map(i=>({ fx: hash(i*3.7), G: 1.7+hash(i*5.3)*1.4, off: .2+hash(i*8.1)*1.8, Lm: 40+hash(i*2.9)*85 }));
+DR.forEach(D=>D.P = D.G + 1.7);
+function dripAt(i, s, dir){   // s: çevrilmeden bu yana geçen süre
+  const D = DR[i], a0 = s - .3 - D.off; if(a0 < 0) return null;
+  const n = Math.floor(a0/D.P), a = a0 - n*D.P;
+  const x = Z.x + 50 + (Z.w-80)*frac(D.fx + n*.381 + i*.17);
+  const r = { x, a, n, D, dir };
+  if(a < D.G){ r.len = D.Lm*Math.pow(a/D.G, .6); r.drop = null; }
+  else {
+    const tau = a - D.G, fall = .5*1500*tau*tau, dist = Z.h - D.Lm;
+    r.len = D.Lm*(.3 + .7*Math.exp(-tau*7));
+    if(fall < dist){ r.drop = D.Lm + fall; r.blot = -1; }
+    else { r.drop = null; r.blot = tau - Math.sqrt(2*dist/1500); }
+  }
+  return r;
+}
+function dripSnapshot(){
+  const out = [];
+  for(let i=0;i<DR.length;i++){ const r = dripAt(i, S.t - S.flipAt, S.dir); if(r) out.push({x:r.x, len:r.len}); }
+  return out;
+}
+function blot(c, x, y, r, col, seed){
+  c.fillStyle = col;
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  for(let k=0;k<5;k++){
+    const ang = hash(seed+k)*Math.PI*2, dd = r*(1.1+hash(seed+k*2.3)*.9);
+    c.beginPath(); c.arc(x+Math.cos(ang)*dd, y+Math.sin(ang)*dd*.6, 1.2 + r*.22*hash(seed+k*4.1), 0, 7); c.fill();
+  }
+}
+function trail(c, x, surf, dir, len, col){
+  if(len < 1) return;
+  const yEnd = surf + dir*len, w0 = 5, w1 = 2;
+  c.fillStyle = col;
+  c.beginPath(); c.arc(x, surf, 7, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(x-w0, surf); c.quadraticCurveTo(x-w1, surf+dir*len*.5, x-w1, yEnd);
+  c.lineTo(x+w1, yEnd); c.quadraticCurveTo(x+w1, surf+dir*len*.5, x+w0, surf); c.closePath(); c.fill();
+  c.beginPath(); c.arc(x, yEnd, 3.5 + len*.02, 0, 7); c.fill();
+}
+function brushStroke(c, dir, umax, col, seed){
+  if(umax <= 0) return;
+  const xc = Z.x + 4, B = 12, N = 96;
+  const px = u => xc + 3*Math.sin(u*3.1 + seed);
+  const py = u => aEdge(dir) + dir*(u*(Z.h+14) - 8);
+  const wid = u => 38*(1-.4*u) * (u>.84 ? Math.max(.06,(1-u)/.16) : 1) + 9*Math.exp(-u*28);
+  c.fillStyle = col;
+  c.beginPath(); c.ellipse(px(.02), py(.03), 24, 16, 0, 0, 7); c.fill();
+  c.strokeStyle = col; c.lineWidth = 4; c.lineCap = 'butt';
+  for(let j=0;j<B;j++){
+    const offj = j/(B-1) - .5;
+    c.beginPath(); let pen = false;
+    for(let k=0;k<=N;k++){
+      const u = k/N; if(u > umax) break;
+      const dry = .04 + .55*Math.pow(u,1.4) + (Math.abs(offj)>.38 ? .12 : 0);
+      const gapped = vnoise(j*7.7 + seed*3 + (u - S.t*.09)*17) < dry;
+      const x = px(u) + offj*wid(u), y = py(u);
+      if(gapped){ pen = false; continue; }
+      if(!pen){ c.moveTo(x, y); pen = true; } else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+}
+function V2(c){
+  const d = S.dir, sn = since(), [koi, usu, light] = sumiCols();
+  c.save(); c.beginPath(); c.rect(Z.x-30, Z.y, Z.w+30, Z.h); c.clip();
+
+  // eski darbe: sulanmış mürekkep olarak kurur
+  if(sn < .6) brushStroke(c, S.prev, 1, stepCol(sn/.6, [usu, light]), 1.3 + (S.flips-1)*2.1);
+  // yeni darbe: hızlı tek hareketle çekilir
+  brushStroke(c, d, easeOut(prog(.26)), koi, 1.3 + S.flips*2.1);
+
+  c.restore();
+  c.save(); c.beginPath(); c.rect(Z.x+14, Z.y, Z.w-14, Z.h); c.clip();
+
+  // eski damlalar: sarktıkları yüzeye geri çekilir, orada leke olur (yeni zemin)
+  S.snap.forEach((o,k)=>{
+    const q = clamp(sn/.18, 0, 1);
+    if(q < 1) trail(c, o.x, aEdge(S.prev), S.prev, o.len*(1-easeIn(q)), koi);
+    else { const col = stepCol((sn-.18)/1.3, [koi, koi, usu, light]); if(col) blot(c, o.x, gEdge(d), 5 + o.len/10, col, k*9.1 + S.flips); }
+  });
+
+  // yeni damlalar: karşı yüzeyden sarkar, kopar, düşer, lekelenir
+  for(let i=0;i<DR.length;i++){
+    const r = dripAt(i, sn, d); if(!r) continue;
+    trail(c, r.x, aEdge(d), d, r.len, koi);
+    if(r.drop !== null){
+      const y = aEdge(d) + d*r.drop, st = 10;
+      c.fillStyle = koi;
+      c.beginPath(); c.moveTo(r.x-4, y); c.quadraticCurveTo(r.x-1.5, y - d*st, r.x, y - d*st*2.2);
+      c.quadraticCurveTo(r.x+1.5, y - d*st, r.x+4, y); c.arc(r.x, y, 4, 0, Math.PI, d<0); c.fill();
+    }
+    if(r.blot !== undefined && r.blot >= 0){
+      const col = stepCol(r.blot/1.1, [koi, koi, usu, light]);
+      if(col) blot(c, r.x, gEdge(d), Math.min(9, 3 + r.blot*90), col, i*3.3 + r.n);
+    }
+  }
+
+  // tobi-zumi: çevrilince fırçadan savrulan mürekkep zerreleri yeni yöne uçar
+  if(sn < 1.5){
+    for(let i=0;i<20;i++){
+      const h = i + S.flips*31;
+      const y0 = Z.y + 20 + hash(h*1.3)*(Z.h-40);
+      const vx = 260 + hash(h*2.7)*1300, vy = d*(200 + hash(h*4.4)*600);
+      const f = (1-Math.exp(-6*sn))/6;
+      const x = Z.x + 6 + vx*f, y = y0 + vy*f;
+      const col = stepCol(sn/1.5, [koi, koi, usu, light]);
+      if(col){ c.fillStyle = col; c.beginPath(); c.arc(x, y, 1.6 + hash(h*6.1)*4.4, 0, 7); c.fill(); }
+    }
+  }
+  c.restore();
+}
+
+// =====================================================================
+// V3 · Kumaş deseni: seigaiha şelalesi + noren perde + düşen erik çiçeği
+// =====================================================================
+function aiCols(){ return S.dark ? { ai:'#3B58A8', deep:'#22336a' } : { ai:'#1F3B78', deep:'#142650' }; }
+const UME = Array.from({length:7}, (_,i)=>({ x: Z.x+60+hash(i*4.4)*(Z.w-100), y: Z.y+90+hash(i*2.2)*(Z.h-180), vy: 60, ph: hash(i*9.9)*6, rot: hash(i)*6 }));
+function stepUme(dt){
+  const d = S.dir;
+  for(const u of UME){
+    u.vy += d*260*dt; u.vy = clamp(u.vy, -95, 95);
+    u.y += u.vy*dt; u.x += Math.sin(S.t*1.3 + u.ph)*22*dt; u.rot += dt*(.8 + .6*Math.sin(u.ph));
+    const past = d>0 ? u.y > Z.y+Z.h-8 : u.y < Z.y+8;
+    if(past){ u.x = Z.x+60+Math.random()*(Z.w-100); u.y = aEdge(d) + d*(96 + Math.random()*20); u.vy = 0; }
+  }
+}
+function drawUme(c, u){
+  const ink = INK, cs = aiCols();
+  c.save(); c.translate(u.x, u.y); c.rotate(u.rot);
+  c.fillStyle = PAPER; c.strokeStyle = ink; c.lineWidth = 2;
+  for(let k=0;k<5;k++){ const a = k*Math.PI*2/5; c.beginPath(); c.arc(Math.cos(a)*5, Math.sin(a)*5, 4.4, 0, 7); c.fill(); c.stroke(); }
+  c.beginPath(); c.arc(0,0,4.6,0,7); c.fill();
+  c.fillStyle = cs.ai; c.beginPath(); c.arc(0,0,2.4,0,7); c.fill();
+  c.restore();
+}
+function scale(c, x, y, r, sy){
+  const cs = aiCols();
+  c.save(); c.translate(x, y); c.scale(1, sy);
+  const rings = [[1, cs.ai],[.72, PAPER],[.46, cs.ai],[.2, PAPER]];
+  rings.forEach(([k,col])=>{ c.beginPath(); c.arc(0,0,r*k,0,7); c.fillStyle = col; c.fill(); });
+  c.beginPath(); c.arc(0,0,r,0,7); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+  c.restore();
+}
+function noren(c, dir, lenK, sway){
+  const cs = aiCols(), rod = aEdge(dir) + dir*5, L = 92*lenK;
+  const x0 = Z.x + 44, x1 = Z.x + Z.w - 12, n = 6, g = 8, pw = (x1-x0 - g*(n-1))/n;
+  for(let i=0;i<n;i++){
+    const xa = x0 + i*(pw+g), xb = xa + pw;
+    const dx = sway*Math.sin(S.t*1.6 + i*.9) + 2*Math.sin(S.t*3.1 + i*2.1);
+    const yb = rod + dir*L;
+    if(L < 2) continue;
+    const path = ()=>{ c.beginPath(); c.moveTo(xa, rod); c.lineTo(xb, rod);
+      c.quadraticCurveTo(xb + dx*.3, rod + dir*L*.6, xb + dx, yb);
+      c.quadraticCurveTo((xa+xb)/2 + dx, yb + dir*4, xa + dx, yb);
+      c.quadraticCurveTo(xa + dx*.3, rod + dir*L*.6, xa, rod); c.closePath(); };
+    path(); c.fillStyle = cs.ai; c.fill();
+    c.save(); path(); c.clip();
+    // etek: kâğıt rengi şerit + seigaiha yay sırası
+    c.fillStyle = PAPER; c.fillRect(xa-20, yb - dir*16, pw+50, dir*8);
+    // arma: asanoha yıldızı
+    const mx = (xa+xb)/2 + dx*.45, my = rod + dir*Math.min(L*.45, 42);
+    c.fillStyle = PAPER; c.beginPath(); c.arc(mx, my, 13, 0, 7); c.fill();
+    c.strokeStyle = cs.ai; c.lineWidth = 2.5;
+    for(let k=0;k<6;k++){ const a = k*Math.PI/3; c.beginPath(); c.moveTo(mx, my); c.lineTo(mx+Math.cos(a)*10, my+Math.sin(a)*10); c.stroke(); }
+    c.beginPath(); for(let k=0;k<=6;k++){ const a = k*Math.PI/3 + Math.PI/6; c.lineTo(mx+Math.cos(a)*6.5, my+Math.sin(a)*6.5); } c.stroke();
+    c.restore();
+    path(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+  }
+  c.fillStyle = INK; c.fillRect(Z.x+38, rod - 4, Z.w-44, 8);
+  c.fillStyle = cs.deep; c.fillRect(Z.x+38, rod - 1, Z.w-44, 2);
+}
+function V3(c){
+  const d = S.dir, sn = since();
+  c.save(); c.beginPath(); c.rect(Z.x, Z.y, Z.w, Z.h); c.clip();
+  // perde: eskisi çubuğuna sarılır, yenisi karşı yüzeyden düşüp sallanır
+  if(sn < .22) noren(c, S.prev, 1 - easeIn(sn/.22), 4);
+  if(sn > .14){
+    const q = clamp((sn-.14)/.3, 0, 1);
+    const bounce = q<1 ? (1 - Math.pow(1-q,2)) + Math.sin(q*Math.PI)*.18 : 1;
+    noren(c, d, bounce, 5 + 22*Math.exp(-(sn-.14)*3));
+  }
+  for(const u of UME) drawUme(c, u);
+  c.restore();
+
+  // açık kenar: seigaiha pulları şelale gibi akar; kubbe yerçekiminin tersini gösterir
+  c.save(); c.beginPath(); c.rect(Z.x-21, Z.y, 42, Z.h); c.clip();
+  c.fillStyle = aiCols().deep; c.fillRect(Z.x-21, Z.y, 42, Z.h);
+  const r = 21, rh = 11, off = ((S.scroll*.9) % (rh*2) + rh*2) % (rh*2);
+  const rows = [];
+  for(let y=Z.y - 3*rh + off - rh*2; y<Z.y+Z.h+3*rh; y+=rh) rows.push(y);
+  const ordered = d>0 ? rows : rows.slice().reverse();
+  ordered.forEach(y=>{
+    const id = Math.round((y - off)/rh);
+    const o = clamp(d>0 ? (y-Z.y)/Z.h : (Z.y+Z.h-y)/Z.h, 0, 1);
+    const q = clamp((sn - o*.3)/.12, 0, 1);
+    const sy = q<1 ? S.prev*Math.cos(Math.PI*q) : d;
+    const shift = (id & 1) ? r : 0;
+    for(let x=Z.x - 2*r + shift; x<=Z.x + 2*r; x+=2*r) scale(c, x, y, r, sy);
+  });
+  c.restore();
+  c.fillStyle = INK; c.fillRect(Z.x+21, Z.y, 4, Z.h);
+}
+
+const VARS = [
+  { id:'V1', name:'Ani sağanak', sub:'ukiyo-e ahşap baskı · Hiroshige yağmuru, bokashi', fn:V1, html:`
+    <p><b>Ne:</b> Karşı yüzeyde kademeli çivit bir bulut bandı (bokashi, üç düz blok). Bulut kenarı yavaş kayan kumo kıvrımları. Banttan ince, eğik, başı kalın yağmur çizgileri yerçekimine iner; vardıkları yüzeyde Hokusai köpüğü gibi küçük pençe sıçramaları açar. Açık kenar oyulmuş kalıp çizgisi; kesikleri yerçekimine akar.</p>
+    <p><b>Çevrilince:</b> Eski bulut blokları yüzeye çekilir; yeni bulut karşı tarafta üç baskı bloğu halinde sırayla basılır, kayık (baskı kayması) gelip yerine oturur. Havadaki yağmur eski yöne düşmeyi bitirir, yeni yağmur bir rüzgâr eğimiyle başlar.</p>
+    <p><b>Artı:</b> Yön üç yerden okunur: bulut kaynağı, çizgi başı, sıçrama. Tüm odayı kaplayan alanda tek başına yeter. Baskı kayması çevrilme anını malzeme diliyle haber veriyor.</p>
+    <p><b>Eksi:</b> En yoğun hareket bu; oyuncunun arkasında sürekli çizgi var. Yağmur sayısı yarıya inebilir. Bulut bandı yüzeyi kalınlaşmış gibi gösterebilir.</p>
+    <p class="sh"><b>Shader:</b> Bant, yüzey uzaklığına göre 3 eşik + sinüs/yay kıvrım; yağmur hash'li sütunlarda fract(zaman) ile eğik çizgi SDF'i, sıçrama döngü başında kısa yay. Baskı kayması bant başına zamanla sönen UV ofseti. Tek quad.</p>` },
+  { id:'V2', name:'Fırça ve damla', sub:'sumi-e · tek darbe, kasure, tobi-zumi', fn:V2, html:`
+    <p><b>Ne:</b> Açık kenar tek bir kuru fırça darbesi (kasure): karşı yüzeyde ağır mürekkep başı, yerçekimine doğru incelen, kuruyup sivri biten kuyruk. Kıl izleri yavaşça yerçekimine akar. İçerisi boş (ma); karşı yüzeyden birkaç mürekkep damlası sarkar, uzar, kopar, düşer ve yerçekimi tarafında lekelenip kademeli solar.</p>
+    <p><b>Çevrilince:</b> Fırça yeni yönde tek hızlı hareketle yeniden çekilir, eskisi sulanmış gri olup kurur. Sarkan damlalar yüzeylerine geri çekilip leke olur. Fırçadan yeni yöne bir avuç mürekkep zerresi (tobi-zumi) savrulur.</p>
+    <p><b>Artı:</b> En sakin ve en az kalabalık olan; oyuncunun arkası çoğunlukla boş. Darbenin baş-kuyruk şekli donmuş karede bile yönü söylüyor. Çevrilme anı (savrulan zerre) çok net.</p>
+    <p><b>Eksi:</b> Damla az olduğu için tüm odayı kaplayan alanda yön birkaç saniyede bir okunur. Koyu odada mürekkep kâğıt rengine dönüyor (gofun); kimliği biraz kayboluyor.</p>
+    <p class="sh"><b>Shader:</b> Darbe kenar SDF'i + kıl başına 1D gürültü eşiği (kuruluk uzunluk boyunca artar), damlalar hash'li hücrelerde zamanla uzayan kapsül + düşen daire, zerreler son çevrilme zamanından sabit tohumlu noktalar. Tek quad.</p>` },
+  { id:'V3', name:'Noren ve seigaiha', sub:'Japon kumaş deseni · seigaiha, asanoha, ume', fn:V3, html:`
+    <p><b>Ne:</b> Açık kenar boyunca seigaiha pulları şelale gibi yerçekimine akar; pulların kubbesi yerçekiminin tersine bakar (balık pulu gibi). Karşı yüzeyde çivit bir noren perdesi asılı: paneller asanoha armalı, serbest uçları yerçekimine sarkıp sallanır. Aralarda beyaz erik çiçekleri ağır ağır düşer.</p>
+    <p><b>Çevrilince:</b> Perde çubuğuna sarılıp kalkar, karşı yüzeyden yenisi düşer, yaylanır ve sert sallanır. Pullar yeni zeminden başlayarak sıra sıra takla atar, kubbe öbür yana döner. Çiçekler yavaşlayıp geri döner.</p>
+    <p><b>Artı:</b> Perde hep oyuncunun karşı yüzeyinde, ayağının altını hiç kapatmıyor. "Kumaş sarkar" fikri yönü en sezgisel anlatan. Bauhaus-brutalist zevke en yakın (kalın kontur, tekrar eden geometri).</p>
+    <p><b>Eksi:</b> En dekoratif ve en "kültürel tema" hissi veren; oyunun genel diline göre fazla kimlikli kalabilir. Perde 92 px; alçak odalarda kısaltmak gerekir.</p>
+    <p class="sh"><b>Shader:</b> Seigaiha kenar şeridi fract ızgarada iç içe daire eşikleri (satır başına scaleY). Perde panelleri dikey uzunluk parametreli eğik dörtgen + arma texture'ı; çiçekler hash'li hücrelerde sprite atlası. Çiçeklerin yön dönüşü fizik ister: shader'da düşme fazı yön ile çarpılan parabol olarak yaklaşıklanabilir.</p>` },
+];
+
+// ---------- kurulum ----------
+const list = document.getElementById('list');
+const panels = VARS.map(V=>{
+  const el = document.createElement('div'); el.className = 'panel';
+  el.innerHTML = `<div class="stage"><canvas width="${W}" height="${H}"></canvas></div>
+    <div class="desc"><div class="hd"><span class="id">${V.id}</span><h2>${V.name}</h2><small>${V.sub}</small></div>${V.html}</div>`;
+  list.appendChild(el);
+  return { V, ctx: el.querySelector('canvas').getContext('2d') };
+});
+const low = document.createElement('canvas'); low.width = W/2; low.height = H/2; const lowCtx = low.getContext('2d');
+
+const $ = id=>document.getElementById(id);
+$('flip').onclick = flip;
+$('crt').onchange = e=> document.body.classList.toggle('crt', e.target.checked);
+$('dark').onchange = e=> S.dark = e.target.checked;
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); flip(); }
+  if(e.code==='KeyP'){ $('pause').checked = !$('pause').checked; }
+});
+let padA = false;
+
+function step(dt){
+  S.t += dt;
+  if($('auto').checked && S.t > S.nextAuto) flip();
+  S.scroll += dt*34*S.dir;
+  stepUme(dt);
+  P.x += P.vx*dt;
+  if(P.x > 870){ P.x = 870; P.vx = -Math.abs(P.vx); }
+  if(P.x < 360){ P.x = 360; P.vx = Math.abs(P.vx); }
+  const s = S.dir;
+  P.vy += 2600*s*dt; P.vy = clamp(P.vy, -900, 900);
+  P.y += P.vy*dt;
+  if(s>0 && P.y >= ROOM.floor-18){ P.y = ROOM.floor-18; P.vy = 0; }
+  if(s<0 && P.y <= ROOM.ceil+18){ P.y = ROOM.ceil+18; P.vy = 0; }
+  P.k += clamp((s<0?1:0)-P.k, -dt/0.15, dt/0.15);
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g=>g) : null;
+  const a = !!(gp && gp.buttons[0] && gp.buttons[0].pressed);
+  if(a && !padA) flip(); padA = a;
+  if(!$('pause').checked) step(dt);
+  const lo = $('lowres').checked, R = lo ? .5 : 1;
+  for(const {V, ctx} of panels){
+    const c = lo ? lowCtx : ctx;
+    c.save(); c.setTransform(R,0,0,R,0,0);
+    drawBG(c);
+    V.fn(c);
+    drawSolids(c); drawPlayer(c);
+    c.restore();
+    if(lo){ ctx.imageSmoothingEnabled = false; ctx.drawImage(low, 0, 0, W, H); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

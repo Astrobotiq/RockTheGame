@@ -74,7 +74,8 @@ namespace New_Scripts.Player.States
             isLedgeDetected = ledgeResult.LedgeDetected;
             if (isLedgeDetected)
             {
-                if (context.Input.LeftStick.y > 0.5f)
+                // Stick ekran-yönlü; kenardan çıkış yerçekimine karşı yöndedir (ters yerçekiminde stick aşağı).
+                if (context.Input.LeftStick.y * context.GravitySign > 0.5f)
                 {
                     ledgeClimbTimer += Time.deltaTime;
                     context.LedgeHoldTimerProgress = ledgeClimbTimer;
@@ -102,7 +103,7 @@ namespace New_Scripts.Player.States
         public void FixedUpdateState()
         {
             float inputY = context.Input.LeftStick.y;
-            if (isLedgeDetected && inputY > 0f)
+            if (isLedgeDetected && inputY * context.GravitySign > 0f)
             {
                 inputY = 0f; // Lock upward climbing when at a ledge
             }
@@ -133,7 +134,7 @@ namespace New_Scripts.Player.States
                 {
                     HapticManager.Instance.Vibrate(context.VibrationSettings.Jump);
                 }
-                Vector2 jumpVelocity = new Vector2(0f, stats.ClimbVerticalJumpVelocity);
+                Vector2 jumpVelocity = new Vector2(0f, stats.ClimbVerticalJumpVelocity * context.GravitySign);
                 
                 IMovingSurface movingSurface = wallDirection == -1 
                     ? context.PhysicsHandler.CurrentLeftMovingSurface 

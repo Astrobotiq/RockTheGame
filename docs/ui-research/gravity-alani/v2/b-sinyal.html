@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sinyal Alanı</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --uv:#4B1BFF; --sig:#FFE600; --cy:#18E8FF; --rd:#FF3B1F; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper);
+    font:14px/1.45 "Bahnschrift", "Segoe UI", system-ui, sans-serif; overflow-x:hidden; }
+  .wrap { max-width:1280px; margin:0 auto; padding:0 16px; }
+  header { position:relative; padding:26px 0 10px; display:grid; grid-template-columns:auto 1fr auto; gap:6px 20px; align-items:end; }
+  .mega { grid-row:span 2; font:800 92px/.8 "Bahnschrift", sans-serif; letter-spacing:-.04em; color:var(--sig);
+    text-shadow:-4px 0 var(--cy), 4px 0 var(--rd); position:relative; }
+  .mega::after { content:"B"; position:absolute; left:0; top:0; color:var(--sig); clip-path:inset(42% 0 40% 0); transform:translateX(9px);
+    animation:slip 3.4s steps(1) infinite; }
+  @keyframes slip { 0%,92%{ transform:translateX(0); } 93%{ transform:translateX(14px); } 95%{ transform:translateX(-8px);} 97%{ transform:translateX(0);} }
+  h1 { margin:0; font:700 30px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; letter-spacing:.02em; text-transform:uppercase; }
+  h1 span { background:var(--uv); color:var(--paper); padding:2px 8px 0; }
+  header p { margin:0; color:#cfc6b0; max-width:820px; }
+  .code { grid-row:span 2; font:12px/1.35 Consolas, monospace; color:var(--ink); background:var(--sig); padding:8px 10px;
+    clip-path:polygon(0 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px)); text-align:right; }
+  .bar { position:sticky; top:0; z-index:5; background:var(--ink); display:flex; flex-wrap:wrap; gap:8px; padding:10px 0; align-items:center;
+    border-bottom:4px solid var(--paper); }
+  button, label.tog { background:var(--paper); color:var(--ink); border:0; padding:8px 12px; font:700 13px "Bahnschrift", sans-serif;
+    cursor:pointer; text-transform:uppercase; letter-spacing:.04em; }
+  button.big { background:var(--sig); font-size:15px; padding:10px 18px; clip-path:polygon(0 0,100% 0,100% 70%,92% 100%,0 100%); }
+  button.big:active { transform:translate(2px,2px); }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color:var(--uv); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(560px,1fr)); gap:16px; padding:16px 0; }
+  .panel { background:#000; border:4px solid var(--paper); }
+  .panel h2 { margin:0; padding:7px 10px 5px; background:var(--paper); color:var(--ink); display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+    font:700 18px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; letter-spacing:.03em; }
+  .panel h2 b { background:var(--ink); color:var(--sig); padding:1px 7px 0; margin-right:6px; }
+  .panel h2 small { font:12px Consolas, monospace; opacity:.7; }
+  .stage { position:relative; }
+  canvas { display:block; width:100%; height:auto; }
+  .crt .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px); box-shadow:inset 0 0 70px rgba(0,0,0,.55); }
+  .desc { padding:9px 11px 11px; font-size:13px; color:#d8cfb8; border-top:4px solid var(--paper); }
+  .desc b { color:var(--paper); }
+  .desc ul { margin:5px 0 0 18px; padding:0; }
+  .desc li { margin:2px 0; }
+  .notes { padding:4px 0 34px; color:#cfc6b0; font-size:13px; max-width:980px; }
+  .notes h3 { color:var(--ink); background:var(--paper); display:inline-block; padding:3px 9px 1px; font:700 15px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; letter-spacing:.05em; margin:18px 0 8px; }
+  .sw { display:inline-block; width:12px; height:12px; vertical-align:-1px; margin-right:4px; border:1px solid var(--paper); }
+  @media (max-width:620px){ .grid{ grid-template-columns:1fr; } .mega{ font-size:60px; } header{ grid-template-columns:auto 1fr; } .code{ display:none; } }
+</style>
+</head>
+<body class="crt">
+<div class="wrap">
+<header>
+  <div class="mega">B</div>
+  <h1>Yerçekimi alanı v2 · <span>Sinyal / glitch</span></h1>
+  <div class="code">SYS.GRV // R&amp;D-B<br>FIELD 03 · 960×400<br>STATE: KONTROLLÜ</div>
+  <p>Bölge bir <b>sinyal alanı</b>: Designers Republic yoğunluğu, Ghost in the Shell / MGS2 veri katmanı, Chris Cunningham kesintisi. Kural: boşta sakin ve okunur, <b>çevrilme anında patlar</b>. Yönü şekil ve hareket taşır (şeritler, köşeli oklar, çekül); renk ikinci sırada. Kromatik sapma renkleri (camgöbeği / kırmızı-turuncu) yalnızca patlama anında görünür.</p>
+</header>
+
+<div class="bar">
+  <button class="big" id="flip">Yönü çevir (Space / A)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik (3 sn)</label>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="lowres"> CRT çözünürlüğü (480)</label>
+  <label class="tog"><input type="checkbox" id="dark"> Koyu oda</label>
+  <label class="tog"><input type="checkbox" id="pause"> Dondur (P)</label>
+  <label class="tog"><input type="checkbox" id="slow"> Yavaş çekim</label>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="notes">
+  <h3>Renk kararı</h3>
+  <p><span class="sw" style="background:#4B1BFF"></span><b>Aşağı = ultraviyole</b>, <span class="sw" style="background:#FFE600"></span><b>yukarı = sinyal sarısı</b>. İkisi de hep opak (yarı saydam sarı mavi gökyüzünde asit yeşiline döner). Yeşil (asit) ve pembe (oyuncu, zemin kenarı) hiç yok. Kromatik sapma için <span class="sw" style="background:#18E8FF"></span>camgöbeği ve <span class="sw" style="background:#FF3B1F"></span>kırmızı-turuncu, yalnızca çevrilmenin ilk ~0.5 sn'sinde; kırmızı fırlatma pediyle çakışmasın diye boşta hiç görünmez.</p>
+  <h3>Glitch disiplini</h3>
+  <p>Her varyantta boşta yalnızca seyrek, tek bantlık, 60–80 ms'lik bir kayma var (yaşadığını gösterir, dikkat çalmaz). Patlama tek parametreden türüyor: <b>son çevrilme zamanı</b>. Bütün glitch'ler alan katmanına uygulanıyor; oyuncu, bloklar ve duvarlar hiç bozulmuyor. "Yavaş çekim" ile patlamanın karelerine bakılabilir.</p>
+  <h3>Shader notu</h3>
+  <p>Hepsi bölge boyutunda tek quad. Bant kaydırma, kromatik ayrışma, dikey yuvarlanma ve sürüklenme, aynı prosedürel fonksiyonu kaydırılmış UV ile birkaç kez örneklemekle yapılır (kendi çıktısını okumaya gerek yok). Yazılar ve piktogramlar üretilmez, hazır bir atlas/şerit texture'dan kaydırılarak okunur.</p>
+</div>
+</div>
+
+<script>
+const W = 960, H = 540;
+const ROOM = { left:40, right:920, ceil:70, floor:470 };
+const Z = { x:300, y:ROOM.ceil, w:600, h:ROOM.floor-ROOM.ceil };
+const C = { ink:'#140C1C', paper:'#F1E6C7', sig:'#FFE600', cy:'#18E8FF', rd:'#FF3B1F' };
+const GROT = (w,px)=>`${w} ${px}px Bahnschrift, "Segoe UI", "Arial Black", sans-serif`;
+const COND = (w,px)=>`${w} ${px}px "Bahnschrift SemiCondensed", Bahnschrift, "Arial Narrow", sans-serif`;
+const MONO = px=>`${px}px Consolas, "Courier New", monospace`;
+
+const S = { t:0, dir:1, prev:1, flipAt:-10, nextAuto:2.6, dark:false };
+const P = { x:420, vx:130, y:ROOM.floor-18, vy:0, k:0 };
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const easeOut=t=>1-Math.pow(1-t,3);
+const easeIn=t=>t*t*t;
+const easeBack=t=>{ const c=1.9; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); };
+const frac=v=>v-Math.floor(v);
+const mod=(a,m)=>((a%m)+m)%m;
+const hash=n=>frac(Math.sin(n*127.1+311.7)*43758.5453);
+const since=()=>S.t-S.flipAt;
+const prog=dur=>clamp(since()/dur,0,1);
+const burst=dur=>1-prog(dur);
+const dcol=d=> d>0 ? (S.dark?'#8A6CFF':'#4B1BFF') : C.sig;   // yön rengi, hep opak
+const dtxt=d=> d>0 ? C.paper : C.ink;                         // yön rengi üstünde yazı
+const mk=()=> S.dark ? C.paper : C.ink;                         // işaret mürekkebi
+const farY=d=> d>0 ? Z.y : Z.y+Z.h;
+const gravY=d=> d>0 ? Z.y+Z.h : Z.y;
+// boşta seyrek, kısa, tek bantlık kayma
+function micro(period, dur){ const w=Math.floor(S.t/period); return { on:(S.t-w*period)<dur && since()>0.9, seed:w }; }
+function scramble(str, amt, seed){
+  if(amt<=0) return str;
+  const g='▓▒░#%01/\\<>■◢◣';
+  return [...str].map((ch,i)=> ch!==' ' && hash(i*3.1+seed)<amt ? g[Math.floor(hash(i+seed*7)*g.length)] : ch).join('');
+}
+function flip(){ S.prev=S.dir; S.dir=-S.dir; S.flipAt=S.t; S.nextAuto=S.t+3.2; }
+
+// ---------- ortak sahne ----------
+function drawRoom(ctx){
+  ctx.fillStyle = S.dark ? '#221C2E' : '#71BAEA'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = S.dark ? '#3a3350' : '#3b3a55'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(ROOM.left,100); ctx.lineTo(700,100); ctx.lineTo(700,175); ctx.lineTo(905,175); ctx.stroke();
+  ctx.fillStyle = '#5b5a75'; [[180,100],[460,100],[700,140],[820,175]].forEach(([x,y])=>ctx.fillRect(x-8,y-8,16,16));
+}
+function drawSolids(ctx){
+  const orange='#E9A06B', edge='#F04FB0';
+  ctx.fillStyle=orange;
+  ctx.fillRect(0,ROOM.floor,W,H-ROOM.floor); ctx.fillRect(0,0,W,ROOM.ceil);
+  ctx.fillRect(ROOM.right,0,W-ROOM.right,H); ctx.fillRect(0,0,ROOM.left,H);
+  ctx.fillRect(540,255,120,30);
+  ctx.fillStyle=edge;
+  ctx.fillRect(ROOM.left,ROOM.floor,ROOM.right-ROOM.left,7); ctx.fillRect(ROOM.left,ROOM.ceil-7,ROOM.right-ROOM.left,7);
+  ctx.fillRect(540,255,120,6); ctx.fillRect(540,279,120,6);
+  ctx.fillStyle='rgba(20,12,28,.35)';
+  for(let x=ROOM.left+6;x<ROOM.right;x+=14){ ctx.fillRect(x,ROOM.floor+2,3,3); ctx.fillRect(x+7,ROOM.ceil-5,3,3); }
+}
+function drawPlayer(ctx){
+  const facing=P.vx>=0?1:-1;
+  ctx.save(); ctx.translate(P.x,P.y); ctx.rotate(P.k*Math.PI*facing);
+  ctx.fillStyle='#FF51DE'; ctx.strokeStyle=C.ink; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.roundRect(-15,-18,30,36,9); ctx.fill(); ctx.stroke();
+  const f=Math.cos(P.k*Math.PI)<0?-facing:facing;
+  ctx.fillStyle='#fff'; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*2,-5,5,0,7); ctx.fill(); });
+  ctx.fillStyle=C.ink; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*4,-5,2.4,0,7); ctx.fill(); });
+  ctx.restore();
+}
+function clipZone(ctx){ ctx.beginPath(); ctx.rect(Z.x,Z.y,Z.w,Z.h); ctx.clip(); }
+
+// ---------- katman ve birleştirme (glitch yalnızca alan katmanına) ----------
+const mkCanvas=()=>document.createElement('canvas');
+class Env {
+  constructor(){ this.L=mkCanvas(); this.T=mkCanvas(); this.N=mkCanvas(); this.R=mkCanvas(); this.Hd=mkCanvas(); }
+  ensure(w,h,s){
+    this.s=s; if(this.w!==w) this.hasHd=false; this.w=w; this.h=h;
+    for(const k of ['L','T','N','R','Hd']) if(this[k].width!==w||this[k].height!==h){ this[k].width=w; this[k].height=h; }
+  }
+  layer(){ const z=this.L.getContext('2d'); z.setTransform(1,0,0,1,0,0); z.clearRect(0,0,this.w,this.h); z.setTransform(this.s,0,0,this.s,0,0); return z; }
+}
+function tint(E, src, color){
+  const t=E.T.getContext('2d'); t.setTransform(1,0,0,1,0,0); t.globalCompositeOperation='source-over';
+  t.clearRect(0,0,E.w,E.h); t.drawImage(src,0,0);
+  t.globalCompositeOperation='source-in'; t.fillStyle=color; t.fillRect(0,0,E.w,E.h);
+  t.globalCompositeOperation='source-over'; return E.T;
+}
+function negative(E, src){
+  const n=E.N.getContext('2d'); n.setTransform(1,0,0,1,0,0); n.globalCompositeOperation='source-over';
+  n.clearRect(0,0,E.w,E.h); n.drawImage(src,0,0);
+  n.globalCompositeOperation='difference'; n.fillStyle='#fff'; n.fillRect(0,0,E.w,E.h);
+  n.globalCompositeOperation='destination-in'; n.drawImage(src,0,0);
+  n.globalCompositeOperation='source-over'; return E.N;
+}
+function rollV(E, src, roll){
+  const r=E.R.getContext('2d'), s=E.s; r.setTransform(1,0,0,1,0,0); r.clearRect(0,0,E.w,E.h);
+  const zy=Z.y*s, zh=Z.h*s, off=mod(roll*s, zh);
+  r.drawImage(src,0,zy,E.w,zh,0,zy+off,E.w,zh); r.drawImage(src,0,zy,E.w,zh,0,zy+off-zh,E.w,zh);
+  r.clearRect(0,0,E.w,zy); r.clearRect(0,zy+zh,E.w,E.h);
+  return E.R;
+}
+// o: {src, neg, roll, dy, dx(y), band, split, smear, smearDir, clip}
+function composite(c, E, o={}){
+  const s=E.s; let src=o.src||E.L;
+  if(o.neg) src=negative(E,src);
+  if(o.roll) src=rollV(E,src,o.roll);
+  c.save(); c.setTransform(1,0,0,1,0,0);
+  if(o.clip){ c.beginPath(); c.rect(Z.x*s,Z.y*s,Z.w*s,Z.h*s); c.clip(); }
+  const oy=(o.dy||0)*s;
+  const paint=img=>{
+    if(!o.dx){ c.drawImage(img,0,oy); return; }
+    const bh=Math.max(1,Math.round((o.band||6)*s));
+    for(let y=0;y<E.h;y+=bh){ c.drawImage(img,0,y,E.w,bh, o.dx(y/s)*s, y+oy, E.w,bh); }
+  };
+  if(o.smear>2){
+    const sw=Math.round(20*s), step=6*s, x0=Math.floor(Z.x*s), x1=Math.ceil((Z.x+Z.w)*s);
+    for(let x=x0, i=0; x<x1; x+=sw, i++){
+      const len=o.smear*(0.15+0.85*hash(i*3.7+Math.floor(S.t*14)));
+      for(let k=Math.ceil(len/6); k>=1; k--) c.drawImage(src, x,0,sw,E.h, x, k*step*o.smearDir+oy, sw,E.h);
+    }
+  }
+  if(o.split>0.4){
+    for(const [color,sg] of [[C.cy,-1],[C.rd,1]]){ const t=tint(E,src,color); c.save(); c.translate(sg*o.split*s,0); paint(t); c.restore(); }
+  }
+  paint(src);
+  c.restore();
+}
+
+// ---------- piktogram yardımcıları ----------
+function figure(z, cx, footY, h, d, color){       // ayakları yerçekimi tarafında duran insan
+  z.save(); z.translate(cx,footY); z.scale(1,d); z.fillStyle=color;
+  const r=h*0.14;
+  z.beginPath(); z.arc(0,-h+r,r,0,7); z.fill();
+  z.beginPath(); z.moveTo(-h*.2,-h+r*2.4); z.lineTo(h*.2,-h+r*2.4); z.lineTo(h*.14,-h*.42); z.lineTo(-h*.14,-h*.42); z.fill();
+  z.fillRect(-h*.14,-h*.44,h*.11,h*.44); z.fillRect(h*.03,-h*.44,h*.11,h*.44);
+  z.restore();
+}
+function arrow(z, cx, cy, len, wid, d, color){     // d yönünü gösteren dolu ok
+  z.save(); z.translate(cx,cy); z.scale(1,d); z.fillStyle=color;
+  z.beginPath(); z.moveTo(-wid*.3,-len/2); z.lineTo(wid*.3,-len/2); z.lineTo(wid*.3,len/2-wid*.75); z.lineTo(wid*.75,len/2-wid*.75);
+  z.lineTo(0,len/2); z.lineTo(-wid*.75,len/2-wid*.75); z.lineTo(-wid*.3,len/2-wid*.75); z.closePath(); z.fill();
+  z.restore();
+}
+
+// =====================================================================
+// V1 · Kurumsal plaka: dev köşeli oklar, dikey dev yazı plakası, sistem bandı
+// =====================================================================
+function chevPath(z, cx, cy, sy){
+  const pts=[[-130,-50],[0,30],[130,-50],[130,-10],[0,70],[-130,-10]];
+  z.beginPath(); pts.forEach(([x,y],i)=>{ const Y=cy+(y-10)*sy; i?z.lineTo(cx+x,Y):z.moveTo(cx+x,Y); }); z.closePath();
+}
+function V1(c, E){
+  const d=S.dir, col=dcol(d), ink=mk(), sf=since(), b=burst(.5);
+  const sy=lerp(S.prev, d, easeBack(prog(.32)));
+  const idle=micro(1.9,.07);
+  const plateX=Z.x+Z.w-88, gb=40;
+  const z=E.layer(); z.save(); clipZone(z);
+
+  // karşı tarafta kırpılmış dev "03" kontur
+  z.font=GROT(800,250); z.lineWidth=4; z.strokeStyle=ink;
+  z.strokeText('03', Z.x+34, d>0 ? Z.y+150 : Z.y+Z.h+70);
+  z.font=MONO(12); z.fillStyle=ink;
+  z.fillText(scramble(d>0?'FIELD.NRM / 03 / +1.00G':'FIELD.INV / 03 / −1.00G', b, 3), Z.x+250, d>0? Z.y+22 : Z.y+Z.h-14);
+
+  // üç dev köşeli ok: dolu olan yerçekimine doğru yürür
+  const cx=Z.x+230, cy=Z.y+Z.h/2, k=Math.floor(S.t*3)%3;
+  for(let i=0;i<3;i++){
+    const y=cy+(i-1)*92*sy;
+    z.save(); chevPath(z,cx,y,sy); z.clip(); z.fillStyle=col;
+    if(i===k) z.fillRect(cx-140,y-100,280,200);
+    else { const o=mod(S.t*24*d,10); for(let yy=y-100+o; yy<y+100; yy+=10) z.fillRect(cx-140,yy,280,5); }
+    z.restore();
+    chevPath(z,cx,y,sy); z.lineWidth=4; z.strokeStyle=ink; z.lineJoin='miter'; z.stroke();
+  }
+
+  // sağda yön renkli plaka, köşesi kesik, dikey dev yazı akar
+  const fy=farY(d), gy=gravY(d);
+  z.fillStyle=col; z.beginPath();
+  z.moveTo(plateX, fy+d*46); z.lineTo(plateX+46, fy); z.lineTo(Z.x+Z.w, fy); z.lineTo(Z.x+Z.w, gy); z.lineTo(plateX, gy); z.closePath(); z.fill();
+  z.save(); z.beginPath(); z.rect(plateX,Z.y,88,Z.h); z.clip();
+  z.translate(plateX+44,0); z.rotate(Math.PI/2);
+  z.font=GROT(800,66); z.fillStyle=dtxt(d);
+  const tick=(d>0?'AŞAĞI ▼ ':'YUKARI ▲ ')+'GRV/03 ';
+  const tw=z.measureText(tick).width, off=mod(S.t*90*d, tw);
+  const txt=scramble(tick, Math.max(b*.8, idle.on?.25:0), Math.floor(S.t*20));
+  for(let x=Z.y-tw+off; x<Z.y+Z.h; x+=tw) z.fillText(txt, x, 24);
+  z.restore();
+
+  // yerçekimi tarafında sistem bandı: piktogram kutusu + kod + barkod
+  const by=d>0? Z.y+Z.h-gb : Z.y;
+  z.fillStyle=ink; z.fillRect(Z.x,by,plateX-Z.x,gb);
+  z.fillStyle=col; z.fillRect(Z.x+8,by+5,30,30);
+  figure(z, Z.x+23, d>0?by+33:by+7, 24, d, dtxt(d));
+  z.font=MONO(13); z.fillStyle=S.dark?C.ink:C.paper;
+  z.fillText(scramble(d>0?'SYS.GRV // +1.00G // 0x3F // NOMINAL':'SYS.GRV // −1.00G // 0xC0 // INVERT', b, 7), Z.x+48, by+16);
+  z.fillStyle=col;
+  const span=plateX-10-(Z.x+48);
+  for(let i=0;i<46;i++){ const w=2+Math.floor(hash(i)*3)*2; const x=Z.x+48+mod(i*span/46 - S.t*40, span); z.fillRect(x,by+23,w,11); }
+
+  // açık sol kenar: yerçekimine akan barkod perforasyonu
+  z.fillStyle=ink;
+  for(let i=0;i<44;i++){ const yy=Z.y+mod(i*9+S.t*50*d, Z.h); z.fillRect(Z.x, yy, 8+hash(i)*26, 4); }
+
+  // patlama: şerit dolgu flaşı + dev kelime damgası
+  if(sf<.07){ z.fillStyle=col; for(let yy=Z.y; yy<Z.y+Z.h; yy+=8) z.fillRect(Z.x,yy,Z.w,5); }
+  if(sf<.62 && (sf<.42 || Math.floor(sf*40)%2)){
+    const sc=sf<.08? lerp(1.5,1,sf/.08) : 1, word=d>0?'AŞAĞI':'YUKARI';
+    z.save(); z.translate(Z.x+Z.w/2-50, Z.y+Z.h/2); z.rotate(-.06*d); z.scale(sc,sc);
+    z.font=GROT(800,150); const ww=z.measureText(word).width;
+    z.fillStyle=col; z.fillRect(-ww/2-24,-92,ww+48,150);
+    z.lineWidth=6; z.strokeStyle=ink; z.strokeRect(-ww/2-24,-92,ww+48,150);
+    z.fillStyle=dtxt(d); z.fillText(word,-ww/2,40);
+    z.restore();
+  }
+  z.restore();
+
+  let dx=null;
+  if(b>0){ const seed=Math.floor(S.t*25); dx=y=>{ const i=Math.floor(y/14); return hash(i+seed*13)<.12+.4*b ? (hash(i*7+seed)-.5)*150*b : 0; }; }
+  else if(idle.on){ const y0=Z.y+hash(idle.seed)*(Z.h-30), sg=hash(idle.seed*3)<.5?-1:1; dx=y=> (y>=y0&&y<y0+26)? 14*sg : 0; }
+  composite(c,E,{ dx, band:7, split:20*b*b + (idle.on?3:0) });
+}
+
+// =====================================================================
+// V2 · Taşıyıcı sinyal: yerçekimine akan tarama, oskiloskop, senkron kaybı
+// =====================================================================
+function V2(c, E){
+  const d=S.dir, col=dcol(d), ink=mk(), sf=since(), b=burst(.55);
+  const idle=micro(2.6,.08);
+  const gE=gravY(d);
+  const z=E.layer(); z.save(); clipZone(z);
+
+  // tarama çizgileri: yerçekimi tarafında sık ve kalın, oraya akar; sol uçları titrek (açık kenar)
+  const N=24, jit=Math.floor(S.t*8);
+  z.fillStyle=col;
+  for(let i=0;i<N;i++){
+    const u=frac(i/N - S.t*.16), dist=Z.h*Math.pow(u,1.75), th=lerp(7,1.5,u);
+    const y=gE - d*dist - (d>0?th:0);
+    const xs=Z.x + hash(i*7.3+jit)*70*(0.3+u);
+    z.fillRect(xs, y, Z.x+Z.w-xs, th);
+  }
+
+  // süpürme çubuğu: karşı kenardan yerçekimine hızlanarak iner, çarpınca kenar parlar
+  const ph=frac(S.t/1.15), dist=Z.h*(1-easeIn(ph)), sy=gE - d*dist;
+  z.fillStyle=ink;
+  z.fillRect(Z.x, sy-(d>0?16:0), Z.w, 16);
+  for(let e=1;e<=3;e++) z.fillRect(Z.x, sy - d*(16+e*9) - (d>0?0:-0) - 2, Z.w, 4-e*0.8);
+  z.fillStyle=col; z.fillRect(Z.x, d>0? sy-4 : sy, Z.w, 4);
+  const hit=Math.max(0,1-ph*7);
+  const eth=8+20*hit;
+  z.fillStyle=col; z.fillRect(Z.x, d>0? gE-eth : gE, Z.w, eth);
+  z.fillStyle=ink; z.fillRect(Z.x, d>0? gE-eth-4 : gE+eth, Z.w, 4);
+
+  // oskiloskop izi
+  z.strokeStyle=ink; z.lineWidth=4; z.lineJoin='bevel'; z.beginPath();
+  const base=gE - d*58;
+  for(let x=Z.x; x<=Z.x+Z.w-150; x+=6){
+    const n=Math.sin(x*.05+S.t*7)*6 + Math.sin(x*.013-S.t*3)*5 + (hash(Math.floor(x/6)+Math.floor(S.t*12))-.5)*5;
+    x===Z.x? z.moveTo(x,base+n*d) : z.lineTo(x,base+n*d);
+  }
+  z.stroke();
+
+  // sağda iki hex sütunu, yerçekimine akar
+  z.font=MONO(16); z.fillStyle=ink;
+  for(let cI=0;cI<2;cI++){
+    const x=Z.x+Z.w-128+cI*62;
+    for(let r=0;r<24;r++){
+      const yy=Z.y+mod(r*19+S.t*(36+cI*14)*d, Z.h+19)-4;
+      const v=Math.floor(hash(r*11+cI*97+Math.floor(S.t*(r%5===0?6:.5)))*65535).toString(16).toUpperCase().padStart(4,'0');
+      z.fillText(scramble(v, b, r+cI*40), x, yy);
+    }
+  }
+
+  // kanal plakası (karşı köşe)
+  const tx=Z.x+Z.w-330, ty=d>0? Z.y+18 : Z.y+Z.h-58;
+  z.fillStyle=col; z.beginPath(); z.moveTo(tx,ty); z.lineTo(tx+170,ty); z.lineTo(tx+170,ty+40); z.lineTo(tx+16,ty+40); z.lineTo(tx,ty+24); z.closePath(); z.fill();
+  z.fillStyle=dtxt(d); z.font=COND(700,30); z.fillText(scramble(d>0?'SIG 03 ▼':'SIG 03 ▲', b, 11), tx+20, ty+31);
+
+  // açık sol kenar: kesik taşıyıcı çizgisi
+  z.fillStyle=ink;
+  for(let i=0;i<20;i++){ const yy=Z.y+mod(i*20+S.t*60*d, Z.h); z.fillRect(Z.x+2, yy, 5, 12); }
+
+  // patlama: dikey tutma çubuğu (yuvarlanmayla birlikte akar) + dev kontur yazı
+  if(b>0){
+    z.fillStyle=ink; z.fillRect(Z.x,Z.y,Z.w,30); z.fillStyle=col; z.fillRect(Z.x,Z.y+30,Z.w,6);
+    if(sf>.08 && sf<.5){
+      z.font=GROT(800,150); z.lineWidth=5; z.strokeStyle=ink;
+      const word=sf<.3?'SYNC':'LOCK'; const ww=z.measureText(word).width;
+      z.strokeText(word, Z.x+(Z.w-150-ww)/2, Z.y+Z.h/2+52);
+    }
+  }
+  z.restore();
+
+  // köşe parantezleri (alan katmanı dışında, patlamada açılıp kapanır)
+  const zz=E.L.getContext('2d'); zz.save(); zz.setTransform(E.s,0,0,E.s,0,0); clipZone(zz);
+  const ins=10+34*b*b, Lb=42; zz.fillStyle=ink;
+  [[Z.x+ins,Z.y+ins,1,1],[Z.x+Z.w-ins,Z.y+ins,-1,1],[Z.x+ins,Z.y+Z.h-ins,1,-1],[Z.x+Z.w-ins,Z.y+Z.h-ins,-1,-1]].forEach(([x,y,sx,syy])=>{
+    zz.fillRect(sx>0?x:x-Lb, syy>0?y:y-8, Lb, 8); zz.fillRect(sx>0?x:x-8, syy>0?y:y-Lb, 8, Lb);
+  });
+  zz.restore();
+
+  const roll = b>0 ? -d*Z.h*1.6*(1-easeOut(prog(.5))) : 0;
+  let dx=null;
+  if(b>0){ const sd=Math.floor(S.t*30); dx=y=> Math.sin(y*.045+S.t*30)*40*b*b + (hash(Math.floor(y/6)+sd)<.1*b ? (hash(y+sd)-.5)*110*b : 0); }
+  else if(idle.on){ const y0=Z.y+hash(idle.seed)*(Z.h-12); dx=y=> (y>=y0&&y<y0+10)? 18 : 0; }
+  composite(c,E,{ roll, dx, band:4, split:14*b });
+}
+
+// =====================================================================
+// V3 · Kesinti: çekül ağırlıkları + piktogram levhaları, Cunningham kesmesi
+// =====================================================================
+function plate(z, x, d, col, ink, inv){
+  const s=76, y=d>0? Z.y+22 : Z.y+Z.h-22-s, gy=d>0? y+s : y;
+  const bg=inv?ink:col, fg=inv?col:(d>0?C.paper:C.ink);
+  z.fillStyle=ink; z.fillRect(x+14, farY(d)+(d>0?0:-22), 5, 22); z.fillRect(x+s-19, farY(d)+(d>0?0:-22), 5, 22);
+  z.beginPath(); z.moveTo(x,y); z.lineTo(x+s,y); z.lineTo(x+s, d>0? y+s-20 : y+s); z.lineTo(x+s-20, d>0? y+s : y+s);
+  if(d<0){ z.lineTo(x,y+s); z.lineTo(x,y+20); z.lineTo(x+20,y); } else { z.lineTo(x,y+s); }
+  z.closePath(); z.fillStyle=bg; z.fill(); z.lineWidth=4; z.strokeStyle=ink; z.stroke();
+  figure(z, x+24, gy-d*8, 46, d, fg);
+  arrow(z, x+54, y+s/2, 48, 22, d, fg);
+}
+function bob(z, x, y, ang, col, ink){
+  z.save(); z.translate(x,y); z.rotate(ang);
+  z.fillStyle=ink; z.fillRect(-9,-2,18,12);
+  z.beginPath(); z.moveTo(-26,10); z.lineTo(26,10); z.lineTo(26,30); z.lineTo(0,72); z.lineTo(-26,30); z.closePath();
+  z.fillStyle=col; z.fill(); z.lineWidth=4; z.strokeStyle=ink; z.stroke();
+  z.fillStyle=ink; z.fillRect(-26,24,52,5);
+  z.restore();
+}
+function V3(c, E){
+  const d=S.dir, pv=S.prev, col=dcol(d), ink=mk(), sf=since();
+  const idle=micro(2.3,.07);
+  const z=E.layer(); z.save(); clipZone(z);
+  const fy=farY(d), gy=gravY(d);
+
+  if(sf<.06){
+    // kesme karesi: alan kararır, dev ok + figür
+    z.fillStyle=S.dark?C.paper:C.ink; z.fillRect(Z.x,Z.y,Z.w,Z.h);
+    for(let yy=Z.y+12; yy<Z.y+Z.h; yy+=36) { z.fillStyle=S.dark?C.ink:C.paper; z.fillRect(Z.x, yy, Z.w, 3); }
+    arrow(z, Z.x+Z.w*.62, Z.y+Z.h/2, 330, 150, d, col);
+    figure(z, Z.x+150, d>0? Z.y+Z.h-30 : Z.y+30, 220, d, S.dark?C.ink:C.paper);
+  } else {
+    // karşı taraf rayı + askı dişleri
+    z.fillStyle=ink; z.fillRect(Z.x, d>0? fy : fy-7, Z.w, 7);
+    for(let x=Z.x+10; x<Z.x+Z.w; x+=30) z.fillRect(x, d>0? fy+7 : fy-15, 4, 8);
+
+    // piktogram levhaları
+    const invI = idle.on ? idle.seed%2 : -1;
+    plate(z, Z.x+30, d, col, ink, invI===0);
+    plate(z, Z.x+460, d, col, ink, invI===1);
+
+    // çekül ağırlıkları: karşı taraftan sarkar, sivri ucu yerçekimini gösterir; çevrilince düşüp takla atar
+    const pf=prog(.42);
+    const fall=t=> t<.72 ? Math.pow(t/.72,2) : 1 - 0.1*Math.sin((t-.72)/.28*Math.PI);
+    const tumble=easeOut(clamp(pf*2.2,0,1));
+    [[Z.x+150,.62],[Z.x+400,.70],[Z.x+560,.52]].forEach(([ax,r],i)=>{
+      const yOld=farY(pv)+pv*r*Z.h - (pv>0?0:0), yNew=fy+d*r*Z.h;
+      const by=lerp(yOld,yNew,fall(pf));
+      const bx=ax+Math.sin(S.t*1.4+i*2)*7;
+      const ang=lerp(pv>0?0:Math.PI, d>0?0:Math.PI, tumble) + Math.sin(S.t*1.4+i*2)*.04;
+      z.strokeStyle=ink; z.lineWidth=3; z.beginPath(); z.moveTo(ax,fy); z.lineTo(bx,by); z.stroke();
+      bob(z, bx, by, ang, col, ink);
+    });
+
+    // yerçekimi tarafında basamaklı Bauhaus taban
+    z.fillStyle=ink; z.beginPath();
+    const off=mod(S.t*20, 120);
+    z.moveTo(Z.x, gy);
+    for(let x=Z.x-120+off; x<Z.x+Z.w+120; x+=120){
+      z.lineTo(x, gy-d*10); z.lineTo(x+60, gy-d*10); z.lineTo(x+60, gy-d*22); z.lineTo(x+120, gy-d*22);
+    }
+    z.lineTo(Z.x+Z.w+120, gy); z.closePath(); z.fill();
+    z.fillStyle=col;
+    for(let x=Z.x-120+off; x<Z.x+Z.w+120; x+=120) z.fillRect(x+84, d>0? gy-34 : gy+22, 12, 12);
+
+    // açık sol kenar: yarım diskler (yerçekimine akar)
+    for(let i=0;i<10;i++){
+      const yy=Z.y+mod(i*40+S.t*30*d, Z.h);
+      z.fillStyle=i%2?ink:col; z.beginPath(); z.arc(Z.x,yy,14,-Math.PI/2,Math.PI/2); z.fill();
+    }
+  }
+  z.restore();
+
+  // patlama zamanlaması: kesme (0–.06) → takılma (.06–.2, eski kare) → sürüklenme (.2–.6)
+  const steady = sf>.65;
+  if(steady || !E.hasHd){ const h=E.Hd.getContext('2d'); h.setTransform(1,0,0,1,0,0); h.clearRect(0,0,E.w,E.h); h.drawImage(E.L,0,0); E.hasHd=true; }
+  if(sf>=.06 && sf<.2){
+    const fr=Math.floor(sf*50);
+    composite(c,E,{ src:E.Hd, neg:fr%2===1, dy:(fr%2?1:-1)*12, clip:true, split:6 });
+  } else if(sf>=.2 && sf<.6){
+    const u=(sf-.2)/.4;
+    composite(c,E,{ smear:110*Math.pow(1-u,1.5), smearDir:-d, clip:true, split:8*(1-u), neg: sf>.28&&sf<.31 });
+  } else {
+    let dx=null;
+    if(idle.on){ const y0=Z.y+hash(idle.seed*5)*(Z.h-20); dx=y=> (y>=y0&&y<y0+16)? -12 : 0; }
+    composite(c,E,{ dx, band:4 });
+  }
+}
+
+const VARS = [
+  { id:'V1', name:'Kurumsal plaka', sub:'TDR · dev tipografi', fn:V1,
+    html:`<b>Ne:</b> alanın içinde üç dev köşeli ok; dolu olan yerçekimine doğru yürür, diğerleri akan şeritli. Sağda yön renginde, köşesi kesik bir plaka; üstünde dev “AŞAĞI ▼ / YUKARI ▲” dikey olarak akar. Yerçekimi kenarında siyah sistem bandı (piktogram, kod, barkod), açık kenarda akan barkod perforasyonu, karşı tarafta kırpılmış dev “03”.
+    <ul><li><b>Çevrilince:</b> ilk kare şerit flaşı, oklar yaylanarak ters döner, ekran bantlara bölünüp kayar, kromatik ayrışma, yazılar bozulur; ortaya dev “YUKARI” damgası çakılır ve yanıp sönerek kaybolur.</li>
+    <li><b>Artı:</b> en cesur ve en “Designers Republic”; yön uzaktan bile okunur (ok şekli + akış yönü). <b>Eksi:</b> en yoğunu; köşeli oklar oyuncunun arkasında gürültü yapabilir, büyük odada tekrarlamak gerekir. Plaka sağ kenarı kalıcı olarak kaplar.</li>
+    <li><b>Shader:</b> oklar, şeritler, barkod SDF/prosedürel; dikey yazı ve damga bir şerit texture'dan UV kaydırmayla. Bant kayması ve RGB ayrışması aynı örneği kaydırarak.</li></ul>` },
+  { id:'V2', name:'Taşıyıcı sinyal', sub:'GITS / MGS2 · tarama', fn:V2,
+    html:`<b>Ne:</b> yerçekimi tarafında sıklaşıp kalınlaşan, oraya akan yön renkli tarama çizgileri. Karşı kenardan bir siyah süpürme çubuğu hızlanarak iner ve kenara çarptığında kenar şeridi kalınlaşır (ritmik “nabız”). Oskiloskop izi, akan hex sütunları, köşe parantezleri, kanal plakası. Sol uçları titreşen çizgiler açık kenarı belli eder.
+    <ul><li><b>Çevrilince:</b> senkron kaybı: tüm alan yeni yöne doğru dikey olarak yuvarlanır (eski TV gibi, siyah tutma çubuğuyla), satırlar dalgalanarak yırtılır, parantezler açılıp kapanır, dev kontur “SYNC / LOCK”.</li>
+    <li><b>Artı:</b> yön bilgisi en güçlü hareketle verilir (her şey tek yöne akar ve kenara çarpar); en “veri katmanı”. <b>Eksi:</b> çizgiler alanı en çok doldurandır; 480'de ince uçlar kaybolur, CRT çizgileriyle moiré riski.</li>
+    <li><b>Shader:</b> tamamen prosedürel; yuvarlanma = UV.y wrap + zaman, yırtılma = UV.x'e sin(y) ofseti. Hex sütunları atlas.</li></ul>` },
+  { id:'V3', name:'Kesinti', sub:'Cunningham · piktogram', fn:V3,
+    html:`<b>Ne:</b> sakin bir alan: karşı taraftaki raydan sarkan üç çekül ağırlığı (sivri uç yerçekimini gösterir), iki köşesi kesik piktogram levhası (figür + ok), yerçekimi tarafında basamaklı Bauhaus taban, açık kenarda yarım diskler.
+    <ul><li><b>Çevrilince:</b> sert kesmeler: 1) alan bir kare kararır, dev ok ve figür, 2) eski kare takılır, titrer, negatife döner, 3) yeni görüntü eski yerçekimi tarafına doğru sürüklenerek (datamosh) yerine oturur; çeküller yeni tarafa düşüp takla atar.</li>
+    <li><b>Artı:</b> boşta en temiz olanı; oyuncu ve node'lar rahat okunur. Çekül fiziksel ve anında anlaşılır; düşüşleri oyuncunun düşüşüyle aynı dili konuşur. <b>Eksi:</b> kesme karesi sert, sık çevrilen odada yorucu olabilir (süre kısaltılabilir). Boşta en az “Marathon”.</li>
+    <li><b>Shader:</b> çekül ve taban SDF, levhalar atlas. Kesme/negatif zaman eşiği; sürüklenme kendi fonksiyonunu dikeyde çok örnekleyerek. “Eski kareye takılma” için önceki yönle çizmek yeter (parametre: önceki yön).</li></ul>` },
+];
+
+// ---------- kurulum ----------
+const grid=document.getElementById('grid');
+const panels=VARS.map(V=>{
+  const el=document.createElement('div'); el.className='panel';
+  el.innerHTML=`<h2><span><b>${V.id}</b>${V.name}</span><small>${V.sub}</small></h2><div class="stage"><canvas width="${W}" height="${H}"></canvas></div><div class="desc">${V.html}</div>`;
+  grid.appendChild(el);
+  return { V, ctx:el.querySelector('canvas').getContext('2d'), E:new Env() };
+});
+const off=document.createElement('canvas'); off.width=W/2; off.height=H/2; const offCtx=off.getContext('2d');
+
+const $=id=>document.getElementById(id);
+$('flip').onclick=flip;
+$('crt').onchange=e=>document.body.classList.toggle('crt', e.target.checked);
+$('dark').onchange=e=>S.dark=e.target.checked;
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); flip(); }
+  if(e.code==='KeyP'){ $('pause').checked=!$('pause').checked; }
+});
+let padA=false;
+
+function step(dt){
+  S.t+=dt;
+  if($('auto').checked && S.t>S.nextAuto) flip();
+  P.x+=P.vx*dt;
+  if(P.x>870){ P.x=870; P.vx=-Math.abs(P.vx); }
+  if(P.x<360){ P.x=360; P.vx=Math.abs(P.vx); }
+  const s=S.dir;
+  P.vy+=2600*s*dt; P.vy=clamp(P.vy,-900,900);
+  P.y+=P.vy*dt;
+  if(s>0 && P.y>=ROOM.floor-18){ P.y=ROOM.floor-18; P.vy=0; }
+  if(s<0 && P.y<=ROOM.ceil+18){ P.y=ROOM.ceil+18; P.vy=0; }
+  const target=s<0?1:0;
+  P.k+=clamp(target-P.k, -dt/0.15, dt/0.15);
+}
+
+let last=performance.now();
+function frame(now){
+  let dt=Math.min(0.05,(now-last)/1000); last=now;
+  if($('slow').checked) dt*=0.15;
+  const gp=navigator.getGamepads ? [...navigator.getGamepads()].find(g=>g) : null;
+  const a=!!(gp && gp.buttons[0] && gp.buttons[0].pressed);
+  if(a && !padA) flip(); padA=a;
+  if(!$('pause').checked) step(dt);
+  const low=$('lowres').checked, s=low?.5:1;
+  for(const {V, ctx, E} of panels){
+    const c=low?offCtx:ctx;
+    E.ensure(c.canvas.width, c.canvas.height, s);
+    c.save(); c.setTransform(s,0,0,s,0,0);
+    drawRoom(c);
+    V.fn(c,E);
+    c.setTransform(s,0,0,s,0,0);
+    drawSolids(c); drawPlayer(c);
+    c.restore();
+    if(low){ ctx.imageSmoothingEnabled=false; ctx.drawImage(off,0,0,W,H); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

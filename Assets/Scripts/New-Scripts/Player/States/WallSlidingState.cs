@@ -63,7 +63,8 @@ namespace New_Scripts.Player.States
                 return;
             }
 
-            velocity.y = Mathf.MoveTowards(velocity.y, -stats.WallSlideMaxSpeed, stats.WallSlideFriction * Time.fixedDeltaTime);
+            // Kayma yerçekimi yönünde: ters yerçekiminde duvarda yukarı kayılır.
+            velocity.y = Mathf.MoveTowards(velocity.y, -stats.WallSlideMaxSpeed * context.GravitySign, stats.WallSlideFriction * Time.fixedDeltaTime);
 
             // Duvar tolerans icinde uzaklastiysa stick'in itisiyla duvara yapis.
             velocity.x = 0f;
@@ -140,7 +141,7 @@ namespace New_Scripts.Player.States
                 HapticManager.Instance.Vibrate(context.VibrationSettings.Jump);
             }
 
-            Vector2 jumpDirection = new Vector2(-wallDirection * stats.WallSlideJumpForce.x, stats.WallSlideJumpForce.y);
+            Vector2 jumpDirection = new Vector2(-wallDirection * stats.WallSlideJumpForce.x, stats.WallSlideJumpForce.y * context.GravitySign);
 
             IMovingSurface movingSurface = wallDirection == -1
                 ? context.PhysicsHandler.CurrentLeftMovingSurface

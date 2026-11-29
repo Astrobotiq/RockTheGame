@@ -119,7 +119,7 @@ namespace New_Scripts.Player.States
 
         private void ApplyDualSpringPhysics()
         {
-            currentVelocity.y -= stats.SwingGravity * Time.fixedDeltaTime;
+            currentVelocity.y -= stats.SwingGravity * Time.fixedDeltaTime * context.GravitySign;
 
             // Node'ların ivmesi ters yönde yaylara geçer (tek kancayla aynı kural).
             Vector2 previousPivot = pivotVelocity;
@@ -142,7 +142,7 @@ namespace New_Scripts.Player.States
 
             if (hit.collider != null)
             {
-                float angle = Vector2.Angle(hit.normal, Vector2.up);
+                float angle = Vector2.Angle(hit.normal, Vector2.up * context.GravitySign);
                 if (angle > stats.MaxWallAngle)
                 {
                     context.LeftAnchor = null;

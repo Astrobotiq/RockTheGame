@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yerçekimi Alanı Ürün</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --alu:#D9D6CE; --acc:#6A2BFF; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#E4E1D9; color:var(--ink);
+    font:14px/1.45 "Bahnschrift", "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width:1240px; margin:0 auto; padding:0 16px; }
+  header { padding:26px 0 10px; display:grid; grid-template-columns:auto 1fr; gap:6px 22px; align-items:center; }
+  .badge { grid-row:span 2; width:92px; height:92px; background:var(--ink); color:var(--paper); position:relative;
+    border-radius:18px; display:flex; flex-direction:column; justify-content:flex-end; padding:10px;
+    font:700 12px/1.1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; letter-spacing:.08em; }
+  .badge::before { content:""; position:absolute; top:10px; right:10px; width:26px; height:26px; border-radius:50%; background:var(--acc); }
+  .badge b { font-size:30px; letter-spacing:0; line-height:1; }
+  h1 { margin:0; font:700 34px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; letter-spacing:.02em; text-transform:uppercase; }
+  header p { margin:0; max-width:880px; color:#3d3846; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:12px 0; align-items:center; position:sticky; top:0; background:#E4E1D9; z-index:2; }
+  button, label.tog, select { background:#fff; color:var(--ink); border:2px solid var(--ink); border-radius:999px; padding:7px 14px;
+    font:700 13px "Bahnschrift", sans-serif; cursor:pointer; text-transform:uppercase; letter-spacing:.04em; }
+  button.big { background:var(--acc); color:#fff; border-color:var(--acc); font-size:15px; padding:9px 20px; }
+  button.big:active { transform:translateY(1px); }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color:var(--ink); }
+  .grid { display:grid; grid-template-columns:1fr; gap:22px; padding:6px 0 18px; }
+  @media (min-width:1100px){ .grid { grid-template-columns:1fr 1fr; } .grid .panel:first-child { grid-column:span 2; } }
+  .panel { background:#fff; border:2px solid var(--ink); border-radius:14px; overflow:hidden; }
+  .panel h2 { margin:0; padding:10px 14px 8px; display:flex; gap:12px; align-items:baseline; border-bottom:2px solid var(--ink);
+    font:700 20px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; letter-spacing:.03em; }
+  .panel h2 .no { background:var(--ink); color:var(--paper); border-radius:6px; padding:2px 8px 1px; font-size:16px; }
+  .panel h2 small { font-weight:600; opacity:.6; font-size:13px; text-transform:none; letter-spacing:0; margin-left:auto; }
+  .stage { position:relative; background:#000; }
+  canvas { display:block; width:100%; height:auto; }
+  .crt .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.24) 0 1px, transparent 1px 3px);
+    box-shadow:inset 0 0 70px rgba(0,0,0,.45); }
+  .desc { padding:10px 14px 14px; font-size:13.5px; display:grid; grid-template-columns:110px 1fr; gap:3px 12px; border-top:2px solid var(--ink); }
+  .desc dt { font-weight:700; text-transform:uppercase; font-size:12px; letter-spacing:.05em; padding-top:2px; }
+  .desc dd { margin:0; color:#2f2a36; }
+  .notes { padding:4px 0 36px; font-size:13.5px; color:#2f2a36; max-width:900px; }
+  .notes h3 { font:700 17px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; text-transform:uppercase; margin:16px 0 6px; color:var(--ink); }
+  .notes ul { margin:0; padding-left:18px; }
+  @media (max-width:640px){ .desc { grid-template-columns:1fr; } h1 { font-size:26px; } }
+</style>
+</head>
+<body class="crt">
+<div class="wrap">
+<header>
+  <div class="badge"><span>GRV / C</span><b>03</b></div>
+  <h1>Yerçekimi alanı · ürün gerçekçiliği</h1>
+  <p>Bölge bir "efekt" değil, odaya takılmış gerçek bir ekipman. Her varyantın tek bir malzemesi var (ripstop kumaş, dokuma kayış, perfore alüminyum + akrilik tüp) ve yerçekimini o malzemenin kendi davranışıyla gösteriyor: gerilme, akma, düşme. Üstünde tek bir neon vurgu. Yön bilgisini şekil ve hareket taşır; renk yalnızca vurgu.</p>
+</header>
+
+<div class="bar">
+  <button class="big" id="flip">Yönü çevir (Space / A)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik (~3 sn)</label>
+  <select id="pal" title="Vurgu rengi">
+    <option value="uv">Vurgu: ultraviyole</option>
+    <option value="hot">Vurgu: akkor turuncu</option>
+  </select>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="lowres"> CRT çözünürlüğü (480)</label>
+  <label class="tog"><input type="checkbox" id="dark"> Koyu oda</label>
+  <label class="tog"><input type="checkbox" id="pause"> Dondur (P)</label>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="notes">
+  <h3>Ortak notlar</h3>
+  <ul>
+    <li><b>Yarı saydamlık:</b> yalnızca beyaz/mürekkep tonları yarı saydam (buzlu akrilik, kumaş). Vurgu rengi hep opak; mavi üstünde yeşile kayan karışım yok.</li>
+    <li><b>480 çözünürlük:</b> en ince çizgi 2 px (480'de 1 px). Bilgiyi taşıyan şeyler kalın: ray, kayış, bilye. Yazılar süs.</li>
+    <li><b>Renk çakışması:</b> yeşil (asit) ve pembe (oyuncu, zemin şeridi) kullanılmadı. Akkor turuncu fırlatma pedine yakın; ultraviyole daha güvenli.</li>
+    <li><b>Shader:</b> üçü de bölge boyutunda tek quad + <code>_GravityDir</code>, <code>_FlipTime</code>, <code>_Accent</code> parametreleriyle çizilebilir. Yay (spring) değeri C# tarafında hesaplanıp tek float olarak verilebilir.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+const W = 960, H = 540;
+const ROOM = { left:40, right:920, ceil:70, floor:470 };
+const Z = { x:330, y:ROOM.ceil, w:570, h:ROOM.floor-ROOM.ceil };
+const INK = '#140C1C', PAPER = '#F1E6C7';
+const ACC = { uv:{ light:'#6A2BFF', dark:'#9C6BFF' }, hot:{ light:'#FF4B1F', dark:'#FF5A2A' } };
+const FONT = (w, px) => `${w} ${px}px "Bahnschrift SemiCondensed", Bahnschrift, "Arial Narrow", sans-serif`;
+
+const S = { t:0, dir:1, prev:1, flipAt:-10, nextAuto:3, pal:'uv', dark:false };
+const P = { x:520, vx:120, y:ROOM.floor-18, vy:0, k:0, k0:0, grounded:true };
+
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const easeOut = t=>1-Math.pow(1-t,3);
+const frac = v=>v-Math.floor(v);
+const hash = n=>frac(Math.sin(n*127.1)*43758.5453);
+const since = ()=>S.t - S.flipAt;
+const prog = dur=>clamp(since()/dur,0,1);
+const acc = ()=> ACC[S.pal][S.dark?'dark':'light'];
+const ink = ()=> S.dark ? PAPER : INK;
+// yay: önceki yönden yeni yöne aşma (overshoot) ile geçen -1..1 değeri
+const sv = ()=> S.dir + (S.prev - S.dir) * Math.exp(-7*since()) * Math.cos(17*since());
+
+function flip(){
+  S.prev = S.dir; S.dir = -S.dir; S.flipAt = S.t; S.nextAuto = S.t + 3;
+  P.grounded = false; P.vy = 0; P.k0 = P.k;
+}
+
+// ---------- ortak sahne ----------
+function drawRoom(ctx){
+  ctx.fillStyle = S.dark ? '#221C2E' : '#71BAEA'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = S.dark ? '#3a3350' : '#3b3a55'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(ROOM.left, 112); ctx.lineTo(640,112); ctx.lineTo(640,190); ctx.lineTo(ROOM.right,190); ctx.stroke();
+  ctx.fillStyle = S.dark ? '#4a4363' : '#5b5a75';
+  [[180,112],[430,112],[640,150],[800,190]].forEach(([x,y])=>ctx.fillRect(x-9,y-9,18,18));
+}
+function drawSolids(ctx){
+  ctx.fillStyle = '#E9A06B';
+  ctx.fillRect(0, ROOM.floor, W, H-ROOM.floor);
+  ctx.fillRect(0, 0, W, ROOM.ceil);
+  ctx.fillRect(ROOM.right, 0, W-ROOM.right, H);
+  ctx.fillRect(0, 0, ROOM.left, H);
+  ctx.fillRect(560, 255, 120, 30);
+  ctx.fillStyle = '#F04FB0';
+  ctx.fillRect(ROOM.left, ROOM.floor, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(ROOM.left, ROOM.ceil-7, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(560,255,120,6); ctx.fillRect(560,279,120,6);
+  ctx.fillStyle = 'rgba(20,12,28,.3)';
+  for(let x=ROOM.left+6; x<ROOM.right; x+=14){ ctx.fillRect(x, ROOM.floor+10, 3, 3); ctx.fillRect(x+7, ROOM.ceil-14, 3, 3); }
+}
+function updatePlayer(dt){
+  const minX = Z.x+40, maxX = Z.x+Z.w-40;
+  P.x += P.vx*dt;
+  if(P.x>maxX){ P.x=maxX; P.vx=-Math.abs(P.vx); }
+  if(P.x<minX){ P.x=minX; P.vx= Math.abs(P.vx); }
+  const target = S.dir>0 ? ROOM.floor-18 : ROOM.ceil+18;
+  if(!P.grounded){
+    P.vy += 2600*S.dir*dt; P.y += P.vy*dt;
+    if((S.dir>0 && P.y>=target) || (S.dir<0 && P.y<=target)){ P.y=target; P.vy=0; P.grounded=true; }
+  } else P.y = target;
+  const goal = S.dir>0 ? 0 : 1;
+  P.k = lerp(P.k0, goal, easeOut(prog(0.15)));
+}
+function drawPlayer(ctx){
+  const facing = P.vx>=0?1:-1;
+  ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(P.k*Math.PI*facing);
+  ctx.fillStyle = '#FF51DE'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-15,-18,30,36,9); ctx.fill(); ctx.stroke();
+  const f = Math.cos(P.k*Math.PI) < 0 ? -facing : facing;
+  ctx.fillStyle = '#fff'; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*2,-5,5,0,7); ctx.fill(); });
+  ctx.fillStyle = INK; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*4,-5,2.4,0,7); ctx.fill(); });
+  ctx.restore();
+}
+
+// =====================================================================
+// V1 · GERGİN ZAR: ripstop kumaş, yerçekimi tarafındaki raya kayışlarla gerilmiş
+// =====================================================================
+const hemX = y => Z.x + 8*Math.sin(y*0.032 + S.t*2.1) + 4*Math.sin(y*0.087 - S.t*3.3);
+const V1anchors = [0,1,2,3,4].map(i=> Z.x + 20 + (Z.w-60)*(i+0.5)/5);
+function V1back(ctx){
+  const s = sv(), b = (s+1)/2, A = acc(), K = ink(), t = S.t;
+  const RW = Z.w - 24; // sağda kayış bandı için boşluk
+  ctx.save();
+  // zar gövdesi: buzlu, sol kenarı serbest dalgalı
+  ctx.beginPath(); ctx.moveTo(hemX(Z.y), Z.y); ctx.lineTo(Z.x+RW, Z.y); ctx.lineTo(Z.x+RW, Z.y+Z.h);
+  for(let y=Z.y+Z.h; y>=Z.y; y-=6) ctx.lineTo(hemX(y), y);
+  ctx.closePath();
+  ctx.fillStyle = S.dark ? 'rgba(241,230,199,.08)' : 'rgba(255,255,255,.24)'; ctx.fill();
+  ctx.save(); ctx.clip();
+  // dikey iplikler (çözgü): yerçekimi ucunda kayış noktalarına doğru toplanır
+  ctx.strokeStyle = K;
+  for(let i=0, x=Z.x+14; x<Z.x+RW; x+=26, i++){
+    const an = V1anchors.reduce((p,c)=> Math.abs(c-x)<Math.abs(p-x)?c:p);
+    const xb = x + (an-x)*0.38*Math.max(0,s), xt = x + (an-x)*0.38*Math.max(0,-s);
+    ctx.globalAlpha = i%4===0 ? .38 : .16; ctx.lineWidth = i%4===0 ? 4 : 2;
+    ctx.beginPath(); ctx.moveTo(xt, Z.y); ctx.lineTo(xb, Z.y+Z.h); ctx.stroke();
+  }
+  // yatay iplikler (atkı): yerçekimine doğru akar, sıkışır ve sarkar
+  const N = 18;
+  for(let i=0;i<N;i++){
+    const u = frac(i/N + t*0.055);
+    const g = Z.h*Math.pow(u, 0.62);
+    const y = lerp(Z.y+Z.h-g, Z.y+g, b);
+    const sag = 34*(1-u*0.6)*s;
+    ctx.globalAlpha = (i%4===0 ? .55 : .24) * (0.35+0.65*u);
+    ctx.lineWidth = i%4===0 ? 4 : 2;
+    ctx.beginPath(); ctx.moveTo(Z.x-20, y); ctx.quadraticCurveTo(Z.x+RW*0.5, y+sag*2, Z.x+RW, y); ctx.stroke();
+  }
+  // kumaş baskısı
+  ctx.globalAlpha = S.dark ? .12 : .1; ctx.fillStyle = K; ctx.font = FONT(700, 170);
+  const ty = lerp(Z.y+Z.h-40, Z.y+190, b);
+  ctx.fillText('RS·1G', Z.x+40, ty);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  // serbest kenar: yansıtıcı biye
+  ctx.strokeStyle = S.dark ? '#fff' : PAPER; ctx.lineWidth = 5;
+  ctx.beginPath(); for(let y=Z.y; y<=Z.y+Z.h; y+=6) (y===Z.y?ctx.moveTo:ctx.lineTo).call(ctx, hemX(y), y); ctx.stroke();
+  ctx.strokeStyle = K; ctx.lineWidth = 2;
+  ctx.beginPath(); for(let y=Z.y; y<=Z.y+Z.h; y+=6) (y===Z.y?ctx.moveTo:ctx.lineTo).call(ctx, hemX(y)+4, y); ctx.stroke();
+  // yerçekimi tarafı ray + gerdirme kayışları (fermuar gibi sağdan sola açılır)
+  const p = easeOut(prog(0.34));
+  const railH = 14;
+  const railY = d => d>0 ? Z.y+Z.h-railH : Z.y;
+  const drawRail = (d, w, straps) => {
+    if(w<=1) return;
+    const y = railY(d), x1 = Z.x+RW, x0 = x1 - w;
+    // kayışlar: raydan zara doğru gerili
+    V1anchors.forEach((ax, i)=>{
+      if(ax < x0) return;
+      const len = 40*straps + 3*Math.sin(t*3+i);
+      const yy = d>0 ? y - len : y + railH;
+      ctx.fillStyle = S.dark ? '#0b0810' : INK; ctx.fillRect(ax-8, yy, 16, len);
+      // kam toka
+      const by = d>0 ? y - len*0.55 - 9 : y + railH + len*0.55 - 9;
+      if(straps>0.3){
+        ctx.fillStyle = '#C9C5BC'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(ax-13, by, 26, 18, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = INK; ctx.fillRect(ax-8, by+(d>0?4:10), 16, 4);
+      }
+    });
+    ctx.fillStyle = A; ctx.fillRect(x0, y, w, railH);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(x0+1, y+1, w-2, railH-2);
+    // kuşgözler
+    for(let gx = x1-20; gx > x0+6; gx -= 38){
+      ctx.fillStyle = '#E8E4DA'; ctx.beginPath(); ctx.arc(gx, y+railH/2, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(gx, y+railH/2, 2.2, 0, 7); ctx.fill();
+    }
+  };
+  drawRail(-S.dir, RW*(1-p), 1-p);
+  drawRail(S.dir, RW*p, p);
+  ctx.restore();
+}
+function V1front(ctx){
+  const s = sv(), A = acc(), t = S.t;
+  const x = Z.x + Z.w - 24;
+  // sağ kenar: dokuma bant + dikiş
+  ctx.fillStyle = S.dark ? '#0b0810' : INK; ctx.fillRect(x, Z.y, 24, Z.h);
+  ctx.fillStyle = PAPER;
+  for(let y=Z.y+4; y<Z.y+Z.h; y+=14){ ctx.fillRect(x+3, y, 2, 7); ctx.fillRect(x+19, y, 2, 7); }
+  // dokuma etiket: ok yaya bağlı biçimde ters döner
+  const ly = Z.y + Z.h/2;
+  const jig = (1-prog(.3)) * (hash(Math.floor(t*40))-.5) * 10;
+  ctx.save(); ctx.translate(x+12+jig, ly);
+  ctx.fillStyle = A; ctx.beginPath(); ctx.moveTo(-18,-70); ctx.lineTo(18,-70); ctx.lineTo(18,62); ctx.lineTo(0,74); ctx.lineTo(-18,62); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  ctx.save(); ctx.scale(1, clamp(s,-1,1));
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.moveTo(-12,8); ctx.lineTo(12,8); ctx.lineTo(0,30); ctx.closePath(); ctx.fill();
+  ctx.fillRect(-4,-30,8,40);
+  ctx.restore();
+  ctx.rotate(-Math.PI/2); ctx.fillStyle = '#fff'; ctx.font = FONT(700, 11); ctx.fillText('TNS-03', -66, 4);
+  ctx.restore();
+  // serbest kenar: büzgü ipi stoperleri
+  [Z.y+70, Z.y+Z.h/2, Z.y+Z.h-70].forEach((y,i)=>{
+    const hx = hemX(y);
+    const sway = 5*Math.sin(t*2.4+i*1.7);
+    const tx = hx - 26, ty = y + 14*s + sway*0.4;
+    ctx.strokeStyle = PAPER; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(hx, y); ctx.quadraticCurveTo(hx-14, y+8*s, tx, ty); ctx.stroke();
+    ctx.fillStyle = S.dark ? '#0b0810' : INK;
+    ctx.beginPath(); ctx.roundRect(tx-8, ty-11, 16, 22, 5); ctx.fill();
+    ctx.fillStyle = A; ctx.fillRect(tx-3, ty-5, 6, 10);
+  });
+}
+
+// =====================================================================
+// V2 · AKAN KAYIŞ: dokuma kayışlar kauçuk conta yuvalarından yerçekimi yönüne akar
+// =====================================================================
+const V2 = { off:0 };
+const V2x = [Z.x+110, Z.x+290, Z.x+470];
+const GK = 14; // conta kalınlığı
+function V2update(dt){ V2.off += sv()*95*dt; }
+function V2back(ctx){
+  const s = sv(), b = (s+1)/2, A = acc(), t = S.t;
+  const y0 = Z.y+GK, y1 = Z.y+Z.h-GK, L = y1-y0;
+  const jolt = (1-prog(.28)) * Math.sin(t*90) * 4;
+  V2x.forEach((cx, si)=>{
+    const x = cx + jolt*(si%2?1:-1), w = 26;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x-w/2-16, y0, w+32, L); ctx.clip();
+    // kayış gövdesi
+    ctx.fillStyle = S.dark ? '#0b0810' : '#1d1826'; ctx.fillRect(x-w/2, y0, w, L);
+    // dimi dokusu
+    ctx.save(); ctx.beginPath(); ctx.rect(x-w/2, y0, w, L); ctx.clip();
+    ctx.strokeStyle = 'rgba(241,230,199,.13)'; ctx.lineWidth = 2;
+    const tw = ((V2.off % 8) + 8) % 8;
+    for(let y=y0-40+tw; y<y1+40; y+=8){ ctx.beginPath(); ctx.moveTo(x-w/2, y); ctx.lineTo(x+w/2, y-12); ctx.stroke(); }
+    ctx.restore();
+    // kenar dikişi
+    ctx.fillStyle = 'rgba(241,230,199,.55)';
+    const sw = ((V2.off % 12) + 12) % 12;
+    for(let y=y0-12+sw; y<y1; y+=12){ ctx.fillRect(x-w/2+2, y, 2, 6); ctx.fillRect(x+w/2-4, y, 2, 6); }
+    // orta neon şerit
+    ctx.fillStyle = A; ctx.fillRect(x-4, y0, 8, L);
+    // köşeli ok baskısı (yön; çevrilmede yassılıp ters döner)
+    const sp = 72, phase = ((V2.off + si*23) % sp + sp) % sp;
+    for(let y=y0-sp+phase; y<y1+sp; y+=sp){
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, clamp(s,-1,1));
+      ctx.fillStyle = PAPER;
+      ctx.beginPath(); ctx.moveTo(-11,-12); ctx.lineTo(0,-1); ctx.lineTo(11,-12); ctx.lineTo(11,-3); ctx.lineTo(0,8); ctx.lineTo(-11,-3); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    // dokuma etiket bayrakları
+    const fp = ((V2.off + si*90) % 230 + 230) % 230;
+    for(let y=y0-230+fp; y<y1+40; y+=230){
+      ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x+w/2, y); ctx.lineTo(x+w/2+14, y); ctx.lineTo(x+w/2+14, y+24); ctx.lineTo(x+w/2, y+24); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = A; ctx.fillRect(x+w/2+4, y+5, 6, 14);
+    }
+    ctx.restore();
+    // merdiven toka: karşı tarafta durur, çevrilince yaylanarak geçer
+    const byDown = y0+46, byUp = y1-46;
+    const by = lerp(byUp, byDown, b);
+    ctx.fillStyle = '#C9C5BC'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x-w/2-6, by-12, w+12, 24, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.fillRect(x-w/2, by-6, w, 4); ctx.fillRect(x-w/2, by+3, w, 4);
+  });
+}
+function V2front(ctx){
+  const A = acc(), s = sv(), t = S.t;
+  const rubber = S.dark ? '#0f0c15' : '#2B2735';
+  const x0 = Z.x, x1 = Z.x+Z.w;
+  // U biçimli kauçuk conta (sol kenar açık)
+  ctx.fillStyle = rubber;
+  ctx.fillRect(x0+GK, Z.y, Z.w-GK, GK);
+  ctx.fillRect(x0+GK, Z.y+Z.h-GK, Z.w-GK, GK);
+  ctx.fillRect(x1-GK, Z.y, GK, Z.h);
+  // kalıp nervürleri
+  ctx.fillStyle = 'rgba(241,230,199,.16)';
+  for(let x=x0+24; x<x1-GK; x+=12){ ctx.fillRect(x, Z.y+3, 3, GK-6); ctx.fillRect(x, Z.y+Z.h-GK+3, 3, GK-6); }
+  for(let y=Z.y+GK+6; y<Z.y+Z.h-GK; y+=12) ctx.fillRect(x1-GK+3, y, GK-6, 3);
+  // yerçekimi tarafı dudağı (vurgu, yay ile kayar)
+  const lipY = lerp(Z.y+GK, Z.y+Z.h-GK-6, (clamp(s,-1,1)+1)/2);
+  ctx.fillStyle = A; ctx.fillRect(x0+GK, lipY, Z.w-2*GK, 6);
+  // kayış yuvaları
+  V2x.forEach(cx=>{
+    ctx.fillStyle = '#05030a';
+    ctx.fillRect(cx-17, Z.y+GK-6, 34, 6); ctx.fillRect(cx-17, Z.y+Z.h-GK, 34, 6);
+  });
+  // açık kenar: yuvarlak uç kapakları + çekme dili
+  [Z.y+GK/2, Z.y+Z.h-GK/2].forEach((y,i)=>{
+    ctx.fillStyle = rubber; ctx.beginPath(); ctx.arc(x0+GK, y, GK/2, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(x0+GK-4, y); ctx.rotate(Math.sin(t*2.6+i*2)*0.15);
+    ctx.fillStyle = A; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(-30,-7); ctx.lineTo(-38,0); ctx.lineTo(-30,7); ctx.lineTo(0,5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-29,0,2.6,0,7); ctx.fill();
+    ctx.restore();
+  });
+}
+
+// =====================================================================
+// V3 · IŞIKLI RAY: perfore alüminyum raylar + akrilik tüpte düşen çelik bilyeler
+// =====================================================================
+const TUBE = { x:Z.x+Z.w-46, w:38, y0:Z.y+26, y1:Z.y+Z.h-26 };
+const V3 = { balls:[], spawn:0 };
+const BR = 12;
+function V3update(dt){
+  const d = S.dir;
+  V3.spawn -= dt;
+  const anti = d>0 ? TUBE.y0+BR : TUBE.y1-BR;
+  if(V3.spawn<=0 && V3.balls.length<6){
+    V3.balls.push({ y:anti, v:0 }); V3.spawn = 0.62;
+  }
+  V3.balls.forEach(b=>{ b.v += 1100*d*dt; b.y += b.v*dt; });
+  // uç kapakta sekme; yerçekimi ucundaki alıcı bilyeyi yutar
+  V3.balls = V3.balls.filter(b=>{
+    if(d>0 && b.y > TUBE.y1-BR+4) return false;
+    if(d<0 && b.y < TUBE.y0+BR-4) return false;
+    if(b.y < TUBE.y0+BR){ b.y = TUBE.y0+BR; b.v = Math.abs(b.v)*0.3; }
+    if(b.y > TUBE.y1-BR){ b.y = TUBE.y1-BR; b.v = -Math.abs(b.v)*0.3; }
+    return true;
+  });
+}
+function drawPerfRail(ctx, y, h, litFrom, litTo){
+  // litFrom..litTo: yanan bölgenin x aralığı (sağdan sola süpürme)
+  const x0 = Z.x+18, x1 = TUBE.x-8;
+  ctx.fillStyle = '#D9D6CE'; ctx.fillRect(x0, y, x1-x0, h);
+  ctx.fillStyle = '#F6F4EF'; ctx.fillRect(x0, y, x1-x0, 3);
+  ctx.fillStyle = '#9C988F'; ctx.fillRect(x0, y+h-3, x1-x0, 3);
+  const A = acc();
+  for(let x=x0+9, c=0; x<x1-4; x+=11, c++){
+    for(let r=0;r<2;r++){
+      const hx = x + (r? 5.5:0), hy = y + 8 + r*8;
+      const lit = hx>=litFrom && hx<=litTo;
+      ctx.fillStyle = lit ? A : '#2a2433';
+      ctx.beginPath(); ctx.arc(hx, hy, 3.4, 0, 7); ctx.fill();
+    }
+  }
+  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.strokeRect(x0+1, y+1, x1-x0-2, h-2);
+  // uç kapağı (açık kenar)
+  ctx.fillStyle = '#B9B5AC'; ctx.beginPath(); ctx.roundRect(x0-14, y-2, 18, h+4, [8,0,0,8]); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x0-5, y+h/2, 3, 0, 7); ctx.fill();
+}
+function V3back(ctx){
+  const d = S.dir, A = acc(), t = S.t, s = sv();
+  const RH = 26;
+  const yT = Z.y, yB = Z.y+Z.h-RH;
+  const x0 = Z.x+18, x1 = TUBE.x-8;
+  const p = easeOut(prog(0.38));
+  const sweepOn = lerp(x1, x0, p);   // yeni ray: sağdan sola yanar
+  const sweepOff = lerp(x0, x1, p);  // eski ray: soldan sağa söner
+  const fresh = since() < 2;
+  const litTop = d<0 ? [sweepOn, 9999] : (fresh ? [sweepOff, 9999] : [0,-1]);
+  const litBot = d>0 ? [sweepOn, 9999] : (fresh ? [sweepOff, 9999] : [0,-1]);
+  // ışık düşüşü: opak ince çizgiler, raydan uzaklaştıkça incelir
+  const gs = [[10,5],[26,4],[46,3],[72,2]];
+  gs.forEach(([o,lw], i)=>{
+    const breathe = 3*Math.sin(t*2.2 - i*0.8);
+    const yy = d>0 ? yB - o - breathe : yT + RH + o + breathe;
+    const xs = Math.max(x0, sweepOn);
+    if(xs >= x1) return;
+    ctx.fillStyle = A; ctx.fillRect(xs, yy - lw/2, x1-xs, lw);
+  });
+  drawPerfRail(ctx, yT, RH, litTop[0], litTop[1]);
+  drawPerfRail(ctx, yB, RH, litBot[0], litBot[1]);
+  // uyarı etiketi: karşı raydaki uç kapaktan yerçekimine doğru sarkar
+  const antiY = lerp(yB+RH/2, yT+RH/2, (clamp(s,-1.2,1.2)+1)/2);
+  const ang = (1 - (s+1)/2) * Math.PI + Math.sin(t*1.8)*0.08;
+  ctx.save(); ctx.translate(x0-8, antiY); ctx.rotate(ang);
+  ctx.strokeStyle = S.dark ? PAPER : INK; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,22); ctx.stroke();
+  ctx.fillStyle = A; ctx.beginPath(); ctx.roundRect(-13, 22, 26, 92, 4); ctx.fill();
+  ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 30, 3, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(5, 108); ctx.rotate(-Math.PI/2);
+  ctx.font = FONT(700, 13); ctx.fillText('G-ZONE 03', 0, 0); ctx.restore();
+  ctx.restore();
+}
+function V3front(ctx){
+  const d = S.dir, A = acc(), t = S.t;
+  const { x, w, y0, y1 } = TUBE;
+  // akrilik tüp
+  ctx.fillStyle = S.dark ? 'rgba(241,230,199,.1)' : 'rgba(255,255,255,.3)';
+  ctx.beginPath(); ctx.roundRect(x, y0, w, y1-y0, 10); ctx.fill();
+  // bilyeler
+  V3.balls.forEach(b=>{
+    const cx = x + w/2;
+    ctx.fillStyle = '#C3C7CE'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, b.y, BR, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7d828c'; ctx.beginPath(); ctx.arc(cx+2, b.y+3, BR-4, 0.1, Math.PI-0.1); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx-4, b.y-4, 3.5, 0, 7); ctx.fill();
+  });
+  // tüp kenarı ve parlamalar
+  ctx.strokeStyle = S.dark ? PAPER : INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(x, y0, w, y1-y0, 10); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(x+6, y0+14, 3, y1-y0-28);
+  // uç blokları: yerçekimi ucundaki alıcı vurgu halkalı
+  const capH = 26;
+  [[Z.y, d<0], [Z.y+Z.h-capH, d>0]].forEach(([cy, isG])=>{
+    ctx.fillStyle = '#D9D6CE'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x-8, cy, w+16, capH, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = isG ? A : '#2a2433';
+    ctx.beginPath(); ctx.roundRect(x+4, cy+7, w-8, capH-14, 6); ctx.fill();
+    if(isG){ ctx.fillStyle = '#fff'; ctx.fillRect(x+w/2-6, cy+capH/2-1.5, 12, 3); }
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x-2, cy+capH/2, 2.4, 0, 7); ctx.arc(x+w+2, cy+capH/2, 2.4, 0, 7); ctx.fill();
+  });
+}
+
+// ---------- paneller ----------
+const VARIANTS = [
+  { id:'V1', name:'Gergin zar', tag:'ripstop kumaş + kayış + ray', back:V1back, front:V1front,
+    desc:{
+      'Ne':'Bölge, buzlu ripstop kumaştan bir zar. Yerçekimi tarafındaki neon raya beş kayışla gerilmiş. İplikler o yöne akar, sıkışır ve sarkar. Sol kenar serbest bir etek: dalgalanan yansıtıcı biye ve sallanan büzgü stoperleri.',
+      'Çevrilince':'Ray fermuar gibi sağdan sola karşı tarafa geçer, kayışlar yeniden gerilir. Zarın sarkması yayla karşıya fırlar ve biraz aşıp oturur. Dokuma etiketteki ok yassılıp ters döner.',
+      'Artı':'En "fiziksel" olan. Sarkmanın yönü uzaktan, renksiz bile okunur. Açık kenar kendiliğinden anlaşılır (bitmemiş kumaş).',
+      'Eksi':'Kumaş dokusu oyuncunun arkasında en kalabalık olanı. Büyük odayı kaplayan sürümde zar "perde" gibi durabilir; dokunun alfası düşük tutulmalı.',
+      'Shader':'Tamamen uygulanabilir: iplikler UV üzerinde frac() çizgileri, sarkma sin(πx)·spring, dalgalı kenar y\'ye göre sin. Toka ve stoperler küçük bir atlastan sprite.'
+    }},
+  { id:'V2', name:'Akan kayış', tag:'dokuma kayış + kauçuk conta', back:V2back, front:V2front,
+    desc:{
+      'Ne':'Üç dokuma kayış kauçuk contadaki yuvalardan çıkıp yerçekimi yönüne sürekli akar. Ortada neon dokuma şerit, üstünde köşeli ok baskısı ve dokuma etiket bayrakları. Merdiven tokalar karşı tarafta durur. Conta U biçiminde; sol uçları açık, çekme dilleriyle biter.',
+      'Çevrilince':'Kayışlar silkinerek yavaşlar, oklar yassılıp ters döner, akış tersine başlar. Tokalar yayla karşı tarafa kayar. Contadaki neon dudak yeni yerçekimi tarafına geçer.',
+      'Artı':'Yön hem şekille (ok) hem hareketle (akış) okunur; en net bilgi. Techwear dili en güçlü burada. Çevrilme anı "makine" gibi hissettirir.',
+      'Eksi':'Dikey kayışlar oyuncunun önünde çubuk gibi algılanabilir ve sabit dikey hat ekler. Kayış sayısı ve aralığı oda boyuna göre ayarlanmalı.',
+      'Shader':'Uygulanabilir: kayışlar x\'e göre tekrarlanan bant, oklar ve dimi y+offset ile frac(). Offset C#\'ta spring hızıyla birikir (tek float). Toka sprite olarak.'
+    }},
+  { id:'V3', name:'Işıklı ray', tag:'perfore alüminyum + akrilik tüp', back:V3back, front:V3front,
+    desc:{
+      'Ne':'Tavanda ve zeminde perfore alüminyum raylar. Yerçekimi tarafındaki rayın delikleri neon yanar, ışığı opak ince çizgilerle odaya düşer. Sağda akrilik bir tüpte çelik bilyeler yerçekimi yönüne hızlanarak düşer ve alıcıya girer. Karşı raydaki uç kapaktan bir uyarı etiketi yerçekimine doğru sarkar.',
+      'Çevrilince':'Yeni rayın delikleri sağdan sola yanar, eskisi söner. Tüpteki bilyeler yavaşlayıp ters yöne düşer. Etiket ipinin ucunda sallanarak karşı tarafa döner.',
+      'Artı':'En sakin ve Braun / Teenage Engineering netliğinde. Oyuncunun önünde hemen hiçbir şey yok. Hızlanan bilye "yerçekimi" demenin en doğrudan yolu.',
+      'Eksi':'Bilgi kenarlarda toplanıyor; bölgenin ortası boş, büyük odada sınır zayıf kalabilir. Bilyeler ve etiket ayrı obje gibi davranıyor.',
+      'Shader':'Raylar ve ışık çizgileri tek quad\'da kolay. Bilyeler shader\'da periyodik formülle (y = ½·a·t², faz kaydırmalı) taklit edilebilir; gerçek sekme istenirse küçük bir sprite sistemi gerekir. Etiket sprite.'
+    }},
+];
+
+const grid = document.getElementById('grid');
+const panels = VARIANTS.map(v=>{
+  const el = document.createElement('section'); el.className = 'panel';
+  const dl = Object.entries(v.desc).map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('');
+  el.innerHTML = `<h2><span class="no">${v.id}</span>${v.name}<small>${v.tag}</small></h2><div class="stage"><canvas width="${W}" height="${H}"></canvas></div><dl class="desc">${dl}</dl>`;
+  grid.appendChild(el);
+  const cv = el.querySelector('canvas');
+  const off = document.createElement('canvas'); off.width = W/2; off.height = H/2;
+  return { v, cv, ctx:cv.getContext('2d'), off, octx:off.getContext('2d') };
+});
+
+function render(pn, low){
+  const ctx = low ? pn.octx : pn.ctx;
+  ctx.setTransform(low ? 0.5 : 1, 0, 0, low ? 0.5 : 1, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.save();
+  drawRoom(ctx);
+  pn.v.back(ctx);
+  drawSolids(ctx);
+  drawPlayer(ctx);
+  pn.v.front(ctx);
+  ctx.restore();
+  if(low){
+    pn.ctx.setTransform(1,0,0,1,0,0);
+    pn.ctx.imageSmoothingEnabled = false;
+    pn.ctx.drawImage(pn.off, 0, 0, W, H);
+  }
+}
+
+const $ = id=>document.getElementById(id);
+$('flip').onclick = e=>{ flip(); e.currentTarget.blur(); };
+$('pal').onchange = e=>{ S.pal = e.target.value; document.documentElement.style.setProperty('--acc', ACC[S.pal].light); };
+$('crt').onchange = e=> document.body.classList.toggle('crt', e.target.checked);
+$('dark').onchange = e=> S.dark = e.target.checked;
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); if(!e.repeat) flip(); }
+  if(e.code==='KeyP'){ $('pause').checked = !$('pause').checked; }
+});
+
+let last = performance.now(), padWas = false;
+function frame(now){
+  let dt = Math.min(0.05, (now-last)/1000); last = now;
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g=>g) : null;
+  const padA = !!(gp && gp.buttons[0] && gp.buttons[0].pressed);
+  if(padA && !padWas) flip();
+  padWas = padA;
+  if($('pause').checked) dt = 0;
+  S.t += dt;
+  if($('auto').checked && dt>0 && S.t >= S.nextAuto) flip();
+  updatePlayer(dt); V2update(dt); V3update(dt);
+  const low = $('lowres').checked;
+  panels.forEach(pn=>render(pn, low));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

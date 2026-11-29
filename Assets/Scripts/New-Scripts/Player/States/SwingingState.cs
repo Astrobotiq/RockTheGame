@@ -25,6 +25,7 @@ namespace New_Scripts.Player.States
 
         // Hareketli node ataleti: sınırlı ivmeyle yumuşatılmış node hızı (docs/hareketli-node-tasarimi.md)
         private Vector2 _pivotVelocity;
+        private SwingStickLatch _stickLatch;
 
         // Hop (Sıçrama) aşaması değişkenleri
         private bool _isHopping;
@@ -299,7 +300,7 @@ namespace New_Scripts.Player.States
             Vector2 directionToAnchor = (_anchorPoint - playerPos).normalized;
 
             float dirX = Mathf.Sign(directionToAnchor.x);
-            _currentVelocity = new Vector2(dirX * _stats.SwingHopForwardSpeed, _stats.SwingHopUpwardSpeed);
+            _currentVelocity = new Vector2(dirX * _stats.SwingHopForwardSpeed, _stats.SwingHopUpwardSpeed * _context.GravitySign);
 
             _context.Velocity = _currentVelocity;
         }
@@ -309,7 +310,7 @@ namespace New_Scripts.Player.States
             RefreshAnchorPoint();
             _hopTimer -= Time.fixedDeltaTime;
 
-            _currentVelocity.y += _stats.Gravity * Time.fixedDeltaTime;
+            _currentVelocity.y += _stats.Gravity * Time.fixedDeltaTime * _context.GravitySign;
             _context.Velocity = _currentVelocity;
 
             if (_hopTimer <= 0f)
@@ -345,7 +346,7 @@ namespace New_Scripts.Player.States
                 ? _context.Input.LeftStick.x
                 : _context.Input.RightStick.x;
 
-            _currentVelocity.y += _stats.Gravity * Time.fixedDeltaTime;
+            _currentVelocity.y += _stats.Gravity * Time.fixedDeltaTime * _context.GravitySign;
 
             // Hareketli node: node'un ivmesi ters yönde salınıma geçer (radyal kısmı aşağıdaki izdüşüm atar).
             ApplyNodeInertia();
@@ -370,7 +371,10 @@ namespace New_Scripts.Player.States
             }
             else
             {
-                float inputForce = playerInputX * _stats.SwingForceMultiplier * Time.fixedDeltaTime;
+                // Teğet node'a göre döner; ters yerçekiminde oyuncu node'un üstünde asılır, işaretle stick ekran-yönlü kalır.
+                // İşaret stick bırakılana kadar kilitli: yoksa yerçekimi sınırındaki node'da stick fren olur.
+                int stickSign = _stickLatch.Read(playerInputX, _context.GravitySign, _stats.SwingStickReleaseThreshold);
+                float inputForce = playerInputX * _stats.SwingForceMultiplier * Time.fixedDeltaTime * stickSign;
 
                 float currentMaxSpeed = _stats.MaxSwingSpeed * _context.ActiveSpeedMultiplier;
 
@@ -525,7 +529,7 @@ namespace New_Scripts.Player.States
 
             if (hit.collider != null)
             {
-                float angle = Vector2.Angle(hit.normal, Vector2.up);
+                float angle = Vector2.Angle(hit.normal, Vector2.up * _context.GravitySign);
                 if (angle > _stats.MaxWallAngle)
                     BreakGrapple();
                 else

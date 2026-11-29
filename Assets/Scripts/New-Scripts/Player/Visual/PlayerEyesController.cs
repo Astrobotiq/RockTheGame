@@ -75,6 +75,7 @@ namespace New_Scripts.Player.Visual
         [Tooltip("Animator altındaki, animasyon karelerine göre göz offsetini taşıyan boş GameObject.")]
         [SerializeField] private Transform animatedAnchor;
 
+        private PlayerGravityVisual gravityVisual;
         private EyeInsideShape currentShape = EyeInsideShape.Normal;
         private float shapeTimer = 0f;
         private Vector2 currentPupilOffset;
@@ -104,6 +105,8 @@ namespace New_Scripts.Player.Visual
             {
                 mainSpriteRenderer = playerController.GetComponentInChildren<SpriteRenderer>();
             }
+
+            gravityVisual = GetComponentInParent<PlayerGravityVisual>();
 
             // Gözlerin varsayılan pozisyonlarını önbelleğe al
             defaultParentLocalPos = transform.localPosition;
@@ -222,6 +225,12 @@ namespace New_Scripts.Player.Visual
             // Karakterin hareket hızına göre hedef kaymayı belirle
             Vector2 movementDir = playerController.Velocity;
             Vector2 targetOffset = Vector2.ClampMagnitude(movementDir * velocitySensitivity, maxPupilOffset);
+
+            // Görsel kök yerçekimiyle döndüyse dünya yönünü köke göre yerel yöne çevir.
+            if (gravityVisual != null)
+            {
+                targetOffset = Quaternion.Inverse(gravityVisual.transform.localRotation) * targetOffset;
+            }
 
             // Eğer karakter flip edilmişse, eyesContainer scale.x = -1 olacağı için 
             // yerel offset yönünü tersine çevirmeliyiz ki dünya koordinatlarında doğru yöne baksınlar.

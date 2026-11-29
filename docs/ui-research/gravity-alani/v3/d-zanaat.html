@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yerçekimi Alanı Zanaat</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --ind:#2F2C78; --saf:#E3A82B; --aub:#6A2950; --dim:#c2b79f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper);
+    font:15px/1.5 "Bahnschrift", "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:0 16px; }
+  header { padding:30px 0 18px; }
+  .kilim { height:26px; margin-bottom:18px;
+    background:
+      linear-gradient(135deg, transparent 0 9px, var(--saf) 9px 13px, transparent 13px) 0 0/26px 26px,
+      linear-gradient(225deg, transparent 0 9px, var(--saf) 9px 13px, transparent 13px) 0 0/26px 26px,
+      linear-gradient(var(--ink) 0 4px, var(--aub) 4px 22px, var(--ink) 22px);
+    animation: dokun 6s linear infinite; }
+  @keyframes dokun { to { background-position: 26px 0, 26px 0, 0 0; } }
+  @media (prefers-reduced-motion: reduce){ .kilim { animation:none; } }
+  h1 { margin:0 0 6px; font:700 56px/0.95 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; }
+  h1 span { color:var(--saf); }
+  header p { margin:10px 0 0; max-width:72ch; color:var(--dim); }
+  .bar { position:sticky; top:0; z-index:5; background:var(--ink); display:flex; flex-wrap:wrap; gap:8px; padding:10px 0; align-items:center; border-bottom:4px solid var(--aub); }
+  button, label.tog { background:var(--paper); color:var(--ink); border:0; padding:8px 12px; font:700 14px "Bahnschrift", sans-serif; cursor:pointer; }
+  button.big { background:var(--saf); font-size:16px; padding:10px 20px; border-radius:22px 4px 22px 4px; }
+  button:focus-visible, label.tog:focus-within { outline:3px solid var(--saf); outline-offset:2px; }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color:var(--aub); }
+  .panel { margin:24px 0 32px; }
+  .panel h2 { margin:0 0 6px; display:flex; gap:10px; align-items:baseline; font:700 26px/1.1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; }
+  .panel h2 .num { background:var(--saf); color:var(--ink); padding:4px 12px; border-radius:14px 2px 14px 2px; }
+  .panel h2 .src { font:400 15px "Bahnschrift", sans-serif; color:var(--dim); }
+  .stage { position:relative; border:4px solid var(--paper); background:#000; }
+  canvas { display:block; width:100%; height:auto; }
+  .crt .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px);
+    box-shadow:inset 0 0 70px rgba(0,0,0,.5); }
+  .desc { display:grid; grid-template-columns:1fr 1fr; gap:4px 26px; padding:12px 0 0; color:var(--dim); font-size:14px; }
+  .desc p { margin:0 0 6px; }
+  .desc b { color:var(--paper); }
+  .desc .full { grid-column:1 / -1; color:var(--paper); }
+  .notes { color:var(--dim); font-size:14px; padding-bottom:40px; }
+  .notes h3 { color:var(--paper); font:700 22px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; margin:26px 0 6px; }
+  .notes li { margin-bottom:4px; }
+  .sw { display:inline-block; width:14px; height:14px; vertical-align:-2px; margin-right:4px; border:2px solid var(--paper); }
+  @media (max-width:640px){ h1 { font-size:38px; } .desc { grid-template-columns:1fr; } }
+</style>
+</head>
+<body class="crt">
+<div class="wrap">
+<header>
+  <div class="kilim"></div>
+  <h1>Yerçekimi alanı<br><span>zanaat, dokuma, çini</span></h1>
+  <p>Üç el sanatı, yerçekimini kendi malzemesiyle anlatıyor: kilimde saçak ve kırma sarkar, çinide kemer yere basar ve mukarnas tavandan sarkar, Bauhaus dokumasında iplik gevşer ve ağırşak sallanır. Çevrilme anı bir zanaat hareketi: mekik geçişi, karoların sırayla dönmesi, ipin gerilip yeniden sarkması. Üç panel aynı anda çevrilir.</p>
+</header>
+
+<div class="bar">
+  <button class="big" id="flip">Yönü çevir (Space / A)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik çevir</label>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="lowres"> CRT çözünürlüğü (480)</label>
+  <label class="tog"><input type="checkbox" id="dark"> Koyu oda</label>
+  <label class="tog"><input type="checkbox" id="pause"> Dondur (P)</label>
+</div>
+
+<div id="panels"></div>
+
+<div class="notes">
+  <h3>Palet</h3>
+  <p><span class="sw" style="background:#140C1C"></span>Mürekkep <span class="sw" style="background:#F1E6C7"></span>Fildişi <span class="sw" style="background:#2F2C78"></span>Çivit <span class="sw" style="background:#E3A82B"></span>Safran <span class="sw" style="background:#6A2950"></span>Patlıcan moru <span class="sw" style="background:#2443A6"></span>Kobalt <span class="sw" style="background:#8A8F9C"></span>Kurşuni.
+  Kilimin kök boya kırmızısı yerine patlıcan moru kullanıldı (kırmızı = fırlatma pedi). Çininin turkuaz ve yeşili hiç yok (yeşil = asit); çini kobalt ve fildişine dayanıyor. Pembe yok (oyuncu). Her renk opak; yarı saydam katman yok.</p>
+  <h3>Bakılacak riskler</h3>
+  <ul>
+    <li>Kilim ve çini motifleri 480 genişlikte ayrıntısını kaybeder ve dokuya döner. Yönü taşıyan şekiller (saçak, kemer, sarkma) büyük tutuldu; motif içi süs.</li>
+    <li>Spiral node'un tersi Vasarely esintili, platformlar halftone baskı. Buradaki diller (dokuma, sırlı karo, iplik) ikisinden de ayrı: optik titreşim ve nokta tramı yok, el yapımı düz renk alanları var.</li>
+    <li>Kobalt çini gökyüzü mavisiyle aynı renk ailesinde; koyu odada daha iyi ayrışıyor. Açık odada lambri şeridi yeterince ağır mı, oyunda bakmak gerek.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+const W = 960, H = 540;
+const ROOM = { left:40, right:920, ceil:70, floor:470 };
+const Z = { x:320, r:920, t:ROOM.ceil, b:ROOM.floor };
+Z.w = Z.r - Z.x; Z.h = Z.b - Z.t;
+const INK = '#140C1C', IV = '#F1E6C7', IND = '#2F2C78', SAF = '#E3A82B', AUB = '#6A2950',
+      COB = '#2443A6', COB2 = '#3A5CC4', COBD = '#162E80', GREY = '#8A8F9C', WOOD = '#A8642E';
+
+const S = { t:0, dir:1, prev:1, flipAt:-10, nextAuto:3, dark:false, fx:600, fy:450 };
+const P = { x:440, vx:130, y:ROOM.floor-18, vy:0, k:0 };
+
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const easeIn = t=>t*t*t;
+const easeOut = t=>1-Math.pow(1-t,3);
+const easeBack = t=>{ const c=1.7; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); };
+const frac = v=>v-Math.floor(v);
+const hash = n=>frac(Math.sin(n*127.1+.3)*43758.5453);
+const since = ()=>S.t - S.flipAt;
+
+function flip(){ S.prev = S.dir; S.dir = -S.dir; S.flipAt = S.t; S.nextAuto = S.t + 3; S.fx = P.x; S.fy = P.y; }
+
+// A-çerçevesi: v=0 yerçekiminin TERS kenarı, v arttıkça yerçekimine doğru.
+function aFrame(ctx, d){
+  if(d>0) ctx.translate(0, Z.t); else { ctx.translate(0, Z.b); ctx.scale(1,-1); }
+}
+function clipZone(ctx){ ctx.beginPath(); ctx.rect(Z.x, Z.t, Z.w, Z.h); ctx.clip(); }
+
+// ---------- ortak sahne ----------
+function drawRoom(ctx){ ctx.fillStyle = S.dark ? '#221C2E' : '#71BAEA'; ctx.fillRect(0,0,W,H); }
+function drawPipe(ctx){
+  ctx.strokeStyle = S.dark ? '#4a4366' : '#3b3a55'; ctx.lineWidth = 9; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ROOM.left, 112); ctx.lineTo(500,112); ctx.lineTo(500,190); ctx.lineTo(ROOM.right,190); ctx.stroke();
+  ctx.fillStyle = '#5b5a75'; [[170,112],[400,112],[500,150],[700,190],[840,190]].forEach(([x,y])=>ctx.fillRect(x-9,y-9,18,18));
+}
+function drawSolids(ctx){
+  const orange = '#E9A06B', edge = '#F04FB0';
+  ctx.fillStyle = orange;
+  ctx.fillRect(0, ROOM.floor, W, H-ROOM.floor);
+  ctx.fillRect(0, 0, W, ROOM.ceil);
+  ctx.fillRect(ROOM.right, 0, W-ROOM.right, H);
+  ctx.fillRect(0, 0, ROOM.left, H);
+  ctx.strokeStyle = S.dark ? '#5b5476' : '#3b3a55'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(620, ROOM.ceil); ctx.lineTo(620, 258); ctx.stroke();
+  ctx.fillStyle = orange; ctx.fillRect(570, 258, 100, 30);
+  ctx.fillStyle = edge;
+  ctx.fillRect(ROOM.left, ROOM.floor, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(ROOM.left, ROOM.ceil-7, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(570,258,100,5); ctx.fillRect(570,283,100,5);
+  ctx.fillStyle = '#C98758';
+  for(let x=ROOM.left+6; x<ROOM.right; x+=14){ ctx.fillRect(x, ROOM.floor+10, 3, 3); ctx.fillRect(x+7, ROOM.ceil-13, 3, 3); }
+}
+function drawPlayer(ctx){
+  const facing = P.vx>=0?1:-1;
+  ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(P.k*Math.PI*facing);
+  ctx.fillStyle = '#FF51DE'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-15,-18,30,36,9); ctx.fill(); ctx.stroke();
+  const f = Math.cos(P.k*Math.PI) < 0 ? -facing : facing;
+  ctx.fillStyle = '#fff'; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*2,-5,5,0,7); ctx.fill(); });
+  ctx.fillStyle = INK; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*4,-5,2.4,0,7); ctx.fill(); });
+  ctx.restore();
+}
+
+// ================= V1: KİLİM TEZGÂHI =================
+// Çözgü alanı boydan boya; kilim kuşağı ters kenardan asılı, saçak ve su yolu kırmaları yerçekimine sarkar.
+const BAND = [[0,10,INK],[10,16,SAF],[16,56,'motif'],[56,62,IV],[62,86,'chev'],[86,92,INK]];
+const BANDH = 92, PASSES = 8, PASSH = BANDH/PASSES;
+const PASS_T = 0.07, WEAVE0 = 0.12, WEAVE1 = WEAVE0 + PASSES*PASS_T;
+
+function elibelinde(ctx, cx, cy){
+  ctx.fillStyle = IV;
+  ctx.beginPath(); ctx.moveTo(cx, cy-19); ctx.lineTo(cx+5, cy-14); ctx.lineTo(cx, cy-9); ctx.lineTo(cx-5, cy-14); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx-6, cy-8); ctx.lineTo(cx+6, cy-8); ctx.lineTo(cx+2, cy); ctx.lineTo(cx+9, cy+15);
+  ctx.lineTo(cx-9, cy+15); ctx.lineTo(cx-2, cy); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = IV; ctx.lineWidth = 3.5; ctx.lineJoin = 'miter';
+  ctx.beginPath(); ctx.moveTo(cx-5, cy-7); ctx.lineTo(cx-13, cy-3); ctx.lineTo(cx-4, cy+2);
+  ctx.moveTo(cx+5, cy-7); ctx.lineTo(cx+13, cy-3); ctx.lineTo(cx+4, cy+2); ctx.stroke();
+  ctx.fillStyle = SAF;
+  ctx.beginPath(); ctx.moveTo(cx, cy+4); ctx.lineTo(cx+4, cy+9); ctx.lineTo(cx, cy+14); ctx.lineTo(cx-4, cy+9); ctx.fill();
+}
+function kocboynuzu(ctx, cx, cy){
+  ctx.strokeStyle = SAF; ctx.lineWidth = 4; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(cx, cy+15); ctx.lineTo(cx, cy-3);
+  ctx.moveTo(cx, cy-3); ctx.lineTo(cx-8, cy-12); ctx.lineTo(cx-13, cy-6); ctx.lineTo(cx-9, cy-1);
+  ctx.moveTo(cx, cy-3); ctx.lineTo(cx+8, cy-12); ctx.lineTo(cx+13, cy-6); ctx.lineTo(cx+9, cy-1);
+  ctx.stroke();
+}
+function leftEdgeX(v){ return Z.x + 4 + Math.floor(hash(Math.floor(v/PASSH)+3)*3)*6; }
+
+// kuşağı v<limit bölgesinde (ve kısmi satırda) çiz
+function bandClip(ctx, passes){
+  ctx.beginPath();
+  const full = Math.floor(passes), part = passes - full;
+  if(full>0) ctx.rect(Z.x, -1, Z.w, full*PASSH+1);
+  if(part>0 && full<PASSES){
+    const ltr = full%2===0, w = Z.w*part;
+    ctx.rect(ltr ? Z.x : Z.r - w, full*PASSH, w, PASSH+0.5);
+  }
+  ctx.clip();
+}
+function kilimBand(ctx){
+  // sökük sol kenar: satır satır farklı başlar
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(Z.r, 0);
+  for(let i=0;i<PASSES;i++){ const x = leftEdgeX(i*PASSH); ctx.lineTo(x, i*PASSH); ctx.lineTo(x, (i+1)*PASSH); }
+  ctx.lineTo(Z.r, BANDH); ctx.closePath(); ctx.clip();
+  for(const [a,b,k] of BAND){
+    if(k==='motif'){
+      ctx.fillStyle = IND; ctx.fillRect(Z.x, a, Z.w, b-a);
+      for(let x=Z.x+30, i=0; x<Z.r+30; x+=60, i++) elibelinde(ctx, x, (a+b)/2);
+      for(let x=Z.x+60; x<Z.r+30; x+=60) kocboynuzu(ctx, x, (a+b)/2);
+    } else if(k==='chev'){
+      ctx.fillStyle = AUB; ctx.fillRect(Z.x, a, Z.w, b-a);
+      ctx.strokeStyle = IV; ctx.lineWidth = 4; ctx.lineJoin = 'miter';
+      for(let x=Z.x+12; x<Z.r+12; x+=24){ ctx.beginPath(); ctx.moveTo(x-9,a+5); ctx.lineTo(x,a+17); ctx.lineTo(x+9,a+5); ctx.stroke(); }
+    } else { ctx.fillStyle = k; ctx.fillRect(Z.x, a, Z.w, b-a); }
+  }
+  ctx.restore();
+}
+function fringe(ctx, grow){
+  if(grow<=0) return;
+  const L = 28*grow;
+  for(let x=Z.x+16; x<Z.r-4; x+=14){
+    const sw = Math.sin(S.t*2.2 + x*0.06)*3*grow;
+    ctx.strokeStyle = IV; ctx.lineWidth = 3; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(x-2, BANDH); ctx.quadraticCurveTo(x-2, BANDH+L*0.6, x-2+sw, BANDH+L);
+    ctx.moveTo(x+2, BANDH); ctx.quadraticCurveTo(x+2, BANDH+L*0.6, x+2+sw, BANDH+L); ctx.stroke();
+    ctx.fillStyle = SAF; ctx.fillRect(x-4, BANDH+2, 8, 5);
+  }
+}
+function looseTails(ctx, passes){
+  // açık kenarda sökük atkı uçları, yerçekimine doğru sarkar
+  const cols = [SAF, IV, AUB, IV];
+  for(let i=1;i<Math.min(PASSES, Math.floor(passes)); i+=2){
+    const v = i*PASSH + PASSH/2, x = leftEdgeX(i*PASSH);
+    const sw = Math.sin(S.t*1.7 + i)*3;
+    ctx.strokeStyle = cols[(i>>1)%4]; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x+2, v); ctx.quadraticCurveTo(x-12, v+2, x-16+sw, v+22+i); ctx.stroke();
+  }
+}
+function shuttle(ctx, x, v){
+  ctx.fillStyle = WOOD; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(x-26, v); ctx.quadraticCurveTo(x, v-11, x+26, v); ctx.quadraticCurveTo(x, v+11, x-26, v); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = IV; ctx.fillRect(x-8, v-3, 16, 6);
+}
+function V1(ctx){
+  const d = S.dir, sp = since();
+  ctx.save(); clipZone(ctx);
+  // çözgü telleri
+  const warp = S.dark ? '#3A3352' : '#8DCAF0', bead = S.dark ? '#5E557E' : '#B9E0F7';
+  ctx.save(); aFrame(ctx, d);
+  for(let x=Z.x+12, i=0; x<Z.r; x+=24, i++){
+    ctx.fillStyle = warp; ctx.fillRect(x-1.5, 0, 3, Z.h);
+    if(i%2===0){ const v = frac(S.t*0.22 + hash(i))*(Z.h+40) - 20; ctx.fillStyle = bead; ctx.fillRect(x-2.5, v, 5, 12); }
+  }
+  ctx.restore();
+  // eski kuşak sökülür
+  if(sp < 0.45){
+    const left = PASSES*(1 - easeOut(sp/0.45));
+    ctx.save(); aFrame(ctx, S.prev); ctx.save(); bandClip(ctx, left); kilimBand(ctx); ctx.restore(); looseTails(ctx, left); ctx.restore();
+  }
+  // yeni kuşak dokunur
+  const woven = sp < WEAVE0 ? 0 : sp < WEAVE1 ? (sp-WEAVE0)/PASS_T : PASSES;
+  ctx.save(); aFrame(ctx, d);
+  if(woven>0){ ctx.save(); bandClip(ctx, woven); kilimBand(ctx); ctx.restore(); looseTails(ctx, woven); }
+  const fg = sp < WEAVE1 ? 0 : clamp(easeBack(clamp((sp-WEAVE1)/0.25,0,1)), 0, 1.3);
+  fringe(ctx, fg);
+  if(woven>0 && woven<PASSES){
+    const full = Math.floor(woven), part = woven-full, ltr = full%2===0;
+    const sx = ltr ? lerp(Z.x-20, Z.r+20, part) : lerp(Z.r+20, Z.x-20, part);
+    const v = full*PASSH + PASSH/2;
+    ctx.strokeStyle = SAF; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(ltr ? Z.x : Z.r, v); ctx.lineTo(sx, v); ctx.stroke();
+    shuttle(ctx, sx, v);
+  } else if(sp > 1.2){
+    // boşta: mekik ara ara kuşağın alt kenarında bir atkı daha atar
+    const ph = frac((S.t - S.flipAt - 1.2)/2.4);
+    if(ph < 0.45){ const sx = lerp(Z.r+30, Z.x-30, easeOut(ph/0.45)); shuttle(ctx, sx, BANDH-3); }
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// ================= V2: ÇİNİ LAMBRİ =================
+// Yerçekimi tarafında kemerli lambri karoları, ters kenarda mukarnas sarkıtları, arada dönen yıldız kafesi.
+const TS = 50, COLS = 12, ROWS = 8;
+const CHIPS = [0,1,2,3,4,5].map(i=>({ x: Z.x + 10 + (i%3)*14 + hash(i)*4, s: 10 + hash(i+9)*6, stack: Math.floor(i/3), col:[COB,IV,SAF][i%3], rot0: hash(i+4)*0.6 }));
+
+function star8(ctx, r){
+  ctx.beginPath();
+  for(let i=0;i<16;i++){ const a = i*Math.PI/8, rr = i%2 ? r*0.55 : r; ctx.lineTo(Math.cos(a)*rr, Math.sin(a)*rr); }
+  ctx.closePath();
+}
+// yerel: -25..25, y<0 = yerçekiminin tersi
+function tileDado(ctx, shine){
+  ctx.fillStyle = COB; ctx.fillRect(-25,-25,50,50);
+  if(shine !== null){ ctx.fillStyle = COB2; ctx.beginPath(); ctx.moveTo(shine-8,-25); ctx.lineTo(shine+10,-25); ctx.lineTo(shine-6,25); ctx.lineTo(shine-24,25); ctx.fill(); }
+  ctx.fillStyle = COBD;
+  ctx.beginPath(); ctx.moveTo(-15,25); ctx.lineTo(-15,0); ctx.bezierCurveTo(-15,-10,-7,-15,0,-20); ctx.bezierCurveTo(7,-15,15,-10,15,0); ctx.lineTo(15,25); ctx.fill();
+  ctx.strokeStyle = IV; ctx.lineWidth = 4; ctx.lineJoin = 'miter';
+  ctx.beginPath(); ctx.moveTo(-17,25); ctx.lineTo(-17,0); ctx.bezierCurveTo(-17,-11,-8,-17,0,-23); ctx.bezierCurveTo(8,-17,17,-11,17,0); ctx.lineTo(17,25); ctx.stroke();
+  ctx.fillStyle = SAF;
+  for(const sx of [-25,25]){ ctx.save(); ctx.translate(sx,-25); star8(ctx, 10); ctx.fill(); ctx.restore(); }
+  ctx.fillStyle = INK; ctx.fillRect(-25,21,50,4);
+}
+function tileMuqarnas(ctx){
+  ctx.fillStyle = COB; ctx.fillRect(-25,-25,50,8);
+  ctx.fillStyle = IV; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(-25,-17); ctx.lineTo(25,-17); ctx.lineTo(25,-8); ctx.lineTo(14,-8); ctx.lineTo(14,3); ctx.lineTo(6,3);
+  ctx.lineTo(0,16); ctx.lineTo(-6,3); ctx.lineTo(-14,3); ctx.lineTo(-14,-8); ctx.lineTo(-25,-8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = COB; ctx.beginPath(); ctx.moveTo(0,-12); ctx.lineTo(5,-4); ctx.lineTo(0,5); ctx.lineTo(-5,-4); ctx.fill();
+}
+function tileStar(ctx, rot){
+  const lat = S.dark ? '#3B355C' : '#8DCAF0', st = S.dark ? '#534A7C' : '#B9E0F7';
+  ctx.strokeStyle = lat; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0,-25); ctx.lineTo(25,0); ctx.lineTo(0,25); ctx.lineTo(-25,0); ctx.closePath(); ctx.stroke();
+  ctx.save(); ctx.rotate(rot); ctx.strokeStyle = st; ctx.lineWidth = 3.5; star8(ctx, 12); ctx.stroke(); ctx.restore();
+}
+function tileRole(r, d){ const gi = d>0 ? ROWS-1-r : r; return gi===0 ? 'dado' : gi===ROWS-1 ? 'muq' : 'star'; }
+
+function V2(ctx){
+  const d = S.dir, sp = since();
+  const pc = (S.fx - Z.x)/TS, pr = (S.fy - Z.t)/TS;
+  const shineX = Z.x - 120 + frac(S.t/3.2)*(Z.w + 240);
+  ctx.save(); clipZone(ctx);
+  // kırık açık kenar
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(Z.r, Z.t);
+  for(let y=Z.t; y<=Z.b; y+=25){ ctx.lineTo(Z.x + 6 + Math.floor(hash(y*0.13)*4)*7, y); }
+  ctx.lineTo(Z.r, Z.b); ctx.closePath(); ctx.clip();
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const cx = Z.x + c*TS + TS/2, cy = Z.t + r*TS + TS/2;
+    const delay = Math.abs(c+0.5-pc)*0.045 + Math.abs(r+0.5-pr)*0.025;
+    const p = S.flipAt < 0 ? 1 : clamp((sp - delay)/0.24, 0, 1);
+    const dd = p < 0.5 ? S.prev : d;
+    const sy = Math.max(0.04, Math.abs(Math.cos(Math.PI*p)));
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, sy*dd);
+    ctx.beginPath(); ctx.rect(-25,-25,50,50); ctx.clip();
+    const role = tileRole(r, dd);
+    if(role==='dado'){ const sh = Math.abs(cx - shineX) < 40 ? shineX - cx : null; tileDado(ctx, sh); }
+    else if(role==='muq') tileMuqarnas(ctx);
+    else tileStar(ctx, S.t*0.5*((c+r)%2 ? 1 : -1));
+    ctx.restore();
+    if(p>0 && p<1){ // dönerken karo kenarı görünür
+      const hh = Math.max(3, 50*sy);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.strokeRect(cx-24, cy-hh/2, 48, hh);
+    }
+  }
+  ctx.restore();
+  // açık kenardaki kırık karo parçaları devrilir
+  CHIPS.forEach((ch,i)=>{
+    const rest = dir => { const u = 9 + ch.s/2 + ch.stack*ch.s; return dir>0 ? Z.b - u : Z.t + u; };
+    const t0 = 0.05 + i*0.05;
+    const q = S.flipAt < 0 ? 1 : clamp((sp - t0)/0.34, 0, 1);
+    const y = lerp(rest(S.prev), rest(d), easeIn(q)) + (q>=1 ? -d*Math.max(0, Math.sin(clamp((sp-t0-0.34)/0.18,0,1)*Math.PI))*6 : 0);
+    const rot = ch.rot0 + (S.flipAt < 0 ? 0 : (i%2?1:-1)*Math.PI/2*easeOut(q));
+    ctx.save(); ctx.translate(ch.x, y); ctx.rotate(rot);
+    ctx.fillStyle = ch.col; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-ch.s/2,-ch.s/2); ctx.lineTo(ch.s/2,-ch.s/2+2); ctx.lineTo(ch.s/2-2,ch.s/2); ctx.lineTo(-ch.s/2+1,ch.s/2-1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+// ================= V3: GERGİN, GEVŞEK =================
+// Renk bloklu kurdeleler açık kenardaki düğümden duvardaki çiviye gerili; yerçekimine sarkar, ortadan ağırşak sallanır.
+const RIBS = [
+  { y:160, pat:[[44,IND],[12,IV],[26,SAF],[8,INK],[34,GREY],[14,IV],[28,AUB]] },
+  { y:270, pat:[[30,SAF],[10,INK],[48,IV],[16,IND],[22,AUB],[10,IV],[36,GREY]] },
+  { y:380, pat:[[24,GREY],[40,AUB],[10,SAF],[30,IND],[12,IV],[44,INK],[16,SAF]] },
+];
+const RL = Z.x + 16, RR = Z.r - 2, RCX = (RL+RR)/2, RHW = (RR-RL)/2, SAG = 50;
+RIBS.forEach(r=>{ r.len = r.pat.reduce((a,p)=>a+p[0],0); });
+function patColor(r, s){ let m = ((s % r.len) + r.len) % r.len; for(const [l,c] of r.pat){ if(m < l) return c; m -= l; } return r.pat[0][1]; }
+// sarkma çarpanı: önce gerilir (0), sonra karşı yöne yaylanır
+function sagG(delay){
+  const sp = since() - delay;
+  if(S.flipAt < 0 || sp > 2.5) return S.dir;
+  if(sp < 0) return S.prev;
+  const T1 = 0.13;
+  if(sp < T1) return S.prev*(1 - easeIn(sp/T1)) + Math.sin(sp*95)*0.05;
+  const tau = sp - T1;
+  return S.dir*(1 - Math.exp(-5.5*tau)*Math.cos(13*tau));
+}
+function V3(ctx){
+  const sp = since();
+  ctx.save(); clipZone(ctx);
+  ctx.fillStyle = S.dark ? '#2A2338' : '#7AC0EC'; ctx.fillRect(Z.x, Z.t, Z.w, Z.h);
+  // açık kenar: seyrek çözgü dikişi
+  ctx.fillStyle = S.dark ? '#4A4268' : '#A4D5F4';
+  for(let y=Z.t+4; y<Z.b; y+=16) ctx.fillRect(Z.x, y, 4, 8);
+  RIBS.forEach((r,i)=>{
+    const g = sagG(i*0.04) + Math.sin(S.t*1.3 + i*1.7)*0.035;
+    const g2 = sagG(i*0.04 + 0.07);
+    const yAt = x => r.y + SAG*g*(1 - Math.pow((x-RCX)/RHW, 2));
+    const pts = []; for(let x=RL; x<=RR+0.1; x+=6) pts.push([x, yAt(x)]);
+    const scroll = S.t*14 + i*40;
+    // düğüm uçları yerçekimine düşer
+    const gs = Math.sign(g2) || 1, tailLen = 26*Math.abs(g2);
+    [[r.pat[0][1],-4],[r.pat[2][1],3]].forEach(([c,dx],k)=>{
+      const sw = Math.sin(S.t*2 + i + k)*4;
+      ctx.strokeStyle = c; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(RL, r.y); ctx.quadraticCurveTo(RL-6+dx, r.y + 6*gs, RL-12+dx+sw, r.y + (8+tailLen+k*6)*gs); ctx.stroke();
+    });
+    // kurdele: mürekkep kontur + renk blokları
+    ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+    ctx.strokeStyle = S.dark ? IV : INK; ctx.lineWidth = 17;
+    ctx.beginPath(); pts.forEach(([x,y],k)=> k ? ctx.lineTo(x,y) : ctx.moveTo(x,y)); ctx.stroke();
+    ctx.lineWidth = 11;
+    let k0 = 0, col = patColor(r, RL - scroll);
+    for(let k=1;k<=pts.length;k++){
+      const c = k<pts.length ? patColor(r, pts[k][0] - scroll) : null;
+      if(c !== col){
+        ctx.strokeStyle = col; ctx.beginPath();
+        for(let j=k0;j<Math.min(k+1,pts.length);j++){ const [x,y] = pts[j]; j===k0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y); }
+        ctx.stroke(); k0 = k; col = c;
+      }
+    }
+    // atkı dokusu
+    ctx.strokeStyle = S.dark ? '#2A2338' : '#140C1C'; ctx.lineWidth = 1.5; ctx.setLineDash([2,6]); ctx.lineDashOffset = -scroll;
+    ctx.beginPath(); pts.forEach(([x,y],k)=> k ? ctx.lineTo(x,y) : ctx.moveTo(x,y)); ctx.stroke(); ctx.setLineDash([]);
+    // düğüm: çevrilmede çözülüp yeniden atılır
+    const kn = S.flipAt < 0 ? 1 : 1 - 0.6*Math.max(0, Math.sin(clamp(sp/0.35,0,1)*Math.PI));
+    ctx.save(); ctx.translate(RL, r.y); ctx.rotate(S.flipAt<0 ? 0 : easeOut(clamp(sp/0.35,0,1))*Math.PI);
+    ctx.fillStyle = IV; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(0,0,9*kn,6,0,0,7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6*kn,0); ctx.lineTo(6*kn,0); ctx.stroke();
+    ctx.restore();
+    // duvardaki çivi
+    ctx.fillStyle = INK; ctx.fillRect(Z.r-8, r.y-7, 14, 14); ctx.fillStyle = SAF; ctx.fillRect(Z.r-5, r.y-4, 8, 8);
+    // ağırşak
+    const ax = RCX + 30*(i-1), ay = yAt(ax);
+    const L = 30*Math.abs(g2), s = Math.sign(g2) || 1;
+    const wx = ax + Math.sin(S.t*2.3 + i)*5*Math.abs(g2), wy = ay + L*s;
+    ctx.strokeStyle = S.dark ? IV : INK; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(wx, wy); ctx.stroke();
+    ctx.save(); ctx.translate(wx, wy); ctx.scale(1, s);
+    ctx.fillStyle = S.dark ? IV : INK;
+    ctx.beginPath(); ctx.moveTo(-6,0); ctx.lineTo(6,0); ctx.lineTo(12,22); ctx.lineTo(-12,22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = SAF; ctx.beginPath(); ctx.arc(0,13,4,0,7); ctx.fill();
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+const VARS = [
+  { id:'V1', name:'Kilim tezgâhı', src:'Anadolu kilimi: elibelinde, koçboynuzu, su yolu; atkı ve çözgü', fn:V1,
+    what:'Alan bir dokuma tezgâhı. Çözgü telleri alanı boydan boya geçer ve sınırı çizer. Kilim kuşağı yerçekiminin ters kenarından asılıdır; su yolu kırmaları ve saçaklar yerçekimine doğru sarkar, elibelinde figürleri ayakları yere basar gibi durur. Çözgülerde atkı boncukları yerçekimi yönünde süzülür. Açık kenarda kuşak sökük biter, atkı uçları aşağı sarkar.',
+    flip:'Eski kuşak satır satır sökülür. Mekik yeni ters kenardan başlar, gidip gelerek kuşağı sekiz atkıda yeniden dokur; en son saçaklar düşer ve yaylanır (~1 sn).',
+    plus:'Yön üç ayrı şekilden okunur: saçak, kırma, figür. Kuşak oyuncunun karşı kenarında kalır, oyuncunun arkası sadece ince çözgü. Çevrilme hem okunur hem gerçekten bir zanaat hareketi.',
+    minus:'Kuşak ~120 px yer kaplar; alçak alanlarda sığmaz. Motif ayrıntısı 480 genişlikte dokuya döner. Kök boya kırmızısı olmadığı için kilim havası biraz soluk.',
+    shader:'Kuşak tek satırlık atlas şeridi, A-çerçevesinde örneklenir; dokuma ilerlemesi satır eşiği + x eşiği ile maske. Saçak salınımı UV ofseti. Mekik küçük bir sprite ya da SDF.' },
+  { id:'V2', name:'Çini lambri', src:'Osmanlı çini lambrisi, Selçuklu mukarnası, girih / zellige yıldız kafesi', fn:V2,
+    what:'Alan çini kaplı bir duvar. Yerçekimi tarafında sivri kemerli lambri karoları yere basar ve sırın üstünden ışık geçer. Ters kenarda mukarnas sarkıtları yerçekimine doğru uzanır. Arada soluk sekiz kollu yıldız kafesi, karo karo zıt yönlere döner. Açık kenar kırık karo kenarıyla biter.',
+    flip:'Karolar oyuncunun durduğu yerden dalga halinde sırayla döner; her karo yarı dönüşte yeni rolüne geçer, lambri ve mukarnas yer değiştirir. Açık kenardaki kırık karo parçaları devrilip karşı yüzeye düşer.',
+    plus:'Kemer yük taşıyan şekil, yönü kültürel olarak hemen okutur. Dalga, çevrilmenin nereden başladığını gösterir. Alanın tamamı sınır olarak okunur.',
+    minus:'En yoğun varyant: tüm alan desenli. Kobalt gökyüzüyle aynı renk ailesi, açık odada lambri daha zayıf. Turkuaz kullanılamadığı için çini havası eksik kalıyor.',
+    shader:'Izgara shader\'da (frac(uv·ızgara)); üç karo türü SDF ya da 3 karelik atlas. Karo başı gecikme = mesafe(karo, çevrilme noktası), dönüş scaleY ile. Kırık parçalar az sayıda sprite.' },
+  { id:'V3', name:'Gergin, gevşek', src:'Bauhaus dokuma atölyesi: Anni Albers, Gunta Stölzl; dikey tezgâh ağırşakları', fn:V3,
+    what:'Alanın içinden renk bloklu dokuma kurdeleler geçer; açık kenarda düğümle, duvarda çiviyle bağlıdır. Kurdeleler yerçekimine doğru sarkar, ortalarından tezgâh ağırşakları sallanır, düğüm uçları da aynı yöne düşer. Renk blokları kurdele boyunca yavaşça akar.',
+    flip:'İpler önce bir an gerilip titrer (düz çizgi), sonra karşı yöne sarkar ve yay gibi biraz taşar. Düğümler çözülüp yeniden atılır, ağırşaklar biraz geriden düşer.',
+    plus:'En kolay okunanı: sarkma = yerçekimi, hiç bilgi gerekmez. Az obje, oyuncunun yürüdüğü kenarlar boş. Gerilme anı çevrilmeyi hissettirir.',
+    minus:'Kurdeleler alanın ortasından geçer, node ve kancanın arkasında çizgi kalabalığı yapabilir. Üst ve alt sınırı değil yalnızca açık kenarı anlatır. Çok geniş alanda sarkma oranı ayarlanmalı.',
+    shader:'Kurdele analitik parabol: piksel ile eğri arasındaki dikey mesafe < kalınlık; x boyunca renk blok texture\'ı. Sarkma çarpanı (g) süreden yay denklemiyle hesaplanır. Ağırşaklar 1 sprite, kurdele başına bir tane.' },
+];
+
+// ---------- kurulum ----------
+const root = document.getElementById('panels');
+const panels = VARS.map(D=>{
+  const el = document.createElement('section'); el.className = 'panel';
+  el.innerHTML = `<h2><span class="num">${D.id}</span>${D.name}<span class="src">${D.src}</span></h2>
+    <div class="stage"><canvas width="${W}" height="${H}"></canvas></div>
+    <div class="desc">
+      <p class="full"><b>Ne:</b> ${D.what}</p>
+      <p><b>Çevrilince:</b> ${D.flip}</p>
+      <p><b>Artı:</b> ${D.plus}</p>
+      <p><b>Eksi:</b> ${D.minus}</p>
+      <p><b>Shader:</b> ${D.shader}</p>
+    </div>`;
+  root.appendChild(el);
+  return { D, ctx: el.querySelector('canvas').getContext('2d') };
+});
+const off = document.createElement('canvas'); off.width = W/2; off.height = H/2; const offCtx = off.getContext('2d');
+
+const $ = id=>document.getElementById(id);
+$('flip').onclick = flip;
+$('crt').onchange = e=> document.body.classList.toggle('crt', e.target.checked);
+$('dark').onchange = e=> S.dark = e.target.checked;
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); flip(); }
+  if(e.code==='KeyP'){ $('pause').checked = !$('pause').checked; }
+});
+let padA = false;
+
+function step(dt){
+  S.t += dt;
+  if($('auto').checked && S.t > S.nextAuto) flip();
+  P.x += P.vx*dt;
+  if(P.x > 860){ P.x = 860; P.vx = -Math.abs(P.vx); }
+  if(P.x < 360){ P.x = 360; P.vx = Math.abs(P.vx); }
+  const s = S.dir;
+  P.vy += 2600*s*dt; P.vy = clamp(P.vy, -900, 900);
+  P.y += P.vy*dt;
+  if(s>0 && P.y >= ROOM.floor-18){ P.y = ROOM.floor-18; P.vy = 0; }
+  if(s<0 && P.y <= ROOM.ceil+18){ P.y = ROOM.ceil+18; P.vy = 0; }
+  const target = s<0 ? 1 : 0;
+  P.k += clamp(target-P.k, -dt/0.15, dt/0.15);
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g=>g) : null;
+  const a = !!(gp && gp.buttons[0] && gp.buttons[0].pressed);
+  if(a && !padA) flip(); padA = a;
+  if(!$('pause').checked) step(dt);
+  const low = $('lowres').checked;
+  for(const {D, ctx} of panels){
+    const c = low ? offCtx : ctx;
+    c.save(); if(low) c.setTransform(.5,0,0,.5,0,0);
+    drawRoom(c); D.fn(c); drawPipe(c); drawSolids(c); drawPlayer(c);
+    c.restore();
+    if(low){ ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, W, H); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

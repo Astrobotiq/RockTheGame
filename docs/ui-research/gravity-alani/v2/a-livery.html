@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yerçekimi Alanı Livery</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --uv:#4A2CF0; --yel:#FFD21A; --dim:#bdb3a0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper);
+    font:15px/1.5 "Bahnschrift", "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:0 16px; }
+  header { position:relative; padding:34px 0 22px; overflow:hidden; }
+  header .livery { position:absolute; inset:0; pointer-events:none; }
+  header .livery i { position:absolute; left:-10%; right:-10%; transform:skewX(-35deg); }
+  header .livery i:nth-child(1){ top:0; height:18px; background:var(--uv); left:55%; }
+  header .livery i:nth-child(2){ top:24px; height:8px; background:var(--yel); left:68%; }
+  header .livery i:nth-child(3){ top:38px; height:4px; background:var(--paper); left:78%; }
+  h1 { position:relative; margin:18px 0 6px; font:700 64px/0.9 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; letter-spacing:-.01em; }
+  h1 span { display:inline-block; background:var(--yel); color:var(--ink); padding:4px 14px 0 10px;
+    clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%); }
+  header p { position:relative; margin:10px 0 0; max-width:70ch; color:var(--dim); }
+  .bar { position:sticky; top:0; z-index:5; background:var(--ink); display:flex; flex-wrap:wrap; gap:8px; padding:10px 0; align-items:center; border-bottom:4px solid var(--uv); }
+  button, label.tog { background:var(--paper); color:var(--ink); border:0; padding:8px 12px; font:700 14px "Bahnschrift", sans-serif; cursor:pointer; }
+  button.big { background:var(--yel); font-size:16px; padding:10px 22px 10px 16px; clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%); }
+  button:focus-visible, label.tog:focus-within { outline:3px solid var(--uv); outline-offset:2px; }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color:var(--uv); }
+  .panel { margin:22px 0 30px; }
+  .panel h2 { margin:0; display:flex; align-items:stretch; font:700 26px/1 "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; }
+  .panel h2 .num { background:var(--yel); color:var(--ink); padding:8px 18px 6px 12px; clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%); }
+  .panel h2 .name { padding:8px 14px 6px; background:var(--uv); color:var(--paper); margin-left:-8px; clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%); padding-left:24px; padding-right:26px; }
+  .stage { position:relative; border:4px solid var(--paper); background:#000; }
+  canvas { display:block; width:100%; height:auto; }
+  .crt .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px);
+    box-shadow:inset 0 0 70px rgba(0,0,0,.5); }
+  .desc { display:grid; grid-template-columns:1fr 1fr; gap:4px 26px; padding:12px 0 0; color:var(--dim); font-size:14px; }
+  .desc p { margin:0 0 6px; }
+  .desc b { color:var(--paper); }
+  .desc .full { grid-column:1 / -1; color:var(--paper); }
+  .notes { color:var(--dim); font-size:14px; padding-bottom:40px; }
+  .notes h3 { color:var(--paper); font:700 22px "Bahnschrift SemiCondensed", Bahnschrift, sans-serif; margin:26px 0 6px; }
+  .notes li { margin-bottom:4px; }
+  .sw { display:inline-block; width:14px; height:14px; vertical-align:-2px; margin-right:4px; border:2px solid var(--paper); }
+  @media (max-width:640px){ h1 { font-size:40px; } .desc { grid-template-columns:1fr; } }
+</style>
+</head>
+<body class="crt">
+<div class="wrap">
+<header>
+  <div class="livery"><i></i><i></i><i></i></div>
+  <h1><span>Livery</span><br>yerçekimi alanı</h1>
+  <p>Alan bir yarış aracı gibi boyanır. Büyük, opak, keskin açılı renk blokları, hız çizgileri, dev sembol, sponsor etiketi yoğunluğu. Yarı saydam hiçbir şey yok. Yönü renk değil, kütlenin nerede durduğu ve şekillerin hangi yöne aktığı söyler. Üç panel aynı anda çevrilir.</p>
+</header>
+
+<div class="bar">
+  <button class="big" id="flip">Yönü çevir (Space / A)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik çevir</label>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="lowres"> CRT çözünürlüğü (480)</label>
+  <label class="tog"><input type="checkbox" id="dark"> Koyu oda</label>
+  <label class="tog"><input type="checkbox" id="pause"> Dondur (P)</label>
+</div>
+
+<div id="panels"></div>
+
+<div class="notes">
+  <h3>Palet</h3>
+  <p><span class="sw" style="background:#140C1C"></span>Mürekkep <span class="sw" style="background:#F1E6C7"></span>Kâğıt <span class="sw" style="background:#4A2CF0"></span>Ultraviyole <span class="sw" style="background:#FFD21A"></span>Sinyal sarısı.
+  Aşağı yön livery'si ultraviyole ağırlıklı, yukarı yön sarı ağırlıklı. Bu yalnızca ikinci ipucu; yönü her varyantta şekil taşır.
+  Yeşil (asit), kırmızı (fırlatma pedi) ve pembe (oyuncu) hiç kullanılmadı. Sarı her yerde opak, gökyüzüyle karışıp yeşile dönmüyor.</p>
+  <h3>Bakılacak riskler</h3>
+  <ul>
+    <li>Opak bloklar arka planı kapatır. Oyuncu mürekkep konturu sayesinde öne çıkıyor; node'ların gökkuşağı halkası da opak zeminde sorun olmamalı ama oyunda bakmak gerek.</li>
+    <li>Koyu odada mürekkep blokları kâğıda döner. Çok parlak gelirse kâğıt yerine soluk mor denenebilir.</li>
+    <li>Küçük etiket yazıları 480 genişlikte dokuya dönüşüyor. Bu bilerek: yazı süs, bilgi taşımıyor.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+const W = 960, H = 540;
+const ROOM = { left:40, right:920, ceil:70, floor:470 };
+const Z = { x:320, r:920, t:ROOM.ceil, b:ROOM.floor };
+Z.w = Z.r - Z.x; Z.h = Z.b - Z.t;
+const INK = '#140C1C', PAPER = '#F1E6C7', UV = '#4A2CF0', YEL = '#FFD21A';
+const FONT = (w, px) => `${w} ${px}px "Bahnschrift SemiCondensed", Bahnschrift, "Arial Narrow", sans-serif`;
+
+const S = { t:0, dir:1, prev:1, flipAt:-10, nextAuto:3, dark:false, ph:0 };
+const P = { x:440, vx:130, y:ROOM.floor-18, vy:0, k:0 };
+
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const easeOut = t=>1-Math.pow(1-t,3);
+const easeInOut = t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const easeBack = t=>{ const c=1.7; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); };
+const frac = v=>v-Math.floor(v);
+const hash = n=>frac(Math.sin(n*127.1+.3)*43758.5453);
+const since = ()=>S.t - S.flipAt;
+const prog = dur=>clamp(since()/dur,0,1);
+const K = ()=> S.dark ? PAPER : INK;               // yapı rengi
+const P1 = d => d>0 ? UV : YEL;                    // ana livery rengi
+const P2 = d => d>0 ? YEL : UV;                    // ikinci livery rengi
+
+// u: yerçekimi kenarından alanın içine doğru uzaklık
+const Y = (d,u) => d>0 ? Z.b - u : Z.t + u;
+function polyU(ctx, d, pts, color){
+  ctx.fillStyle = color; ctx.beginPath();
+  pts.forEach(([x,u],i)=> i? ctx.lineTo(x, Y(d,u)) : ctx.moveTo(x, Y(d,u)));
+  ctx.closePath(); ctx.fill();
+}
+function rectU(ctx, d, x, u, w, h, color){
+  ctx.fillStyle = color; ctx.fillRect(x, Math.min(Y(d,u), Y(d,u+h)), w, h);
+}
+function tagU(ctx, d, x, u, w, h, bg, fg, txt, px=10){
+  rectU(ctx, d, x, u, w, h, bg);
+  ctx.fillStyle = fg; ctx.font = FONT(700, px);
+  ctx.fillText(txt, x+4, Math.min(Y(d,u), Y(d,u+h)) + h - (h-px)/2 - 1);
+}
+function clipZone(ctx){ ctx.beginPath(); ctx.rect(Z.x, Z.t, Z.w, Z.h); ctx.clip(); }
+
+function flip(){ S.prev = S.dir; S.dir = -S.dir; S.flipAt = S.t; S.nextAuto = S.t + 3; }
+
+// ---------- ortak sahne ----------
+function drawRoom(ctx){
+  ctx.fillStyle = S.dark ? '#221C2E' : '#71BAEA'; ctx.fillRect(0,0,W,H);
+}
+function drawPipe(ctx){
+  ctx.strokeStyle = S.dark ? '#4a4366' : '#3b3a55'; ctx.lineWidth = 9; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(ROOM.left, 112); ctx.lineTo(500,112); ctx.lineTo(500,190); ctx.lineTo(ROOM.right,190); ctx.stroke();
+  ctx.fillStyle = '#5b5a75'; [[170,112],[400,112],[500,150],[700,190],[840,190]].forEach(([x,y])=>ctx.fillRect(x-9,y-9,18,18));
+}
+function drawSolids(ctx){
+  const orange = '#E9A06B', edge = '#F04FB0';
+  ctx.fillStyle = orange;
+  ctx.fillRect(0, ROOM.floor, W, H-ROOM.floor);
+  ctx.fillRect(0, 0, W, ROOM.ceil);
+  ctx.fillRect(ROOM.right, 0, W-ROOM.right, H);
+  ctx.fillRect(0, 0, ROOM.left, H);
+  // ortada asılı blok + zinciri
+  ctx.strokeStyle = S.dark ? '#5b5476' : '#3b3a55'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(620, ROOM.ceil); ctx.lineTo(620, 258); ctx.stroke();
+  ctx.fillStyle = orange; ctx.fillRect(570, 258, 100, 30);
+  ctx.fillStyle = edge;
+  ctx.fillRect(ROOM.left, ROOM.floor, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(ROOM.left, ROOM.ceil-7, ROOM.right-ROOM.left, 7);
+  ctx.fillRect(570,258,100,5); ctx.fillRect(570,283,100,5);
+  ctx.fillStyle = 'rgba(20,12,28,.35)';
+  for(let x=ROOM.left+6; x<ROOM.right; x+=14){ ctx.fillRect(x, ROOM.floor+2, 3, 3); ctx.fillRect(x+7, ROOM.ceil-5, 3, 3); }
+}
+function drawPlayer(ctx){
+  const facing = P.vx>=0?1:-1;
+  ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(P.k*Math.PI*facing);
+  ctx.fillStyle = '#FF51DE'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-15,-18,30,36,9); ctx.fill(); ctx.stroke();
+  const f = Math.cos(P.k*Math.PI) < 0 ? -facing : facing;
+  ctx.fillStyle = '#fff'; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*2,-5,5,0,7); ctx.fill(); });
+  ctx.fillStyle = INK; [-6,7].forEach(ex=>{ ctx.beginPath(); ctx.arc(ex+f*4,-5,2.4,0,7); ctx.fill(); });
+  ctx.restore();
+}
+
+// ================= V1: YAN PANEL (sidepod) =================
+// Kütle yerçekimi kenarında: kalın mürekkep taban + incelen şerit yığını.
+// Ağırlık = zemin. Hız kıymıkları zemine düşer, açık kenarda kerb akar.
+function sidepod(ctx, d, t){
+  const k = K();
+  // hız kıymıkları (şerit yığınının üstünde, zemine doğru akar)
+  for(let i=0;i<9;i++){
+    const x = Z.x + 50 + hash(i+1)*(Z.w-120);
+    const sp = 0.9 + hash(i*3.3)*0.7;
+    const len = 60 + hash(i*5.1)*90;
+    const ph = frac(hash(i*7.7) + t*sp*0.55);
+    const span = Z.h - 175 + len;
+    const tip = 178 + (1-ph)*span;
+    const wHead = 7;
+    const col = i%3===0 ? P2(d) : (i%3===1 ? PAPER : k);
+    const top = Math.min(tip+len, Z.h), bot = Math.max(tip, 178);
+    if(top <= bot) continue;
+    // baş yerçekimi tarafında (geniş), kuyruk incelir
+    const wAt = u => wHead * clamp(1 - (u - tip)/len, 0, 1);
+    polyU(ctx, d, [[x - wAt(bot)/2, bot],[x + wAt(bot)/2, bot],[x + wAt(top)/2, top],[x - wAt(top)/2, top]], col);
+  }
+  // şerit yığını: kalından inceye (zeminden uzaklaştıkça hafifler)
+  const bands = [
+    { u:72,  h:30, c:P1(d),  x0:Z.x+70 },
+    { u:110, h:18, c:P2(d),  x0:Z.x+150 },
+    { u:136, h:10, c:PAPER,  x0:Z.x+230 },
+    { u:154, h:7,  c:P1(d),  x0:Z.x+300 },
+    { u:168, h:5,  c:k,      x0:Z.x+360 },
+  ];
+  for(const b of bands){
+    polyU(ctx, d, [[b.x0, b.u],[Z.r, b.u],[Z.r, b.u+b.h],[b.x0 + b.h*1.4, b.u+b.h]], b.c);
+  }
+  // taban blok (açık kenara kadar, ucu keskin tırpanlı)
+  polyU(ctx, d, [[Z.x, 0],[Z.r, 0],[Z.r, 64],[Z.x + 46, 64]], k);
+  const on = S.dark ? INK : PAPER;
+  // parlama: taban üstünde kayan kâğıt kesik
+  const gx = Z.x + frac(t*0.45)*(Z.w+300) - 150;
+  ctx.save(); ctx.beginPath(); ctx.rect(Z.x+46, Math.min(Y(d,0),Y(d,64)), Z.w, 64); ctx.clip();
+  polyU(ctx, d, [[gx,0],[gx+14,0],[gx+14+40,64],[gx+40,64]], P2(d));
+  ctx.restore();
+  // sponsor etiketleri
+  tagU(ctx, d, Z.x+70, 40, 74, 15, on, k, 'KINETIK·GRV', 10);
+  tagU(ctx, d, Z.x+150, 40, 44, 15, P2(d), INK, 'Δg 03', 10);
+  tagU(ctx, d, Z.x+70, 12, 40, 12, P1(d), PAPER, 'HALO', 9);
+  for(let i=0;i<16;i++){ // barkod
+    const w = 2 + Math.floor(hash(i*2.1)*3);
+    rectU(ctx, d, Z.x+118 + i*5, 10, w, 18, on);
+  }
+  tagU(ctx, d, Z.x+210, 14, 58, 12, on, k, 'TESİS-7 / KAT ±', 9);
+  tagU(ctx, d, Z.x+278, 14, 30, 12, P2(d), INK, '480', 9);
+  // yarış numarası plakası: dev üçgen + numara
+  const px = 700;
+  polyU(ctx, d, [[px, 6],[px+150, 6],[px+164, 58],[px+14, 58]], on);
+  polyU(ctx, d, [[px+38, 10],[px+16, 52],[px+60, 52]], P1(d));   // tepe yerçekimine bakar
+  ctx.fillStyle = k; ctx.font = FONT(700, 44);
+  ctx.fillText('03', px+72, Math.min(Y(d,6),Y(d,58)) + 46);
+  // karşı kenar: ince mürekkep çizgi + tikler (hafif uç)
+  rectU(ctx, d, Z.x, Z.h-6, Z.w, 6, k);
+  for(let x=Z.x+30; x<Z.r; x+=60) rectU(ctx, d, x, Z.h-16, 4, 10, k);
+  // açık kenar: kerb, yerçekimi yönünde akar
+  const seg = 28, off = (t*70) % (seg*2);
+  ctx.save(); ctx.beginPath(); ctx.rect(Z.x, Z.t, 18, Z.h); ctx.clip();
+  for(let u=-seg*2 - off + seg*2; u<Z.h+seg*2; u+=seg){
+    const idx = Math.round((u + off)/seg);
+    polyU(ctx, d, [[Z.x, u],[Z.x+18, u+10],[Z.x+18, u+10+seg],[Z.x, u+seg]], (idx&1)? P2(d) : k);
+  }
+  ctx.restore();
+}
+function V1(ctx){
+  const d = S.dir, p = prog(.42);
+  ctx.save(); clipZone(ctx);
+  if(p >= 1){ sidepod(ctx, d, S.t); }
+  else {
+    // boya silme: eğik bıçak açık kenardan kapalı kenara süpürür
+    const e = easeInOut(p), sl = 0.45;
+    const wx = Z.x - 60 + e*(Z.w + 60 + sl*H);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-500,0); ctx.lineTo(wx,0); ctx.lineTo(wx - sl*H, H); ctx.lineTo(-500,H); ctx.closePath(); ctx.clip();
+    // yeni boya bir an kaymış baskı (misregistration) ile gelir
+    if(p < .6){ ctx.save(); ctx.translate(-7, 0); sidepod(ctx, d, S.t); ctx.restore(); }
+    sidepod(ctx, d, S.t); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(wx,0); ctx.lineTo(W+500,0); ctx.lineTo(W+500,H); ctx.lineTo(wx - sl*H, H); ctx.closePath(); ctx.clip();
+    sidepod(ctx, S.prev, S.t); ctx.restore();
+    // bıçak: sarı kalın kesik + mürekkep önde
+    ctx.fillStyle = YEL; ctx.beginPath(); ctx.moveTo(wx-22,0); ctx.lineTo(wx,0); ctx.lineTo(wx-sl*H,H); ctx.lineTo(wx-sl*H-22,H); ctx.fill();
+    ctx.fillStyle = K(); ctx.beginPath(); ctx.moveTo(wx,0); ctx.lineTo(wx+8,0); ctx.lineTo(wx+8-sl*H,H); ctx.lineTo(wx-sl*H,H); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ================= V2: HIZ PEDİ (WipEout chevron) =================
+// Alanın tamamını kesen üç dev ok başı, yerçekimi yönünde akar.
+// Çevrilince ok başları düzleşip ters bükülür, akış durup geri döner.
+function bend(){ // -1..1 (1: aşağı bakan ok başı)
+  const p = prog(.5);
+  return lerp(S.prev, S.dir, easeBack(p));
+}
+function V2(ctx){
+  const b = bend(), d = b >= 0 ? 1 : -1, k = K();
+  const cx = 620, R = 150, T = 40, SP = 175;
+  ctx.save(); clipZone(ctx);
+  const n = Math.ceil((Z.h + R + SP)/SP) + 1;
+  const loop = n*SP;
+  for(let i=0;i<n;i++){
+    const yk = Z.t - R - T + ((i*SP + S.ph) % loop + loop) % loop;
+    const apex = yk + b*R;
+    const col = i%2 ? PAPER : P1(d);
+    const pts = [[Z.x-20, yk],[cx, apex],[Z.r+20, yk],[Z.r+20, yk+T],[cx, apex+T],[Z.x-20, yk+T]];
+    ctx.beginPath(); pts.forEach(([x,y],j)=> j? ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = k; ctx.lineWidth = 5; ctx.lineJoin = 'miter'; ctx.stroke();
+    // iç şerit (ikinci renk) yalnız renkli olanlarda
+    if(i%2===0){
+      ctx.beginPath();
+      [[Z.x-20, yk+T*.62],[cx, apex+T*.62],[Z.r+20, yk+T*.62],[Z.r+20, yk+T*.8],[cx, apex+T*.8],[Z.x-20, yk+T*.8]]
+        .forEach(([x,y],j)=> j? ctx.lineTo(x,y):ctx.moveTo(x,y));
+      ctx.closePath(); ctx.fillStyle = P2(d); ctx.fill();
+    }
+    // sponsor etiketi sağ kolda, eğime oturur
+    const ang = Math.atan2(yk - apex, (Z.r+20) - cx);
+    ctx.save(); ctx.translate(cx + 120, apex + (yk-apex)*(120/(Z.r+20-cx)) + T*.08); ctx.rotate(ang);
+    ctx.fillStyle = k; ctx.fillRect(0, 2, 66, 13);
+    ctx.fillStyle = S.dark ? INK : PAPER; ctx.font = FONT(700, 10);
+    ctx.fillText(i%2 ? 'VECTOR·G' : 'FLD-03 ' + (d>0?'+':'−'), 4, 12);
+    ctx.restore();
+  }
+  // yerçekimi kenarı: iniş şeridi (yalnız bükülme yeterince netken)
+  if(Math.abs(b) > .35){
+    const gy = d>0 ? Z.b-12 : Z.t;
+    ctx.fillStyle = k; ctx.fillRect(Z.x, gy, Z.w, 12);
+    ctx.fillStyle = P2(d);
+    const o = (S.t*90)%48;
+    for(let x=Z.x-48+o; x<Z.r; x+=48) ctx.fillRect(x, gy+4, 26, 4);
+  }
+  ctx.restore();
+  // açık kenar: içe bakan dişler, akışla birlikte kayar
+  ctx.save(); ctx.beginPath(); ctx.rect(Z.x, Z.t, 26, Z.h); ctx.clip();
+  ctx.fillStyle = k;
+  const ty = ((S.ph*0.6) % 34 + 34) % 34;
+  for(let y=Z.t-34+ty; y<Z.b+34; y+=34){
+    ctx.beginPath(); ctx.moveTo(Z.x, y); ctx.lineTo(Z.x+22, y+12); ctx.lineTo(Z.x, y+24); ctx.fill();
+  }
+  ctx.fillRect(Z.x, Z.t, 5, Z.h);
+  ctx.restore();
+  // kapalı kenarda takım dikmesi: dikey bant + dev döndürülmüş yazı
+  ctx.fillStyle = k; ctx.fillRect(Z.r-44, Z.t, 44, Z.h);
+  ctx.save(); ctx.translate(Z.r-12, Z.t+Z.h/2); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle = P2(d); ctx.font = FONT(700, 34); ctx.textAlign = 'center';
+  ctx.fillText('GRV//03', 0, 0); ctx.restore();
+  // çevrilme anı: dikme kısa süre ters renge döner
+  const fl = prog(.18);
+  if(fl < 1 && Math.floor(fl*6)%2===0){ ctx.fillStyle = YEL; ctx.fillRect(Z.r-44, Z.t, 44, Z.h); }
+}
+
+// ================= V3: TESİS YÖN LEVHASI (wayfinding) =================
+// Yerçekimi yüzeyinde piktogram karo rayı, ona bağlanan yön çizgisi,
+// üstünde ayakları zemine basan dev insan piktogramı.
+function figure(ctx, x, y, ang, sc, walk){
+  // yerel: ayaklar +y
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
+  const on = PAPER, bg = UV;
+  ctx.fillStyle = bg; ctx.beginPath();
+  ctx.moveTo(-52,-76); ctx.lineTo(52,-76); ctx.lineTo(52,60); ctx.lineTo(36,76); ctx.lineTo(-52,76); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = on;
+  ctx.beginPath(); ctx.arc(0,-50,12,0,7); ctx.fill();               // baş
+  ctx.fillRect(-11,-34,22,44);                                       // gövde
+  const s = Math.sin(walk)*0.45;
+  ctx.save(); ctx.translate(-5,8); ctx.rotate(s); ctx.fillRect(-6,0,11,46); ctx.restore();   // bacaklar
+  ctx.save(); ctx.translate(5,8); ctx.rotate(-s); ctx.fillRect(-5,0,11,46); ctx.restore();
+  ctx.save(); ctx.translate(-12,-30); ctx.rotate(-s*.8+.15); ctx.fillRect(-5,0,9,34); ctx.restore(); // kollar
+  ctx.save(); ctx.translate(12,-30); ctx.rotate(s*.8-.15); ctx.fillRect(-4,0,9,34); ctx.restore();
+  ctx.fillStyle = YEL; ctx.fillRect(-52,70,104,6);                   // ayak çizgisi = zemin
+  ctx.restore();
+}
+function rail(ctx, d, grow, t, flash){
+  // grow: karo başına 0..1 fonksiyonu
+  const k = K(), on = S.dark ? INK : PAPER;
+  const tw = 44, gap = 6, h = 44;
+  let i = 0;
+  for(let x = Z.x+8; x + tw <= Z.r - 40; x += tw+gap, i++){
+    const g = grow(i); if(g <= 0) continue;
+    const hh = h*g;
+    const special = i%4===2;
+    const bg = flash(i) ? YEL : (special ? P2(d) : k);
+    const fg = flash(i) ? INK : (special ? INK : on);
+    rectU(ctx, d, x, 0, tw, hh, bg);
+    if(g < .99) continue;
+    const bob = Math.max(0, Math.sin(t*7 - i*.6))*5;
+    // ok: gövde + baş, tepe yerçekimine bakar
+    rectU(ctx, d, x+tw/2-5, 18-bob, 10, 18, fg);
+    polyU(ctx, d, [[x+tw/2, 5-bob],[x+tw/2-15, 20-bob],[x+tw/2+15, 20-bob]], fg);
+  }
+}
+function V3(ctx){
+  const d = S.dir, pv = S.prev, k = K(), sn = since();
+  const fp = prog(.55);
+  const ntile = 10;
+  ctx.save(); clipZone(ctx);
+  // karşı kenar: ince yasak şeridi
+  const far = (dd)=>{ rectU(ctx, dd, Z.x, Z.h-10, Z.w, 10, k);
+    ctx.fillStyle = S.dark?INK:PAPER; ctx.font = FONT(700, 9);
+    for(let x=Z.x+40; x<Z.r-60; x+=150) ctx.fillText('ZEMİN YOK · NO STEP', x, Math.min(Y(dd,Z.h-10),Y(dd,Z.h))+8); };
+  // kapalı kenar yön çizgisi: uzak uçtan raya iner, darbe akar
+  const line = (dd)=>{
+    const lx = Z.r-36, lw = 24;
+    rectU(ctx, dd, lx, 22, lw, Z.h-22-24, P1(dd));
+    polyU(ctx, dd, [[lx-8, Z.h-46],[lx+lw+8, Z.h-46],[lx+lw+8, Z.h-34],[lx-8, Z.h-34]], P1(dd));  // başlangıç kapağı
+    // raya dönüş: dirsek
+    rectU(ctx, dd, lx-30, 22, 30+lw, 22, P1(dd));
+    const pulse = frac(S.t*0.8);
+    const pu = lerp(Z.h-60, 30, easeInOut(pulse));
+    rectU(ctx, dd, lx, pu, lw, 40, P2(dd));
+    polyU(ctx, dd, [[lx, pu+40],[lx+lw, pu+40],[lx+lw/2, pu+52]], P2(dd)); // darbenin arkası sivri
+    for(let u=60; u<Z.h-60; u+=36) polyU(ctx, dd, [[lx+4,u+10],[lx+lw/2,u],[lx+lw-4,u+10],[lx+lw-4,u+15],[lx+lw/2,u+5],[lx+4,u+15]], k);
+  };
+  // açık kenar: kesik dikme (geçirgen sınır), çizgiler zemine kayar
+  const edge = (dd)=>{
+    const o = (S.t*40)%40;
+    for(let u=-40+ (40-o); u<Z.h; u+=40) rectU(ctx, dd, Z.x, u, 10, 24, k);
+    rectU(ctx, dd, Z.x, 0, 28, 10, P2(dd));
+  };
+  if(fp >= 1){
+    far(d); line(d); edge(d);
+    rail(ctx, d, ()=>1, S.t, ()=>false);
+  } else {
+    // eski taraf karo karo kapanır, yeni taraf karo karo açılır (split-flap)
+    const g = i => easeOut(clamp((sn - i*.035)/.14, 0, 1));
+    const fl = i => { const s = sn - i*.035; return s > 0 && s < .1; };
+    if(fp < .5){ far(pv); line(pv); edge(pv); } else { far(d); line(d); edge(d); }
+    rail(ctx, pv, i=>1-g(i), S.t, fl);
+    rail(ctx, d, g, S.t, fl);
+  }
+  ctx.restore();
+  // dev piktogram: raya basar, çevrilince yaylanarak 180° döner ve karşıya kayar
+  const e = easeBack(prog(.4));
+  const ang = lerp(pv>0?0:Math.PI, d>0?0:Math.PI, e);
+  const cy = lerp(Y(pv, 44+78), Y(d, 44+78), easeInOut(prog(.4)));
+  figure(ctx, 790, cy, ang, 1, S.t*6*(P.vx>0?1:-1));
+}
+
+const VARS = [
+  { id:'V1', name:'Yan panel', fn:V1,
+    what:'F1 yan paneli gibi: yerçekimi kenarında kalın mürekkep taban, üstünde kalından inceye şerit yığını, yarış numarası plakası, sponsor etiketleri. Ağır taraf zemindir. Hız kıymıkları zemine düşer, açık kenarda kerb aynı yöne akar.',
+    flip:'Eğik bir sarı bıçak açık kenardan kapalı kenara süpürür; geçtiği yerde livery karşı kenara yeniden boyanır, yeni boya bir an kaymış baskıyla gelir.',
+    plus:'Alanın ortası boş kalır, oyuncu ve node rahat. "Kütle aşağıda" sezgisi tek bakışta okunur.',
+    minus:'Oyuncu en çok taban bloğunun önünde yürür; pembe-mürekkep kontrastı iyi ama zemin daha kalabalık.',
+    shader:'Tamamı shader: şeritler ve kerb u koordinatında dikdörtgen/eğik testler, silme x − k·y < ilerleme. Etiket ve plaka küçük bir atlas texture.' },
+  { id:'V2', name:'Hız pedi', fn:V2,
+    what:'WipEout hız pedi: alanı boydan boya kesen üç dev ok başı, yerçekimi yönünde sürekli akar. Kapalı kenarda takım dikmesi, açık kenarda içe bakan dişler, zeminde iniş şeridi.',
+    flip:'Ok başları düzleşir, akış durur, sonra ters bükülüp öbür yöne hızlanır (hafif taşma ile). Takım dikmesi iki kez sarı yanar.',
+    plus:'En cesur ve en hızlı okunanı; yön hem şekil hem hareketle, CRT çözünürlüğünde bile seçiliyor.',
+    minus:'En baskını. Ok başları sürekli oyuncunun ve node\'ların arkasından geçer; tehlikeli odalarda gürültü olabilir.',
+    shader:'Kolay: tek "bükülme" parametresi (−1..1) ve integre edilmiş faz. Ok başı = y − b·|x| bandı, frac ile tekrar.' },
+  { id:'V3', name:'Tesis levhası', fn:V3,
+    what:'Havalimanı yön sistemi: yerçekimi yüzeyinde ok piktogramlı karo rayı, kapalı duvardan raya inen yön çizgisi (içinde akan sarı darbe), rayın üstünde ayakları zemine basan dev insan piktogramı. Tavanda yürürken piktogram da baş aşağıdır.',
+    flip:'Eski ray karo karo kapanır, yeni ray karşı kenarda karo karo açılır; çevrilen karo bir an sarı yanar (split-flap). Piktogram yaylanarak 180° döner ve karşı kenara kayar.',
+    plus:'En "dünyanın parçası" olanı; tuhaf ve akılda kalır. Yön üç ayrı şekilden okunur.',
+    minus:'Piktogram büyük bir alanı kapatır; ray oyuncunun tam arkasında. Büyük odada piktogram tekrarı gerekir.',
+    shader:'Ray ve çizgi shader ile (karo = frac(x), ok = maske). Piktogram ve yürüme kareleri atlas texture; dönüş için ayrı bir quad daha iyi olur.' },
+];
+
+// ---------- kurulum ----------
+const root = document.getElementById('panels');
+const panels = VARS.map(D=>{
+  const el = document.createElement('section'); el.className = 'panel';
+  el.innerHTML = `<h2><span class="num">${D.id}</span><span class="name">${D.name}</span></h2>
+    <div class="stage"><canvas width="${W}" height="${H}"></canvas></div>
+    <div class="desc">
+      <p class="full"><b>Ne:</b> ${D.what}</p>
+      <p><b>Çevrilince:</b> ${D.flip}</p>
+      <p><b>Artı:</b> ${D.plus}</p>
+      <p><b>Eksi:</b> ${D.minus}</p>
+      <p><b>Shader:</b> ${D.shader}</p>
+    </div>`;
+  root.appendChild(el);
+  return { D, ctx: el.querySelector('canvas').getContext('2d') };
+});
+const off = document.createElement('canvas'); off.width = W/2; off.height = H/2; const offCtx = off.getContext('2d');
+
+const $ = id=>document.getElementById(id);
+$('flip').onclick = flip;
+$('crt').onchange = e=> document.body.classList.toggle('crt', e.target.checked);
+$('dark').onchange = e=> S.dark = e.target.checked;
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); flip(); }
+  if(e.code==='KeyP'){ $('pause').checked = !$('pause').checked; }
+});
+let padA = false;
+
+function step(dt){
+  S.t += dt;
+  if($('auto').checked && S.t > S.nextAuto) flip();
+  S.ph += dt * 120 * bend();
+  P.x += P.vx*dt;
+  if(P.x > 860){ P.x = 860; P.vx = -Math.abs(P.vx); }
+  if(P.x < 360){ P.x = 360; P.vx = Math.abs(P.vx); }
+  const s = S.dir;
+  P.vy += 2600*s*dt; P.vy = clamp(P.vy, -900, 900);
+  P.y += P.vy*dt;
+  if(s>0 && P.y >= ROOM.floor-18){ P.y = ROOM.floor-18; P.vy = 0; }
+  if(s<0 && P.y <= ROOM.ceil+18){ P.y = ROOM.ceil+18; P.vy = 0; }
+  const target = s<0 ? 1 : 0;
+  P.k += clamp(target-P.k, -dt/0.15, dt/0.15);
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g=>g) : null;
+  const a = !!(gp && gp.buttons[0] && gp.buttons[0].pressed);
+  if(a && !padA) flip(); padA = a;
+  if(!$('pause').checked) step(dt);
+  const low = $('lowres').checked;
+  for(const {D, ctx} of panels){
+    const c = low ? offCtx : ctx;
+    c.save(); if(low) c.setTransform(.5,0,0,.5,0,0);
+    drawRoom(c); D.fn(c); drawPipe(c); drawSolids(c); drawPlayer(c);
+    c.restore();
+    if(low){ ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, W, H); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

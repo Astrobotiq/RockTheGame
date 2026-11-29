@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using New_Scripts.Gravity;
 using New_Scripts.LevelChange;
 using UnityEngine;
 using New_Scripts.Player.IFramePauseable;
@@ -77,7 +78,8 @@ namespace New_Scripts.Player
             {
                 if (SpriteRenderer != null)
                 {
-                    return SpriteRenderer.flipX ? Vector2.left : Vector2.right;
+                    // Ters yerçekiminde görsel kök 180° döner (X de aynalanır), flipX bunu telafi eder.
+                    return SpriteRenderer.flipX ^ (GravitySign < 0) ? Vector2.left : Vector2.right;
                 }
                 return Vector2.right;
             }
@@ -133,8 +135,38 @@ namespace New_Scripts.Player
         
         public float ActiveSpeedMultiplier { get; set; } = 1f;
 
+        /// <summary>Yerçekimi işareti: +1 aşağı (varsayılan), −1 yukarı. Tek doğruluk kaynağı; dikey hesaplar bununla çarpılır.</summary>
+        public int GravitySign { get; private set; } = 1;
+
+        /// <summary>Yerçekimi yönü değişince yeni işaretle tetiklenir (görsel ve testler için).</summary>
+        public event Action<int> GravityChanged;
+
+        /// <summary>
+        /// Yerçekimi işaretini değiştirir; hıza dokunmaz. ±1 dışını reddeder, aynı değerde bir şey yapmaz.
+        /// </summary>
+        public void SetGravitySign(int sign)
+        {
+            if (sign != 1 && sign != -1)
+            {
+                Debug.LogError($"SetGravitySign: geçersiz işaret {sign}; yalnızca +1/-1.", this);
+                return;
+            }
+            if (sign == GravitySign) return;
+
+            GravitySign = sign;
+            if (physicsHandler != null)
+            {
+                physicsHandler.GravitySign = sign;
+                physicsHandler.RefreshSensors();
+            }
+            GravityChanged?.Invoke(sign);
+        }
+
         /// <summary>Spiral motoru çalışırken sprite'ın baktığı yön: +1 sağ (CCW), −1 sol (CW), 0 = kilit yok.</summary>
         public int SpiralFacingSign { get; set; }
+
+        // Yönü bölgelerden türetir; sahneye elle eklenmesi gerekmesin diye Awake'te kurulur.
+        private GravityZoneTracker _gravityTracker;
 
         // --- Hit Stop & Frame Pause ---
         private bool _isPaused;
@@ -158,6 +190,7 @@ namespace New_Scripts.Player
             }
 
             PlayerRigidbody.bodyType = RigidbodyType2D.Kinematic;
+            if (!TryGetComponent(out _gravityTracker)) _gravityTracker = gameObject.AddComponent<GravityZoneTracker>();
             CurrentWallStamina = Stats.MaxWallStamina;
             ResetWallSlideTime();
 
@@ -197,6 +230,7 @@ namespace New_Scripts.Player
         {
             if (_isPaused) return;
 
+            _gravityTracker.Refresh();
             RefreshMovingAnchors();
             ReleaseUngrabbableNodes();
             CurrentState?.FixedUpdateState();
@@ -460,6 +494,8 @@ namespace New_Scripts.Player
         }
         
         public void OnEndRespawn(){
+            // Işınlanılan konumun yerçekimi, havaya geçmeden önce.
+            _gravityTracker.Recompute();
             TransitionToState(new NormalState(this, Vector2.zero, AirEntry.Fall()));
             _isPaused = false;
         }
@@ -599,9 +635,11 @@ namespace New_Scripts.Player
             float horizCheckDist = bounds.extents.x + 0.3f;
             
             // Lower check point at waist/mid body level
-            result.LowerStart = new Vector2(bounds.center.x, bounds.center.y - bounds.extents.y * 0.2f);
+            // Kenar yerçekimine göre: "baş" tarafı yerçekimine karşı uçtur (ters yerçekiminde kenar duvarın alt ucudur).
+            int g = GravitySign;
+            result.LowerStart = new Vector2(bounds.center.x, bounds.center.y - bounds.extents.y * 0.2f * g);
             // Upper check point near head level
-            result.UpperStart = new Vector2(bounds.center.x, bounds.center.y + bounds.extents.y * 0.85f);
+            result.UpperStart = new Vector2(bounds.center.x, bounds.center.y + bounds.extents.y * 0.85f * g);
 
             RaycastHit2D lowerHit = Physics2D.Raycast(result.LowerStart, direction, horizCheckDist, groundLayerMask);
             RaycastHit2D upperHit = Physics2D.Raycast(result.UpperStart, direction, horizCheckDist, groundLayerMask);
@@ -616,16 +654,16 @@ namespace New_Scripts.Player
             {
                 float wallX = lowerHit.point.x;
                 float targetX = wallX + wallDirection * (bounds.extents.x + Stats.LedgeClimbSafetyOffset);
-                float startY = bounds.center.y + bounds.extents.y + 0.5f;
+                float startY = bounds.center.y + (bounds.extents.y + 0.5f) * g;
                 result.VerticalRayStart = new Vector2(targetX, startY);
 
                 float castDistance = bounds.extents.y + 0.8f;
-                RaycastHit2D groundHit = Physics2D.Raycast(result.VerticalRayStart, Vector2.down, castDistance, groundLayerMask);
+                RaycastHit2D groundHit = Physics2D.Raycast(result.VerticalRayStart, new Vector2(0f, -g), castDistance, groundLayerMask);
 
                 if (groundHit.collider != null && !groundHit.collider.isTrigger)
                 {
                     result.GroundHitPoint = groundHit.point;
-                    result.ClimbTarget = new Vector2(targetX, groundHit.point.y + bounds.extents.y + 0.05f);
+                    result.ClimbTarget = new Vector2(targetX, groundHit.point.y + (bounds.extents.y + 0.05f) * g);
 
                     // Check if ground itself is death layer
                     bool isGroundHazard = ((1 << groundHit.collider.gameObject.layer) & deathLayerMask) != 0;
@@ -647,7 +685,7 @@ namespace New_Scripts.Player
                 }
                 else
                 {
-                    result.GroundHitPoint = result.VerticalRayStart + Vector2.down * castDistance;
+                    result.GroundHitPoint = result.VerticalRayStart + new Vector2(0f, -g) * castDistance;
                 }
             }
 

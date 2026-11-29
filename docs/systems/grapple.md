@@ -1,6 +1,6 @@
 # Kanca ailesi: swing, dual swing, slingshot, dönen node, spiral node
 
-*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-11-29 (halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
+*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-11-29 (halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
 
 ## Tasarım niyeti
 
@@ -135,6 +135,22 @@ Tasarım: [`../spiral-node-tasarimi.md`](../spiral-node-tasarimi.md). Kurallar S
 ### Oda kırpması (yalnızca görsel)
 
 Node halkaları (yarıçap 10) duvarların arkasında çizildiği için duvarın ötesindeki boşluğa, yani komşu odaya taşabiliyordu. `RoomClippedRenderer` (`Player/Nodes/`), halkanın renderer'ına odasının `RoomBounds` dünya dikdörtgenini `_RoomClipRect` olarak yazar (MPB Get→Set; `SpiralNode`'un değerleri korunur). `CircularRings`, `CircularRotationRing`, `SpiralNode` ve `SpiralNodeReversing` shader'ları `RoomClip.cginc` ile dikdörtgen dışını siler; kenardan içeri `_RoomClipSoftness` (0.25 birim) boyunca söner. Bileşen yoksa varsayılan dev dikdörtgen hiçbir şeyi kırpmaz. Yeni bir halka renderer'ı eklenirse bileşen de eklenmeli: `Circle-BG`, `Node-Moving`, spiral prefab'ları ve halkayı kendi içinde tanımlayan oda prefab'ları taşıyor. Oda sınırı bulunamazsa bir kez uyarır ve kırpmaz.
+
+### Halka birleşmesi (yalnızca görsel)
+
+Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birleşir; tutunma noktaları, collider'lar ve oyun kuralları değişmez.
+
+- **Bileşen:** `NodeHaloLink` (halka renderer'ında). Her `LateUpdate`'te aynı odada, kenar boşluğu `_K`'dan küçük olan en yakın 4 halkayı bulur (`NodeHaloLinkMath.SelectNeighbours`, EditMode testli) ve değişince MPB'ye yazar. Aynı merkezli iki halka birbirine komşu sayılmaz. Komşu yoksa `_Self.z` = 0 yazılır ve görüntü eskisiyle piksel piksel aynıdır.
+- **Shader:** `HaloLink.cginc` (`CircularRings`, `CircularRotationRing`). Dünya biriminde işaretli mesafe, polinom smooth-min, Voronoi sahipliği (örtüşen bölgeyi yalnızca yakın olan çizer), halka genişliği ve renk aynı payla karışır. Bağlıyken quad `_Pad` kadar büyür.
+- **Ayarlar (halka materyali):** `_K` 0.6 (yapışkanlık, dünya birimi), `_Pad` 1.3, `_TintMix` 0.5. `UI_CircularRings` ve `Mat_CircularRotationRing`'de **aynı `_K`** olmalı, yoksa ikisi arasındaki dikişte atlama olur. Karışan renk node başına `NodeHaloLink.tint` (varsayılan ramp'in dış rengi, #EE7284).
+- **Taşıyanlar:** `Circle-BG` (dönüş varyantı miras alır), `Node-Moving` ve halkayı kendi içinde tanımlayan oda prefab'ları. Spiral node'lar katılmaz.
+- **Test düzeni:** `RoomNew-SlingshotTest`, zeminden 8 birim: spiral + normal node (x −379 / −365), iki eş node (−343 / −329), farklı boy (−306 / −294), sabit + hareketli node (−272 / −256…−240).
+- **Oyun odalarında halkası örtüşen çiftler** (merkez arası uzaklık, yarıçap 10): oda 20 (591, 227)–(591, 242) 15.0; oda 16 (393, 113)–(375, 118) 18.2; oda 5 (202, 69)–(223, 69) 20.2; oda 13 (469, 91)–(450, 85) 20.2 ve (469, 91)–(490, 88) 20.5. `RoomNew-MovingNodeTest`'te de hareketli çiftler karşılaşır.
+- **Bilinen sınırlar:**
+  - Bütün halkalar aynı ramp'i kullandığı için `_TintMix` > 0 dikiş boyunca dış renge çalan ince bir şerit çizer; 0'da dikiş görünmez.
+  - Dış halkalar zaten saydama söndüğünden, az örtüşen çiftlerde (20 birim civarı) birleşme çok hafiftir.
+  - Dönen node'un ilerleme halkası yanındaki daha büyük bir halkaya bağlanırsa, büyüğün sahiplendiği bölgede ilerleme görünmez (bugün hiçbir odada komşusu yok).
+  - Üç ve daha fazla halkanın kesiştiği noktada küçük bir süreksizlik olabilir (smooth-min sıraya bağlı).
 
 ## Tunable'lar (`PlayerStats.asset`)
 

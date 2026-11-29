@@ -12,6 +12,10 @@ Shader "UI/CircularRings"
         _OuterFadePower ("Outer Fade Power", Range(0.1, 5)) = 1.0
         
         // UI Stencil Support
+        _K ("Halo Link Stickiness (world; iki halka materyalinde aynı)", Float) = 0.6
+        _Pad ("Halo Link Quad Pad", Float) = 1.3
+        _TintMix ("Halo Link Tint Mix", Range(0, 1)) = 0.5
+
         _RoomClipRect ("Room Clip Rect (world minX,minY,maxX,maxY)", Vector) = (-100000,-100000,100000,100000)
         _RoomClipSoftness ("Room Clip Softness (world)", Float) = 0.25
 
@@ -58,6 +62,7 @@ Shader "UI/CircularRings"
             #pragma fragment frag
             #include "UnityCG.cginc"
             #include "RoomClip.cginc"
+            #include "HaloLink.cginc"
 
             struct appdata_t
             {
@@ -88,10 +93,12 @@ Shader "UI/CircularRings"
             v2f vert(appdata_t IN)
             {
                 v2f OUT;
-                OUT.vertex = UnityObjectToClipPos(IN.vertex);
                 OUT.texcoord = IN.texcoord;
                 OUT.color = IN.color;
-                OUT.worldPos = mul(unity_ObjectToWorld, IN.vertex).xy;
+                float4 world = mul(unity_ObjectToWorld, IN.vertex);
+                HaloPad(world.xy, OUT.texcoord, _Center);
+                OUT.vertex = HaloLinked() ? mul(UNITY_MATRIX_VP, world) : UnityObjectToClipPos(IN.vertex);
+                OUT.worldPos = world.xy;
                 return OUT;
             }
 
@@ -101,14 +108,30 @@ Shader "UI/CircularRings"
                 float2 uv = IN.texcoord - _Center;
                 float dist = length(uv);
 
-                // Belirlenen halka yarıçap aralığının dışındaysa görünmez yap
-                if (dist < _InnerRadius || dist > _OuterRadius)
-                {
-                    return fixed4(0, 0, 0, 0);
-                }
+                float normalizedRadius;
+                float3 linkTint = 0;
+                float linkTintWeight = 0;
 
-                // Mesafeyi halka alanının içinde 0 ile 1 arasına normalize et
-                float normalizedRadius = (dist - _InnerRadius) / (_OuterRadius - _InnerRadius);
+                if (HaloLinked())
+                {
+                    // Komşularla birleşik alan: yarıçap dünya biriminde ve işaretli
+                    normalizedRadius = HaloLinkedRadius(IN.worldPos, linkTint, linkTintWeight);
+                    if (normalizedRadius > 1.0 || (_InnerRadius > 0.0 && normalizedRadius < 0.0))
+                    {
+                        return fixed4(0, 0, 0, 0);
+                    }
+                }
+                else
+                {
+                    // Belirlenen halka yarıçap aralığının dışındaysa görünmez yap
+                    if (dist < _InnerRadius || dist > _OuterRadius)
+                    {
+                        return fixed4(0, 0, 0, 0);
+                    }
+
+                    // Mesafeyi halka alanının içinde 0 ile 1 arasına normalize et
+                    normalizedRadius = (dist - _InnerRadius) / (_OuterRadius - _InnerRadius);
+                }
 
                 // Keskin halka geçişleri sağlamak için mesafeyi adımlara (basamaklara) böl
                 float index = floor(normalizedRadius * _RingCount);
@@ -121,6 +144,7 @@ Shader "UI/CircularRings"
 
                 // Ramp dokusunu örnekle
                 fixed4 color = tex2D(_RampTex, float2(sampleU, 0.5));
+                color.rgb = lerp(color.rgb, linkTint, linkTintWeight * _TintMix);
 
                 // En dışa doğru şeffaflığı azalt (Fade out)
                 float fade = 1.0;

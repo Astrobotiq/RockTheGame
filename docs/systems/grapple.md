@@ -1,6 +1,6 @@
 # Kanca ailesi: swing, dual swing, slingshot, dönen node, spiral node
 
-*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-11-29 (çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
+*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-11-29 (halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
 
 ## Tasarım niyeti
 
@@ -131,6 +131,10 @@ Tasarım: [`../spiral-node-tasarimi.md`](../spiral-node-tasarimi.md). Kurallar S
 - **Görsel:** `UI/SpiralNode` shader'ı (merkez nokta + tek Arşimet çizgisi, 3 tur). Ters dönen spiral (`Node-SpiralReversing`) ayrı görsel kullanır: `UI/SpiralNodeReversing` / `Mat_SpiralNodeReversing`, A2 "Vasarely Kanatları" (5 burulmuş kanat, #04586c / #f1e6c7). Orada `_Curl` = 1 − `ReverseProgress`: tutundukça kanatlar düzleşir, çevrilmede düz kanatlardır, sonra `rewindDuration` (0.4 sn) içinde ters yöne sarılır; bırakınca da aynı hızla sarılır. Açı script'ten sürülür, hit-stop ve pause'da durur. Bağlı değilken `targetSpeed / idleReferenceRadius` (3) rad/sn döner.
 - **Test odası:** `RoomNew-SpiralTest` (roomId 97, NewScene'de x −480, slingshot test odasının yanında): kaldırıcı, duvar kopması, fırlatıcı, zıt yönlü zincir, tersine tutunma, ters dönen spiral; karşılaştırma için fırlatıcı ile zincir arasında bir normal node (x −2). Hepsi yerden tutunulur (zeminden 8 birim). Oraya başlamak için `LevelBootstrapper.startingRoom`.
 - **Level tasarımı:** dönüş diski ip boyu kadar yarıçaplıdır; tutunulabilecek en uzak mesafe `NodeDetector.detectionRadius` (NewScene'de 10, varsayılan 15) olduğundan yaklaşık 10.5 birimlik (varsayılanla 15.5) bir daire boş kalmalı, ya da duvarın kancayı koparması bilinçli olmalı.
+
+### Oda kırpması (yalnızca görsel)
+
+Node halkaları (yarıçap 10) duvarların arkasında çizildiği için duvarın ötesindeki boşluğa, yani komşu odaya taşabiliyordu. `RoomClippedRenderer` (`Player/Nodes/`), halkanın renderer'ına odasının `RoomBounds` dünya dikdörtgenini `_RoomClipRect` olarak yazar (MPB Get→Set; `SpiralNode`'un değerleri korunur). `CircularRings`, `CircularRotationRing`, `SpiralNode` ve `SpiralNodeReversing` shader'ları `RoomClip.cginc` ile dikdörtgen dışını siler; kenardan içeri `_RoomClipSoftness` (0.25 birim) boyunca söner. Bileşen yoksa varsayılan dev dikdörtgen hiçbir şeyi kırpmaz. Yeni bir halka renderer'ı eklenirse bileşen de eklenmeli: `Circle-BG`, `Node-Moving`, spiral prefab'ları ve halkayı kendi içinde tanımlayan oda prefab'ları taşıyor. Oda sınırı bulunamazsa bir kez uyarır ve kırpmaz.
 
 ## Tunable'lar (`PlayerStats.asset`)
 

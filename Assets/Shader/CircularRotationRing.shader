@@ -16,6 +16,9 @@ Shader "UI/CircularRotationRing"
         _Clockwise ("Clockwise (1 = Yes, 0 = No)", Float) = 1.0
 
         // UI Stencil Support
+        _RoomClipRect ("Room Clip Rect (world minX,minY,maxX,maxY)", Vector) = (-100000,-100000,100000,100000)
+        _RoomClipSoftness ("Room Clip Softness (world)", Float) = 0.25
+
         [HideInInspector] _StencilComp ("Stencil Comparison", Float) = 8
         [HideInInspector] _Stencil ("Stencil ID", Float) = 0
         [HideInInspector] _StencilOp ("Stencil Operation", Float) = 0
@@ -58,6 +61,7 @@ Shader "UI/CircularRotationRing"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "RoomClip.cginc"
 
             struct appdata_t
             {
@@ -71,6 +75,7 @@ Shader "UI/CircularRotationRing"
                 float4 vertex   : SV_POSITION;
                 fixed4 color    : COLOR;
                 float2 texcoord : TEXCOORD0;
+                float2 worldPos : TEXCOORD1;
             };
 
             sampler2D _MainTex;
@@ -94,6 +99,7 @@ Shader "UI/CircularRotationRing"
                 OUT.vertex = UnityObjectToClipPos(IN.vertex);
                 OUT.texcoord = IN.texcoord;
                 OUT.color = IN.color;
+                OUT.worldPos = mul(unity_ObjectToWorld, IN.vertex).xy;
                 return OUT;
             }
 
@@ -164,6 +170,7 @@ Shader "UI/CircularRotationRing"
 
                 // UI/Sprite rengi ve şeffaflığıyla (vertex color) çarp
                 color *= IN.color;
+                color.a *= RoomClipMask(IN.worldPos);
 
                 return color;
             }

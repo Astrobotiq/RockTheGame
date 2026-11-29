@@ -2866,6 +2866,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1693314289141016092}
   - component: {fileID: 7804095341483161301}
+  - component: {fileID: 6877862072119324000}
   m_Layer: 0
   m_Name: Spiral-Visual
   m_TagString: Untagged
@@ -2947,6 +2948,18 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &6877862072119324000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2955370219779027440}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32d8de5055a14504194899af4cc54af7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.RoomClippedRenderer
 --- !u!1 &3425385079629340718
 GameObject:
   m_ObjectHideFlags: 0
@@ -8348,6 +8361,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2209841978651567477}
   - component: {fileID: 5325641396400589383}
+  - component: {fileID: 1279227873726922342}
   m_Layer: 0
   m_Name: Circle-BG
   m_TagString: Untagged
@@ -8429,6 +8443,18 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &1279227873726922342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3776206779443049395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32d8de5055a14504194899af4cc54af7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.RoomClippedRenderer
 --- !u!1 &3863807080951226162
 GameObject:
   m_ObjectHideFlags: 0
@@ -10182,6 +10208,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8071614303394452128}
   - component: {fileID: 1842601973946583505}
+  - component: {fileID: 4430821644268606045}
   m_Layer: 0
   m_Name: Spiral-Visual
   m_TagString: Untagged
@@ -10263,6 +10290,18 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &4430821644268606045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6326259544823830519}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32d8de5055a14504194899af4cc54af7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.RoomClippedRenderer
 --- !u!1 &6455900075232815218
 GameObject:
   m_ObjectHideFlags: 0
@@ -11529,6 +11568,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6406880576279276602}
   - component: {fileID: 6066792544700026179}
+  - component: {fileID: 2202833667983495635}
   m_Layer: 0
   m_Name: Circle-BG
   m_TagString: Untagged
@@ -11610,6 +11650,18 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &2202833667983495635
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8221511283909385236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32d8de5055a14504194899af4cc54af7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.RoomClippedRenderer
 --- !u!1 &8358860970664716301
 GameObject:
   m_ObjectHideFlags: 0

@@ -22,6 +22,9 @@ Shader "UI/SpiralNode"
         _OuterFadeStart ("Outer Fade Start (0-1)", Range(0, 1)) = 0.4
         _OuterFadePower ("Outer Fade Power", Range(0.1, 5)) = 0.96
 
+        _RoomClipRect ("Room Clip Rect (world minX,minY,maxX,maxY)", Vector) = (-100000,-100000,100000,100000)
+        _RoomClipSoftness ("Room Clip Softness (world)", Float) = 0.25
+
         [HideInInspector] _StencilComp ("Stencil Comparison", Float) = 8
         [HideInInspector] _Stencil ("Stencil ID", Float) = 0
         [HideInInspector] _StencilOp ("Stencil Operation", Float) = 0
@@ -63,6 +66,7 @@ Shader "UI/SpiralNode"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "RoomClip.cginc"
 
             #define TAU 6.28318530718
 
@@ -78,6 +82,7 @@ Shader "UI/SpiralNode"
                 float4 vertex   : SV_POSITION;
                 fixed4 color    : COLOR;
                 float2 texcoord : TEXCOORD0;
+                float2 worldPos : TEXCOORD1;
             };
 
             sampler2D _MainTex;
@@ -91,6 +96,7 @@ Shader "UI/SpiralNode"
                 OUT.vertex = UnityObjectToClipPos(IN.vertex);
                 OUT.texcoord = IN.texcoord;
                 OUT.color = IN.color;
+                OUT.worldPos = mul(unity_ObjectToWorld, IN.vertex).xy;
                 return OUT;
             }
 
@@ -141,6 +147,7 @@ Shader "UI/SpiralNode"
 
                 col.a *= edge;
                 col *= IN.color;
+                col.a *= RoomClipMask(IN.worldPos);
                 return col;
             }
             ENDCG

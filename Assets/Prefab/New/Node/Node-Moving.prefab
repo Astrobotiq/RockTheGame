@@ -139,6 +139,7 @@ GameObject:
   m_Component:
   - component: {fileID: 953357307648311855}
   - component: {fileID: 4277466772260659519}
+  - component: {fileID: 7959497335747696973}
   m_Layer: 0
   m_Name: Circle-BG
   m_TagString: Untagged
@@ -220,6 +221,18 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &7959497335747696973
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4170929329534125484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32d8de5055a14504194899af4cc54af7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Nodes.RoomClippedRenderer
 --- !u!1 &5575987390859168635
 GameObject:
   m_ObjectHideFlags: 0

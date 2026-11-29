@@ -148,6 +148,7 @@ Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birle
 - **Oyun odalarında halkası örtüşen çiftler** (merkez arası uzaklık, yarıçap 10): oda 20 (591, 227)–(591, 242) 15.0; oda 16 (393, 113)–(375, 118) 18.2; oda 5 (202, 69)–(223, 69) 20.2; oda 13 (469, 91)–(450, 85) 20.2 ve (469, 91)–(490, 88) 20.5. `RoomNew-MovingNodeTest`'te de hareketli çiftler karşılaşır.
 - **Bilinen sınırlar:**
   - Bütün halkalar aynı ramp'i kullandığı için `_TintMix` > 0 dikiş boyunca dış renge çalan ince bir şerit çizer; 0'da dikiş görünmez.
+  - Farklı boydaki iki halkada genişlik karışımı dar bir bantta (`_K`) olduğu için küçük halkanın çizgileri dikişe yakın hafifçe kırılır; oyun odalarındaki bütün halkalar aynı boyda.
   - Dış halkalar zaten saydama söndüğünden, az örtüşen çiftlerde (20 birim civarı) birleşme çok hafiftir.
   - Dönen node'un ilerleme halkası yanındaki daha büyük bir halkaya bağlanırsa, büyüğün sahiplendiği bölgede ilerleme görünmez (bugün hiçbir odada komşusu yok).
   - Üç ve daha fazla halkanın kesiştiği noktada küçük bir süreksizlik olabilir (smooth-min sıraya bağlı).

@@ -1,4 +1,5 @@
 using New_Scripts.Player;
+using New_Scripts.Player.States;
 using New_Scripts.UI.Theme;
 using UnityEngine;
 
@@ -35,6 +36,10 @@ namespace New_Scripts.Flower
         private bool _gripReleasing;
         private readonly UiSpring[] _armDir = new UiSpring[2];   // 0 sol, 1 sağ: gecikmeli kol azimutu
         private bool _armDirInit0, _armDirInit1;
+        private IPlayerState _blownDash;   // her dash yeni bir DashState: çiçek her dash'te bir kez savrulur
+
+        /// <summary>Dash rüzgârı çiçeği savurdu (dünya yönü). <see cref="FlowerPollen"/> polen döker.</summary>
+        public event System.Action<Vector2> DashWindStarted;
 
         /// <summary>Tepki durumu: yaprak yaw/dip, kavrama, kapı. <see cref="FlowerBloom"/> bunu çizer.</summary>
         public FlowerReactionState Reaction => _state;
@@ -166,6 +171,10 @@ namespace New_Scripts.Flower
             StepGrip(gripTarget, dt);
             float armScale = Mathf.Clamp(_grip.Value, 0f, 1.2f);
 
+            // Dash rüzgârı: temas süresi yayın yetişemeyeceği kadar kısa olduğu için hedef değil, tek seferlik hız darbesi.
+            bool wind = TryStartDashWind(held, center, reach, body, velocity, out Vector2 windDir);
+            if (wind && gate > 0f) DashWindStarted?.Invoke(windDir);
+
             for (int i = 0; i < n; i++)
             {
                 float az = _bloom.PetalAzimuthOf(i);
@@ -200,6 +209,11 @@ namespace New_Scripts.Flower
                     Vector2 tip = center + dir * (reach * TipFraction);
                     yawBody = FlowerReactMath.BodyYaw(tip, body, dir, bodyRadius, bodyYaw, speedScale);
                     dipBody = FlowerReactMath.BodyDip(tip, body, bodyRadius, bodyDip, speedScale);
+                    if (wind)
+                    {
+                        float peak = FlowerReactMath.DashWindYaw(dir, windDir, s.dashWindDeg * Mathf.Deg2Rad) * gate;
+                        _yaw[i].Kick(FlowerReactMath.KickForPeak(peak, s.petalStiffness, s.petalDamping));
+                    }
                 }
 
                 _yaw[i].Target = FlowerReactMath.Combine(armYaw, yawBody) * gate;
@@ -209,6 +223,17 @@ namespace New_Scripts.Flower
                 Settle(_yaw[i]);
                 Settle(_dip[i]);
             }
+        }
+
+        private bool TryStartDashWind(bool held, Vector2 center, float reach, Vector2 body, Vector2 velocity, out Vector2 windDir)
+        {
+            windDir = velocity.normalized;
+            // Dash'in ilk karelerinde hız henüz 0 okunur: yön belli olmadan darbe harcanmaz.
+            if (held || velocity.sqrMagnitude < 1f || _player == null || !(_player.CurrentState is DashState dash) || dash == _blownDash) return false;
+            float radius = settings.dashWindRadiusRel * reach;
+            if ((body - center).sqrMagnitude > radius * radius) return false;
+            _blownDash = dash;
+            return true;
         }
 
         // Hedefi 0 olan yay dinlenmeye girince tam 0'a oturur: "durgun" erken çıkışı için (yoksa 1e-5 artıklar sonsuza dek kalır).

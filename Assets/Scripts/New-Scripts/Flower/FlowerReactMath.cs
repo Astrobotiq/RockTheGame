@@ -89,6 +89,21 @@ namespace New_Scripts.Flower
         public static float BodyDip(Vector2 tip, Vector2 body, float bodyRadius, float maxDip, float speedScale = 1f) =>
             maxDip * Falloff((tip - body).magnitude, bodyRadius) * speedScale;
 
+        /// <summary>
+        /// Dash rüzgârının yaprağı savurma tepesi (radyan, işaretli): yaprağın ucu rüzgâr yönüne eğilir. Rüzgâra dik yaprak
+        /// tam <paramref name="maxYaw"/>, rüzgârla aynı hizadaki 0. Tüm vektörler dünya (2B), birim.
+        /// </summary>
+        public static float DashWindYaw(Vector2 petalDir, Vector2 windDir, float maxYaw) =>
+            maxYaw * Vector2.Dot(windDir, new Vector2(-petalDir.y, petalDir.x));
+
+        /// <summary>Durgun bir yayı <paramref name="peak"/> tepesine çıkaracak darbe hızı (<c>UiSpring.Kick</c> için).</summary>
+        public static float KickForPeak(float peak, float stiffness, float damping)
+        {
+            float omega = Mathf.Sqrt(stiffness);
+            float z = Mathf.Clamp(damping / (2f * omega), 0f, 0.999f);
+            return peak * omega * Mathf.Exp(z * Mathf.Acos(z) / Mathf.Sqrt(1f - z * z));
+        }
+
         /// <summary>İki etkiyi birleştirir: toplamak yerine büyük olan kazanır (Riftbreaker: karıştırma, toplama değil).</summary>
         public static float Combine(float a, float b) => Mathf.Abs(a) >= Mathf.Abs(b) ? a : b;
 

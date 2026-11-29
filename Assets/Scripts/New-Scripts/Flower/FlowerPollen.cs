@@ -7,7 +7,7 @@ using UnityEngine;
 namespace New_Scripts.Flower
 {
     /// <summary>
-    /// Çiçeğe tutunulunca organ uçlarından dökülen polen ("Delgeç Konfetisi", docs/flower-hareket-plani.md T16, G-polen.md).
+    /// Çiçeğe tutunulunca (ya da dash rüzgârıyla, <see cref="FlowerReactor.DashWindStarted"/>) organ uçlarından dökülen polen ("Delgeç Konfetisi", docs/flower-hareket-plani.md T16, G-polen.md).
     /// <see cref="FlowerCycle"/>'ın tutunma bildirimini dinler; yaprak sarsıntısından <see cref="FlowerPollenSettingsSO.delay"/> sonra
     /// (follow-through) oyuncuya dönük 2-3 organdan tek patlama verir. Çiçek uyarıya/kapanışa girince bekleyen patlama iptal olur
     /// ve yenisi çıkmaz (uyarı renksiz kanalda kalır, polen karışmaz). AcidReaction deseni: parçacık sistemi ilk patlamada
@@ -46,6 +46,9 @@ namespace New_Scripts.Flower
             public float Speed;
         }
         private readonly Pending[] _pending = new Pending[MaxPending];
+        private FlowerReactor _reactor;   // isteğe bağlı: dash rüzgârı bildirimi
+        private Pending _wind;
+        private Vector2 _windDir;
         private readonly int[] _near = new int[FlowerPollenMath.DefaultOrganCount];
         private readonly float[] _scratchWeights = new float[8];
 
@@ -54,7 +57,7 @@ namespace New_Scripts.Flower
         /// <summary>Patlama bekleyen (gecikmede) tutunma sayısı.</summary>
         public int PendingBursts
         {
-            get { int n = 0; for (int i = 0; i < _pending.Length; i++) if (_pending[i].Active) n++; return n; }
+            get { int n = 0; for (int i = 0; i < _pending.Length; i++) if (_pending[i].Active) n++; if (_wind.Active) n++; return n; }
         }
 
         private void OnEnable()
@@ -63,6 +66,8 @@ namespace New_Scripts.Flower
             _bloom = GetComponent<FlowerBloom>();
             _cycle.Grabbed += OnGrabbed;
             _cycle.PhaseChanged += OnPhaseChanged;
+            _reactor = GetComponent<FlowerReactor>();
+            if (_reactor != null) _reactor.DashWindStarted += OnDashWind;
             HitStopEvents.HitStopStarted += OnHitStopStarted;
             HitStopEvents.HitStopEnded += OnHitStopEnded;
             // Ölüm sıfırlaması IResettable ile (iris kapalıyken temizlenir, polen gözün önünde kaybolmaz).
@@ -77,6 +82,7 @@ namespace New_Scripts.Flower
                 _cycle.Grabbed -= OnGrabbed;
                 _cycle.PhaseChanged -= OnPhaseChanged;
             }
+            if (_reactor != null) _reactor.DashWindStarted -= OnDashWind;
             HitStopEvents.HitStopStarted -= OnHitStopStarted;
             HitStopEvents.HitStopEnded -= OnHitStopEnded;
             if (LevelResetManager.Instance != null) LevelResetManager.Instance.Unregister(this);
@@ -89,6 +95,7 @@ namespace New_Scripts.Flower
         public void ClearAll()
         {
             for (int i = 0; i < _pending.Length; i++) _pending[i].Active = false;
+            _wind.Active = false;
             if (_chips != null) _chips.Clear(true);
             if (_pieces != null) _pieces.Clear(true);
         }
@@ -107,6 +114,14 @@ namespace New_Scripts.Flower
             }
         }
 
+        private void OnDashWind(Vector2 windDir)
+        {
+            if (settings == null || !settings.enabled || settings.dashCount <= 0 || fxPrefab == null || !CanEmit) return;
+            float speed = TryGetPlayer(out _, out Vector2 velocity) ? velocity.magnitude : 0f;
+            _windDir = windDir;
+            _wind = new Pending { Active = true, FireAt = Time.time + settings.delay, Point = transform.position, Speed = speed };
+        }
+
         // Polen yalnızca açılırken ve açıkken çıkar: tutulabilirlik açılışın ortasında başlar (grabAt), oradaki tutunma da polen verir.
         private bool CanEmit => _cycle.Phase == FlowerPhase.Opening || _cycle.Phase == FlowerPhase.Open;
 
@@ -115,6 +130,7 @@ namespace New_Scripts.Flower
             if (phase == FlowerPhase.Opening || phase == FlowerPhase.Open) return;
             // Uyarı, snap ve kapalıda bekleyen patlama iptal: polen kapanışa ve uyarıya karışmaz.
             for (int i = 0; i < _pending.Length; i++) _pending[i].Active = false;
+            _wind.Active = false;
         }
 
         private void Update()
@@ -125,6 +141,11 @@ namespace New_Scripts.Flower
                 _pending[i].Active = false;
                 if (CanEmit) Burst(_pending[i].Point, _pending[i].Speed);
             }
+            if (_wind.Active && Time.time >= _wind.FireAt)
+            {
+                _wind.Active = false;
+                if (CanEmit) Burst(_wind.Point, _wind.Speed, _windDir);
+            }
         }
 
         /// <summary>
@@ -133,17 +154,19 @@ namespace New_Scripts.Flower
         /// </summary>
         public void DebugBurst(Vector2 point, float speed) => Burst(point, speed);
 
-        private void Burst(Vector2 point, float speed)
+        // wind verilirse polen oyuncuya değil dash yönüne savrulur ve sayısı dashCount'tur.
+        private void Burst(Vector2 point, float speed, Vector2? wind = null)
         {
             if (settings == null || !EnsureFx()) return;
             var s = settings;
 
             Vector2 center = transform.position;
             TryGetPlayer(out Vector2 playerPos, out Vector2 playerVel);
-            Vector2 toPlayer = TryGetPlayer(out _, out _) ? playerPos - center : point - center;
+            Vector2 toward = wind ?? (TryGetPlayer(out _, out _) ? playerPos - center : point - center);
+            float bias = wind.HasValue ? s.dashBias : s.towardBias;
 
             float strength = FlowerPollenMath.Strength(speed, s.minSpeed, s.maxSpeed, s.strengthFloor);
-            int wanted = FlowerPollenMath.Count(strength, s.strengthFloor, s.count.x, s.count.y);
+            int wanted = wind.HasValue ? s.dashCount : FlowerPollenMath.Count(strength, s.strengthFloor, s.count.x, s.count.y);
             int room = Mathf.Max(0, s.maxParticles - AliveParticles);
             int n = Mathf.Min(wanted, room);
             if (n <= 0) return;
@@ -151,7 +174,7 @@ namespace New_Scripts.Flower
             float ortho = Camera.main != null && Camera.main.orthographic ? Camera.main.orthographicSize : 8f;
             float ring = _bloom.OrganRingRadius;
             int organCount = FlowerPollenMath.DefaultOrganCount;
-            int nearTake = FlowerPollenMath.NearestOrgans(Vector2.zero, toPlayer, organCount, s.nearOrgans, _near);
+            int nearTake = FlowerPollenMath.NearestOrgans(Vector2.zero, toward, organCount, s.nearOrgans, _near);
 
             var main1 = _chips.main; main1.gravityModifier = s.gravity;
             var main2 = _pieces.main; main2.gravityModifier = s.gravity;
@@ -164,7 +187,7 @@ namespace New_Scripts.Flower
                 PollenKind kind = FlowerPollenMath.Kind(i, n, s.dotShare, s.ellipseShare);
                 int organ = FlowerPollenMath.PickOrgan(Random.value, Random.value, _near, nearTake, organCount, s.nearShare);
                 Vector2 origin = FlowerPollenMath.OrganPoint(organ, organCount, center, ring);
-                Vector2 dir = FlowerPollenMath.EmitDirection(origin - center, toPlayer, s.towardBias, s.coneDeg, Random.Range(-1f, 1f));
+                Vector2 dir = FlowerPollenMath.EmitDirection(origin - center, toward, bias, s.coneDeg, Random.Range(-1f, 1f));
 
                 Vector2 sp = s.SpeedRange(kind);
                 float v = Random.Range(sp.x, sp.y) * Mathf.Lerp(0.8f, 1f, strength);

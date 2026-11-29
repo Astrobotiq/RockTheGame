@@ -363,6 +363,26 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void KickForPeak_DrivesTheSpringToThatPeak([Values(0.1f, 0.25f)] float peak)
+        {
+            var spring = new UiSpring(FlowerReactMath.PetalStiffness, FlowerReactMath.PetalDamping);
+            spring.Kick(FlowerReactMath.KickForPeak(peak, FlowerReactMath.PetalStiffness, FlowerReactMath.PetalDamping));
+            float max = 0f;
+            for (int i = 0; i < 60; i++) { spring.Step(1f / 60f); max = Mathf.Max(max, spring.Value); }
+            Assert.That(max, Is.EqualTo(peak).Within(peak * 0.1f));
+        }
+
+        [Test]
+        public void DashWindYaw_BendsPetalsDownwind_AndSkipsAlignedPetals()
+        {
+            Vector2 wind = Vector2.right;
+            // Yukarı bakan yaprak sağa (rüzgâr yönüne) eğilir: saat yönünde, yani negatif.
+            Assert.That(FlowerReactMath.DashWindYaw(Vector2.up, wind, 0.2f), Is.EqualTo(-0.2f).Within(1e-5f));
+            Assert.That(FlowerReactMath.DashWindYaw(Vector2.down, wind, 0.2f), Is.EqualTo(0.2f).Within(1e-5f));
+            Assert.That(FlowerReactMath.DashWindYaw(Vector2.right, wind, 0.2f), Is.EqualTo(0f).Within(1e-5f));
+        }
+
+        [Test]
         public void LocalYawSign_AgreesWithBodyAndPartingSigns_InTheWorld()
         {
             // Dünyada: kol yaprağın saat yönündeki yanında (yaprağa göre -teğet tarafı) ise yaprak saat yönünün tersine itilmeli.

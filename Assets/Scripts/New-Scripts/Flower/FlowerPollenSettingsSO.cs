@@ -62,6 +62,12 @@ namespace New_Scripts.Flower
         [Range(0f, 0.6f)] public float inherit = 0.2f;
         public float maxInherit = 3.5f;
 
+        [Header("Dash rüzgârı (dash çiçeğin yakınından geçince)")]
+        [Tooltip("Dökülen parçacık sayısı: tutunmadakinden az, tutunma baskın kalsın. 0 = kapalı.")]
+        [Min(0)] public int dashCount = 10;
+        [Tooltip("Çıkış yönünün dash yönüne eğilimi (0 = tam dışa, 1 = tam dash yönüne).")]
+        [Range(0f, 1f)] public float dashBias = 0.8f;
+
         [Header("Renk (sınıf başına ağırlık: Krem, Beyaz, Lavanta, İndigo, Kobalt)")]
         public Color[] palette =
         {

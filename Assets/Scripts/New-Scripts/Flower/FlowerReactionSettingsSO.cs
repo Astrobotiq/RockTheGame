@@ -32,6 +32,12 @@ namespace New_Scripts.Flower
         [Tooltip("Hız referansı (b/sn). 0 ise PlayerStatsSO.MoveSpeed kullanılır.")]
         public float bodySpeedReference;
 
+        [Header("Dash rüzgârı (dash çiçeğin yakınından geçerken yapraklar savrulup sallanır)")]
+        [Tooltip("Rüzgâra dik yaprağın savrulma tepesi (derece). 0 = kapalı.")]
+        [Range(0f, 30f)] public float dashWindDeg = 14f;
+        [Tooltip("Dash'in çiçek merkezine bu kadar yaklaşması yeter (yaprak boyunun oranı).")]
+        [Range(0.3f, 1.5f)] public float dashWindRadiusRel = 1.2f;
+
         [Header("Yaylar (sertlik / sönüm)")]
         [Tooltip("Yaprak yaw ve eğimi: ζ ≈ 0,49, ~%17 aşım. Yaprak başına seed'den küçük sapma eklenir (yapraklar eşzamanlı oynamasın).")]
         public float petalStiffness = FlowerReactMath.PetalStiffness;

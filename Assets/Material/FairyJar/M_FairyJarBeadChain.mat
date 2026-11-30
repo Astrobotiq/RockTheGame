@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_FairyJarBeadChain
+  m_Shader: {fileID: 4800000, guid: 2340ca8c7b0216a40a3872f1097190d3, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BeadRadius: 0.076
+    - _BeadSpacing: 0.198
+    - _BeadStroke: 0.036
+    - _LineWidth: 0.2
+    - _RopeWidth: 0.032
+    - _UnitsPerU: 1
+    m_Colors:
+    - _Bead0: {r: 0.9882, g: 0.1176, b: 0, a: 1}
+    - _Bead1: {r: 0.9882, g: 0.6824, b: 0.0157, a: 1}
+    - _Bead2: {r: 0.349, g: 0.4902, b: 0.8078, a: 1}
+    - _InkColor: {r: 0.0784, g: 0.0471, b: 0.1098, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

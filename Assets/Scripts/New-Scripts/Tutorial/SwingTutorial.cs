@@ -32,8 +32,7 @@ namespace New_Scripts.Tutorial
 
         private SwingTutorialFlow _flow;
         private PlayerHealth _health;
-        private float _baseFixedDeltaTime;
-        private bool _controllingTime;
+        private TutorialTimeScale _time;
         private SwingTutorialStep _lastStep;
 
         /// <summary>Adım değiştiğinde tetiklenir (ipuçları buna bağlanır).</summary>
@@ -52,7 +51,7 @@ namespace New_Scripts.Tutorial
 
             if (player == null) player = FindFirstObjectByType<PlayerController>();
             _flow = new SwingTutorialFlow(settings);
-            _baseFixedDeltaTime = Time.fixedDeltaTime;
+            _time = new TutorialTimeScale();
         }
 
         private void OnEnable()
@@ -67,7 +66,7 @@ namespace New_Scripts.Tutorial
             if (_health != null) _health.OnDeath -= HandleDeath;
             _health = null;
             // Oda uyutulursa ya da sahne kapanırsa zaman takılı kalmasın.
-            RestoreTime();
+            _time?.Restore();
         }
 
         private void Update()
@@ -77,7 +76,7 @@ namespace New_Scripts.Tutorial
             // Çok oyunculu yarışta timeScale yerel kalır ama rakibin hayaletini de yavaşlatır: tutorial çalışmaz.
             if (PauseManager.IsPauseBlocked)
             {
-                RestoreTime();
+                _time.Restore();
                 return;
             }
 
@@ -90,8 +89,8 @@ namespace New_Scripts.Tutorial
             // Pause'da timeScale'e yazılmaz: PauseManager kendi sakladığı değeri devamda geri verir.
             if (PauseManager.BlocksGameplay) return;
 
-            if (_flow.IsControllingTime) ApplyTime(_flow.TargetTimeScale);
-            else RestoreTime();
+            if (_flow.IsControllingTime) _time.Apply(_flow.TargetTimeScale);
+            else _time.Restore();
         }
 
         private SwingTutorialInput BuildInput()
@@ -132,7 +131,7 @@ namespace New_Scripts.Tutorial
         private void HandleDeath()
         {
             _flow?.Reset();
-            RestoreTime();
+            _time?.Restore();
             PublishStep();
         }
 
@@ -141,23 +140,6 @@ namespace New_Scripts.Tutorial
             if (_flow.Step == _lastStep) return;
             _lastStep = _flow.Step;
             StepChanged?.Invoke(_lastStep);
-        }
-
-        private void ApplyTime(float scale)
-        {
-            _controllingTime = true;
-            Time.timeScale = scale;
-            // Yavaşken fizik adımı da küçülsün ki hareket kesik görünmesin. 0'da FixedUpdate zaten çalışmaz.
-            if (scale > 0f) Time.fixedDeltaTime = _baseFixedDeltaTime * scale;
-        }
-
-        /// <summary>Yalnızca bu bileşen zamanı değiştirdiyse geri yükler; pause'un 0'ını ezmez.</summary>
-        private void RestoreTime()
-        {
-            if (!_controllingTime) return;
-            _controllingTime = false;
-            Time.timeScale = 1f;
-            Time.fixedDeltaTime = _baseFixedDeltaTime;
         }
     }
 }

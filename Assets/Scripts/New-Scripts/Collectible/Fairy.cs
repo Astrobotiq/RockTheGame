@@ -59,6 +59,17 @@ namespace New_Scripts.Collectible
 
         public FairyState State { get; private set; }
         public Transform Target => target;
+        public FairySettingsSO SettingsAsset => Settings;
+
+        // Görsel geri bildirim için bildirimler (FairyJuice dinler); kuralları etkilemez.
+        /// <summary>Kavanozdan çıktı; parametre kullanılmış (dash) olup olmadığı.</summary>
+        public event Action<bool> Released;
+        /// <summary>Toplandı; parametre yeniden doğmaya kalan süre (sn).</summary>
+        public event Action<float> RespawnScheduled;
+        /// <summary>Süresi dolup yeniden toplanabilir oldu.</summary>
+        public event Action Respawned;
+        /// <summary>Ölüm ya da kavanoz sıfırlaması.</summary>
+        public event Action WasReset;
 
         private void Awake()
         {
@@ -165,6 +176,7 @@ namespace New_Scripts.Collectible
             }
             SetAlpha(1f);
             ApplyColliderRule();
+            Released?.Invoke(spent);
         }
 
         /// <summary>Kavanoz sıfırlanınca çağrılır: bekleyen görev iptal, başlangıç konumu, kavanozda, toplanamaz.</summary>
@@ -177,6 +189,7 @@ namespace New_Scripts.Collectible
             State = FairyState.InJar;
             SetAlpha(1f);
             ApplyColliderRule();
+            WasReset?.Invoke();
         }
 
         private void Arrive()
@@ -204,7 +217,9 @@ namespace New_Scripts.Collectible
                 FairyJarAudio.Play(sfxPlayChannel, audioSettings.fairyCollectPopCue, transform.position, spatial: false);
             }
             if (vibrationSettings != null) FairyVibrationSettingsSO.Play(vibrationSettings.fairyCollect);
-            StartRespawn(FairyMotionMath.RespawnWait(Settings.RespawnDelay, 0f));
+            float wait = FairyMotionMath.RespawnWait(Settings.RespawnDelay, 0f);
+            StartRespawn(wait);
+            RespawnScheduled?.Invoke(wait);
         }
 
         private void HandlePlayerDeath()
@@ -215,6 +230,7 @@ namespace New_Scripts.Collectible
             State = FairyState.Live;
             SetAlpha(1f);
             ApplyColliderRule();
+            WasReset?.Invoke();
         }
 
         private void StartRespawn(float seconds)
@@ -240,6 +256,7 @@ namespace New_Scripts.Collectible
             _collectible.ForceReset();
             SetAlpha(1f);
             ApplyColliderRule();
+            Respawned?.Invoke();
             if (audioSettings != null && isActiveAndEnabled)
                 FairyJarAudio.Play(sfxPlayChannel, audioSettings.fairyRespawnCue, transform.position, spatial: true);
         }

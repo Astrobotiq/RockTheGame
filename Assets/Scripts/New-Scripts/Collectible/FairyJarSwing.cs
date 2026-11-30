@@ -38,7 +38,8 @@ namespace New_Scripts.Collectible
         private Quaternion _tiltBaseLocalRotation;
         private PlayerController _player;
         private float _nextJarPushAt;
-        private bool _snapped;
+        private readonly RaycastHit2D[] _castHits = new RaycastHit2D[4];
+        private const float NoOffsetLimit = 1e4f;
         private Vector2[] _points = new Vector2[0];
         private SwingTurnTracker[] _turns = new SwingTurnTracker[0];
         private NoteGate _beadGate;
@@ -66,14 +67,14 @@ namespace New_Scripts.Collectible
         {
             _jar = GetComponent<FairyJar>();
             _jar.Broken += HandleBroken;
-            _jar.ChainSnapped += HandleSnapped;
+            _jar.FallStarted += HandleFallStarted;
             _jar.WasReset += HandleReset;
         }
 
         private void OnDisable()
         {
             _jar.Broken -= HandleBroken;
-            _jar.ChainSnapped -= HandleSnapped;
+            _jar.FallStarted -= HandleFallStarted;
             _jar.WasReset -= HandleReset;
         }
 
@@ -86,6 +87,7 @@ namespace New_Scripts.Collectible
             Vector2 attach = chain.AttachPoint;
             _attachToRoot = (Vector2)transform.position - attach;
             _rope = new FairyJarRope(anchors, attach, _settings.RopeSegments);
+            _jar.RopeDriven = true;
             _points = new Vector2[_rope.RopePointCapacity];
             _turns = new SwingTurnTracker[_rope.RopeCount];
             FairyJarAudioSettingsSO audio = _jar.AudioSettings;
@@ -116,14 +118,22 @@ namespace New_Scripts.Collectible
 
             PushFromPlayer(dt, hanging);
 
-            Vector2 down = _snapped && _jar.FallDirection != Vector2.zero ? _jar.FallDirection : Vector2.down;
+            // Asılı kavanoz yerleştirildiği gibi aşağı sarkar (sapma sınırlı). Düşen kavanoz ve sarkan ip bölgenin güncel
+            // yerçekimini izler (FJB2): sonraki her çevirmede ip de döner.
+            bool falling = _jar.State == FairyJarState.Falling && _rope.JarAttached;
+            Vector2 down = hanging ? Vector2.down : _jar.GravityDirectionNow;
             float damping = _rope.JarAttached ? _settings.JarSwingDamping : _settings.LooseRopeDamping;
-            _rope.Step(dt, down * _settings.RopeGravity, damping, _settings.RopeIterations, _settings.MaxSwingOffset);
+            _rope.Step(dt, down * _settings.RopeGravity, damping, _settings.RopeIterations,
+                falling ? NoOffsetLimit : _settings.MaxSwingOffset);
+            _rope.ResolveCollisions(CastSurface, _settings.RopeSurfaceRadius, _settings.RopeSurfaceFriction);
 
-            if (hanging && _rope.JarAttached)
+            if (_rope.JarAttached && (hanging || falling))
             {
-                transform.position = (Vector3)(_rope.JarPosition + _attachToRoot) + Vector3.forward * transform.position.z;
-                ApplyTilt(_rope.JarPosition.x - _rope.JarRest.x);
+                Vector3 target = (Vector3)(_rope.JarPosition + _attachToRoot) + Vector3.forward * transform.position.z;
+                // Düşen kavanoz ipin ucunu izler; yolda yüzeye değerse kırılır, ip ayrılır (FJB1).
+                if (falling) _jar.MoveFalling(target - transform.position);
+                else transform.position = target;
+                if (_rope.JarAttached) ApplyTilt(_rope.JarPosition.x - _rope.JarRest.x);
             }
 
             TrackBeadClicks(dt);
@@ -232,17 +242,36 @@ namespace New_Scripts.Collectible
             ApplyTilt(0f);
         }
 
-        private void HandleSnapped(FairyJar _)
+        // Zincir kopmaz: kavanoz ipte düşer (FJB1). Yalnızca dönüş izleyicileri sıfırlanır.
+        private void HandleFallStarted(FairyJar _) => ResetTurns();
+
+        // İp noktası için yüzey araması (FJB3): kavanozun katı yüzey maskesi; içinden başlanan yüzey yok sayılır (takılmasın).
+        private bool CastSurface(Vector2 from, Vector2 to, out Vector2 point, out Vector2 normal)
         {
-            _snapped = true;
-            _rope?.ReleaseJar();
-            ResetTurns();
-            ApplyTilt(0f);
+            point = default;
+            normal = default;
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(_jar.SurfaceMask);
+            int count = Physics2D.Linecast(from, to, filter, _castHits);
+            float best = float.MaxValue;
+            bool found = false;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit2D h = _castHits[i];
+                if (h.collider == null || h.fraction <= 0f || h.collider.transform.IsChildOf(transform)) continue;
+                if (h.fraction < best)
+                {
+                    best = h.fraction;
+                    point = h.point;
+                    normal = h.normal;
+                    found = true;
+                }
+            }
+            return found;
         }
 
         private void HandleReset(FairyJar _)
         {
-            _snapped = false;
             _nextJarPushAt = 0f;
             _rope?.Reset();
             ResetTurns();

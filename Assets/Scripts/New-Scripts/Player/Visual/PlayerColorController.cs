@@ -83,6 +83,16 @@ namespace New_Scripts.Player.Visual
             bodyRenderer.SetPropertyBlock(_flashBlock);
         }
 
+        private Tween _flashTween;
+
+        /// <summary>Gövdeyi kısaca <paramref name="color"/> rengine boyar (peri hakkı onayı); süre dolunca söner.</summary>
+        public void FlashOnce(Color color, float amount, float seconds)
+        {
+            _flashTween?.Kill();
+            SetFlash(amount, color);
+            _flashTween = DOVirtual.DelayedCall(seconds, () => SetFlash(0f, color), false).SetLink(gameObject);
+        }
+
         public void SetDashExhausted()
         {
             bodyTween?.Kill();

@@ -180,5 +180,41 @@ namespace RockTheGame.Tests
             Assert.That(rope.JarPosition, Is.EqualTo(rope.JarRest));
             Assert.That(rope.GetVelocity(rope.RopeParticle(0, 3), Dt), Is.EqualTo(Vector2.zero));
         }
+
+        // Zemin y = 0: yukarıdan aşağı geçen nokta yüzeyde durur.
+        private static bool Floor(Vector2 from, Vector2 to, out Vector2 point, out Vector2 normal)
+        {
+            point = default;
+            normal = Vector2.up;
+            if (from.y < 0f || to.y >= 0f) return false;
+            float t = from.y / (from.y - to.y);
+            point = Vector2.Lerp(from, to, t);
+            return true;
+        }
+
+        [Test]
+        public void LooseRope_RestsOnFloor_DoesNotFallThrough()
+        {
+            // İp 4 birim, yatay başlar, tavan ucu zeminden 2 birim yukarıda: bırakılınca zemine yığılır.
+            var rope = new FairyJarRope(new[] { new Vector2(0f, 2f) }, new Vector2(4f, 2f), Segments);
+            rope.ReleaseJar();
+            float lowest = float.MaxValue;
+            for (float t = 0f; t < 4f; t += Dt)
+            {
+                rope.Step(Dt, Down, Damping, Iterations, MaxOffset);
+                rope.ResolveCollisions(Floor, 0.02f, 0.3f);
+                for (int i = 1; i < rope.ParticleCount; i++) lowest = Mathf.Min(lowest, rope.GetPosition(i).y);
+            }
+            Assert.That(lowest, Is.GreaterThanOrEqualTo(-0.001f), "İp noktası zeminin altına geçmemeli");
+        }
+
+        [Test]
+        public void WithoutCollisions_RopeWouldPassThrough()
+        {
+            var rope = new FairyJarRope(new[] { new Vector2(0f, 2f) }, new Vector2(4f, 2f), Segments);
+            rope.ReleaseJar();
+            Run(rope, 2f, Down);
+            Assert.That(rope.GetPosition(rope.RopeParticle(0, Segments - 1)).y, Is.LessThan(-0.5f), "Kurulum: çarpışmasız ip zemini geçer");
+        }
     }
 }

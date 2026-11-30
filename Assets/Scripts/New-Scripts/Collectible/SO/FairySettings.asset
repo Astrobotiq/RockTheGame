@@ -23,3 +23,63 @@ MonoBehaviour:
   JarFallGravity: 40
   JarMaxFallSpeed: 30
   JarBreakHitStop: 0.05
+  RopeSegments: 10
+  RopeIterations: 12
+  RopeGravity: 30
+  JarSwingDamping: 1.2
+  LooseRopeDamping: 0.8
+  MaxSwingOffset: 0.5
+  JarTiltPerUnit: 30
+  MaxJarTilt: 18
+  RopeSurfaceRadius: 0.03
+  RopeSurfaceFriction: 0.3
+  JarPushSpeed: 1.5
+  JarPushInherit: 0.35
+  JarPushMaxSpeed: 5
+  JarPushInterval: 0.12
+  ChainPushInherit: 0.5
+  ChainTouchRadius: 0.15
+  ChainPushMaxSpeed: 6
+  DartRadius: 0.09
+  DartInterval: {x: 0.4, y: 1.1}
+  DartStiffness: 90
+  DartDamping: 11
+  DartInertia: 0.7
+  DartMaxOffset: 0.14
+  TouchSquashKick: 2.6
+  BumpSquashKick: 0.35
+  SquashStiffness: 420
+  SquashDamping: 14
+  TouchGlints: 3
+  FallStretchPerSpeed: 0.006
+  MaxFallStretch: 0.1
+  CrackHold: 0.07
+  BreakCameraImpulse: 0.35
+  BigShards: 6
+  SmallShards: 14
+  BigShardSize: {x: 0.3, y: 0.45}
+  SmallShardSize: {x: 0.13, y: 0.2}
+  ShardSpeed: {x: 4, y: 10}
+  ShardLife: {x: 0.8, y: 1.4}
+  DashConeHalfAngle: 30
+  ImpactConeHalfAngle: 75
+  BreakGlints: 8
+  ImpactDust: 8
+  RefillMotes: 6
+  RefillMoteTime: 0.18
+  RefillMoteStagger: 0.025
+  HandPunch: 0.7
+  BodyFlashTime: 0.08
+  OrbitBreath: 0.08
+  NoticeRadius: 3
+  HopHeight: 0.2
+  FlightSparkInterval: 0.06
+  EscapeStretch: 1.35
+  CollectPopScale: 1.6
+  CollectPopTime: 0.14
+  RespawnGatherTime: 0.5
+  RespawnPopTime: 0.2
+  FxSizeScale: 1.45
+  FxStar: {fileID: 2100000, guid: 9851df8d4bbd32c458c25456b56a5af0, type: 2}
+  FxDot: {fileID: 2100000, guid: 49375afb11c0a3f40bca5cf2862bbeea, type: 2}
+  FxRing: {fileID: 2100000, guid: 0826ac340385353439ba143ff6fca8c7, type: 2}

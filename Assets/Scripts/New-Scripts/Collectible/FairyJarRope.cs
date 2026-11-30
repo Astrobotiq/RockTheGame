@@ -16,6 +16,9 @@ namespace New_Scripts.Collectible
     /// <item><see cref="ReleaseJar"/>: kavanoz ipten ayrılır (kırılma ya da kopma), ipler tavandan serbest sarkar.</item>
     /// </list>
     /// </summary>
+    /// <summary>Eski konumdan yenisine yüzey arar; bulursa temas noktası ve yüzey normali.</summary>
+    public delegate bool SurfaceCast(Vector2 from, Vector2 to, out Vector2 point, out Vector2 normal);
+
     public sealed class FairyJarRope
     {
         public const int JarIndex = 0;
@@ -184,6 +187,28 @@ namespace New_Scripts.Collectible
                         for (int k = rope.Length - 2; k >= 1; k--) KeepWithin(rope[k], _pos[rope[k + 1]], len);
                     for (int k = 1; k < rope.Length - 1; k++) KeepWithin(rope[k], _pos[rope[k - 1]], len);
                 }
+        }
+
+        /// <summary>
+        /// Yüzey çarpışması (FJB3): ip noktası bu adımda bir yüzeyin içine girdiyse (<paramref name="cast"/> eski konumdan yenisine
+        /// bir yüzey bulursa) yüzeyin <paramref name="radius"/> önüne konur, yüzeye doğru hızı silinir, teğet hızı
+        /// <paramref name="friction"/> kadar azalır. Kavanoz noktası hariç (onu <see cref="FairyJar"/> kırar). <see cref="Step"/>'ten sonra.
+        /// </summary>
+        public void ResolveCollisions(SurfaceCast cast, float radius, float friction)
+        {
+            if (cast == null) return;
+            for (int i = 0; i < _pos.Length; i++)
+            {
+                if (i == JarIndex || !IsFree(i)) continue;
+                Vector2 from = _prev[i], to = _pos[i];
+                if ((to - from).sqrMagnitude < 1e-12f || !cast(from, to, out Vector2 point, out Vector2 normal)) continue;
+                _pos[i] = point + normal * radius;
+                Vector2 v = _pos[i] - from;
+                float vn = Vector2.Dot(v, normal);
+                if (vn < 0f) v -= normal * vn;
+                v *= 1f - Mathf.Clamp01(friction);
+                _prev[i] = _pos[i] - v;
+            }
         }
 
         private void KeepWithin(int index, Vector2 center, float maxDistance)

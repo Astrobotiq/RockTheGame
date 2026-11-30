@@ -15,7 +15,7 @@ Shader "RockTheGame/FairyBody"
         _RimColor ("Core Rim (yellow)", Color) = (0.9882, 0.6824, 0.0157, 1)
         _WingColor ("Wing", Color) = (0.8235, 0.9412, 1, 0.75)
         _StarColor ("Star", Color) = (1, 1, 1, 1)
-        _FlapSpeed ("Flap Speed", Float) = 18
+        _FlapFps ("Flap Poses per Second (iki poz)", Float) = 12
         _StarSpeed ("Star Orbit Speed (rad/s)", Float) = 2
     }
 
@@ -36,7 +36,7 @@ Shader "RockTheGame/FairyBody"
 
             fixed4 _RendererColor;
             float4 _QuadRect;
-            float _Unit, _FlapSpeed, _StarSpeed;
+            float _Unit, _FlapFps, _StarSpeed;
             float4 _InkColor, _CoreColor, _RimColor, _WingColor, _StarColor;
 
             fj_v2f vert (fj_appdata v)
@@ -57,8 +57,8 @@ Shader "RockTheGame/FairyBody"
                 float t = _Time.y;
                 float4 col = 0;
 
-                // Kanatlar: dış uçları hafif aşağı, dikey yarıçap çırpar.
-                float flap = 0.35 + 0.65 * abs(sin(t * _FlapSpeed));
+                // Kanatlar: dış uçları hafif aşağı; iki sabit poz arasında atlar (açık / kapalı).
+                float flap = fmod(floor(t * _FlapFps), 2.0) < 0.5 ? 1.0 : 0.4;
                 [unroll] for (int k = 0; k < 2; k++)
                 {
                     float side = k == 0 ? -1.0 : 1.0;

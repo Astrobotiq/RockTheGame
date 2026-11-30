@@ -29,11 +29,11 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BeadRadius: 0.076
-    - _BeadSpacing: 0.198
-    - _BeadStroke: 0.036
-    - _LineWidth: 0.2
-    - _RopeWidth: 0.032
+    - _BeadRadius: 0.152
+    - _BeadSpacing: 0.396
+    - _BeadStroke: 0.072
+    - _LineWidth: 0.4
+    - _RopeWidth: 0.064
     - _UnitsPerU: 1
     m_Colors:
     - _Bead0: {r: 0.9882, g: 0.1176, b: 0, a: 1}

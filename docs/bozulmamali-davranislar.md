@@ -123,7 +123,7 @@ Peri ve cam kavanoz ([`collectibles.md`](systems/collectibles.md), tasarım: [`.
 | J1 | Dash ile kavanoza girmek kavanozu kırar ve slingshot hakkını hemen yeniler; peri hedefe gitmez, toplanamaz hâlde yukarı uçup kaybolur ve kavanoz sıfırlanana kadar dönmez *(30 Kasım 2026, geliştirici kararı)*. Dash kavanozun kenarına teğet geçse de kırar. |
 | J2 | Kavanoz dash'i kesmez, yavaşlatmaz: kavanozla ve kavanozsuz dash aynı yolu alır. |
 | J3 | Dash'siz temas kavanozu kırmaz, hak vermez; oyuncu kavanozun içinden geçer (ölüm kafaları gibi) *(30 Kasım 2026, geliştirici kararı; eskiden katıydı)*. |
-| J4 | Kavanozun bölgesi node ile çevrilince zincir kopar, kavanoz yeni yerçekimi yönünde düşer ve değdiği ilk yüzeyde kırılır; hak yenilenmez, peri canlı uçar. Düşen kavanoz oyuncuyu itmez, öldürmez. |
+| J4 | Kavanozun bölgesi node ile çevrilince kavanoz yeni yerçekimi yönünde düşer ve değdiği ilk yüzeyde kırılır. Zincirli kavanozda zincir kopmaz: kavanoz ipte düşer, ip ancak kavanoz yüzeyde kırılınca ayrılır ve tavanda kalır; ip kavanozu bir yüzeye ulaştırmıyorsa kavanoz ipte asılı kalır *(30 Kasım 2026, geliştirici kararı)*. Zincirsiz kavanoz eskisi gibi serbest düşer; hak yenilenmez, peri canlı uçar. Düşen kavanoz oyuncuyu itmez, öldürmez. |
 | J5 | Ölüm kavanozu asılı hâline, periyi kavanozun içine döndürür; düşerken ölünse de bölgenin ölüm sıfırlaması kavanozu yeniden düşürmez. Dash ile kırılan kavanozdan giden peri süre dolsa da dönmez, yalnızca kavanozla birlikte (ölüm, ceza) geri gelir. |
 
 ## Düzeltilen sapmalar

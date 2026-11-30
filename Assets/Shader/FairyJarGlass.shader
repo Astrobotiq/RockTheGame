@@ -24,6 +24,9 @@ Shader "RockTheGame/FairyJarGlass"
         _Stroke ("Outline Width", Float) = 0.055
         _RedOffset ("Red Offset", Vector) = (0.032, -0.02, 0, 0)
         _TealOffset ("Teal Offset", Vector) = (-0.028, 0.012, 0, 0)
+
+        _Boil ("Line Boil (birim, 8 fps; 0 = kapalı)", Float) = 0.016
+        [PerRendererData] _Crack ("Crack (0/1, kodla)", Float) = 0
     }
 
     SubShader
@@ -44,7 +47,7 @@ Shader "RockTheGame/FairyJarGlass"
             fixed4 _RendererColor;
             float4 _QuadRect;
             float4 _InkColor, _PaperColor, _DotColor, _RedColor, _TealColor, _LidColor, _ShineColor;
-            float _DotPitch, _DotMin, _DotMax, _Stroke;
+            float _DotPitch, _DotMin, _DotMax, _Stroke, _Boil, _Crack;
             float4 _RedOffset, _TealOffset;
 
             fj_v2f vert (fj_appdata v)
@@ -66,9 +69,19 @@ Shader "RockTheGame/FairyJarGlass"
                 return min(body, neck);
             }
 
+            // Doğru parçasına uzaklık (çatlak çizgisi).
+            float segment(float2 p, float2 a, float2 b)
+            {
+                float2 pa = p - a, ba = b - a;
+                return length(pa - ba * saturate(dot(pa, ba) / dot(ba, ba)));
+            }
+
             fixed4 frag (fj_v2f i) : SV_Target
             {
                 float2 p = lerp(_QuadRect.xy, _QuadRect.zw, i.uv.xy);
+                // Çizgi "kaynaması": 8 fps'te bir değişen küçük, yumuşak kayma (elle çizilmiş kare hissi).
+                float boil = floor(_Time.y * 8.0);
+                p += _Boil * float2(sin(p.y * 17.0 + boil * 2.4), sin(p.x * 19.0 + boil * 3.7));
                 float4 col = 0;
 
                 // Cam içi: soluk kâğıt + Ben-Day noktalar (yalnızca gövdenin içinde).
@@ -97,6 +110,21 @@ Shader "RockTheGame/FairyJarGlass"
                 float lid = fj_box(p - float2(0.0, 0.4375), float2(0.3, 0.0625));
                 col = fj_over(col, _LidColor.rgb, _LidColor.a * fj_fill(lid));
                 col = fj_over(col, _InkColor.rgb, _InkColor.a * fj_stroke(lid, 0.04));
+
+                // Dash çatlak karesi: gövde kâğıt rengine döner, mürekkep kontur ve çatlaklar çıkar.
+                if (_Crack > 0.5)
+                {
+                    col = fj_over(col, _PaperColor.rgb, 0.9 * inside);
+                    col = fj_over(col, _InkColor.rgb, fj_stroke(d, _Stroke * 1.4));
+                    float c1 = min(segment(p, float2(-0.40, 0.00), float2(-0.10, -0.06)), segment(p, float2(-0.10, -0.06), float2(0.06, 0.12)));
+                    c1 = min(c1, segment(p, float2(0.06, 0.12), float2(0.00, 0.30)));
+                    c1 = min(c1, segment(p, float2(-0.10, -0.06), float2(-0.19, -0.29)));
+                    c1 = min(c1, segment(p, float2(-0.19, -0.29), float2(-0.09, -0.50)));
+                    c1 = min(c1, segment(p, float2(0.06, 0.12), float2(0.40, 0.19)));
+                    c1 = min(c1, segment(p, float2(-0.10, -0.06), float2(0.17, -0.20)));
+                    c1 = min(c1, segment(p, float2(0.17, -0.20), float2(0.40, -0.23)));
+                    col = fj_over(col, _InkColor.rgb, fj_fill(c1 - 0.022));
+                }
 
                 return col * i.color.a;
             }

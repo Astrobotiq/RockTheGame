@@ -80,14 +80,30 @@ namespace New_Scripts.Collectible
         /// <summary>Kavanoz kırılınca; ikinci parametre dash ile mi kırıldığı. Oda 6 tutorial'ı dinler.</summary>
         public event Action<FairyJar, bool> Broken;
 
-        /// <summary>Bölge çevrilip zincir kopunca (kavanoz düşmeye başlar). <see cref="FairyJarSwing"/> dinler.</summary>
-        public event Action<FairyJar> ChainSnapped;
+        /// <summary>Bölge çevrilip kavanoz düşmeye başlayınca. <see cref="FairyJarSwing"/> dinler.</summary>
+        public event Action<FairyJar> FallStarted;
+
+        /// <summary>
+        /// Düşüşü ip mi sürüyor (FJB1)? <see cref="FairyJarSwing"/> açar: zincir kopmaz, kavanoz ipte yeni yerçekimiyle düşer,
+        /// <see cref="MoveFalling"/> ile ilk değdiği yüzeyde kırılır ve ip ancak o zaman ayrılır. Kapalıysa (zincirsiz kavanoz)
+        /// eski kinematik düşüş.
+        /// </summary>
+        public bool RopeDriven { get; set; }
+
+        /// <summary>Kavanozun bölgesindeki güncel yerçekimi yönü (bölge yoksa aşağı). Sarkan ip de bunu okur (FJB2).</summary>
+        public Vector2 GravityDirectionNow => zone != null ? FairyJarFallMath.Direction(zone.Current.ToSign()) : Vector2.down;
+
+        /// <summary>Düşen kavanozun kırıldığı katı yüzeyler (ip çarpışması da bunu kullanır, FJB3).</summary>
+        public LayerMask SurfaceMask => surfaceMask;
 
         /// <summary>Ölüm ya da ceza sıfırlamasından sonra (kavanoz asılı hâlde, başlangıç konumunda).</summary>
         public event Action<FairyJar> WasReset;
 
-        /// <summary>Kopmadan sonraki düşüş yönü (bölgenin yerçekimi).</summary>
-        public Vector2 FallDirection => _fallDirection;
+        /// <summary>Oyuncu asılı kavanozun içinden geçip ittiğinde; parametre oyuncunun hızı. <see cref="FairyJarJuice"/> dinler.</summary>
+        public event Action<float> Touched;
+
+        /// <summary>Son kırılma bir yüzeye çarparak mı oldu (<see cref="Broken"/> dinleyicileri için).</summary>
+        public bool LastBreakOnSurface { get; private set; }
 
         public FairySettingsSO SettingsAsset => Settings;
         public FairyJarAudioSettingsSO AudioSettings => audioSettings;
@@ -142,7 +158,7 @@ namespace New_Scripts.Collectible
                     FairyJarAudio.Play(sfxPlayChannel, audioSettings.slingshotRefillCue, transform.position, spatial: false);
             }
 
-            if (State != FairyJarState.Falling || HitStopEvents.IsActive) return;
+            if (State != FairyJarState.Falling || HitStopEvents.IsActive || RopeDriven) return;
 
             float dt = Time.fixedDeltaTime;
             _fallSpeed = FairyJarFallMath.Step(_fallSpeed, Settings.JarFallGravity, Settings.JarMaxFallSpeed, dt);
@@ -206,15 +222,42 @@ namespace New_Scripts.Collectible
             if (State == FairyJarState.Falling) return; // Kopmuş zincir geri gelmez; yalnızca yön döner.
 
             State = FairyJarState.Falling;
-            if (audioSettings != null)
+            // İpte düşen kavanozun zinciri kopmaz; kopma sesi yalnızca zincirsiz (kinematik) düşüşte.
+            if (audioSettings != null && !RopeDriven)
                 FairyJarAudio.Play(sfxPlayChannel, audioSettings.chainSnapCue, transform.position, spatial: true);
-            ChainSnapped?.Invoke(this); // Zincir tavanda kalır ve sarkar (FairyJarSwing).
+            FallStarted?.Invoke(this);
+        }
+
+        /// <summary>
+        /// İpte düşen kavanozu <paramref name="delta"/> kadar taşır (<see cref="FairyJarSwing"/>). Yol üstünde bir yüzey varsa
+        /// oraya kadar gider ve yüzeyde kırılır (hak yok, peri canlı); kırıldıysa true.
+        /// </summary>
+        public bool MoveFalling(Vector2 delta)
+        {
+            if (State != FairyJarState.Falling) return false;
+            float dist = delta.magnitude;
+            if (dist < 1e-6f) return false;
+
+            Vector2 saved = _fallDirection;
+            _fallDirection = delta / dist; // CastSurface tek yönlü platformu bu yöne göre değerlendirir.
+            bool hit = CastSurface(dist, out float hitDistance);
+            Vector2 dir = _fallDirection;
+            _fallDirection = saved;
+            if (hit)
+            {
+                transform.position += (Vector3)(dir * hitDistance);
+                Break(false, onSurface: true);
+                return true;
+            }
+            transform.position += (Vector3)delta;
+            return false;
         }
 
         /// <summary>Oyuncu kavanozun içinden geçti (<see cref="FairyJarSwing"/>). Dokunma sesi, kavanoz başına soğumalı.</summary>
         public void NotifyTouched(float playerSpeed)
         {
             if (State != FairyJarState.Hanging) return;
+            Touched?.Invoke(playerSpeed);
             // Dokunma titreşimi varsayılan kapalı (süre 0); açılırsa kavanoz başına soğumalı.
             if (vibrationSettings != null && vibrationSettings.jarTouch.duration > 0f && Time.time >= _nextTouchRumbleAt)
             {
@@ -232,6 +275,7 @@ namespace New_Scripts.Collectible
         private void Break(bool byDash, bool onSurface = false)
         {
             State = FairyJarState.Broken;
+            LastBreakOnSurface = onSurface;
             _box.enabled = false;
             if (intactVisual != null) intactVisual.SetActive(false);
             if (brokenVisual != null) brokenVisual.SetActive(true);

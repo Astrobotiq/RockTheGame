@@ -5068,11 +5068,11 @@ LineRenderer:
   m_SortingOrder: 6
   m_MaskInteraction: 0
   m_Positions:
-  - {x: 0, y: 3.5, z: 0}
+  - {x: 0, y: 2.5, z: 0}
   - {x: 0, y: 0.5, z: 0}
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 0.2
+    widthMultiplier: 0.4
     widthCurve:
       serializedVersion: 2
       m_Curve:
@@ -5456,7 +5456,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 0.62
+      scalar: 1.736
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -10076,6 +10076,7 @@ GameObject:
   - component: {fileID: 2751303120630289458}
   - component: {fileID: 6242636712549192047}
   - component: {fileID: 5263354250336199301}
+  - component: {fileID: 2088324929766734107}
   m_Layer: 0
   m_Name: FairyJar
   m_TagString: Untagged
@@ -10093,7 +10094,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8220820954598217070}
@@ -10215,6 +10216,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Collectible.FairyJarSwing
   chain: {fileID: 6242636712549192047}
   tiltVisual: {fileID: 8220820954598217070}
+--- !u!114 &2088324929766734107
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7140997766714986210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3116b78732d7a8f4687d9a8c3e7f3134, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Collectible.FairyJarJuice
+  glass: {fileID: 4958450526970020744}
+  intactVisual: {fileID: 5722819147504994539}
+  shards: {fileID: 2334978754275398563}
+  lidPiece: {fileID: 1491247909161660619}
 --- !u!1001 &8338141177275012668
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10267,9 +10284,25 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6526756448272340390, guid: 0239577d676d74d4ba4785993577b0c9, type: 3}
+      propertyPath: m_Radius
+      value: 0.2
+      objectReference: {fileID: 0}
     - target: {fileID: 6613514059935216808, guid: 0239577d676d74d4ba4785993577b0c9, type: 3}
       propertyPath: m_Name
       value: Fairy
+      objectReference: {fileID: 0}
+    - target: {fileID: 6805079745921632602, guid: 0239577d676d74d4ba4785993577b0c9, type: 3}
+      propertyPath: m_Parameters.widthMultiplier
+      value: 0.36
+      objectReference: {fileID: 0}
+    - target: {fileID: 8687862049056172480, guid: 0239577d676d74d4ba4785993577b0c9, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8687862049056172480, guid: 0239577d676d74d4ba4785993577b0c9, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

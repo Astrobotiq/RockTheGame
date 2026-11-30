@@ -247,7 +247,7 @@ namespace RockTheGame.Tests.PlayMode
             Assert.Greater(furthestLeftEdge, jarRect.xMax, "Kavanoz geçirgen olmalı: oyuncu içinden geçip öbür yana çıkmalı");
         }
 
-        // J4: bölge çevrilince kavanoz düşer, zeminde kırılır; hak yenilenmez, peri canlı uçar.
+        // J4 (zincirsiz kavanoz, kinematik düşüş): bölge çevrilince kavanoz düşer, zeminde kırılır; hak yenilenmez, peri canlı uçar.
         [UnityTest]
         public IEnumerator J4_FlipDropsJarAndBreaksWithoutRefill()
         {
@@ -273,6 +273,48 @@ namespace RockTheGame.Tests.PlayMode
             float deadline = Time.time + 1f;
             while (fairy.State != FairyState.Live && Time.time < deadline) yield return null;
             Assert.AreEqual(FairyState.Live, fairy.State, "Peri canlı (toplanabilir) olmalı");
+        }
+
+        // J4 (ipli kavanoz, FJB1): bölge çevrilince zincir kopmaz; kavanoz ipte yeni yönde düşer, değdiği yüzeyde kırılır, ip
+        // tavanda kalır. Hak yenilenmez.
+        [UnityTest]
+        public IEnumerator J4_RopeJar_FallsOnRopeAndBreaksOnSurface()
+        {
+            Vector2 jarPos = Origin + new Vector2(30f, 0f);
+            GravityZone zone = SpawnZone(jarPos, new Vector2(10f, 10f), GravityDirection.Down);
+            SpawnBox("JarCeiling", jarPos + new Vector2(0f, 3.5f), new Vector2(6f, 1f), 0f); // alt yüzü y + 3
+            FairyJar jar = SpawnJar(jarPos, null, zone, out _);
+
+            jar.gameObject.SetActive(false);
+            var lineGo = new GameObject("Chain");
+            lineGo.transform.SetParent(jar.transform, false);
+            var line = lineGo.AddComponent<LineRenderer>();
+            var chain = jar.gameObject.AddComponent<FairyJarChain>();
+            chain.Configure(line, (LayerMask)(1 << GroundLayer), new Vector2(0f, JarSize.y / 2f));
+            var swing = jar.gameObject.AddComponent<FairyJarSwing>();
+            SetField(swing, "chain", chain);
+            SetField(jar, "chainVisual", lineGo);
+            jar.gameObject.SetActive(true);
+            Physics2D.SyncTransforms();
+            Assert.IsTrue(chain.AttachToCeiling(), "Kurulum: tavan bulunmalı");
+
+            bool byDash = true;
+            jar.Broken += (_, dash) => byDash = dash;
+            yield return null;
+            yield return WaitFixedSteps(5);
+            Assert.IsTrue(jar.RopeDriven, "Kurulum: ip düşüşü sürmeli");
+
+            Player.UseSlingshot();
+            zone.Flip(); // Down → Up: kavanoz ipte tavana doğru düşer.
+            yield return WaitFixedSteps(3);
+            Assert.AreEqual(FairyJarState.Falling, jar.State);
+            Assert.Greater(jar.transform.position.y, jarPos.y, "Kavanoz ipte yukarı hareket etmeli");
+
+            yield return WaitForJar(jar, FairyJarState.Broken);
+            Assert.IsFalse(byDash);
+            Assert.IsFalse(Player.CanSlingshot, "Yerçekimiyle kırılma hak vermemeli");
+            Assert.That(jar.transform.position.y + JarSize.y / 2f, Is.EqualTo(jarPos.y + 3f).Within(0.15f), "Tavanda kırılmalı");
+            Assert.IsTrue(lineGo.activeInHierarchy, "Zincir tavanda kalmalı");
         }
 
         // J5: ölüm kavanozu ve periyi başlangıç hâline döndürür.

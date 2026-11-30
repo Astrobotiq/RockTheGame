@@ -19,6 +19,17 @@ namespace New_Scripts.Player.Visual
         [SerializeField] private Transform hand;
         [SerializeField] private ArmVisualSettingsSO settings;
 
+        /// <summary>Bu kolun ait olduğu oyuncu.</summary>
+        public PlayerController Owner => player;
+
+        /// <summary>Eli anlık büyütür (0.7 = 1.7 kat), yay geri döndürür.</summary>
+        public void Punch(float amount)
+        {
+            if (_punch == null) return;
+            _punch.Value = amount;
+            _punch.Velocity = 0f;
+        }
+
         private UiSpring _handX, _handY, _midX, _midY, _punch;
         private SpriteRenderer _handRenderer;
         private Collider2D _playerCollider;

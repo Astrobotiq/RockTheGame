@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Cam kavanoz, zincir ve peri: görsel yönler</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --red:#FC1E00; --yel:#FCAE04; --blue:#597DCE; --teal:#289AA4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#e2dfd8; color:var(--ink); font:15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding:20px 28px 8px; }
+  h1 { margin:0 0 4px; font-size:26px; letter-spacing:-.5px; }
+  h2 { margin:28px 0 10px; font-size:19px; border-bottom:3px solid var(--ink); padding-bottom:4px; }
+  .sub { color:#4E4A4E; max-width:900px; }
+  main { padding:0 28px 40px; }
+  .stage { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
+  .stage canvas { border:3px solid var(--ink); background:#fff; }
+  .ctrl { min-width:260px; max-width:320px; }
+  .ctrl fieldset { border:2px solid var(--ink); margin:0 0 10px; padding:8px 10px; }
+  .ctrl legend { font-weight:700; padding:0 4px; }
+  .ctrl label { display:block; cursor:pointer; }
+  button { font:inherit; font-weight:700; border:3px solid var(--ink); background:var(--yel); padding:6px 12px; margin:0 6px 6px 0; cursor:pointer; }
+  button:hover { background:var(--paper); }
+  .pick { font-size:14px; background:var(--paper); border:2px solid var(--ink); padding:8px 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:14px; }
+  .card { border:3px solid var(--ink); background:var(--paper); cursor:pointer; transition:transform .12s; }
+  .card:hover { transform:translate(-2px,-2px); box-shadow:4px 4px 0 var(--ink); }
+  .card.sel { outline:5px solid var(--red); outline-offset:-1px; }
+  .card canvas { display:block; width:100%; height:auto; border-bottom:3px solid var(--ink); }
+  .card .t { padding:8px 10px 10px; font-size:13.5px; }
+  .card b { font-size:15px; display:block; margin-bottom:2px; }
+  .card .pc { margin-top:5px; color:#4E4A4E; }
+  .note { font-size:13px; color:#4E4A4E; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cam kavanoz, zincir ve peri: görsel yönler</h1>
+  <div class="sub">Her grupta 4 seçenek. Bir karta tıklayınca o seçenek üstteki büyük önizlemeye girer, diğer kartlar da seçtiklerinle birlikte çizilir. Sağdaki küçük kavanoz yaklaşık oyun boyunda. Arka planlar ve CRT burada yaklaşık taklit; Unity'de gerçek arka plan shader'ıyla denenmedi.</div>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="big" width="900" height="520" style="width:900px;height:520px"></canvas>
+    <div class="ctrl">
+      <fieldset><legend>Arka plan</legend>
+        <label><input type="radio" name="bg" value="shapes" checked> Şekiller (kırık beyaz, şu an takılı)</label>
+        <label><input type="radio" name="bg" value="hatch"> Tarama (mavi + yeşil)</label>
+        <label><input type="radio" name="bg" value="sky"> Düz gökyüzü</label>
+        <label style="margin-top:6px"><input type="checkbox" id="crt"> CRT taklidi (piksel + tarama çizgisi)</label>
+      </fieldset>
+      <fieldset><legend>Dene</legend>
+        <button id="bDash">Dash ile kır</button><button id="bGrav">Yerçekimini çevir</button><button id="bReset">Sıfırla</button>
+        <div class="note">Dash: peri soluk (kullanılmış) uçar. Yerçekimi: zincir kopar, kavanoz düşüp yerde kırılır, peri canlı uçar.</div>
+      </fieldset>
+      <div class="pick" id="pick"></div>
+    </div>
+  </div>
+
+  <h2>Kavanoz</h2><div class="grid" id="gJar"></div>
+  <h2>Zincir</h2><div class="grid" id="gChain"></div>
+  <h2>Peri</h2><div class="grid" id="gFairy"></div>
+</main>
+
+<script>
+const INK = '#140C1C', PAPER = '#F1E6C7', RED = '#FC1E00', YEL = '#FCAE04', BLUE = '#597DCE', TEAL = '#289AA4';
+
+// ---------- seeded random ----------
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+// ---------- backgrounds ----------
+const bgCache = {};
+function bgCanvas(kind, w, h) {
+  const key = kind + w + 'x' + h;
+  if (bgCache[key]) return bgCache[key];
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  if (kind === 'sky') { g.fillStyle = '#71BAEA'; g.fillRect(0, 0, w, h); }
+  else if (kind === 'hatch') {
+    g.fillStyle = '#2f5f9e'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(52,168,83,.28)'; g.lineWidth = 5; const r = rng(3);
+    for (let x = -h; x < w; x += 22) { g.beginPath(); g.moveTo(x + r() * 4, h); g.lineTo(x + h + r() * 4, 0); g.stroke(); }
+  } else {
+    g.fillStyle = '#EDE7D9'; g.fillRect(0, 0, w, h); const r = rng(7);
+    const cols = ['rgba(20,12,28,.30)', 'rgba(252,30,0,.30)', 'rgba(89,125,206,.32)', 'rgba(252,174,4,.38)'];
+    for (let i = 0; i < w * h / 9000; i++) {
+      const x = r() * w, y = r() * h, s = 12 + r() * 34; g.fillStyle = cols[(r() * 4) | 0];
+      const k = r(); g.beginPath();
+      if (k < .33) g.arc(x, y, s / 2, 0, 7);
+      else if (k < .66) g.rect(x - s / 2, y - s / 2, s, s);
+      else { g.moveTo(x, y - s / 2); g.lineTo(x + s / 2, y + s / 2); g.lineTo(x - s / 2, y + s / 2); }
+      g.fill();
+    }
+    g.fillStyle = 'rgba(20,12,28,.25)';
+    for (let i = 0; i < w * h / 4000; i++) { const x = r() * w, y = r() * h, s = 3 + r() * 4; g.fillRect(x, y, s, s); }
+  }
+  return bgCache[key] = c;
+}
+
+// ---------- helpers ----------
+function star(g, x, y, r1, r2, n, rot) {
+  g.beginPath();
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, r = i % 2 ? r2 : r1; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  g.closePath();
+}
+function glow(g, x, y, r, col, a) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, col.replace('A', a)); gr.addColorStop(1, col.replace('A', 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+// ---------- JARS (top of jar at local y=0, centred on x=0) ----------
+function jarBodyPath(g, s) {
+  const W = 40 * s, H = 50 * s, nw = 26 * s, nh = 7 * s, y0 = 6 * s, c = 7 * s;
+  g.beginPath();
+  g.moveTo(-nw / 2, y0); g.lineTo(nw / 2, y0); g.lineTo(nw / 2, y0 + nh);
+  g.quadraticCurveTo(W / 2, y0 + nh, W / 2, y0 + nh + 10 * s);
+  g.lineTo(W / 2, y0 + H - c); g.quadraticCurveTo(W / 2, y0 + H, W / 2 - c, y0 + H);
+  g.lineTo(-W / 2 + c, y0 + H); g.quadraticCurveTo(-W / 2, y0 + H, -W / 2, y0 + H - c);
+  g.lineTo(-W / 2, y0 + nh + 10 * s); g.quadraticCurveTo(-W / 2, y0 + nh, -nw / 2, y0 + nh);
+  g.closePath();
+}
+const JARS = [
+  { name: 'J1 · Kalın konturlu cam', pitch: 'Kalın mor-siyah kontur, hafif mavi cam, iki beyaz çapraz parlama, mantar kapak.',
+    pc: '+ Her arka planda en okunaklı. − En "sıradan" olanı.', glass: 'rgba(170,220,250,.55)', fy: 34, h: 56,
+    back(g, s) { jarBodyPath(g, s); g.fillStyle = 'rgba(170,220,250,.28)'; g.fill(); },
+    front(g, s) {
+      g.save(); jarBodyPath(g, s); g.clip();
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineCap = 'round';
+      g.lineWidth = 4 * s; g.beginPath(); g.moveTo(-14 * s, 30 * s); g.lineTo(-6 * s, 18 * s); g.stroke();
+      g.lineWidth = 2 * s; g.beginPath(); g.moveTo(-14 * s, 40 * s); g.lineTo(-11 * s, 35 * s); g.stroke();
+      g.restore();
+      jarBodyPath(g, s); g.strokeStyle = INK; g.lineWidth = 3 * s; g.lineJoin = 'round'; g.stroke();
+      rr(g, -15 * s, 0, 30 * s, 7 * s, 2 * s); g.fillStyle = '#854C30'; g.fill(); g.lineWidth = 2.5 * s; g.stroke();
+    } },
+  { name: 'J2 · Ben-Day baskı cam', pitch: 'Cam, kenara doğru büyüyen yuvarlak noktalarla; kontur kırmızı ve teal kaymış iki baskı (misregistration).',
+    pc: '+ Halftone platform diliyle akraba. − Tarama arka planında nokta deseni karışabilir.', glass: 'rgba(40,154,164,.6)', fy: 34, h: 56,
+    back(g, s) {
+      g.save(); jarBodyPath(g, s); g.fillStyle = 'rgba(241,230,199,.35)'; g.fill(); g.clip();
+      g.fillStyle = 'rgba(40,154,164,.55)'; const st = 4.2 * s;
+      for (let y = 6 * s; y < 58 * s; y += st) for (let x = -22 * s; x < 22 * s; x += st) {
+        const ox = ((y / st) | 0) % 2 ? st / 2 : 0, d = Math.abs(x + ox) / (20 * s);
+        const r = st * .48 * Math.min(1, d * d * 1.1 + .12); g.beginPath(); g.arc(x + ox, y, r, 0, 7); g.fill();
+      }
+      g.restore();
+    },
+    front(g, s) {
+      g.lineJoin = 'round'; g.lineWidth = 3 * s;
+      g.save(); g.translate(1.6 * s, 1 * s); jarBodyPath(g, s); g.strokeStyle = 'rgba(252,30,0,.85)'; g.stroke(); g.restore();
+      g.save(); g.translate(-1.4 * s, -.6 * s); jarBodyPath(g, s); g.strokeStyle = 'rgba(40,154,164,.95)'; g.stroke(); g.restore();
+      g.save(); jarBodyPath(g, s); g.clip(); g.fillStyle = 'rgba(255,255,255,.9)';
+      g.beginPath(); g.ellipse(-11 * s, 30 * s, 2.5 * s, 9 * s, .35, 0, 7); g.fill(); g.restore();
+      rr(g, -15 * s, 0, 30 * s, 7 * s, 0); g.fillStyle = YEL; g.fill(); g.strokeStyle = INK; g.lineWidth = 2 * s; g.stroke();
+    } },
+  { name: 'J3 · Pirinç fener', pitch: 'Pirinç tepe ve taban, iki kalın dikme, aradaki camlar düz. Kavanozdan çok kafes okunur.',
+    pc: '+ "Kır, içindekini kurtar" fikri hemen anlaşılır, silüeti net. − Dikmeler periyi biraz kapatır.', glass: 'rgba(250,240,200,.6)', fy: 31, h: 58,
+    back(g, s) { g.fillStyle = 'rgba(250,240,200,.30)'; g.fillRect(-17 * s, 9 * s, 34 * s, 42 * s); },
+    front(g, s) {
+      g.strokeStyle = INK; g.lineJoin = 'round'; g.lineWidth = 2.5 * s;
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2 * s;
+      g.beginPath(); g.moveTo(-11 * s, 40 * s); g.lineTo(-4 * s, 16 * s); g.stroke();
+      g.strokeStyle = INK; g.lineWidth = 2.5 * s; g.strokeRect(-17 * s, 9 * s, 34 * s, 42 * s);
+      g.fillStyle = '#C89A31';
+      for (const x of [-17, 17]) { g.fillRect((x - 2.5) * s, 9 * s, 5 * s, 42 * s); g.strokeRect((x - 2.5) * s, 9 * s, 5 * s, 42 * s); }
+      g.beginPath(); g.moveTo(-10 * s, 1 * s); g.lineTo(10 * s, 1 * s); g.lineTo(20 * s, 10 * s); g.lineTo(-20 * s, 10 * s); g.closePath(); g.fill(); g.stroke();
+      rr(g, -21 * s, 50 * s, 42 * s, 7 * s, 2 * s); g.fill(); g.stroke();
+      g.beginPath(); g.arc(0, -1 * s, 3 * s, 0, 7); g.stroke();
+    } },
+  { name: 'J4 · Fanus (bell jar)', pitch: 'Kubbe cam, tepesinde topuz, ahşap taban. Kenarlar daha opak (fresnel), içinden yavaşça bir ışık bandı geçer.',
+    pc: '+ En "cam" hissi veren, peri müze objesi gibi durur. − Kontur ince, kırık beyaz zeminde silüet zayıflar.', glass: 'rgba(220,240,255,.7)', fy: 33, h: 60,
+    back(g, s) {
+      const gr = g.createLinearGradient(-18 * s, 0, 18 * s, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,.6)'); gr.addColorStop(.18, 'rgba(200,235,255,.12)');
+      gr.addColorStop(.82, 'rgba(200,235,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,.6)');
+      this.dome(g, s); g.fillStyle = gr; g.fill();
+    },
+    dome(g, s) { g.beginPath(); g.moveTo(-18 * s, 54 * s); g.lineTo(-18 * s, 26 * s); g.arc(0, 26 * s, 18 * s, Math.PI, 0); g.lineTo(18 * s, 54 * s); g.closePath(); },
+    front(g, s, t) {
+      g.save(); this.dome(g, s); g.clip();
+      const x = ((t * .35) % 1.8 - .4) * 50 * s - 25 * s;
+      g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath();
+      g.moveTo(x, 0); g.lineTo(x + 7 * s, 0); g.lineTo(x - 13 * s, 60 * s); g.lineTo(x - 20 * s, 60 * s); g.fill();
+      g.restore();
+      this.dome(g, s); g.strokeStyle = 'rgba(20,12,28,.75)'; g.lineWidth = 1.6 * s; g.stroke();
+      g.fillStyle = '#854C30'; g.strokeStyle = INK; g.lineWidth = 2 * s;
+      rr(g, -24 * s, 54 * s, 48 * s, 6 * s, 2 * s); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(230,245,255,.9)'; g.beginPath(); g.arc(0, 4 * s, 4 * s, 0, 7); g.fill(); g.stroke();
+    } },
+];
+
+// ---------- CHAINS: from (0,0) down to (0,L) ----------
+const CHAINS = [
+  { name: 'Z1 · Klasik halka', pitch: 'Sırayla düz ve yandan görünen gri halkalar, mor-siyah konturlu.',
+    pc: '+ Herkes "zincir" diye okur, kopunca halka saçmak kolay. − Küçük boyda gri bir çizgiye döner.',
+    draw(g, L, s) {
+      const st = 8 * s;
+      for (let y = 0, i = 0; y < L - 1; y += st, i++) {
+        if (i % 2 === 0) { g.beginPath(); g.ellipse(0, y + st * .6, 3.2 * s, 5.5 * s, 0, 0, 7); g.strokeStyle = INK; g.lineWidth = 3.4 * s; g.stroke(); g.strokeStyle = '#AFBBC3'; g.lineWidth = 1.4 * s; g.stroke(); }
+        else { g.fillStyle = '#858D99'; g.fillRect(-1.3 * s, y - 1 * s, 2.6 * s, st + 2 * s); g.strokeStyle = INK; g.lineWidth = 1.2 * s; g.strokeRect(-1.3 * s, y - 1 * s, 2.6 * s, st + 2 * s); }
+      }
+    } },
+  { name: 'Z2 · Bauhaus boncuk', pitch: 'İnce mürekkep ip üstünde kırmızı, sarı ve mavi boncuklar.',
+    pc: '+ Menü ve spiral node diliyle aynı aile, renkli olduğu için uzaktan seçilir. − Zincirin "ağırlığı" yok, oyuncak gibi.',
+    draw(g, L, s) {
+      g.strokeStyle = INK; g.lineWidth = 1.6 * s; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, L); g.stroke();
+      const cols = [RED, YEL, BLUE]; const st = 10 * s;
+      for (let y = st * .6, i = 0; y < L - 3 * s; y += st, i++) { g.beginPath(); g.arc(0, y, 3.8 * s, 0, 7); g.fillStyle = cols[i % 3]; g.fill(); g.lineWidth = 1.8 * s; g.stroke(); }
+    } },
+  { name: 'Z3 · Brütal blok şerit', pitch: 'Mürekkep ve kâğıt rengi sırayla dikdörtgen bloklar, hafif şaşırtmalı. Endüstriyel askı.',
+    pc: '+ Brütalist UI ile uyumlu, her zeminde kontrastlı. − Zincir mi kablo mu, ilk bakışta belirsiz.',
+    draw(g, L, s) {
+      const st = 9 * s;
+      for (let y = 0, i = 0; y < L - 1; y += st, i++) {
+        const w = (i % 2 ? 5 : 7) * s, ox = (i % 2 ? .8 : -.8) * s;
+        g.fillStyle = i % 2 ? PAPER : INK; g.fillRect(-w / 2 + ox, y, w, st - 1 * s);
+        g.strokeStyle = INK; g.lineWidth = 1.4 * s; g.strokeRect(-w / 2 + ox, y, w, st - 1 * s);
+      }
+    } },
+  { name: 'Z4 · Işık ipliği', pitch: 'Zincir yerine perinin renginde parlayan ince iplik; kıvılcımlar iplik boyunca aşağı akar. Peri kavanozu sihirle taşıyor gibi.',
+    pc: '+ En büyülü, periyle bağ kurar, kopuşu güzel bir patlama olur. − GDD "zincir" diyor; "dash ile kır" fikri biraz silikleşir.',
+    draw(g, L, s, t) {
+      g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,241,87,.35)'; g.lineWidth = 6 * s; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, L); g.stroke();
+      g.strokeStyle = '#FFF6B0'; g.lineWidth = 1.8 * s; g.beginPath();
+      for (let y = 0; y <= L; y += 3) g.lineTo(Math.sin(y * .09 / s - t * 5) * 1.3 * s, y);
+      g.stroke();
+      for (let k = 0; k < 3; k++) { const y = ((t * 40 * s + k * L / 3) % L); g.fillStyle = '#fff'; star(g, 0, y, 3.2 * s, 1 * s, 4, t * 3); g.fill(); }
+    } },
+];
+
+// ---------- FAIRIES: centre (x,y) ----------
+const FAIRIES = [
+  { name: 'P1 · Klasik ışık perisi', pitch: 'Sarı-beyaz parlayan çekirdek, iki şeffaf çırpan kanat, çevresinde küçük yıldızlar.',
+    pc: '+ "Peri" en hızlı bu okunur (Zelda havası). − Kırık beyaz zeminde parıltı kaybolur, kontur şart.', col: 'rgba(255,240,140,A)',
+    draw(g, x, y, s, t, a, trail, noGlow) {
+      g.globalAlpha = a; if (!noGlow) glow(g, x, y, 16 * s, 'rgba(255,240,140,A)', .9);
+      const f = .35 + .65 * Math.abs(Math.sin(t * 18));
+      g.fillStyle = 'rgba(210,240,255,.75)'; g.strokeStyle = INK; g.lineWidth = 1.1 * s;
+      for (const d of [-1, 1]) { g.beginPath(); g.ellipse(x + d * 6 * s, y - 2 * s, 5 * s, 3 * s * f, d * .5, 0, 7); g.fill(); g.stroke(); }
+      g.beginPath(); g.arc(x, y, 4 * s, 0, 7); g.fillStyle = '#FFFBE0'; g.fill(); g.lineWidth = 1.6 * s; g.stroke();
+      for (let k = 0; k < 3; k++) { const an = t * 2 + k * 2.1; g.fillStyle = '#fff'; star(g, x + Math.cos(an) * 11 * s, y + Math.sin(an) * 9 * s, 2.4 * s, .8 * s, 4, 0); g.fill(); }
+      g.globalAlpha = 1;
+    } },
+  { name: 'P2 · Nokta ve yörünge', pitch: 'Sarı çekirdek nokta + etrafında dönen üç küçük nokta (kırmızı, mavi, mürekkep). Spiral node B2 ile aynı Kandinsky dili.',
+    pc: '+ Oyunun yeni görsel diliyle en tutarlı, her zeminde net. − Canlı bir varlık değil, bir sembol gibi.', col: 'rgba(252,174,4,A)',
+    draw(g, x, y, s, t, a) {
+      g.globalAlpha = a;
+      g.strokeStyle = 'rgba(20,12,28,.35)'; g.lineWidth = 1 * s; g.beginPath(); g.ellipse(x, y, 11 * s, 7 * s, 0, 0, 7); g.stroke();
+      const cols = [RED, BLUE, INK], back = [], frontD = [];
+      for (let k = 0; k < 3; k++) { const an = t * 3 + k * 2.09; (Math.sin(an) < 0 ? back : frontD).push([Math.cos(an) * 11 * s, Math.sin(an) * 7 * s, cols[k]]); }
+      const dot = d => { g.beginPath(); g.arc(x + d[0], y + d[1], 2.4 * s, 0, 7); g.fillStyle = d[2]; g.fill(); };
+      back.forEach(dot);
+      const p = 1 + .12 * Math.sin(t * 6);
+      g.beginPath(); g.arc(x, y, 5.5 * s * p, 0, 7); g.fillStyle = YEL; g.fill(); g.strokeStyle = INK; g.lineWidth = 2 * s; g.stroke();
+      frontD.forEach(dot);
+      g.globalAlpha = 1;
+    } },
+  { name: 'P3 · Kıvılcım ve iz', pitch: 'Dönen, nabız atan dört köşeli yıldız; arkasında küçülen halftone noktalardan bir iz bırakır.',
+    pc: '+ Hızlı oyunda hareketiyle dikkat çeker, iz halftone diliyle uyumlu. − Kavanoz içinde iz sıkışır, serbestken parlar.', col: 'rgba(255,241,87,A)',
+    pos(t) { return [Math.sin(t * 1.7) * 6, Math.sin(t * 2.6) * 4]; },
+    draw(g, x, y, s, t, a, trail) {
+      g.globalAlpha = a;
+      if (trail) for (let k = 6; k >= 1; k--) { const [dx, dy] = trail(t - k * .05); g.fillStyle = `rgba(252,174,4,${.7 - k * .09})`; g.beginPath(); g.arc(dx, dy, (3.4 - k * .45) * s, 0, 7); g.fill(); }
+      glow(g, x, y, 12 * s, 'rgba(255,241,87,A)', .8);
+      const p = 1 + .25 * Math.sin(t * 8);
+      star(g, x, y, 8 * s * p, 2.4 * s, 4, t * 2); g.fillStyle = '#FFF157'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.6 * s; g.lineJoin = 'round'; g.stroke();
+      g.globalAlpha = 1;
+    } },
+  { name: 'P4 · Gözlü küçük yaratık', pitch: 'Damla gövdeli nane yeşili bir yaratık, tek iri göz (oyuncunun göz sistemine akraba), göz kırpar, minik kanatlar.',
+    pc: '+ Karakteri var; kavanozdan çıkınca "kurtardım" hissi güçlü. − En çok çizim işi, slingshot hakkını değil bir NPC\'yi çağrıştırabilir.', col: 'rgba(124,245,208,A)',
+    draw(g, x, y, s, t, a) {
+      g.globalAlpha = a; glow(g, x, y, 13 * s, 'rgba(124,245,208,A)', .55);
+      const f = .3 + .7 * Math.abs(Math.sin(t * 16));
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.strokeStyle = INK; g.lineWidth = 1.1 * s;
+      for (const d of [-1, 1]) { g.beginPath(); g.ellipse(x + d * 6.5 * s, y - 4 * s, 3.5 * s, 2.2 * s * f + .5, d * .7, 0, 7); g.fill(); g.stroke(); }
+      g.beginPath(); g.moveTo(x, y - 8 * s);
+      g.bezierCurveTo(x + 7 * s, y - 2 * s, x + 7 * s, y + 6 * s, x, y + 6 * s);
+      g.bezierCurveTo(x - 7 * s, y + 6 * s, x - 7 * s, y - 2 * s, x, y - 8 * s);
+      g.fillStyle = '#7CF5D0'; g.fill(); g.lineWidth = 1.8 * s; g.stroke();
+      const blink = (t % 3.2) < .12 ? .15 : 1;
+      g.beginPath(); g.ellipse(x, y + 1 * s, 3 * s, 3.4 * s * blink, 0, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.2 * s; g.stroke();
+      if (blink > .5) { g.beginPath(); g.arc(x + Math.sin(t) * .9 * s, y + 1.6 * s, 1.5 * s, 0, 7); g.fillStyle = INK; g.fill(); }
+      g.globalAlpha = 1;
+    } },
+];
+
+// P5: P1 + çizgi roman ışığı (sert kenarlı, yarı saydam, üst üste binen kısa çokgenler; screen karışımı)
+const COMIC_LIGHT = [
+  { ang: [-.3, .9, 2.6, 4.1], rad: [1, .8, 1.05, .75], size: 30, spin: .15 },
+  { ang: [.5, 1.9, 3.7, 5.1], rad: [1, .85, 1, .8], size: 22, spin: -.25 },
+  { ang: [.1, 1.7, 3.3, 4.8], rad: [.9, 1, .85, 1], size: 14, spin: .4 },
+];
+function comicLight(g, x, y, s, t, a) {
+  const flick = 1 + .03 * Math.sin(t * 7) + .02 * Math.sin(t * 13.3);
+  const poly = (L, ox, oy) => { g.beginPath(); L.ang.forEach((an, i) => { const r = L.size * s * L.rad[i] * flick, q = an + t * L.spin; g.lineTo(x + ox + Math.cos(q) * r, y + oy + Math.sin(q) * r); }); g.closePath(); };
+  g.save(); g.lineJoin = 'miter';
+  g.globalCompositeOperation = 'screen';
+  for (const L of COMIC_LIGHT) { poly(L, 0, 0); g.fillStyle = `rgba(255,205,130,${.42 * a})`; g.fill(); }
+  g.globalCompositeOperation = 'source-over';
+  // açık zeminde screen görünmez; sıcak sarı ince bir normal katman şekli orada da okutur
+  for (const L of COMIC_LIGHT) { poly(L, 0, 0); g.fillStyle = `rgba(255,185,40,${.16 * a})`; g.fill(); }
+  g.strokeStyle = `rgba(255,80,130,${.4 * a})`; g.lineWidth = 1 * s;
+  for (const L of COMIC_LIGHT) { poly(L, 1.3 * s, .9 * s); g.stroke(); }
+  g.restore();
+}
+FAIRIES.push({ name: 'P5 · P1 + çizgi roman ışığı', pitch: 'P1 perisi, ama yumuşak hale yerine sert kenarlı, yarı saydam, üst üste binen kısa ışık dörtgenleri; peri ışığın üstünde çizilir. Çakışan yerler basamaklı parlar, kenarda kaymış pembe çizgi. Işık camın ve zincirin üstünden düz geçer.',
+  pc: 'Kullanılmış perinin ışığı da sönük. Şekiller yavaşça döner ve hafifçe titrer.',
+  draw(g, x, y, s, t, a) { FAIRIES[0].draw(g, x, y, s, t, a, null, true); },
+  light: comicLight });
+
+const sel = { jar: 1, chain: 1, fairy: 4 };
+
+// ---------- rig: one hanging jar with break / fall states ----------
+function makeRig(o) { return Object.assign({ state: 'hang', tb: 0, shards: [], vy: 0, fallY: 0, spent: false, flyFrom: null }, o); }
+function resetRig(r) { Object.assign(r, { state: 'hang', shards: [], vy: 0, fallY: 0, spent: false, flyFrom: null }); }
+function jarCenter(r, t) { const J = JARS[sel.jar]; return [r.px, r.py + r.L + (J.fy * r.s) + r.fallY]; }
+function breakRig(r, t, spent) {
+  const J = JARS[sel.jar]; const [cx, cy] = jarCenter(r, t);
+  const rand = rng((t * 1000) | 0);
+  r.shards = [];
+  for (let i = 0; i < 12; i++) {
+    const pts = []; const n = 3 + (rand() * 2 | 0), sz = (4 + rand() * 6) * r.s;
+    for (let k = 0; k < n; k++) { const a = k / n * 6.28 + rand() * .6; pts.push([Math.cos(a) * sz, Math.sin(a) * sz]); }
+    const an = rand() * 6.28, sp = (1.5 + rand() * 3) * r.s;
+    r.shards.push({ x: cx + (rand() - .5) * 30 * r.s, y: cy + (rand() - .5) * 40 * r.s, vx: Math.cos(an) * sp * 60, vy: Math.sin(an) * sp * 60 - 80 * r.s, rot: 0, vr: (rand() - .5) * 10, pts, col: J.glass });
+  }
+  r.state = 'broken'; r.tb = t; r.spent = spent; r.flyFrom = [cx, cy];
+}
+function updateRig(r, t, dt) {
+  if (r.state === 'fall') {
+    r.vy += 900 * r.s * dt; r.fallY += r.vy * dt;
+    const J = JARS[sel.jar];
+    if (r.py + r.L + r.fallY + J.h * r.s >= r.floorY) { r.fallY = r.floorY - r.py - r.L - J.h * r.s; breakRig(r, t, false); }
+  }
+  for (const sh of r.shards) { sh.vy += 900 * r.s * dt; sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.rot += sh.vr * dt; if (sh.y > r.floorY) { sh.y = r.floorY; sh.vy *= -.25; sh.vx *= .6; sh.vr *= .5; } }
+}
+function drawNode(g, x, y, s) {
+  g.beginPath(); g.arc(x, y, 9 * s, 0, 7); g.fillStyle = YEL; g.fill(); g.strokeStyle = INK; g.lineWidth = 2 * s; g.stroke();
+  g.beginPath(); g.arc(x, y, 13 * s, 0, 7); g.strokeStyle = 'rgba(252,30,0,.8)'; g.lineWidth = 2 * s; g.stroke();
+}
+function drawRig(g, r, t) {
+  const J = JARS[sel.jar], C = CHAINS[sel.chain], F = FAIRIES[sel.fairy];
+  if (r.node) drawNode(g, r.nodeX, r.nodeY, r.s);
+  const sway = Math.sin(t * 1.2) * .05;
+  const fairyLocal = tt => { const p = F.pos ? F.pos(tt) : [Math.sin(tt * 1.3) * 5, Math.sin(tt * 2.1) * 3.5]; return [p[0] * r.s, p[1] * r.s]; };
+  if (r.state === 'hang') {
+    g.save(); g.translate(r.px, r.py); g.rotate(sway);
+    C.draw(g, r.L, r.s, t); g.translate(0, r.L);
+    J.back(g, r.s, t);
+    const [fx, fy] = fairyLocal(t); const fy0 = J.fy * r.s;
+    const drawF = () => F.draw(g, fx, fy0 + fy, r.s, t, 1, F.pos ? tt => { const q = fairyLocal(tt); return [q[0], fy0 + q[1]]; } : null);
+    if (F.light) { J.front(g, r.s, t); F.light(g, fx, fy0 + fy, r.s, t, 1); drawF(); }  // ışık camın üstünden geçer, peri ışığın üstünde kalır
+    else { drawF(); J.front(g, r.s, t); }
+    g.restore();
+    return;
+  }
+  // broken chain: upper piece stays and swings harder
+  const up = r.L * .55;
+  g.save(); g.translate(r.px, r.py); g.rotate(Math.sin(t * 3) * .12 * Math.exp(-(t - r.tb) * .8)); C.draw(g, up, r.s, t); g.restore();
+  if (r.state === 'fall') {
+    g.save(); g.translate(r.px, r.py + up + r.fallY); C.draw(g, r.L - up, r.s, t); g.translate(0, r.L - up);
+    J.back(g, r.s, t); const [fx, fy] = fairyLocal(t);
+    if (F.light) { J.front(g, r.s, t); F.light(g, fx, J.fy * r.s + fy, r.s, t, 1); F.draw(g, fx, J.fy * r.s + fy, r.s, t, 1); }
+    else { F.draw(g, fx, J.fy * r.s + fy, r.s, t, 1); J.front(g, r.s, t); }
+    g.restore();
+    return;
+  }
+  for (const sh of r.shards) {
+    g.save(); g.translate(sh.x, sh.y); g.rotate(sh.rot); g.beginPath(); sh.pts.forEach(p => g.lineTo(p[0], p[1])); g.closePath();
+    g.fillStyle = sh.col; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2 * r.s; g.stroke(); g.restore();
+  }
+  // fairy flight to node, then orbit
+  const dur = .6, k = Math.min(1, (t - r.tb) / dur), e = 1 - Math.pow(1 - k, 3);
+  const orbA = (t - r.tb) * 2.4, ox = r.nodeX + Math.cos(orbA) * 22 * r.s, oy = r.nodeY + Math.sin(orbA) * 22 * r.s;
+  const [sx, sy] = r.flyFrom;
+  const x = sx + (ox - sx) * e, y = sy + (oy - sy) * e - Math.sin(e * Math.PI) * 50 * r.s;
+  const alpha = r.spent && (t - r.tb) < 3 ? .35 : 1;
+  if (F.light) F.light(g, x, y, r.s, t, alpha);
+  F.draw(g, x, y, r.s, t, alpha, null);
+}
+
+// ---------- big preview ----------
+const big = document.getElementById('big'), bg2 = big.getContext('2d');
+const dpr = window.devicePixelRatio || 1; big.width = 900 * dpr; big.height = 520 * dpr;
+const low = document.createElement('canvas'); low.width = 300; low.height = 174; const lg = low.getContext('2d');
+const rigs = [
+  makeRig({ px: 270, py: 0, L: 150, s: 2.4, floorY: 505, nodeX: 520, nodeY: 250, node: true }),
+  makeRig({ px: 790, py: 0, L: 70, s: .75, floorY: 505, nodeX: 850, nodeY: 150, node: true }),
+];
+function bgKind() { return document.querySelector('input[name=bg]:checked').value; }
+function renderScene(g, w, h, t, scale) {
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  g.drawImage(bgCanvas(bgKind(), 900, 520), 0, 0, 900, 520);
+  g.fillStyle = '#E68D41'; g.fillRect(0, 505, 900, 15); g.fillStyle = '#FF9BD8'; g.fillRect(0, 505, 900, 4);
+  g.fillStyle = INK; g.font = '600 13px Segoe UI'; g.fillText('≈ oyun boyu', 748, 505 - 330);
+  rigs.forEach(r => drawRig(g, r, t));
+}
+let last = performance.now() / 1000;
+function frame() {
+  const t = performance.now() / 1000, dt = Math.min(.05, t - last); last = t;
+  rigs.forEach(r => updateRig(r, t, dt));
+  if (document.getElementById('crt').checked) {
+    renderScene(lg, 300, 174, t, 1 / 3);
+    bg2.setTransform(1, 0, 0, 1, 0, 0); bg2.imageSmoothingEnabled = false; bg2.drawImage(low, 0, 0, big.width, big.height);
+    bg2.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < big.height; y += 3 * dpr) bg2.fillRect(0, y, big.width, dpr);
+  } else { bg2.imageSmoothingEnabled = true; renderScene(bg2, 900, 520, t, dpr); }
+  cards.forEach(c => drawCard(c, t));
+  requestAnimationFrame(frame);
+}
+document.getElementById('bDash').onclick = () => { const t = performance.now() / 1000; rigs.forEach(r => { if (r.state !== 'broken') breakRig(r, t, true); }); };
+document.getElementById('bGrav').onclick = () => { const t = performance.now() / 1000; rigs.forEach(r => { if (r.state === 'hang') { r.state = 'fall'; r.tb = t; } }); };
+document.getElementById('bReset').onclick = () => rigs.forEach(resetRig);
+
+// ---------- cards ----------
+const cards = [];
+function buildGrid(id, list, key) {
+  const el = document.getElementById(id);
+  list.forEach((o, i) => {
+    const d = document.createElement('div'); d.className = 'card';
+    const cv = document.createElement('canvas'); cv.width = 230 * dpr; cv.height = 210 * dpr;
+    d.appendChild(cv);
+    const tx = document.createElement('div'); tx.className = 't';
+    tx.innerHTML = `<b>${o.name}</b>${o.pitch}<div class="pc">${o.pc}</div>`; d.appendChild(tx);
+    d.onclick = () => { sel[key] = i; rigs.forEach(resetRig); refreshSel(); };
+    el.appendChild(d); cards.push({ cv, g: cv.getContext('2d'), key, i, d });
+  });
+}
+function drawCard(c, t) {
+  const g = c.g; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.drawImage(bgCanvas(bgKind(), 900, 520), 300, 0, 230, 210, 0, 0, 230, 210);
+  const keep = sel[c.key]; sel[c.key] = c.i;
+  const r = { px: 115, py: 0, L: 70, s: 1.9, state: 'hang' };
+  drawRig(g, r, t);
+  sel[c.key] = keep;
+}
+function refreshSel() {
+  cards.forEach(c => c.d.classList.toggle('sel', sel[c.key] === c.i));
+  document.getElementById('pick').innerHTML = `<b>Seçili:</b><br>${JARS[sel.jar].name}<br>${CHAINS[sel.chain].name}<br>${FAIRIES[sel.fairy].name}`;
+}
+buildGrid('gJar', JARS, 'jar'); buildGrid('gChain', CHAINS, 'chain'); buildGrid('gFairy', FAIRIES, 'fairy');
+refreshSel(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

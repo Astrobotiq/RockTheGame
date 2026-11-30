@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea5eeed577087894aada47adcaba6cfb, type: 3}
+  m_Name: FairySettings
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Collectible.FairySettingsSO
+  OrbitRadius: 1.2
+  OrbitSpeedDeg: 120
+  HoverAmplitude: 0.15
+  HoverFrequency: 1.5
+  FlightDuration: 0.6
+  FlightArcHeight: 1.5
+  RespawnDelay: 3
+  SpentAlpha: 0.35

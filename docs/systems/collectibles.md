@@ -1,6 +1,6 @@
 # Toplanabilirler, anahtarlar ve kapılar
 
-*GDD §5.3, §6.2 "Toplanabilirler" ve "Diğer", §12 madde 4. Son kod doğrulaması: 2026-11-24 (ceza sonrası anahtar–kapı sıfırlama; açık başlayan kapılar).*
+*GDD §5.3, §6.2 "Toplanabilirler" ve "Diğer", §12 madde 4. Son kod doğrulaması: 2026-11-30 (peri ve cam kavanoz).*
 
 ## Tasarım niyeti
 
@@ -21,7 +21,7 @@ Her toplanabilir aynı `Collectible` bileşenini taşır. Ne yaptığı, yanınd
 |---|---|---|---|
 | **Ananas (altın)** | `Collectable-Pineaplle` | `CoinEffect`: `CollectibleInventorySO.AddCoin()` | ölünce sıfırlanır |
 | **Anahtar parçası** | `Collectable-Keyshard` | `KeyShardEffect`: yalnızca log; asıl iş `RoomKeyManager`'da | ölünce sıfırlanır |
-| **Slingshot yenileyici** | `Collectable-Slingshot` | `SlingshotRefillEffect`: `PlayerController.ResetSlingshot()` | **3 sn'de yeniden doğar** |
+| **Slingshot yenileyici (peri)** | `Fairy` (eski `Collectable-Slingshot` çileği) | `SlingshotRefillEffect`: `PlayerController.ResetSlingshot()` | süre ve ölümü `Fairy` yönetir, **3 sn'de yeniden doğar**; aşağıda "Peri ve cam kavanoz" |
 | **Göz şekli (kozmetik)** | — | `EyeShapeCollectibleEffect`: `PlayerEyesController.SetEyeInsideShape` | **Hiçbir prefab ya da sahnede yok** |
 
 Prefab'lar: `Assets/Prefab/New/Collectable/`.
@@ -50,6 +50,23 @@ Prefab: `PineapplePartManager` (+ `Collectable-Pineaplle-Part Variant` parçalar
 
 "Yere basmak" = `PlayerController.IsGrounded`, yani FSM state'i değil, fiziksel zemin sensörü (`KinematicPhysicsHandler`). Kancada sallanırken ya da yere çok yakın tırmanırken sensör zemini görürse bu da yere basmak sayılır. Tek yönlü platformlar da zemindir.
 
+## Peri ve cam kavanoz
+
+Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers/specs/2026-11-29-fairy-jar-design.md). Kurallar J1–J5: [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md). Ayarlar `Collectible/SO/FairySettings.asset` (`FairySettingsSO`); değerler gamepad testine kadar doğrulanmadı.
+
+- **`Fairy`** aynı objedeki `Collectible` + `SlingshotRefillEffect` üstüne kurulur. Collectible'ın `respawnsAfterDelay` ve `resetOnDeath` alanları kapalıdır: süreyi ve ölümü `Fairy` yönetir, canlandırmak için `ForceReset()` çağırır. Durumlar: `InJar` → `Flying` → `Spent` / `Live`. Yalnızca `Live` toplanabilir (collider her karede bu kurala göre düzeltilir).
+  - Hareket: `Orbit` (hedef etrafında yarıçap + açısal hız) ya da `Hover` (hedefin yanında süzülme). Hedef bir `Transform`, hareketli node'u da izler. Hedef yoksa peri olduğu yerde süzülür. Matematik saf: `FairyMotionMath` (EditMode testli).
+  - Serbest peri toplanınca `RespawnDelay` sonra canlanır, ölünce hemen canlanır.
+  - `Release(target, spent)`: kavanoz kırılınca çağrılır. `spent` (dash ile kırıldı) ise peri soluk (`SpentAlpha`) ve toplanamaz uçar, kırılma anından `max(RespawnDelay, FlightDuration)` sonra canlanır. Değilse vardığında canlıdır.
+- **`FairyJar`** katı bir `BoxCollider2D`'dir; peri çocuğudur.
+  - **Dash ile kırılma:** tarama `PlayerController.BeforeMove`'da, oyuncunun bu adımda süpüreceği kutuyla (`SwapBlockSweep.ForPlayer`) yapılır; değiyorsa collider hareket çözülmeden kapanır, dash kesilmez. Hak hemen yenilenir, hit-stop bir sonraki fizik adımında istenir (aynı adımda istenirse `OnPauseStarted` hızı Move'dan önce sıfırlıyor ve dash bir adım kaybediyordu). Kavanoza değerken ondan uzağa atılan dash kırmaz.
+  - **Dash'siz temas:** kavanoz katıdır, kırılmaz, hak vermez.
+  - **Yerçekimi:** kavanoz `zone` alanındaki ya da `Start`'ta konumunu içeren `GravityZone`'un `Flipped` olayını dinler (ölüm sıfırlaması yayınlamaz). Zincir kopar, collider trigger olur (oyuncuyu itmez), kavanoz `JarFallGravity` / `JarMaxFallSpeed` ile kinematik düşer, `surfaceMask` (+ üstüne düşülen `oneWayMask`) yüzeyine değince kırılır; `maxFallDistance` sonra havada kırılır. Hit-stop sırasında durur. Hak yenilenmez, peri canlı uçar.
+  - **Sıfırlama:** `PlayerHealth.OnDeath` (uyuyan oda dahil) ve multiplayer cezası (`RoomStateReset.ResetRoom`) kavanozu asılı hâline, periyi içine döndürür.
+  - `Broken(jar, byDash)` olayı oda 6 tutorial'ına gider.
+  - Titreşim: `PlatformVibrationSettingsSO.FairyJarBreakProfile` (yalnızca dash ile kırılınca).
+- **Açık karar:** spec "kavanozun üstünde durulmaz" diyor; kavanoz bugün katı bir kutu ve üstüne inilebilir. Prefab'da çözülmedi.
+
 ## Anahtar ve kapılar
 
 ### `RoomKeyManager`
@@ -67,6 +84,7 @@ Prefab: `PineapplePartManager` (+ `Collectable-Pineaplle-Part Variant` parçalar
 ## Kod
 
 - `Collectible/Collectible.cs`, `CollectibleEffect.cs` + dört efekt
+- `Collectible/Fairy.cs`, `FairyMotionMath.cs`, `FairyJar.cs`, `FairyJarFallMath.cs`, `FairySettingsSO.cs`
 - `Collectible/CollectibleInventorySO.cs`, `CollectibleInventoryManager.cs`, `CollectibleUIController.cs`
 - `Collectible/AirborneCoinShardManager.cs`, `RoomKeyManager.cs`
 - `Door/RoomDoor.cs`, `Door/DoorJuicyVisual.cs`
@@ -77,7 +95,7 @@ Prefab: `PineapplePartManager` (+ `Collectable-Pineaplle-Part Variant` parçalar
 1. **Kozmetik göz şekli oyunda yok.** GDD §6.2 listeliyor; efekt sınıfı yazılmış ama hiçbir prefab ya da sahne kullanmıyor. Kullanılsa bile ölümde ya da oturumlar arasında saklanmıyor.
 2. **Ananasın amacı yok** (GDD §12.4). `TotalCoins`'i yalnızca sayaç arayüzü ve iki log satırı okuyor. Save sistemi olmadığı için oturumdan oturuma da taşınmıyor.
 3. **Ölüm sıfırlaması `IResettable` kullanmıyor.** Toplanabilirler, anahtar yöneticisi, parça yöneticisi ve envanter `PlayerHealth.OnDeath`'i kendileri dinliyor. Hepsi `FindFirstObjectByType<PlayerHealth>()` ile bağlanıyor ve ölüm anında (iris kapanmadan) çalışıyor. Ayrıntı: [`death-respawn.md`](death-respawn.md) madde 2.
-4. **Slingshot yenileyici her zaman yeniden doğuyor.** 3 sn sonra aynı yerden tekrar alınabilir; aynı noktada döngü kurulabilir. Bilinçli olabilir ama seviye tasarımında hesaba katılmalı.
+4. **Serbest peri her zaman yeniden doğuyor.** 3 sn sonra aynı yerde (hedefinin etrafında) tekrar alınabilir; aynı noktada döngü kurulabilir. Kavanozdaki peri ise kavanoz kırılmadan alınamaz ve kırılan kavanoz ölene kadar geri gelmez.
 5. **`KeyShardEffect` boş.** Parçanın anahtar olduğunu bildiren şey efekt değil, parçanın bir `RoomKeyManager` listesinde olması.
 6. **Kapı ilk durumu collider'ın kendi durumuna güveniyor.** `startOpen: false` iken `Awake`'teki `Close()` erken döner (`IsOpen` zaten false) ve collider'a dokunmaz. Kapalı başlaması gereken bir kapının collider'ı prefab'da kapalı bırakılırsa kapı açık davranır.
 7. **Multiplayer cezası odayı "ilk giriş" hâline döndürür.** Ceza ölüm değil (`OnDeath` yok) ve anahtarlar checkpoint ile kalıcı olmuş olabilir. `PenaltyHandler`, `RoomStateReset.ResetRoom` ile hedef odayı ve ayrılınan odayı sıfırlar: `RoomKeyManager.ResetForRoomReentry()` her anahtarda `Collectible.ForceReset()` (kalıcılığı da kaldırır) çağırır ve kapıyı `RoomDoor.ResetToInitial()` ile `startOpen` durumuna, sessiz döndürür. `RoomStateReset` ayrıca **açık başlayıp odaya girince arkandan kapanan** kapıları (`RoomDoor.StartsOpen`: oda 9, 10, 21) yeniden açar: oda 9'un kapısı oda 8'in kapısıyla aynı geçitte durur, 9 → 8 cezasında kapalı kalınca oda 8'in anahtarları kapısını açsa da yol tıkalı kalıyordu (24 Kasım playtest). Ananas ve kapalı başlayıp anahtarsız açılan kapılar (oda 17) sıfırlanmaz. Tasarım: [`../multiplayer-ceza-kapi-ve-platform-plani.md`](../multiplayer-ceza-kapi-ve-platform-plani.md).

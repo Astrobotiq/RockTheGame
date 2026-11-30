@@ -87,7 +87,7 @@ F ve G ölçümü (25 Kasım, stick girdisi yok, tek kanca): ikisinde de oyuncu 
 - **Yukarı oda geçişi dünya yönünde zıplatır.** `PlayerController.UnfreezeFromTransition(Up)` yerçekiminden bağımsız `+JumpVelocity` verir. Ters yerçekiminde bu, o anki "düşme" hızının yerine geçer (yavaşlatır, sonra yeniden hızlanır). Ters yerçekiminde **aşağı** geçişte (yerçekimine karşı) destek yoktur.
 - **Kamera:** öne bakış hıza göre simetrik; yerçekimine bağlı dikey ofset yok (kod okuması; gamepad ile bakılmalı).
 - **Aynalanmayanlar:** dayanıklılık barı hep dünyada yukarıda; ölüm efektinin kafası yukarı bir konumdan çıkıp aşağı düşer; hareketli yüzeyden zıplama katkısı dünya eksenindedir.
-- **Yalnızca oyuncu etkilenir:** asit, tehlikeler, toplanabilirler, ölüm parçaları, polen normal kalır.
+- **Yalnızca oyuncu etkilenir:** asit, tehlikeler, toplanabilirler, ölüm parçaları, polen normal kalır. **İstisna: cam kavanoz** (`FairyJar`): bulunduğu bölge node ile çevrilince (`GravityZone.Flipped`) zinciri kopar, yeni yönde düşer ve değdiği ilk yüzeyde kırılır ([`collectibles.md`](collectibles.md)).
 - **Multiplayer kapsam dışı:** hayalet rakip dönmez ve ters yerçekiminde yanlış yöne bakar.
 - **Spiral ve slingshot** ters yerçekiminde ayrıca test edilmedi.
 - **Oklar** parlak arka planda soluk kalıyor; son görünüş ayrı `#art` işi.

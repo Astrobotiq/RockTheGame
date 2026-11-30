@@ -1,0 +1,32 @@
+Peri ve cam kavanoz sesleri (docs/peri-kavanoz-etkilesim-ses-plani.md B2, B4). Indirme: 2026-11-30.
+Hepsi CC0 1.0 (LICENSE-CC0.txt), ticari kullanim serbest, atif zorunlu degil.
+
+Source/ (ham kaynaklar; .ogg olanlar Unity'de cozulup 16-bit WAV'a cevrildi, baska degisiklik yok)
+  glass_breaking.wav
+    Paket : OpenGameArt "Glass Break", Till Behrend (TinyWorlds yukledi), Duckstruction icin
+    Lisans: CC0
+    Kaynak: https://opengameart.org/content/glass-break
+  impact_glass_heavy_000-004, impact_glass_light_000-004, impact_soft_heavy_000-004
+    Paket : Kenney "Impact Sounds" (www.kenney.nl)
+    Lisans: CC0 (LICENSE-CC0.txt ayni repodan)
+    Kaynak: https://github.com/Boyquotes/kenney-impact-sounds-for-godot (addons/kenney impact sounds/)
+  pluck_002.wav, drop_002.wav
+    Paket : Kenney "Interface Sounds" 1.0 (www.kenney.nl); SwapBlock sesleriyle ayni paket
+    Lisans: CC0 (../SwapBlock/LICENSE-Kenney.txt)
+    Kaynak: https://github.com/Calinou/kenney-interface-sounds
+  handle_coins.wav
+    Paket : Kenney "RPG Audio" (www.kenney.nl)
+    Lisans: CC0
+    Kaynak: https://github.com/Boyquotes/kenney-rpg-audio-for-godot
+  kenney.nl botlara 403 verdigi icin Kenney paketleri CC0 GitHub paketlemelerinden alindi.
+
+Uretilen dosyalar (bu klasor): tools/audio/generate_fairyjar_sfx.py
+  FairyJar-Break_0-4      shatter + Kenney cam catlagi, perde +-1 yari ses
+  FairyJar-Touch_0-4      Kenney hafif cam tiki
+  FairyJar-Thump_0-4      Kenney yumusak agir darbe, -3 yari ses
+  FairyJar-ChainSnap_0-2  pluck (+5 yari ses ikinci katman) + boncuk/bozuk para sikirtisi
+  Fairy-CollectPop        Kenney drop, +3 yari ses
+  FairyJar-SlingshotRefill, Fairy-Freed, Fairy-Arrive, Fairy-Respawn, Fairy-FlyAway
+                          VCSL vibrafon / harp (../Notes/, CC0), A minor pentatonik
+  FairyJar-Bead, Fairy-Twinkle
+                          VCSL vibrafon (C7 kuru tik, D7 parilti); perdeyi oyun kaydirir (FJS4)

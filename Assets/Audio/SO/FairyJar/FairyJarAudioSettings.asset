@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 622dfa843351c3a428388f61b6caa6f7, type: 3}
+  m_Name: FairyJarAudioSettings
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Collectible.FairyJarAudioSettingsSO
+  slingshotRefillCue: {fileID: 11400000, guid: 0136b770779dcda45afa49d1b58e9258, type: 2}
+  jarTouchCue: {fileID: 11400000, guid: 9a8cd9ae8f384c64da1848ffea7039ac, type: 2}
+  touchCooldown: 0.25
+  touchMinSpeed: 1.5
+  touchVolume: {x: 0.6, y: 0.9}
+  touchFullSpeed: 10
+  jarBreakCue: {fileID: 11400000, guid: d6a8b38b35e480e4fa110f6ec63f0333, type: 2}
+  jarThumpCue: {fileID: 11400000, guid: cf380c084a1d2d843be83e8575a896f0, type: 2}
+  midAirBreakVolume: 0.6
+  chainSnapCue: {fileID: 11400000, guid: c903b98608a1b92408477b48e68370b1, type: 2}
+  beadClickCue: {fileID: 11400000, guid: def812495a4ab2e42994d93fdeb1b3a3, type: 2}
+  beadMinSpeed: 0.35
+  beadFullSpeed: 3
+  beadMinInterval: 0.08
+  beadMaxVoices: 2
+  beadSemitones: fdffffff0000000004000000
+  looseBeadSemitones: 3
+  fairyTwinkleCue: {fileID: 11400000, guid: 465bb2ba2cf551947b030d7324348df9, type: 2}
+  twinkleInterval: {x: 1.5, y: 3}
+  twinkleSemitones: fbfffffffeffffff000000000200000005000000
+  twinkleMaxVoices: 2
+  fairyFreedCue: {fileID: 11400000, guid: 4c8d40099c544844e8d644271431006d, type: 2}
+  fairyArriveCue: {fileID: 11400000, guid: 50b3ac60cd8be7e4aad24702c84ad240, type: 2}
+  fairyFlyAwayCue: {fileID: 11400000, guid: 877441e61cc1db440a96d0ad4dc98e1a, type: 2}
+  fairyFlyAwayVolume: 0.4
+  fairyCollectPopCue: {fileID: 11400000, guid: a8a65bdf0bf0eeb418ed3e3a1f13a7c6, type: 2}
+  fairyRespawnCue: {fileID: 11400000, guid: e2e04a27cae6f354f9d3309c7f8bb8c4, type: 2}

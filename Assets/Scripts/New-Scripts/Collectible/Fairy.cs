@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using New_Scripts.Audio;
 using New_Scripts.Death;
 using UnityEngine;
 
@@ -31,6 +32,13 @@ namespace New_Scripts.Collectible
         [Tooltip("Kavanozun içinde mi başlıyor? Öyleyse sıfırlamayı kavanoz yapar.")]
         [SerializeField] private bool startsInJar;
 
+        [Header("Ses")]
+        [SerializeField] private AudioCuePlayEventChannelSO sfxPlayChannel;
+        [Tooltip("Toplanınca hak yenileme imzası + pop çalar; Collectible'ın kendi toplama sesi boş bırakılmalı (çift ses).")]
+        [SerializeField] private FairyJarAudioSettingsSO audioSettings;
+        [Tooltip("Toplanınca fairyCollect titreşimi.")]
+        [SerializeField] private FairyVibrationSettingsSO vibrationSettings;
+
         private Collectible _collectible;
         private Collider2D _collider;
         private SpriteRenderer[] _renderers;
@@ -43,6 +51,11 @@ namespace New_Scripts.Collectible
         private Vector2 _flightFrom;
         private float _flightElapsed;
         private bool _leaving;
+
+        // Canlı peri parıltısı (FJS4): bütün periler için ortak ses sınırı, peri başına tekrar etmeyen pentatonik yürüyüş.
+        private static NoteGate s_twinkleGate;
+        private NoteSequencer _twinkleNotes;
+        private float _twinkleIn;
 
         public FairyState State { get; private set; }
         public Transform Target => target;
@@ -97,6 +110,34 @@ namespace New_Scripts.Collectible
 
             if (State == FairyState.Gone) return;
             transform.position = rest;
+            TickTwinkle(dt);
+        }
+
+        // Ölçekli zamanla: tutorial'ın zaman donmasında susar. Yalnızca toplanabilir ve ekranda görünen peri parıldar.
+        private void TickTwinkle(float dt)
+        {
+            if (audioSettings == null || audioSettings.fairyTwinkleCue == null || _collectible.IsCollected) return;
+            _twinkleIn -= dt;
+            if (_twinkleIn > 0f) return;
+            Vector2 range = audioSettings.twinkleInterval;
+            _twinkleIn = UnityEngine.Random.Range(Mathf.Min(range.x, range.y), Mathf.Max(range.x, range.y));
+            if (!IsVisible()) return;
+
+            int[] semis = audioSettings.twinkleSemitones;
+            if (semis == null || semis.Length == 0) return;
+            if (s_twinkleGate == null) s_twinkleGate = new NoteGate(0f, 0.2f, audioSettings.twinkleMaxVoices, 0.8f);
+            if (!s_twinkleGate.TryAcquire(Time.time, out _)) return;
+            if (_twinkleNotes == null) _twinkleNotes = new NoteSequencer(semis.Length, 1, () => UnityEngine.Random.value);
+            int degree = Mathf.Clamp(_twinkleNotes.Next(chained: false).Degree, 0, semis.Length - 1);
+            FairyJarAudio.Play(sfxPlayChannel, audioSettings.fairyTwinkleCue, transform.position, spatial: true, 1f,
+                NoteMath.PitchRatio(semis[degree]));
+        }
+
+        private bool IsVisible()
+        {
+            foreach (SpriteRenderer r in _renderers)
+                if (r != null && r.isVisible) return true;
+            return false;
         }
 
         /// <summary>
@@ -115,6 +156,13 @@ namespace New_Scripts.Collectible
             _motionTime = 0f;
             _leaving = spent;
             State = FairyState.Flying;
+            if (audioSettings != null)
+            {
+                if (spent)
+                    FairyJarAudio.Play(sfxPlayChannel, audioSettings.fairyFlyAwayCue, transform.position, spatial: false,
+                        audioSettings.fairyFlyAwayVolume);
+                else FairyJarAudio.Play(sfxPlayChannel, audioSettings.fairyFreedCue, transform.position, spatial: true);
+            }
             SetAlpha(1f);
             ApplyColliderRule();
         }
@@ -139,11 +187,25 @@ namespace New_Scripts.Collectible
                 GameObject visual = _collectible.VisualObject;
                 if (visual != null && visual != gameObject) visual.SetActive(false);
             }
-            else State = FairyState.Live;
+            else
+            {
+                State = FairyState.Live;
+                if (audioSettings != null)
+                    FairyJarAudio.Play(sfxPlayChannel, audioSettings.fairyArriveCue, transform.position, spatial: true);
+            }
             ApplyColliderRule();
         }
 
-        private void HandleCollected(Collectible _) => StartRespawn(FairyMotionMath.RespawnWait(Settings.RespawnDelay, 0f));
+        private void HandleCollected(Collectible _)
+        {
+            if (audioSettings != null)
+            {
+                FairyJarAudio.Play(sfxPlayChannel, audioSettings.slingshotRefillCue, transform.position, spatial: false);
+                FairyJarAudio.Play(sfxPlayChannel, audioSettings.fairyCollectPopCue, transform.position, spatial: false);
+            }
+            if (vibrationSettings != null) FairyVibrationSettingsSO.Play(vibrationSettings.fairyCollect);
+            StartRespawn(FairyMotionMath.RespawnWait(Settings.RespawnDelay, 0f));
+        }
 
         private void HandlePlayerDeath()
         {
@@ -178,6 +240,8 @@ namespace New_Scripts.Collectible
             _collectible.ForceReset();
             SetAlpha(1f);
             ApplyColliderRule();
+            if (audioSettings != null && isActiveAndEnabled)
+                FairyJarAudio.Play(sfxPlayChannel, audioSettings.fairyRespawnCue, transform.position, spatial: true);
         }
 
         private void CancelRespawn()

@@ -21,12 +21,13 @@ namespace New_Scripts.Collectible
     /// <summary>
     /// Zincirle asılı cam kavanoz; içinde bir <see cref="Fairy"/> durur (docs/superpowers/specs/2026-11-29-fairy-jar-design.md).
     /// <list type="bullet">
-    /// <item>Katıdır: dash'siz çarpan oyuncuyu kinematik çözücü durdurur, kırılmaz.</item>
-    /// <item>Dash ile kırılır: slingshot hakkı hemen yenilenir, peri kullanılmış hâlde hedefine uçar. Tarama oyuncunun
-    /// <see cref="PlayerController.BeforeMove"/> olayında, hız belli olduktan ve hareket çözülmeden hemen önce yapılır; collider
-    /// çarpışmadan önce kapandığı için dash kesilmez, yavaşlamaz.</item>
+    /// <item>Geçirgendir (ölüm kafaları gibi): collider hep trigger'dır ve kavanoz <c>Default</c> katmanında durur. Oyuncunun
+    /// zemin, duvar ve kanca engeli sorguları yalnızca <c>Ground</c>/<c>OneWay</c>'e baktığı için dash'siz oyuncu içinden geçer,
+    /// kavanoz kırılmaz. (Proje <c>queriesHitTriggers</c> açık: kavanoz <c>Ground</c>'da kalırsa trigger da olsa oyuncuyu durdurur.)</item>
+    /// <item>Dash ile kırılır: slingshot hakkı hemen yenilenir, peri toplanamaz hâlde uçup gider. Tarama oyuncunun
+    /// <see cref="PlayerController.BeforeMove"/> olayında, hız belli olduktan ve hareket çözülmeden hemen önce yapılır.</item>
     /// <item>Bölge node ile çevrilince (<see cref="GravityZone.Flipped"/>) zincir kopar, kavanoz yeni yönde kinematik düşer ve
-    /// değdiği ilk yüzeyde kırılır. Hak yenilenmez, peri canlı uçar. Düşerken trigger'dır: oyuncuyu itmez, öldürmez.</item>
+    /// değdiği ilk yüzeyde kırılır. Hak yenilenmez, peri canlı uçar. Oyuncuyu itmez, öldürmez.</item>
     /// <item>Ölümde (<see cref="PlayerHealth.OnDeath"/>, uyuyan oda dahil) ve multiplayer cezasında (<c>RoomStateReset</c>) asılı
     /// hâline döner.</item>
     /// </list>
@@ -57,8 +58,8 @@ namespace New_Scripts.Collectible
 
         [Header("Geri bildirim")]
         [SerializeField] private AudioCuePlayEventChannelSO sfxPlayChannel;
-        [SerializeField] private AudioCueSO breakCue;
-        [SerializeField] private PlatformVibrationSettingsSO vibrationSettings;
+        [SerializeField] private FairyJarAudioSettingsSO audioSettings;
+        [SerializeField] private FairyVibrationSettingsSO vibrationSettings;
 
         private const float DashSkinWidth = 0.02f;
 
@@ -70,12 +71,30 @@ namespace New_Scripts.Collectible
         private float _fallSpeed;
         private float _fallTravelled;
         private bool _hitStopPending;
+        private float _nextTouchSoundAt;
+        private float _nextTouchRumbleAt;
         private readonly RaycastHit2D[] _hits = new RaycastHit2D[8];
 
         public FairyJarState State { get; private set; }
 
         /// <summary>Kavanoz kırılınca; ikinci parametre dash ile mi kırıldığı. Oda 6 tutorial'ı dinler.</summary>
         public event Action<FairyJar, bool> Broken;
+
+        /// <summary>Bölge çevrilip zincir kopunca (kavanoz düşmeye başlar). <see cref="FairyJarSwing"/> dinler.</summary>
+        public event Action<FairyJar> ChainSnapped;
+
+        /// <summary>Ölüm ya da ceza sıfırlamasından sonra (kavanoz asılı hâlde, başlangıç konumunda).</summary>
+        public event Action<FairyJar> WasReset;
+
+        /// <summary>Kopmadan sonraki düşüş yönü (bölgenin yerçekimi).</summary>
+        public Vector2 FallDirection => _fallDirection;
+
+        public FairySettingsSO SettingsAsset => Settings;
+        public FairyJarAudioSettingsSO AudioSettings => audioSettings;
+        public AudioCuePlayEventChannelSO SfxChannel => sfxPlayChannel;
+
+        /// <summary>Kavanoz kutusu dünya uzayında.</summary>
+        public Rect WorldRect => JarRect();
 
         private void Awake()
         {
@@ -118,6 +137,9 @@ namespace New_Scripts.Collectible
             {
                 _hitStopPending = false;
                 HitStopEvents.RequestHitStop?.Invoke(Settings.JarBreakHitStop);
+                // İmza kırılmadan bir fizik adımı (≈ 20 ms) sonra: cam çatlağıyla üst üste binmez, ayrı duyulur.
+                if (audioSettings != null)
+                    FairyJarAudio.Play(sfxPlayChannel, audioSettings.slingshotRefillCue, transform.position, spatial: false);
             }
 
             if (State != FairyJarState.Falling || HitStopEvents.IsActive) return;
@@ -129,7 +151,7 @@ namespace New_Scripts.Collectible
             if (CastSurface(step, out float hitDistance))
             {
                 transform.position += (Vector3)(_fallDirection * hitDistance);
-                Break(false);
+                Break(false, onSurface: true);
                 return;
             }
 
@@ -148,6 +170,7 @@ namespace New_Scripts.Collectible
             ApplyHangingLook();
             if (fairy != null) fairy.ResetToJar();
             Physics2D.SyncTransforms();
+            WasReset?.Invoke(this);
         }
 
         // Oyuncunun hızı bu adım için belli, hareket henüz çözülmedi. Dash'in bu adımda süpüreceği kutu kavanoza değiyorsa
@@ -183,19 +206,51 @@ namespace New_Scripts.Collectible
             if (State == FairyJarState.Falling) return; // Kopmuş zincir geri gelmez; yalnızca yön döner.
 
             State = FairyJarState.Falling;
-            _box.isTrigger = true;
-            if (chainVisual != null) chainVisual.SetActive(false);
+            if (audioSettings != null)
+                FairyJarAudio.Play(sfxPlayChannel, audioSettings.chainSnapCue, transform.position, spatial: true);
+            ChainSnapped?.Invoke(this); // Zincir tavanda kalır ve sarkar (FairyJarSwing).
         }
 
-        private void Break(bool byDash)
+        /// <summary>Oyuncu kavanozun içinden geçti (<see cref="FairyJarSwing"/>). Dokunma sesi, kavanoz başına soğumalı.</summary>
+        public void NotifyTouched(float playerSpeed)
+        {
+            if (State != FairyJarState.Hanging) return;
+            // Dokunma titreşimi varsayılan kapalı (süre 0); açılırsa kavanoz başına soğumalı.
+            if (vibrationSettings != null && vibrationSettings.jarTouch.duration > 0f && Time.time >= _nextTouchRumbleAt)
+            {
+                _nextTouchRumbleAt = Time.time + vibrationSettings.touchCooldown;
+                FairyVibrationSettingsSO.Play(vibrationSettings.jarTouch);
+            }
+            if (audioSettings == null || Time.time < _nextTouchSoundAt) return;
+            float volume = FairyJarAudio.TouchVolume(playerSpeed, audioSettings.touchMinSpeed, audioSettings.touchFullSpeed,
+                audioSettings.touchVolume);
+            if (volume <= 0f) return;
+            _nextTouchSoundAt = Time.time + audioSettings.touchCooldown;
+            FairyJarAudio.Play(sfxPlayChannel, audioSettings.jarTouchCue, transform.position, spatial: true, volume);
+        }
+
+        private void Break(bool byDash, bool onSurface = false)
         {
             State = FairyJarState.Broken;
             _box.enabled = false;
             if (intactVisual != null) intactVisual.SetActive(false);
             if (brokenVisual != null) brokenVisual.SetActive(true);
 
-            if (sfxPlayChannel != null && breakCue != null)
-                sfxPlayChannel.RaisePlayEvent(breakCue, transform.position);
+            if (audioSettings != null)
+            {
+                // Dash ile: oyuncunun eylemi, 2D tam ses. Düşüp kırılma: uzamlı; yüzeyde tok vuruş eklenir, havada daha kısık.
+                float volume = byDash || onSurface ? 1f : audioSettings.midAirBreakVolume;
+                FairyJarAudio.Play(sfxPlayChannel, audioSettings.jarBreakCue, transform.position, spatial: !byDash, volume);
+                if (onSurface) FairyJarAudio.Play(sfxPlayChannel, audioSettings.jarThumpCue, transform.position, spatial: true);
+            }
+
+            // Düşüp yüzeyde kırılma: oyuncunun eyleminin uzaktaki sonucu, mesafeyle azalan gümleme. Havada kırılma titreşmez.
+            if (onSurface && vibrationSettings != null && _player != null)
+            {
+                float d = Vector2.Distance(_player.transform.position, transform.position);
+                float k = FairyVibrationSettingsSO.ImpactScale(d, vibrationSettings.impactNear, vibrationSettings.impactFar);
+                if (k > 0f) FairyVibrationSettingsSO.Play(FairyVibrationSettingsSO.Scaled(vibrationSettings.jarFallImpact, k));
+            }
 
             if (byDash)
             {
@@ -203,8 +258,7 @@ namespace New_Scripts.Collectible
                 // BeforeMove içinde hit-stop başlatılırsa PlayerController.OnPauseStarted hızı bu adımın Move'undan hemen önce
                 // sıfırlar ve dash bir adım kaybeder (J2). Bir sonraki fizik adımında istenir.
                 _hitStopPending = true;
-                if (vibrationSettings != null && HapticManager.Instance != null)
-                    HapticManager.Instance.Vibrate(vibrationSettings.FairyJarBreakProfile);
+                if (vibrationSettings != null) FairyVibrationSettingsSO.Play(vibrationSettings.jarDashBreak);
             }
 
             if (fairy != null) fairy.Release(fairyTarget, spent: byDash);
@@ -253,7 +307,7 @@ namespace New_Scripts.Collectible
         private void ApplyHangingLook()
         {
             _box.enabled = true;
-            _box.isTrigger = false;
+            _box.isTrigger = true; // Geçirgen: oyuncuyu durdurmaz (sınıf özeti).
             if (intactVisual != null) intactVisual.SetActive(true);
             if (brokenVisual != null) brokenVisual.SetActive(false);
             if (chainVisual != null) chainVisual.SetActive(true);

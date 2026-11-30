@@ -107,11 +107,11 @@ namespace RockTheGame.Tests.PlayMode
 
         private static readonly Vector2 JarSize = new Vector2(0.8f, 1f);
 
-        /// <summary>Prefab'daki kavanoz: katı kutu (zemin katmanı) + FairyJar + içinde çocuk peri.</summary>
+        /// <summary>Prefab'daki kavanoz: kutu (Default katmanı, FairyJar trigger yapar) + FairyJar + içinde çocuk peri.</summary>
         private FairyJar SpawnJar(Vector2 center, Transform fairyTarget, GravityZone zone, out Fairy fairy)
         {
             var settings = MakeSettings();
-            var go = new GameObject("FairyJar_Test") { layer = GroundLayer };
+            var go = new GameObject("FairyJar_Test") { layer = 0 };
             go.SetActive(false);
             go.transform.position = center;
             Track(go);
@@ -219,9 +219,9 @@ namespace RockTheGame.Tests.PlayMode
             Assert.That(with, Is.EqualTo(without).Within(0.05f), $"Kavanozsuz {without:F3}, kavanozla {with:F3}");
         }
 
-        // J3: dash'siz temas kavanozu kırmaz, hak vermez; kavanoz katıdır.
+        // J3: dash'siz temas kavanozu kırmaz, hak vermez; oyuncu kavanozun içinden geçer (ölüm kafaları gibi).
         [UnityTest]
-        public IEnumerator J3_TouchWithoutDashDoesNotBreak()
+        public IEnumerator J3_TouchWithoutDashPassesThroughWithoutBreaking()
         {
             FairyJar jar = SpawnJar(Origin + new Vector2(1.5f, -0.5f), null, null, out Fairy fairy);
             yield return null;
@@ -229,18 +229,22 @@ namespace RockTheGame.Tests.PlayMode
             EnterAir(new Vector2(8f, 0f), AirEntry.Fall());
             Input.LeftStick = Vector2.right;
 
-            float jarLeft = jar.transform.position.x - JarSize.x / 2f;
-            float maxRight = float.MinValue;
-            for (int i = 0; i < 25; i++)
+            var jarRect = new Rect((Vector2)jar.transform.position - JarSize / 2f, JarSize);
+            float furthestLeftEdge = float.MinValue;
+            bool overlapped = false;
+            for (int i = 0; i < 50; i++)
             {
                 yield return new WaitForFixedUpdate();
-                maxRight = Mathf.Max(maxRight, Player.PlayerCollider.bounds.max.x);
+                Bounds pb = Player.PlayerCollider.bounds;
+                furthestLeftEdge = Mathf.Max(furthestLeftEdge, pb.min.x);
+                overlapped |= jarRect.Overlaps(new Rect(pb.min, pb.size));
             }
 
             Assert.AreEqual(FairyJarState.Hanging, jar.State);
             Assert.AreEqual(FairyState.InJar, fairy.State);
             Assert.IsFalse(Player.CanSlingshot, "Dash'siz temas hak vermemeli");
-            Assert.LessOrEqual(maxRight, jarLeft + 0.02f, "Kavanoz katı olmalı: oyuncu içine girmemeli");
+            Assert.IsTrue(overlapped, "Kurulum: oyuncu kavanozun içinden geçmeliydi");
+            Assert.Greater(furthestLeftEdge, jarRect.xMax, "Kavanoz geçirgen olmalı: oyuncu içinden geçip öbür yana çıkmalı");
         }
 
         // J4: bölge çevrilince kavanoz düşer, zeminde kırılır; hak yenilenmez, peri canlı uçar.

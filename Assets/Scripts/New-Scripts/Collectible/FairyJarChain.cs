@@ -20,7 +20,7 @@ namespace New_Scripts.Collectible
     /// <item>Tavan bulunamazsa eski uçlar korunur.</item>
     /// </list>
     /// Çizim şimdilik bir <see cref="LineRenderer"/>; zincirin son görseli (boncuklu ip) aynı uç noktalarını kullanır.
-    /// Oyun sırasında kavanoz sabittir, zincir yalnızca açılışta çizilir; düşerken <see cref="FairyJar"/> gizler.
+    /// Oyun sırasında zinciri <see cref="FairyJarSwing"/> simüle eder ve çizer; bu bileşen tavan uçlarının kaynağıdır.
     /// </summary>
     [ExecuteAlways]
     public class FairyJarChain : MonoBehaviour
@@ -46,6 +46,7 @@ namespace New_Scripts.Collectible
         public FairyJarChainLayout Layout { get => layout; set => layout = value; }
         public bool AutoAttach { get => autoAttach; set => autoAttach = value; }
         public int AnchorCount => anchors.Length;
+        public LineRenderer Line => line;
 
         /// <summary>Zincirin kavanozdaki ucu, dünya uzayında.</summary>
         public Vector2 AttachPoint => transform.TransformPoint(attachOffset);

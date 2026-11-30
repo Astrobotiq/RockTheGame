@@ -11,7 +11,7 @@ Slingshot hakkını yenileyen toplanabilir bugün yer tutucu bir çilek (`Collec
 ## Hedefler
 
 - Serbest peri: dokununca `PlayerController.ResetSlingshot()`. Bir hedef `Transform`'un (node) etrafında döner ya da hedefin yanında süzülür. Hedef yoksa olduğu yerde süzülür.
-- Cam kavanoz: zincirle asılı, katı, yalnızca dash ile kırılır. Kırılınca içindeki peri serbest kalır ve kendi hedefine uçar.
+- Cam kavanoz: zincirle asılı, geçirgen (oyuncu içinden geçer), yalnızca dash ile kırılır. Kırılınca içindeki peri serbest kalır ve kendi hedefine uçar.
 - Yerçekimi: kavanozun bulunduğu odanın `GravityZone`'u yön değiştirirse zincir kopar, kavanoz yeni yönde düşer ve çarptığı yüzeyde kırılır.
 - Ölüm ve multiplayer cezası: kavanoz, peri ve zincir başlangıç hâline döner.
 - Çilek her yerde periyle değişir.
@@ -35,7 +35,7 @@ Slingshot hakkını yenileyen toplanabilir bugün yer tutucu bir çilek (`Collec
 | Durum | Ne olur |
 |---|---|
 | Dash'le kavanoza girmek | Kavanoz kırılır, slingshot hakkı **hemen** yenilenir (periyi toplamak sayılır). Dash kesilmeden devam eder, kısa bir hit-stop olur. ~~Peri kullanılmış hâlde hedefine uçar, `respawnDelay` sonra canlanır.~~ **2026-11-30 değişti:** peri hedefe gitmez, yukarı uçup kaybolur; kavanoz sıfırlanana kadar dönmez. Node etrafında dönen peri yalnızca yerçekimiyle kırılınca. |
-| Dash'siz kavanoza çarpmak | Kavanoz **katı**: karakter durur ya da seker, kavanoz kırılmaz. Kavanozun üstünde durulmaz. |
+| Dash'siz kavanoza çarpmak | *(2026-11-30 değişti, eskiden katıydı)* Kavanoz **geçirgen**: karakter ölüm kafaları gibi içinden geçer, kavanoz kırılmaz. Kavanozun üstünde durulmaz. Sallanma: [`../../peri-kavanoz-etkilesim-ses-plani.md`](../../peri-kavanoz-etkilesim-ses-plani.md). |
 | Yerçekimi kavanozun odasında yön değiştirir | Zincir **her yön değişiminde** kopar (yön ne olursa olsun). Kavanoz yeni yerçekimi yönünde düşer ve çarptığı yüzeyde kırılır. Hak **yenilenmez**. Peri canlı (toplanabilir) hâlde hedefine uçar. |
 | Serbest periye dokunmak | Hak yenilenir, peri kaybolur, `respawnDelay` sonra aynı hedefte yeniden belirir (bugünkü çileğin davranışı). |
 | Kırılan kavanoz | Ölene ya da multiplayer cezasıyla oda sıfırlanana kadar geri gelmez. |
@@ -60,14 +60,14 @@ Q2 yorumu, geliştiriciye teyit için sunuldu: "Dash'le kırınca periye sonrada
 
 ### `FairyJar` (`New-Scripts/Collectible/FairyJar.cs`)
 
-- Katı `BoxCollider2D` (trigger değil), içinde bir `Fairy` referansı, hedef `Transform`, zincir görseli.
+- Trigger `BoxCollider2D`, `Default` katmanında (2026-11-30; proje `queriesHitTriggers` açık olduğu için `Ground` katmanındaki trigger da oyuncuyu durdurur), içinde bir `Fairy` referansı, hedef `Transform`, zincir görseli.
 - **Dash algılama:** `SwapBlockPair` kalıbı. Her `FixedUpdate`'te `player.CurrentState is DashState && !player.IsPaused` ise oyuncunun bu adımdaki taranmış kutusu (`SwapBlockSweep.ForPlayer`) kavanozun kutusuyla kesişiyor mu diye bakılır. Kesişiyorsa collider **çarpışmadan önce** kapatılır, böylece kinematik çözücü dash'i kesmez. Sıra sorunu varsa (oyuncu fiziği kavanozdan önce çalışırsa), çözüm builder'a bırakıldı ama kural sabit: dash kavanozla durdurulamaz.
 - **Kırılma:** collider kapanır, kavanoz görseli kırık parçalara geçer (basit parçacık), ses kanalına olay gider, `HitStopEvents.RequestHitStop(süre)` (yalnızca dash ile kırılınca), titreşim için `*VibrationSettingsSO` kalıbına uyan bir profil, sonra `fairy.Release(target, spent: dashIleKirildi)`. Dash ile kırılınca `player.ResetSlingshot()` çağrılır.
 - **Yerçekimi:** kavanoz `Start`'ta kendi konumunu içeren `GravityZone`'u bulur (ya da inspector'dan atanır) ve onun `DirectionChanged` olayına abone olur. Bölge yoksa yerçekimi tepkisi yoktur. Yön değişince: zincir kopma görseli, durum `Falling` olur.
 - **Düşüş:** hız `fallGravity` ile yeni yöne doğru artar (`maxFallSpeed` ile sınırlı). Her adımda kavanozun kutusu hareket yönünde cast edilir. Oyuncu katmanı hariç, zemin/duvar katmanına çarpınca kırılır. Hit-stop sırasında (`HitStopEvents.IsActive`) düşüş durur. Bölge düşüş sırasında yeniden dönerse düşüş yönü yeni yöne çevrilir (kopmuş zincir geri gelmez).
 - **Düşüş sırasında oyuncu kavanoza dash atarsa** normal dash kırılması olur (hak yenilenir, peri kullanılmış).
 - **Düşerken oyuncuya çarpmak:** kavanoz oyuncuyu itmez. Collider düşüş sırasında trigger'a çevrilir ya da oyuncu katmanıyla çarpışmaz. Kavanoz oyuncunun içinden geçer.
-- **Sıfırlama:** `PlayerHealth.OnDeath` (`Start`/`OnDestroy` aboneliği, `GravityZone` ve `Collectible` kalıbı, uyuyan oda dahil) ve multiplayer için `RoomStateReset.ResetRoom` içinde odanın `FairyJar`'larını sıfırlayan bir satır. Sıfırlama: başlangıç konumu, zincir, katı collider, peri içinde ve canlı, `Fairy`'nin bekleyen yeniden doğma görevi iptal.
+- **Sıfırlama:** `PlayerHealth.OnDeath` (`Start`/`OnDestroy` aboneliği, `GravityZone` ve `Collectible` kalıbı, uyuyan oda dahil) ve multiplayer için `RoomStateReset.ResetRoom` içinde odanın `FairyJar`'larını sıfırlayan bir satır. Sıfırlama: başlangıç konumu, zincir, collider, peri içinde ve canlı, `Fairy`'nin bekleyen yeniden doğma görevi iptal.
 
 ### Ayarlar
 

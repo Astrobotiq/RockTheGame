@@ -23,6 +23,9 @@ namespace New_Scripts.Gravity
 
         public event Action<GravityZone> DirectionChanged;
 
+        /// <summary>Yalnızca node çevirince (<see cref="Flip"/>) yayınlanır; ölüm sıfırlaması yayınlamaz. Kavanoz buna tepki verir.</summary>
+        public event Action<GravityZone> Flipped;
+
         private void Awake() => GetComponent<BoxCollider2D>().isTrigger = true;
 
         // Collectible kalıbı (Start/OnDestroy): oda uyurken de ölümde sıfırlanır. Sıfırlama ölüm anında çalışır,
@@ -42,6 +45,7 @@ namespace New_Scripts.Gravity
         {
             _flipped = !_flipped;
             Notify();
+            Flipped?.Invoke(this);
         }
 
         public void ResetToAuthored()

@@ -33,7 +33,7 @@ Bazı yerlerde yerçekimi ters döner ve karakter tavanda yürür. Yalnızca yuk
 
 ### Node
 
-`Node-GravityFlip` = `Node-FullRotation` varyantı + `GravityFlipRotationEffect`. Etrafında bir tur dönülünce atanmış bölge `Flip()` edilir; aynı tutunuşta yalnızca bir kez (`OncePerConnection`). Node'lu oda, odayı kaplayan **tek** bir bölgedir. Bölge odadan çıkınca son yönünü korur, ölümde yazıldığı yöne döner (`PlayerHealth.OnDeath`, `Start`/`OnDestroy` aboneliği: uyuyan oda da sıfırlanır). Yön değişimi `GravityDirectionEventChannelSO` ile de yayınlanır (şu an dinleyen yok).
+`Node-GravityFlip` = `Node-FullRotation` varyantı + `GravityFlipRotationEffect`. Etrafında bir tur dönülünce atanmış bölge `Flip()` edilir; aynı tutunuşta yalnızca bir kez (`OncePerConnection`). Node'lu oda, odayı kaplayan **tek** bir bölgedir. Bölge odadan çıkınca son yönünü korur, ölümde yazıldığı yöne döner (`PlayerHealth.OnDeath`, `Start`/`OnDestroy` aboneliği: uyuyan oda da sıfırlanır). Yön değişimi `GravityDirectionEventChannelSO` ile de yayınlanır (şu an dinleyen yok). Ayrıca `GravityZone.Flipped` olayı yalnızca node çevirince yayınlanır, ölüm sıfırlamasında yayınlanmaz (cam kavanoz buna tepki verir).
 
 ### Görsel
 

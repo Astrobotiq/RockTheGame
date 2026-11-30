@@ -84,6 +84,8 @@ namespace RockTheGame.Tests.PlayMode
             EnterAir(new Vector2(0f, 8f), AirEntry.Fall());
             yield return WaitForStep(DashJarTutorialStep.Aim);
             Assert.AreEqual(0f, Time.timeScale, "Aim'de zaman durmalı");
+            // Zaman 0'da hız korunur: tepede durulduysa dikey hız yükselişte değildir.
+            Assert.LessOrEqual(Player.Velocity.y, 0.05f, $"Aim tepede başlamalı, hâlâ yükseliyor (hız {Player.Velocity})");
         }
 
         private IEnumerator ReachRefilled()

@@ -127,7 +127,8 @@ namespace New_Scripts.Tutorial
                 AnchoredToSlingshotNode = anchoredToNode,
                 AnchoredElsewhere = anchoredElsewhere,
                 InSlingshot = player.CurrentState is SlingshotState,
-                VelocityAlongGravity = -player.Velocity.y * player.GravitySign,
+                // GravitySign +1 = aşağı çekim: yükselirken Velocity.y > 0, çarpım > 0. Ters yerçekiminde ikisi de döner.
+                VelocityAlongGravity = player.Velocity.y * player.GravitySign,
                 UnscaledDt = Time.unscaledDeltaTime,
                 Paused = PauseManager.BlocksGameplay
             };

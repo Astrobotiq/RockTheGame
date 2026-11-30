@@ -17,6 +17,7 @@ namespace New_Scripts.Player
         private CancellationTokenSource _vibrationCts;
         private bool _isVibratingContinuous;
         private ContinuousRumbleProfile _continuousProfile;
+        private readonly RumbleMixer _mixer = new RumbleMixer();
 
         private void Awake()
         {
@@ -51,59 +52,50 @@ namespace New_Scripts.Player
         }
 
         /// <summary>
-        /// Belirli bir süre boyunca gamepad'i titretir.
+        /// Belirli bir süre boyunca gamepad'i titretir. Çalan titreşimleri kesmez: her motorda en güçlüsü kazanır
+        /// (<see cref="RumbleMixer"/>). Zaman ölçeksizdir (unscaled): tutorial'ın zaman durması / yavaşlaması titreşimi
+        /// dondurmaz, uzatmaz. Pause <see cref="ResetHaptics"/> ile hepsini keser.
         /// </summary>
         public void Vibrate(RumbleProfile profile)
         {
             if (profile.duration <= 0f) return;
-
-            // Devam eden tek seferlik titreşimi iptal et
-            CancelActiveVibration();
+            _mixer.Add(profile);
+            if (_vibrationCts != null) return; // Sürücü zaten çalışıyor, yeni profil birleşir.
 
             _vibrationCts = new CancellationTokenSource();
-            VibrateAsync(profile, _vibrationCts.Token).Forget();
+            DriveAsync(_vibrationCts.Token).Forget();
         }
 
-        private async UniTaskVoid VibrateAsync(RumbleProfile profile, CancellationToken token)
+        private async UniTaskVoid DriveAsync(CancellationToken token)
         {
             try
             {
-                float elapsed = 0f;
-                float duration = profile.duration;
-
-                while (elapsed < duration)
+                float dt = 0f;
+                while (true)
                 {
-                    float t = elapsed / duration;
-                    float leftSpeed = profile.leftMotorCurve != null && profile.leftMotorCurve.length > 0
-                        ? profile.leftMotorCurve.Evaluate(t)
-                        : 0f;
-                    float rightSpeed = profile.rightMotorCurve != null && profile.rightMotorCurve.length > 0
-                        ? profile.rightMotorCurve.Evaluate(t)
-                        : 0f;
-
-                    SetMotorSpeeds(Mathf.Clamp01(leftSpeed), Mathf.Clamp01(rightSpeed));
+                    float floorL = _isVibratingContinuous ? _continuousProfile.leftMotorSpeed : 0f;
+                    float floorR = _isVibratingContinuous ? _continuousProfile.rightMotorSpeed : 0f;
+                    // İlk örnek dt = 0: profilin başı (t = 0) hemen çalar.
+                    _mixer.Sample(dt, floorL, floorR, out float left, out float right);
+                    if (_mixer.ActiveCount == 0 && dt > 0f) break;
+                    SetMotorSpeeds(left, right);
 
                     await UniTask.Yield(PlayerLoopTiming.Update, token);
-                    elapsed += Time.deltaTime;
+                    dt = Time.unscaledDeltaTime;
                 }
-                
-                // Tek seferlik bittiğinde aktif bir sürekli titreşim varsa ona geri dön, yoksa sıfırla.
+
+                // Tek seferlikler bitti: sürekli titreşim varsa ona dön, yoksa sıfırla.
                 if (_isVibratingContinuous)
-                {
                     SetMotorSpeeds(_continuousProfile.leftMotorSpeed, _continuousProfile.rightMotorSpeed);
-                }
                 else
-                {
-                    ResetHaptics();
-                }
+                    Gamepad.current?.ResetHaptics();
             }
             catch (OperationCanceledException)
             {
-                // Yeni bir titreşim başladığı için iptal edildi. Motorları sıfırlama, yeni görev devralacak.
+                // ResetHaptics kesti.
             }
             finally
             {
-                // Eğer bu görev tamamlandıysa ve iptal edilmediyse CTS'i temizle
                 if (_vibrationCts != null && _vibrationCts.Token == token)
                 {
                     _vibrationCts.Dispose();
@@ -156,6 +148,7 @@ namespace New_Scripts.Player
 
         private void CancelActiveVibration()
         {
+            _mixer.Clear();
             if (_vibrationCts != null)
             {
                 _vibrationCts.Cancel();

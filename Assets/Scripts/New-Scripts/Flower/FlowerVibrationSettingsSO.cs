@@ -5,8 +5,8 @@ namespace New_Scripts.Flower
 {
     /// <summary>
     /// Çiçek titreşimi (docs/flower-hareket-plani.md T8). Yalnızca oyuncu çiçeğe tutunurken çalar. Süresi 0 olan profil çalmaz.
-    /// <c>HapticManager.Vibrate</c> çalmakta olan tek seferlik titreşimi keser; çiçek titreşimi (kısa) başka bir titreşimin
-    /// (ör. dash) üstüne denk gelirse onu böler. Değerler başlangıçtır; his kullanıcının kararı.
+    /// <c>HapticManager.Vibrate</c> çalan titreşimlerle motor başına en büyüğü alarak birleşir (2026-11-30); çiçek tıkı dash'i
+    /// bölmez. Değerler başlangıçtır; his kullanıcının kararı.
     /// </summary>
     [CreateAssetMenu(fileName = "FlowerVibrationSettings", menuName = "RockTheGame/Flower/Vibration Settings")]
     public class FlowerVibrationSettingsSO : ScriptableObject

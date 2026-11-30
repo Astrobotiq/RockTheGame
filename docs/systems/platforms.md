@@ -1,6 +1,6 @@
 # Platformlar
 
-*GDD §6.2 "Platformlar". Son kod doğrulaması: 2026-11-29 (takas bloğunda dash direnci; nota enstrümanları vibrafon ve arp; önceki: 2026-11-21 launch pad nota bağlantısı ve sıvı ışık görseli; önceki: 2026-11-17 hareketli node bırakışı aynı aktarım yolunu kullanıyor).*
+*GDD §6.2 "Platformlar". Son kod doğrulaması: 2026-11-30 (tek yönlü platform tentesi; önceki: 2026-11-29 takas bloğunda dash direnci; nota enstrümanları vibrafon ve arp; önceki: 2026-11-21 launch pad nota bağlantısı ve sıvı ışık görseli; önceki: 2026-11-17 hareketli node bırakışı aynı aktarım yolunu kullanıyor).*
 
 ## Tasarım niyeti
 
@@ -54,6 +54,14 @@ GDD §6.2'deki "basılan yerden başlayarak dalga hâlinde kırılır" tarifi **
 ### Tek yönlü platform
 
 Bileşen değil, **katman**. `KinematicPhysicsHandler.oneWayPlatformLayerMask` içindeki collider'lar yalnızca yukarıdan aşağı hareket ederken engeller; aşağıdan ve yandan geçilir. Aşağı inme (drop-through) yok. Prefab'lar: `Prefab/New/Platforms/OneWayPlatform/`, `OneWay-MovingPlatform Variant`.
+
+**Görünüm: "şekerci tentesi"** (yalnız `OneWayPlatform.prefab`; hareketli varyant Riso görünümünde). Tasarım: [`../superpowers/specs/2026-11-30-one-way-awning-design.md`](../superpowers/specs/2026-11-30-one-way-awning-design.md).
+
+- Prefab'ın `Visual` çocuğu (yerel y −1.625, ölçek y 4.25; kök y ölçeği 0.2 olmalı) collider'dan aşağı taşan quad'dır. `Shader/OneWayAwning.shader` (`Material/Platform/M_OneWayAwning`) boyutu ölçekten okur: üstte 0.2 birimlik yüzey (mürekkep, altın, mor), altında mor/turuncu dilimler. Dilim sayısı `round(genişlik / 0.9)`, en az 1.
+- Materyal ayarları (başlangıç): `_ScallopWidth` 0.9, `_Hang` 0.55, `_Line` 0.08, `_SwayAmount` 0.02, `_SwaySpeed` 2, `_KickFrequency` 14, `_KickDecay` 3.2, `_KickLift` 0.6, `_KickFalloff` 1.
+- `Platform/OneWayAwning.cs`: oyuncu platforma değmeye başlayınca vuruş verir (yüzeye ters taraftan geliş 1, iniş 0.6; `contactMargin` 0.1, çünkü duran oyuncu yüzeyden ~0.06 yukarıda kalabiliyor). Duran oyuncu tekrar tetiklemez. Ses ve titreşim yok.
+- Yerçekimi dönünce `Visual` dikey aynalanır (yüzey alt kenarda, dilimler yukarı).
+- Testler: PlayMode `OneWayAwningTests`. His ve hareket halindeki okunurluk gamepad'de denenmedi.
 
 ### Launch pad (`LaunchPad`)
 
@@ -117,6 +125,7 @@ Hareketli platformlar (`MovingPlatform`, `-Transform`, `OneWay-`, `AccelPlatform
 - `Platform/LaunchPad.cs`, `WrappingPlatformManager.cs`, `IMovingSurface.cs`
 - `Player/KinematicPhysicsHandler.cs`: taşıma ve tek yönlü platform
 - Prefab'lar: `Assets/Prefab/New/Platforms/`
+- `Platform/OneWayAwning.cs`: tek yönlü platform görseli
 - Testler: `MovementStrategyTests`
 
 ## Bilinen kenar durumlar

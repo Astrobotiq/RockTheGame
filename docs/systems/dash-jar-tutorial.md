@@ -1,6 +1,6 @@
 # Kavanoz tutorial'ı (oda 6, slingshot yenileme)
 
-*Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers/specs/2026-11-29-fairy-jar-design.md) "Oda 6: kavanoz tutorial'ı", plan: [`../superpowers/plans/2026-11-29-fairy-jar.md`](../superpowers/plans/2026-11-29-fairy-jar.md). Son kod doğrulaması: 2026-11-30 (`DashJarTutorialFlowTests` 18/18, `DashJarTutorialHintsTests` 7/7, PlayMode `DashJarTutorialTests` 3/3, tam PlayMode 212/212). Oda 6 yerleşimi (DJ3) ve gamepad denemesi henüz yapılmadı.*
+*Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers/specs/2026-11-29-fairy-jar-design.md) "Oda 6: kavanoz tutorial'ı", plan: [`../superpowers/plans/2026-11-29-fairy-jar.md`](../superpowers/plans/2026-11-29-fairy-jar.md). Son kod doğrulaması: 2026-11-30 (`DashJarTutorialFlowTests` 18/18, `DashJarTutorialHintsTests` 7/7, PlayMode `DashJarTutorialTests` 3/3, tam PlayMode 212/212). Oda 6 yerleşimi 2026-11-30'da sahte girdiyle uçtan uca denendi (aşağıda "Ölçümler"); ipuçlarının ekrandaki yeri gözle kontrol edilmedi, gamepad denemesi yapılmadı.*
 
 ## Tasarım niyeti
 
@@ -27,11 +27,17 @@ Güvenceler: `Slowing`/`Aim`/`Dash`'te yere inmek, anchor, dash hakkının bitme
 - `Tutorial/DashJarTutorial.cs`: oyuncudan ve kavanozdan girdileri toplar; "dash ile kırıldı" bilgisini `FairyJar.Broken(jar, byDash)` olayından alır. Son node erişimi `SwingTutorial` ile aynı `TryCastGrapple` kontrolü. Zamanı `TutorialTimeScale` ile yazar. `StepChanged` olayı.
 - `Tutorial/DashJarTutorialHints.cs`: `StepChanged`'e göre üç ipucu (`VisibleHints` tablosu, `DashJarTutorialHintsTests`), `TutorialHintGroup` ile (stiffness 340, damping 22, unscaled).
 - Ortak yardımcılar `TutorialTimeScale`, `TutorialHintGroup`: [`swing-tutorial.md`](swing-tutorial.md) "Kod".
-- Sahne: `RoomNew-6/DynamicContent/DashJarTutorial` (DJ3'te kurulacak). `DynamicContent` altında, çünkü oda uyuyunca tutorial kapanmalı ve zaman geri gelmeli.
+- Sahne (`RoomNew-6 Variant.prefab`): `DynamicContent/FairyJar` (çileğin yerine; `fairyTarget` = `Circle (3)`), `DynamicContent/DashJarTutorial` (`DashJarTutorial` + `DashJarTutorialHints`, `slingshotNode` = `Circle (3)`, `obstacleMask` = Ground) ve altında üç ipucu grubu: `Hint-AimAtJar` (LS_All, "Aim at Jar"), `Hint-Dash` (X_Button, "Dash"), `Hint-SlingshotReady` (LT + RT, "Slingshot Ready"). Gruplar odanın kendi `Tutorial-Animation-TextEffect` gruplarının kopyası, Animator'ları `UnscaledTime`. `DynamicContent` altında, çünkü oda uyuyunca tutorial kapanmalı ve zaman geri gelmeli.
 
 ## Ölçümler
 
-DJ3'te (oda 6 yerleşimi) yazılacak: son slingshot'ın tepe noktası, kavanoz–tepe mesafesi (≤ 5), dash bitişi–son node mesafesi (≤ 9).
+2026-11-30, NewScene oda 6, geçici PlayMode testiyle (sahte girdi; commit edilmedi):
+
+- Node'lar x = 254.5'te: `Circle` 72.0, `Circle (1)` 93.7, `Circle (3)` 115.5. Çıkış bacası x 252–257, ağzı y 116.2; oda çıkışı ~125.6.
+- `Circle (1)`'in 3 birim altından slingshot: tepe (254.5, 112.4). Tutorial `Aim`'e burada varır (112.8).
+- **Slingshot, oyuncudan node'a doğru fırlatır** (`SlingshotState`: `midpoint − konum`). Bu yüzden son slingshot'ın bacadan çıkması için dash'in `Circle (3)`'ün **altında** bitmesi gerekir: yan tarafta biterse (ilk deneme, kavanoz (257.5, 112.4), dash sonu (258.95, 114.26)) slingshot yana gider, oyuncu en çok 115.3'e çıkar ve odadan çıkamaz.
+- **Kavanoz: (255.65, 108.03)**, tepenin 1.15 sağında ve 4.75 altında. Yükselen oyuncu yanından 0.25 boşlukla geçer. Tepeden kavanoza (aşağı-sağ) dash: dash sonu (256.20, 105.74), son node'a **9.93** (kanca menzili 10), slingshot en yüksek 126.58 ile odadan çıkıyor. Zincir çapraz, tavana (258, 116.2) bağlı (baca açık olduğu için düz yukarı bağlanamıyor).
+- **Açık karar (geliştirici):** dash gerçekte ~7.2 birim yol alıyor (5 dash + dash sonrası düşüş + 0.08 sn donma rampası). Mevcut node'larla hem dik çıkış hem rahat menzil (≤ 9) aynı anda sağlanamıyor; 9.93 / 10 çok ince. Seçenekler: `Circle (3)`'ü 1–2 birim aşağı almak, kavanozu başka bir node'a taşımak ya da `Refilled`'da zamanı tam durdurmak yerine yavaşlatmak (oyuncu node'un altına sallanabilsin). Menzil kaybolursa akış zamanı bırakıp biter (kilitlenme yok), ama oyuncu node'a yetişemezse aşağı düşer.
 
 ## Bilinen kenar durumlar ve açık kararlar
 

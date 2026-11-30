@@ -19,7 +19,7 @@ MonoBehaviour:
   FlightDuration: 0.6
   FlightArcHeight: 1.5
   RespawnDelay: 3
-  SpentAlpha: 0.35
+  FlyAwayDistance: 6
   JarFallGravity: 40
   JarMaxFallSpeed: 30
   JarBreakHitStop: 0.05

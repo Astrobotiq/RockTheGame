@@ -9,13 +9,13 @@ namespace New_Scripts.Collectible
         Hover
     }
 
-    /// <summary>Perinin durumu: kavanozda → uçuyor → kullanılmış (soluk, toplanamaz) ya da canlı (toplanabilir).</summary>
+    /// <summary>Perinin durumu: kavanozda → uçuyor → canlı (toplanabilir) ya da gitti (dash ile kırılan kavanozdan, toplanamaz).</summary>
     public enum FairyState
     {
         InJar,
         Flying,
-        Spent,
-        Live
+        Live,
+        Gone
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ namespace New_Scripts.Collectible
             return Vector2.Lerp(from, to, e) + perp * (arcHeight * 4f * e * (1f - e));
         }
 
-        /// <summary>Kullanılmış peri, hedefe varmadan canlanmaz.</summary>
+        /// <summary>Toplanan perinin yeniden belirme süresi; uçuş sürüyorsa varmadan canlanmaz.</summary>
         public static float RespawnWait(float respawnDelay, float flightDuration) => Mathf.Max(respawnDelay, flightDuration);
     }
 }

@@ -34,7 +34,7 @@ Slingshot hakkını yenileyen toplanabilir bugün yer tutucu bir çilek (`Collec
 
 | Durum | Ne olur |
 |---|---|
-| Dash'le kavanoza girmek | Kavanoz kırılır, slingshot hakkı **hemen** yenilenir (periyi toplamak sayılır). Dash kesilmeden devam eder, kısa bir hit-stop olur. Peri **kullanılmış** (soluk, toplanamaz) hâlde hedefine uçar. Peri, `respawnDelay` sonra orada yeniden toplanabilir hâle gelir. |
+| Dash'le kavanoza girmek | Kavanoz kırılır, slingshot hakkı **hemen** yenilenir (periyi toplamak sayılır). Dash kesilmeden devam eder, kısa bir hit-stop olur. ~~Peri kullanılmış hâlde hedefine uçar, `respawnDelay` sonra canlanır.~~ **2026-11-30 değişti:** peri hedefe gitmez, yukarı uçup kaybolur; kavanoz sıfırlanana kadar dönmez. Node etrafında dönen peri yalnızca yerçekimiyle kırılınca. |
 | Dash'siz kavanoza çarpmak | Kavanoz **katı**: karakter durur ya da seker, kavanoz kırılmaz. Kavanozun üstünde durulmaz. |
 | Yerçekimi kavanozun odasında yön değiştirir | Zincir **her yön değişiminde** kopar (yön ne olursa olsun). Kavanoz yeni yerçekimi yönünde düşer ve çarptığı yüzeyde kırılır. Hak **yenilenmez**. Peri canlı (toplanabilir) hâlde hedefine uçar. |
 | Serbest periye dokunmak | Hak yenilenir, peri kaybolur, `respawnDelay` sonra aynı hedefte yeniden belirir (bugünkü çileğin davranışı). |
@@ -123,7 +123,7 @@ Oda 6 slingshot'ın tanıtıldığı oda: oyuncu node'dan node'a slingshot atara
 - **Güvenceler (oda 5'ten aynen):** zaman durduran adımlarda oyuncu yere iner, ölür, oda uyur ya da beklenmedik bir state'e geçerse akış `Waiting`'e döner ve zaman hemen 1 olur. Zamanı yalnızca kendisi değiştirdiyse geri yükler (pause'u ezmez). Çok oyunculu oturumda (`PauseManager.IsPauseBlocked`) çalışmaz. Sayaçlar unscaled.
 - **`Refilled` adımında son node kanca menzilinde olmalı.** Yerleşim bunu garanti eder. Değilse ipucu yine görünür, oyuncu zaman 0'da hiçbir şey yapamaz. Bu yüzden `Refilled`'da da "node menzilde değilse zamanı bırak" güvencesi var.
 - **Dash hakkı:** tırmanış boyunca yere basılmadığı için oyuncu daha önce dash attıysa hak yoktur ve tutorial başlamaz. Kavanoz yalnızca slingshot'ı yeniler. Yerleşim, son node'a dash'siz varılabilecek şekilde kalmalı. *[karar]*
-- **Peri:** kırılınca son node'a (oyuncunun slingshot atacağı node) uçar ve etrafında döner. Dash ile kırıldığı için kullanılmış hâldedir.
+- **Peri:** dash ile kırıldığı için yukarı uçup kaybolur (2026-11-30 kararı; önceki tasarımda son node'a uçup dönüyordu).
 - **Yazılar İngilizce**, oda 5 ile aynı ipucu grubu prefab'ları (`Tutorial-Animation-TextEffect` ailesi). İkonlar: LS, Batı tuşu, LT+RT. *[karar]*
 
 ### Kod

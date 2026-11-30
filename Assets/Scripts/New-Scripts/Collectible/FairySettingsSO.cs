@@ -28,10 +28,10 @@ namespace New_Scripts.Collectible
         public float FlightArcHeight = 1.5f;
 
         [Header("Yeniden doğma")]
-        [Tooltip("Toplanan ya da kullanılmış perinin yeniden toplanabilir olma süresi (sn). Bugünkü çilekle aynı.")]
+        [Tooltip("Toplanan perinin yeniden toplanabilir olma süresi (sn). Bugünkü çilekle aynı.")]
         public float RespawnDelay = 3f;
-        [Tooltip("Kullanılmış perinin görsel saydamlığı.")]
-        [Range(0f, 1f)] public float SpentAlpha = 0.35f;
+        [Tooltip("Dash ile kırılan kavanozdan çıkan perinin solarak yukarı uçtuğu mesafe (birim); uçuş süresi FlightDuration.")]
+        public float FlyAwayDistance = 6f;
 
         [Header("Kavanoz")]
         [Tooltip("Zinciri kopan kavanozun düşüş ivmesi (birim/sn²).")]

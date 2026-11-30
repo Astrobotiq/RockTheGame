@@ -62,12 +62,14 @@ namespace RockTheGame.Tests.PlayMode
 
         // ---- Review Focus 5 ----
 
+        // Dash ile kırılan kavanozun perisi hedefe gitmez: uçup gider, toplanamaz, süre dolsa da dönmez (yalnızca kavanoz sıfırlanınca).
         [UnityTest]
-        public IEnumerator SpentFairyIgnoresTouchUntilRespawn()
+        public IEnumerator DashReleasedFairyFliesAwayAndNeverReturns()
         {
             var settings = MakeSettings();
             Transform target = SpawnTarget(Origin + new Vector2(3f, 0f));
-            Fairy fairy = SpawnFairy(Origin + new Vector2(0f, 3f), startsInJar: true, settings);
+            Vector2 start = Origin + new Vector2(0f, 3f);
+            Fairy fairy = SpawnFairy(start, startsInJar: true, settings);
             yield return null;
 
             Player.UseSlingshot();
@@ -77,25 +79,28 @@ namespace RockTheGame.Tests.PlayMode
             float released = Time.time;
             Assert.AreEqual(FairyState.Flying, fairy.State);
 
-            // Uçuş ve kullanılmış süre boyunca oyuncu periye değer: hak gelmemeli.
-            while (Time.time - released < TestRespawnDelay - 0.15f)
+            // Uçuş boyunca oyuncu periye değer: hak gelmemeli.
+            while (Time.time - released < TestFlightDuration + 0.05f)
             {
                 Teleport(fairy.transform.position);
                 yield return new WaitForFixedUpdate();
-                Assert.IsFalse(Player.CanSlingshot, $"Kullanılmış peri hak verdi; durum {fairy.State}, t={Time.time - released:F2}");
+                Assert.IsFalse(Player.CanSlingshot, $"Giden peri hak verdi; durum {fairy.State}, t={Time.time - released:F2}");
+                Assert.Greater(Vector2.Distance(fairy.transform.position, target.position), 1.5f, "Peri hedefe gitmemeli");
             }
 
-            // Uzaklaş, süre dolsun, sonra yeniden değ.
+            Assert.AreEqual(FairyState.Gone, fairy.State, "Uçuş bitince peri gitmiş olmalı");
+            Assert.Greater(((Vector2)fairy.transform.position - start).y, 1f, "Peri yukarı uçup gitmeli");
+
+            // Bekleme süresi dolsa da dönmez.
             Teleport(Origin + new Vector2(-15f, 0f));
-            while (Time.time - released < TestRespawnDelay + 0.1f) yield return null;
-            Assert.AreEqual(FairyState.Live, fairy.State, "Süre dolunca peri canlanmalı");
-
-            for (int i = 0; i < 10 && !Player.CanSlingshot; i++)
+            while (Time.time - released < TestRespawnDelay + 0.3f) yield return null;
+            Assert.AreEqual(FairyState.Gone, fairy.State, "Süre dolunca dönmemeli");
+            for (int i = 0; i < 5; i++)
             {
                 Teleport(fairy.transform.position);
                 yield return new WaitForFixedUpdate();
             }
-            Assert.IsTrue(Player.CanSlingshot, "Canlanan peri hakkı yenilemeli");
+            Assert.IsFalse(Player.CanSlingshot, "Giden peri hak vermemeli");
         }
 
         // ---- Kavanoz kurulumu ----

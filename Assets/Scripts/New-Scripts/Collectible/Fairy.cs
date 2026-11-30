@@ -11,7 +11,9 @@ namespace New_Scripts.Collectible
     /// toplama, ses ve efekti yapar; bu bileşen hareketi, durumu ve yeniden doğma süresini yönetir.
     /// <para>
     /// Serbest peri (<c>startsInJar</c> false) <see cref="FairyState.Live"/> başlar, toplanınca <c>RespawnDelay</c> sonra canlanır.
-    /// Kavanozdaki peri <see cref="FairyState.InJar"/> başlar; <see cref="FairyJar"/> kırılınca <see cref="Release"/> ile hedefine uçar.
+    /// Kavanozdaki peri <see cref="FairyState.InJar"/> başlar; <see cref="FairyJar"/> kırılınca <see cref="Release"/> çağrılır:
+    /// yerçekimiyle kırıldıysa hedefine uçup canlı kalır, dash ile kırıldıysa (hak zaten verildi) yukarı uçup kaybolur ve kavanoz
+    /// sıfırlanana kadar dönmez.
     /// Collectible'ın kendi süreli doğması (<c>respawnsAfterDelay</c>) ve ölüm sıfırlaması (<c>resetOnDeath</c>) prefab'da kapalıdır:
     /// süreyi ve ölümü bu bileşen yönetir, canlandırmak için <see cref="Collectible.ForceReset"/> çağırır.
     /// </para>
@@ -40,7 +42,7 @@ namespace New_Scripts.Collectible
         private float _motionTime;
         private Vector2 _flightFrom;
         private float _flightElapsed;
-        private bool _spentAfterFlight;
+        private bool _leaving;
 
         public FairyState State { get; private set; }
         public Transform Target => target;
@@ -86,17 +88,21 @@ namespace New_Scripts.Collectible
                 _flightElapsed += dt;
                 float duration = Settings.FlightDuration;
                 float t = duration > 0f ? _flightElapsed / duration : 1f;
-                transform.position = FairyMotionMath.FlyArc(_flightFrom, rest, Settings.FlightArcHeight, t);
+                Vector2 to = _leaving ? _flightFrom + Vector2.up * Settings.FlyAwayDistance : rest;
+                transform.position = FairyMotionMath.FlyArc(_flightFrom, to, Settings.FlightArcHeight, t);
+                if (_leaving) SetAlpha(1f - Mathf.Clamp01(t));
                 if (t >= 1f) Arrive();
                 return;
             }
 
+            if (State == FairyState.Gone) return;
             transform.position = rest;
         }
 
         /// <summary>
-        /// Kavanoz kırılınca çağrılır. <paramref name="spent"/> true ise peri soluk ve toplanamaz uçar, kırılma anından
-        /// <see cref="FairyMotionMath.RespawnWait"/> sonra canlanır. False ise vardığında canlı ve toplanabilir olur.
+        /// Kavanoz kırılınca çağrılır. <paramref name="spent"/> true (dash ile kırıldı, hak verildi) ise peri hedefe gitmez:
+        /// toplanamaz hâlde <c>FlyAwayDistance</c> yukarı uçar, solar ve <see cref="FairyState.Gone"/> olur; kendiliğinden dönmez,
+        /// yalnızca <see cref="ResetToJar"/> geri getirir. False ise hedefine uçar, vardığında canlı ve toplanabilir olur.
         /// </summary>
         public void Release(Transform newTarget, bool spent)
         {
@@ -107,13 +113,10 @@ namespace New_Scripts.Collectible
             _flightFrom = transform.position;
             _flightElapsed = 0f;
             _motionTime = 0f;
-            _spentAfterFlight = spent;
+            _leaving = spent;
             State = FairyState.Flying;
-            SetAlpha(spent ? Settings.SpentAlpha : 1f);
+            SetAlpha(1f);
             ApplyColliderRule();
-
-            if (spent)
-                StartRespawn(FairyMotionMath.RespawnWait(Settings.RespawnDelay, Settings.FlightDuration));
         }
 
         /// <summary>Kavanoz sıfırlanınca çağrılır: bekleyen görev iptal, başlangıç konumu, kavanozda, toplanamaz.</summary>
@@ -122,6 +125,7 @@ namespace New_Scripts.Collectible
             CancelRespawn();
             _collectible.ForceReset();
             transform.localPosition = _startLocalPosition;
+            _leaving = false;
             State = FairyState.InJar;
             SetAlpha(1f);
             ApplyColliderRule();
@@ -129,7 +133,13 @@ namespace New_Scripts.Collectible
 
         private void Arrive()
         {
-            State = _spentAfterFlight && _respawnCts != null ? FairyState.Spent : FairyState.Live;
+            if (_leaving)
+            {
+                State = FairyState.Gone;
+                GameObject visual = _collectible.VisualObject;
+                if (visual != null && visual != gameObject) visual.SetActive(false);
+            }
+            else State = FairyState.Live;
             ApplyColliderRule();
         }
 
@@ -167,8 +177,6 @@ namespace New_Scripts.Collectible
             _respawnCts = null;
             _collectible.ForceReset();
             SetAlpha(1f);
-            if (State == FairyState.Spent) State = FairyState.Live;
-            // Hâlâ uçuyorsa (RespawnWait uçuştan kısa olamaz ama kare sınırında olabilir) Arrive canlı olarak bitirir.
             ApplyColliderRule();
         }
 

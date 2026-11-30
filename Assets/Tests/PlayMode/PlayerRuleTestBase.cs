@@ -164,6 +164,23 @@ namespace RockTheGame.Tests.PlayMode
             yield return null;
         }
 
+        // ---- Kare hızından bağımsız girdi ----
+        // Girdi değiştirip `yield return null` demek araya kare hızına göre 0..n fizik adımı sokar. Anın önemli olduğu
+        // testler girdiyi ApplyInputNow ile hemen işletir ve adımları kendi gövdesinde WaitForFixedUpdate ile sayar:
+        // yardımcı coroutine'den dönüş de bir kare (dolayısıyla fizik adımı) harcayabilir.
+
+        /// <summary>Update'i beklemeden o anki durumun girdisini işler.</summary>
+        protected void ApplyInputNow() => Player.CurrentState.UpdateState();
+
+        /// <summary>Var olan node'a sag kolla ayni anda tutunur: araya kare ve fizik adimi girmez.</summary>
+        protected void GrabNowWithRight(GameObject node)
+        {
+            Input.RightStick = ((Vector2)node.transform.position - Player.PlayerRigidbody.position).normalized;
+            Input.IsRightTriggerHeld = true;
+            ApplyInputNow();
+            Assert.IsInstanceOf<New_Scripts.Player.States.SwingingState>(Player.CurrentState, "Tutunulamadi");
+        }
+
         protected IEnumerator PressDash()
         {
             Input.IsDashPressed = true;

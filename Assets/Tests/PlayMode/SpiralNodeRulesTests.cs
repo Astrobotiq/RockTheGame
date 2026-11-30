@@ -177,7 +177,8 @@ namespace RockTheGame.Tests.PlayMode
 
         // ---- SP5 / SP8 (docs/spiral-cikis-hizi.md) ----
 
-        /// <summary>Spirale durgun tutunur, 1.5 sn sonra kosul saglaninca birakir. Birakis anindaki hizi ve spin tegetini verir.</summary>
+        /// <summary>Spirale durgun tutunur, 1.5 sn sonra kosul saglaninca birakir. Birakis anindaki hizi ve spin tegetini verir.
+        /// result birakisla ayni anda cagrilir: cikis hizi icinde okunmali.</summary>
         private IEnumerator ReleaseWhen(SpiralNode spiral, System.Func<Vector2, bool> condition, System.Action<Vector2, Vector2> result)
         {
             Vector2 anchor = spiral.transform.position;
@@ -192,7 +193,7 @@ namespace RockTheGame.Tests.PlayMode
             Vector2 releaseVelocity = Player.Velocity;
             Vector2 tangent = SpinTangent(anchor, spiral.SpinSign);
             Input.IsRightTriggerHeld = false;
-            yield return null;
+            ApplyInputNow();
             AssertInAir("birakinca normal havaya gecmeli");
             result(releaseVelocity, tangent);
         }
@@ -236,31 +237,37 @@ namespace RockTheGame.Tests.PlayMode
         public IEnumerator SP8a_Release_AddsBoostAlongSpinTangent()
         {
             var spiral = SpawnSpiral(Origin + new Vector2(0f, Rope), SpinDirection.CounterClockwise);
-            Vector2 release = default, tangent = default;
-            yield return ReleaseWhen(spiral, RisingOnRight, (v, t) => { release = v; tangent = t; });
+            Vector2 release = default, tangent = default, exit = default;
+            bool brakeHold = false;
+            yield return ReleaseWhen(spiral, RisingOnRight,
+                (v, t) => { release = v; tangent = t; exit = Player.Velocity; brakeHold = InAirBrakeHold; });
 
             float boost = Player.Stats.SpiralExitBoost;
             Assert.Greater(boost, 0f, "kurulum: SpiralExitBoost > 0");
-            Assert.GreaterOrEqual(Player.Velocity.magnitude, release.magnitude + boost - 0.5f,
-                $"cikis hizi birakis + itme olmali; birakis {release}, simdi {Player.Velocity}");
-            Assert.AreEqual(boost, Vector2.Dot(Player.Velocity - release, tangent), 0.5f, "itme spin tegetinde olmali");
-            Assert.IsTrue(InAirBrakeHold, "spiral cikisinda fren tutma suresi baslamali");
+            Assert.GreaterOrEqual(exit.magnitude, release.magnitude + boost - 0.5f,
+                $"cikis hizi birakis + itme olmali; birakis {release}, simdi {exit}");
+            Assert.AreEqual(boost, Vector2.Dot(exit - release, tangent), 0.5f, "itme spin tegetinde olmali");
+            Assert.IsTrue(brakeHold, "spiral cikisinda fren tutma suresi baslamali");
         }
 
         [UnityTest]
         public IEnumerator SP8b_HoldKeepsHorizontalSpeed_ThenBrakeReturns()
         {
             var spiral = SpawnSpiral(Origin + new Vector2(0f, Rope), SpinDirection.CounterClockwise);
-            yield return ReleaseWhen(spiral, AtBottomMovingRight, (v, t) => { });
+            float startX = 0f, releaseTime = 0f;
+            yield return ReleaseWhen(spiral, AtBottomMovingRight,
+                (v, t) => { startX = Player.Velocity.x; releaseTime = Time.fixedTime; });
 
-            float startX = Player.Velocity.x;
             Assert.Greater(startX, Player.Stats.MoveSpeed * Player.Stats.AirControlMultiplier, "kurulum: hava sinirinin ustunde");
 
-            int holdSteps = Mathf.FloorToInt(Player.Stats.SpiralExitHoldTime / Time.fixedDeltaTime) - 2;
-            for (int i = 0; i < holdSteps; i++)
+            // Birakistan itibaren oyun zamaniyla say: birakis ile bu satir arasinda adim gecmis olabilir.
+            float checkUntil = releaseTime + Player.Stats.SpiralExitHoldTime - 2f * Time.fixedDeltaTime;
+            while (Time.fixedTime < checkUntil)
             {
                 yield return new WaitForFixedUpdate();
-                Assert.AreEqual(startX, Player.Velocity.x, 0.01f, $"adim {i}: tutma suresinde stick notrken yatay hiz korunmali");
+                if (Time.fixedTime > checkUntil) break;
+                Assert.AreEqual(startX, Player.Velocity.x, 0.01f,
+                    $"birakistan {Time.fixedTime - releaseTime:0.00} sn sonra: tutma suresinde stick notrken yatay hiz korunmali");
             }
 
             yield return WaitFixedSteps(4);
@@ -273,13 +280,13 @@ namespace RockTheGame.Tests.PlayMode
         {
             var spiral = SpawnSpiral(Origin + new Vector2(0f, Rope), SpinDirection.CounterClockwise);
             EnterAir(new Vector2(-12f, 0f), AirEntry.Fall());
-            yield return GrabExistingWithRight(spiral.gameObject);
-            yield return WaitFixedSteps(2);
+            GrabNowWithRight(spiral.gameObject);
+            for (int i = 0; i < 2; i++) yield return new WaitForFixedUpdate();
             Assert.Less(TangentialSpeed(spiral.transform.position), 0f, "kurulum: hala spinin tersine");
 
             Vector2 release = Player.Velocity;
             Input.IsRightTriggerHeld = false;
-            yield return null;
+            ApplyInputNow();
             AssertInAir();
             Assert.AreEqual(release.x, Player.Velocity.x, 0.5f, "spinin tersine birakista itme olmamali");
             Assert.AreEqual(release.y, Player.Velocity.y, 0.5f);
@@ -292,13 +299,13 @@ namespace RockTheGame.Tests.PlayMode
             GameObject node = SpawnNode(Origin + new Vector2(0f, Rope));
             Teleport(Origin + new Vector2(-2f, 0f));
             EnterAir(new Vector2(12f, 0f), AirEntry.Fall());
-            yield return GrabExistingWithRight(node);
-            yield return WaitFixedSteps(10);
+            GrabNowWithRight(node);
+            for (int i = 0; i < 10; i++) yield return new WaitForFixedUpdate();
             Assert.IsInstanceOf<SwingingState>(Player.CurrentState);
 
             Vector2 release = Player.Velocity;
             Input.IsRightTriggerHeld = false;
-            yield return null;
+            ApplyInputNow();
             AssertInAir();
             Assert.AreEqual(release.x, Player.Velocity.x, 0.5f, "normal node birakisi degismemeli");
             Assert.AreEqual(release.y, Player.Velocity.y, 0.5f);

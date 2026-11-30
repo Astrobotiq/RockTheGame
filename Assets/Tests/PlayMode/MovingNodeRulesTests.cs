@@ -137,11 +137,9 @@ namespace RockTheGame.Tests.PlayMode
             GameObject node = SpawnPlatformNode(NodeStart + new Vector2(-1f, 0f), NodeStart + new Vector2(39f, 0f), 8f);
             yield return WaitFixedSteps(3);
 
-            Input.RightStick = ((Vector2)node.transform.position - Player.PlayerRigidbody.position).normalized;
-            Input.IsRightTriggerHeld = true;
-            yield return WaitForState<SwingingState>();
+            GrabNowWithRight(node);
             float grabX = Player.PlayerRigidbody.position.x;
-            yield return WaitFixedSteps(3);
+            for (int i = 0; i < 3; i++) yield return new WaitForFixedUpdate();
 
             Assert.Less(Player.PlayerRigidbody.position.x - grabX, 0.3f,
                 "Hareketli node'u yakalayan oyuncu node'un hizini aninda almamali");
@@ -188,21 +186,37 @@ namespace RockTheGame.Tests.PlayMode
             Assert.IsNull(Player.RightAnchor);
         }
 
+        /// <summary>Node 10 adim kayar ve hala hareket ederken birakilir; bir hava adimi sonra yatay hiz kazancini verir.
+        /// Arada node'un durdugu bir fizik adimi olursa birakista node hizi 0 okunur, o yuzden `yield return null` yok.</summary>
+        private IEnumerator ReleaseFromMovingNode(GameObject node, System.Action<float> gainedX)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                node.transform.position += new Vector3(0.2f, 0f, 0f);
+                Physics2D.SyncTransforms();
+            }
+            yield return new WaitForFixedUpdate(); // anchor son kaymayi bu adimda alir
+
+            float swingVelocityX = Player.Velocity.x;
+            Input.IsRightTriggerHeld = false;
+            ApplyInputNow();
+            yield return new WaitForFixedUpdate();
+            AssertInAir();
+            gainedX(Player.Velocity.x - swingVelocityX);
+        }
+
         [UnityTest]
         public IEnumerator M3_ReleaseFromMovingNode_InheritsNodeVelocity()
         {
             GameObject node = null;
             yield return GrabNodeAbove(NodeStart, n => node = n);
 
-            yield return MoveEachFixedStep(node, new Vector2(0.2f, 0f), 10);
-            // Birakis: node hala hareket ederken. Sallanirken Velocity node'a gore hizdir; birakinca node hizi ustune eklenir.
-            float swingVelocityX = Player.Velocity.x;
-            Input.IsRightTriggerHeld = false;
-            yield return MoveEachFixedStep(node, new Vector2(0.2f, 0f), 1);
-            yield return WaitForAir();
-            yield return WaitFixedSteps(1);
+            // Sallanirken Velocity node'a gore hizdir; birakinca node hizi ustune eklenir.
+            float gained = 0f;
+            yield return ReleaseFromMovingNode(node, g => gained = g);
 
-            Assert.Greater(Player.Velocity.x - swingVelocityX, 8f);
+            Assert.Greater(gained, 8f);
         }
 
         [UnityTest]
@@ -210,14 +224,9 @@ namespace RockTheGame.Tests.PlayMode
         {
             GameObject node = null;
             yield return GrabNodeAbove(NodeStart, n => node = n);
-            yield return MoveEachFixedStep(node, new Vector2(0.2f, 0f), 10);
-
-            float swingVelocityX = Player.Velocity.x;
-            Input.IsRightTriggerHeld = false;
-            yield return MoveEachFixedStep(node, new Vector2(0.2f, 0f), 1);
-            yield return WaitForAir();
-            yield return WaitFixedSteps(1);
-            Assert.Greater(Player.Velocity.x - swingVelocityX, 6f, "Birakis aninda node hizi tasinmali");
+            float gained = 0f;
+            yield return ReleaseFromMovingNode(node, g => gained = g);
+            Assert.Greater(gained, 6f, "Birakis aninda node hizi tasinmali");
 
             // Sonme suresi + pay: stick bos, kendi hiz hava surtunmesiyle zaten soner; node'dan gelen de sonmeli.
             float decay = Player.Stats.MovingNodeCarryDecayTime;
@@ -243,10 +252,15 @@ namespace RockTheGame.Tests.PlayMode
             Input.RightStick = aim;
             Input.IsRightTriggerHeld = true;
             yield return WaitForState<SlingshotState>();
-            yield return WaitWhileState<SlingshotState>();
+            // Slingshot'taki son konum, fizik adimi adim: cikistan sonra oyuncu tasinan hizla zaten kayar.
             float exitX = Player.PlayerRigidbody.position.x;
-            yield return WaitForHitStopEnd();
-            yield return WaitFixedSteps(1);
+            float deadline = Time.unscaledTime + Timeout;
+            while (Player.CurrentState is SlingshotState && Time.unscaledTime < deadline)
+            {
+                exitX = Player.PlayerRigidbody.position.x;
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsNotInstanceOf<SlingshotState>(Player.CurrentState);
 
             Assert.AreEqual(NodeStart, (Vector2)node.transform.position, "Node yerinde durmali");
             Assert.Less(Mathf.Abs(exitX - Origin.x), 0.5f, "Slingshot sirasinda oyuncu tasinmamali");
@@ -257,13 +271,18 @@ namespace RockTheGame.Tests.PlayMode
         /// <summary>Isaretci odasinda NodeStart'taki node'dan slingshot yapip yere iner; inis x'ini dondurur.</summary>
         private IEnumerator SlingshotAndLand(System.Action<float> landedX)
         {
+            // Zemin kurulmadan gecen karede oyuncu dusebilir (zeminin altinda kalir): iki atis da ayni noktadan baslar.
+            Teleport(Origin);
             EnterAir(Vector2.zero, AirEntry.Fall());
             Vector2 aim = (NodeStart - Player.PlayerRigidbody.position).normalized;
             Input.LeftStick = Input.RightStick = aim;
+            // Iki tutunma da ayni anda: oyuncu yerde duruyor, araya fizik adimi girerse yere iner ve sol kol tutunamaz.
             Input.IsLeftTriggerHeld = true;
-            yield return WaitForState<SwingingState>();
+            ApplyInputNow();
+            Assert.IsInstanceOf<SwingingState>(Player.CurrentState);
             Input.IsRightTriggerHeld = true;
-            yield return WaitForState<SlingshotState>();
+            ApplyInputNow();
+            Assert.IsInstanceOf<SlingshotState>(Player.CurrentState);
             yield return WaitWhileState<SlingshotState>();
             Input.Clear();
             yield return WaitForGround();
@@ -344,7 +363,8 @@ namespace RockTheGame.Tests.PlayMode
                 right.transform.position += (Vector3)step;
                 Physics2D.SyncTransforms();
             }
-            yield return WaitFixedSteps(1);
+            // `yield return null` yok: node'larin durdugu bir fizik adimi araya girerse birakista node hizi 0 okunur.
+            yield return new WaitForFixedUpdate();
 
             // Atalet oyuncuyu sallar (M6b), ama oyuncu node'larla birlikte ilerler.
             Assert.IsInstanceOf<DualSwingingState>(Player.CurrentState);
@@ -353,11 +373,9 @@ namespace RockTheGame.Tests.PlayMode
             // Cift kancada Velocity dunyaya gore (yay hizi + node tasimasi): birakinca korunmali, node hizi kaybolmamali.
             float worldVelocityX = Player.Velocity.x;
             Input.IsLeftTriggerHeld = Input.IsRightTriggerHeld = false;
+            ApplyInputNow();
             yield return new WaitForFixedUpdate();
-            left.transform.position += (Vector3)step;
-            right.transform.position += (Vector3)step;
-            yield return WaitForAir();
-            yield return WaitFixedSteps(1);
+            AssertInAir();
 
             Assert.AreEqual(worldVelocityX, Player.Velocity.x, 2f, "Birakista dunya hizi korunmali (node hizi aktarilir)");
         }

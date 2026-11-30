@@ -5067,8 +5067,8 @@ LineRenderer:
   m_SortingOrder: 6
   m_MaskInteraction: 0
   m_Positions:
-  - {x: 0, y: 0.5, z: 0}
   - {x: 0, y: 3.5, z: 0}
+  - {x: 0, y: 0.5, z: 0}
   m_Parameters:
     serializedVersion: 3
     widthMultiplier: 0.06
@@ -5171,6 +5171,7 @@ GameObject:
   - component: {fileID: 4025281823035475589}
   - component: {fileID: 1312075844751155773}
   - component: {fileID: 2751303120630289458}
+  - component: {fileID: 6242636712549192047}
   m_Layer: 6
   m_Name: FairyJar
   m_TagString: Untagged
@@ -5272,6 +5273,30 @@ MonoBehaviour:
   sfxPlayChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
   breakCue: {fileID: 11400000, guid: 7ad8113c342cdab4fb707675c361cf8e, type: 2}
   vibrationSettings: {fileID: 11400000, guid: 6a6f3eea5cbfcbe428807afc4114dd1c, type: 2}
+--- !u!114 &6242636712549192047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7140997766714986210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0a35fcf6bb07d64cb9f5291f33261ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Collectible.FairyJarChain
+  line: {fileID: 2863301736096426845}
+  layout: 0
+  autoAttach: 1
+  ceilingMask:
+    serializedVersion: 2
+    m_Bits: 64
+  vAngleDeg: 30
+  maxReach: 30
+  attachOffset: {x: 0, y: 0.5}
+  anchors:
+  - {x: 0, y: 3.5}
+  attachedFrom: {x: 0, y: 0.5}
 --- !u!1 &7996709339378437563
 GameObject:
   m_ObjectHideFlags: 0

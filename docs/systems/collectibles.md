@@ -64,6 +64,12 @@ Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers
   - **Yerçekimi:** kavanoz `zone` alanındaki ya da `Start`'ta konumunu içeren `GravityZone`'un `Flipped` olayını dinler (ölüm sıfırlaması yayınlamaz). Zincir kopar, collider trigger olur (oyuncuyu itmez), kavanoz `JarFallGravity` / `JarMaxFallSpeed` ile kinematik düşer, `surfaceMask` (+ üstüne düşülen `oneWayMask`) yüzeyine değince kırılır; `maxFallDistance` sonra havada kırılır. Hit-stop sırasında durur. Hak yenilenmez, peri canlı uçar.
   - **Sıfırlama:** `PlayerHealth.OnDeath` (uyuyan oda dahil) ve multiplayer cezası (`RoomStateReset.ResetRoom`) kavanozu asılı hâline, periyi içine döndürür.
   - `Broken(jar, byDash)` olayı oda 6 tutorial'ına gider.
+- **Zincir, level tasarımı için (`FairyJarChain`, 2026-11-30):** kavanozun kökünde. Zincirin tavan uçları odaya göre saklanır, kavanoz ucu kavanozun kapağıdır (`attachOffset`).
+  - Kavanozu Scene'de taşıyınca zincir onu canlı izler.
+  - **Otomatik** (`autoAttach`, varsayılan açık): her taşımada tavan yeniden bulunur. `Single` düz yukarı, `V` iki yana `vAngleDeg` (30°) açıyla, kavanoz ortada. Tavan bulunamazsa eski uçlar kalır.
+  - **Elle:** Scene'de turuncu uç noktalarını sürüklemek otomatiği kapatır; uçlar sabit kalır, zincir kavanozu izler. Inspector'daki **"Tavana bağla: tek zincir / V"** butonları tavanı bulup otomatiği yeniden açar.
+  - Tavanı bulmak sahnede güvenilir. Oda prefab'ı ekran dışında açılınca tilemap tavanı aynı oluşmayabiliyor (yerçekimi test odasında böyle oldu); butonu sahnede kullan.
+  - Çizgi şimdilik `LineRenderer`, kavanoza göre yerel saklanır (prefab ile sahne örneği arasında override üretmez). Boncuklu zincir görseli aynı uç noktalarını kullanacak.
   - Titreşim: `PlatformVibrationSettingsSO.FairyJarBreakProfile` (yalnızca dash ile kırılınca).
 - **Açık karar:** spec "kavanozun üstünde durulmaz" diyor; kavanoz bugün katı bir kutu ve üstüne inilebilir. Prefab'da çözülmedi.
 

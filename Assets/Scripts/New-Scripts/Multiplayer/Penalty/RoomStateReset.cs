@@ -9,7 +9,8 @@ namespace New_Scripts.Multiplayer.Penalty
     /// Tek kişilik kod odaya her zaman ilk kez girildiğini varsayıyordu; ceza bu varsayımı bozan tek yol.
     /// İki tür kapı sıfırlanır: anahtarla yönetilenler (<see cref="RoomKeyManager"/>) ve açık başlayıp odaya girince arkandan
     /// kapananlar (oda 9, 10, 21). İkincisi unutulursa 9 → 8 cezasında oda 9'un kapalı kapısı, oda 8'in kapısıyla aynı geçitte
-    /// durup yolu tıkıyordu. Kapalı başlayıp anahtarsız açılan kapılar (oda 17) ve toplanabilirler (ananas) kapsam dışı.
+    /// durup yolu tıkıyordu. Cam kavanozlar (<see cref="FairyJar"/>) da asılı hâline döner. Kapalı başlayıp anahtarsız açılan kapılar (oda 17) ve
+    /// diğer toplanabilirler (ananas) kapsam dışı.
     /// </summary>
     public static class RoomStateReset
     {
@@ -22,6 +23,9 @@ namespace New_Scripts.Multiplayer.Penalty
 
             foreach (var door in room.GetComponentsInChildren<RoomDoor>(true))
                 if (door.StartsOpen) door.ResetToInitial();
+
+            foreach (var jar in room.GetComponentsInChildren<FairyJar>(true))
+                jar.ResetJar();
         }
     }
 }

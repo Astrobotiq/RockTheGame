@@ -32,5 +32,13 @@ namespace New_Scripts.Collectible
         public float RespawnDelay = 3f;
         [Tooltip("Kullanılmış perinin görsel saydamlığı.")]
         [Range(0f, 1f)] public float SpentAlpha = 0.35f;
+
+        [Header("Kavanoz")]
+        [Tooltip("Zinciri kopan kavanozun düşüş ivmesi (birim/sn²).")]
+        public float JarFallGravity = 40f;
+        [Tooltip("Düşen kavanozun en yüksek hızı (birim/sn).")]
+        public float JarMaxFallSpeed = 30f;
+        [Tooltip("Dash ile kırılınca hit-stop süresi (sn). Yerçekimiyle kırılınca hit-stop yok.")]
+        public float JarBreakHitStop = 0.05f;
     }
 }

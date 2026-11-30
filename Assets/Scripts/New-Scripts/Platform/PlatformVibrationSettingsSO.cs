@@ -23,5 +23,9 @@ namespace New_Scripts.Platform
         [Header("Swap Block Profiles")]
         [Tooltip("Bir dash takas bloğundan hücre taşıdığında dash başına bir kez.")]
         public RumbleProfile SwapBlockProfile;
+
+        [Header("Fairy Jar Profiles")]
+        [Tooltip("Dash cam kavanozu kırınca. Yerçekimiyle kırılmada titreşim yok.")]
+        public RumbleProfile FairyJarBreakProfile;
     }
 }

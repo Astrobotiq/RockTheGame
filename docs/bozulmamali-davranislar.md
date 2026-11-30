@@ -27,7 +27,7 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | ID | Kural |
 |---|---|
 | L1 | Hak, gerilme başlar başlamaz harcanır; gerilme sırasında tetikler bırakılsa bile geri gelmez. |
-| L2 | Hak yalnızca yere inmek, slingshot yenileyici, launch pad ve respawn ile yenilenir. |
+| L2 | Hak yalnızca yere inmek, slingshot yenileyici (peri), cam kavanozu dash ile kırmak, launch pad ve respawn ile yenilenir. |
 | L3 | Kancaya tutunmak slingshot hakkını yenilemez. |
 | L4 | Hak yoksa aynı node'a iki kolla tutunmak çift kanca olur. |
 | L5 | Slingshot çıkışı zıplama tuşundan bağımsızdır: tuşu basılı tutmak fırlatışı uzatmaz. *(16 Kasım 2026)* |
@@ -114,13 +114,25 @@ Ters yerçekimi `PlayerController.GravitySign` ile ([`gravity.md`](systems/gravi
 | G14 | Yön dönünce bakış yönü (dash yönü) korunur; görsel kök 180° döner, fizik objesi dönmez; animasyon yerçekimine göre dikey hızı okur. |
 | G15 | Bölge okları bölgenin o anki yönünü gösterir. |
 
+## Kavanoz
+
+Peri ve cam kavanoz ([`collectibles.md`](systems/collectibles.md), tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](superpowers/specs/2026-11-29-fairy-jar-design.md)). *(30 Kasım 2026, geliştirici onayı bekliyor)*
+
+| ID | Kural |
+|---|---|
+| J1 | Dash ile kavanoza girmek kavanozu kırar ve slingshot hakkını hemen yeniler; peri kullanılmış (toplanamaz) hâlde hedefine uçar. Dash kavanozun kenarına teğet geçse de kırar. |
+| J2 | Kavanoz dash'i kesmez, yavaşlatmaz: kavanozla ve kavanozsuz dash aynı yolu alır. |
+| J3 | Dash'siz temas kavanozu kırmaz, hak vermez; kavanoz katıdır. |
+| J4 | Kavanozun bölgesi node ile çevrilince zincir kopar, kavanoz yeni yerçekimi yönünde düşer ve değdiği ilk yüzeyde kırılır; hak yenilenmez, peri canlı uçar. Düşen kavanoz oyuncuyu itmez, öldürmez. |
+| J5 | Ölüm kavanozu asılı hâline, periyi kavanozun içine döndürür; düşerken ölünse de bölgenin ölüm sıfırlaması kavanozu yeniden düşürmez. Kullanılmış peri süresi dolmadan toplanamaz. |
+
 ## Düzeltilen sapmalar
 
 - **S1 ve S2, 20° ve üstü eğimler (5 Kasım 2026):** Tek kanca çarpışmayı 0.5 yarıçaplı daireyle arıyordu. Oyuncunun 1x1 kutusunun köşesi yüzeye önce değiyor, daire yüzeye ulaşamıyor ve karakter sallanmada takılı kalıyordu; 50° ve 60°'de kanca da kopmuyordu. Artık arama oyuncunun kendi kutusuyla yapılıyor. Çift kanca hâlâ 0.4 yarıçaplı daire kullanıyor ve eğimde test edilmedi.
 
 ## Testler
 
-`Assets/Tests/PlayMode/`: `DashRulesTests`, `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`, `GravityRulesTests`. D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre bantları (W1'in ~6 sn'si) `PlayerStatsSanityTests`'te. Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
+`Assets/Tests/PlayMode/`: `DashRulesTests`, `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`, `GravityRulesTests`, `FairyJarRulesTests`. D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre bantları (W1'in ~6 sn'si) `PlayerStatsSanityTests`'te. Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
 
 ## Henüz kural olmayanlar
 

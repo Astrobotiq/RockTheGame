@@ -8,6 +8,7 @@ namespace New_Scripts.Door
     /// Kapının sadece durumunu ve fiziksel varlığını yönetir.
     /// Görsel olarak neye benzeyeceğini veya nasıl titreyeceğini bilmez.
     /// </summary>
+    [SelectionBase] // Scene'de tel önizlemesine tıklayınca kapının kökü seçilsin.
     public class RoomDoor : MonoBehaviour
     {
         [Header("References")]

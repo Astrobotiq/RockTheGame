@@ -12,13 +12,17 @@ namespace New_Scripts.Door
     /// kağıt telin yoktur. Durum olaylardan değil <see cref="Collectible.Collectible.IsCollected"/> ve
     /// <see cref="RoomDoor.IsOpen"/> değerlerinden okunur. Ölçeği 1 olan Door kökünün altında durur ve
     /// collider'ı taşıyan <see cref="DoorJuicyVisual.GraphicTarget"/>'ı izler.
+    /// Görsel parçalar <see cref="RootName"/> altında kurulur; düzenleme modunda da aynı görsel çizilir ama
+    /// kaydedilmez (sahne kirlenmez, oda başına override oluşmaz). Kayıtlı obje hiç oynatılmaz.
     /// </summary>
+    [ExecuteAlways]
     public class DoorStringsVisual : MonoBehaviour
     {
         private const int Points = 12;
-        private const int KeylessSortingBoost = 3; // oda 8 ve 9'un kapıları aynı yerde durabiliyor
+        private const int OnTopSortingBoost = 3; // oda 8 ve 9'un kapıları aynı yerde durabiliyor
         private const float PickSwayDegrees = 12f;
         private const float PickSwaySpeed = 3f;
+        private const string RootName = "_Strings";
 
         [SerializeField] private RoomDoor door;
         [SerializeField] private DoorJuicyVisual motion;
@@ -54,6 +58,8 @@ namespace New_Scripts.Door
         private readonly Vector3[] _buffer = new Vector3[Points];
 
         private DoorStringKind _kind;
+        private Transform _root;
+        private string _signature;
         private SpriteRenderer _body;
         private SpriteRenderer _topBridge;
         private SpriteRenderer _bottomBridge;
@@ -72,9 +78,7 @@ namespace New_Scripts.Door
 
         private void Awake()
         {
-            // Square'in sprite'ı Scene görünümünde kapının ayak izini göstersin diye prefab'da açık kalır.
-            var square = motion.GraphicTarget.GetComponent<SpriteRenderer>();
-            if (square != null) square.enabled = false;
+            if (!Application.isPlaying) return;
 
             CollectKeys();
             Build();
@@ -91,6 +95,8 @@ namespace New_Scripts.Door
 
         private void OnEnable()
         {
+            if (!Application.isPlaying) return;
+
             motion.OnImpact += HandleImpact;
 
             // Oda uyanınca ya da ilk açılışta: animasyonsuz, titreşimsiz.
@@ -107,14 +113,49 @@ namespace New_Scripts.Door
 
         private void OnDisable()
         {
+            if (!Application.isPlaying) return;
+
             motion.OnImpact -= HandleImpact;
             ClearFlights();
         }
 
         private void LateUpdate()
         {
+            if (!Application.isPlaying)
+            {
+                RefreshPreview();
+                return;
+            }
+
             Refresh(HitStopEvents.IsActive ? 0f : Time.deltaTime);
             SwayPicks();
+        }
+
+        /// <summary>
+        /// Düzenleme modunda kapının başlangıç görünümünü çizer: bütün teller sağlam. Oyunda bir şey yapmaz.
+        /// </summary>
+        public void RefreshPreview()
+        {
+            if (Application.isPlaying || door == null || motion == null || settings == null) return;
+
+            CollectKeys();
+            if (_root == null || Signature() != _signature) Build();
+
+            var target = motion.GraphicTarget;
+            _root.position = target.position;
+            Layout(Mathf.Abs(target.lossyScale.y));
+            foreach (var slot in _slots) Draw(slot);
+        }
+
+        /// <summary>Önizlemenin yeniden kurulmasını gerektiren her şey.</summary>
+        private string Signature()
+        {
+            var kind = DoorStringMath.KindFor(_keys.Count, door.StartsOpen);
+            string signature = $"{kind}/{DoorStringMath.CountFor(kind, _keys.Count)}/{settings.stringWidth}/" +
+                               $"{settings.rotationStringWidth}/{ColorUtility.ToHtmlStringRGBA(settings.paperColor)}";
+            for (int i = 0; i < DoorStringMath.MaxStrings; i++)
+                signature += ColorUtility.ToHtmlStringRGBA(settings.ColorFor(i));
+            return signature;
         }
 
         /// <summary>Dünyadaki pena, koparacağı telin rengini taşır.</summary>
@@ -141,6 +182,7 @@ namespace New_Scripts.Door
         /// <summary>Anahtarlar bu kapıya bağlı yöneticilerden: önce açanlar, sonra toggle, sonra kapatanlar.</summary>
         private void CollectKeys()
         {
+            _keys.Clear();
             var room = GetComponentInParent<Room>(true);
             if (room == null) return;
 
@@ -159,8 +201,22 @@ namespace New_Scripts.Door
 
         private void Build()
         {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i);
+                if (child.name == RootName) DestroyImmediate(child.gameObject);
+            }
+
+            _slots.Clear();
+            _height = -1f;
+            _signature = Signature();
+            _root = CreateChild(RootName, transform).transform;
+
             _kind = DoorStringMath.KindFor(_keys.Count, door.StartsOpen);
-            int boost = _kind == DoorStringKind.Keyed ? 0 : KeylessSortingBoost;
+            // Oyunda anahtarsız kapı üstte. Scene'de tersine: orada açık başlayan kapı da kapalı yerinde durur ve
+            // anahtarlı kapının renkli tellerini örterdi.
+            bool onTop = Application.isPlaying ? _kind != DoorStringKind.Keyed : _kind == DoorStringKind.Keyed;
+            int boost = onTop ? OnTopSortingBoost : 0;
 
             _body = CreateSprite("Body", bodySprite, boost);
             _body.drawMode = SpriteDrawMode.Tiled;
@@ -183,10 +239,17 @@ namespace New_Scripts.Door
             }
         }
 
-        private SpriteRenderer CreateSprite(string name, Sprite sprite, int order)
+        private static GameObject CreateChild(string name, Transform parent)
         {
             var child = new GameObject(name);
-            child.transform.SetParent(transform, false);
+            if (!Application.isPlaying) child.hideFlags = HideFlags.DontSave | HideFlags.NotEditable;
+            child.transform.SetParent(parent, false);
+            return child;
+        }
+
+        private SpriteRenderer CreateSprite(string name, Sprite sprite, int order)
+        {
+            var child = CreateChild(name, _root);
             var spriteRenderer = child.AddComponent<SpriteRenderer>();
             spriteRenderer.sprite = sprite;
             spriteRenderer.sharedMaterial = stringMaterial;
@@ -196,8 +259,7 @@ namespace New_Scripts.Door
 
         private LineRenderer CreateLine(string name, Color color, float width, int order)
         {
-            var child = new GameObject(name);
-            child.transform.SetParent(transform, false);
+            var child = CreateChild(name, _root);
             var line = child.AddComponent<LineRenderer>();
             line.useWorldSpace = false;
             line.positionCount = Points;
@@ -271,7 +333,7 @@ namespace New_Scripts.Door
         private void Refresh(float deltaTime)
         {
             var target = motion.GraphicTarget;
-            transform.position = target.position;
+            _root.position = target.position;
             Layout(Mathf.Abs(target.lossyScale.y));
 
             UpdateFlights(deltaTime);
@@ -306,7 +368,7 @@ namespace New_Scripts.Door
                 }
 
                 float k = t * t;
-                Vector3 to = transform.position + Vector3.right * SlotX(flight.Key);
+                Vector3 to = _root.position + Vector3.right * SlotX(flight.Key);
                 Vector3 position = Vector3.Lerp(flight.From, to, k);
                 position.y += Mathf.Sin(Mathf.PI * k) * settings.pickFlightArc;
                 flight.Renderer.transform.position = position;

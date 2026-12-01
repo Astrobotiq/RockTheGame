@@ -113,22 +113,10 @@ namespace New_Scripts.Door
             Gizmos.color = Color.cyan;
             Gizmos.DrawLine(currentWorldPos, openWorldPos);
 
-            // Try to draw a box corresponding to the size of the sprite/renderer if available
-            var spriteRenderer = graphicTarget.GetComponentInChildren<SpriteRenderer>();
-            if (spriteRenderer != null)
-            {
-                Bounds bounds = spriteRenderer.bounds;
-                Vector3 boundsOffset = openWorldPos - graphicTarget.position;
-                Vector3 openBoundsCenter = bounds.center + boundsOffset;
-                
-                Gizmos.color = new Color(0f, 1f, 1f, 0.5f);
-                Gizmos.DrawWireCube(openBoundsCenter, bounds.size);
-            }
-            else
-            {
-                Gizmos.color = Color.cyan;
-                Gizmos.DrawWireSphere(openWorldPos, 0.5f);
-            }
+            // Square'in sprite'ı kapalı (görünüm DoorStringsVisual'da): boy ölçekten okunur.
+            Vector3 size = graphicTarget.lossyScale;
+            Gizmos.color = new Color(0f, 1f, 1f, 0.5f);
+            Gizmos.DrawWireCube(openWorldPos, new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), 0f));
         }
     }
 }

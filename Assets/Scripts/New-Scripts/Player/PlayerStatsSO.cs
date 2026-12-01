@@ -57,12 +57,12 @@ namespace New_Scripts.Player
         [Header("Hyper")]
         [Tooltip("Hyper/wavedash denemesi: yerde çapraz aşağı dash + zıplama. Açık/kapalı karşılaştırması için.")]
         public bool HyperEnabled = true;
-        [Tooltip("Hyper'ın yatay hızı (birim/sn), stick açısından bağımsız. Koşu 10, dash 43.75; 36 Celeste oranına yakın.")]
-        public float HyperSpeedX = 30f;
+        [Tooltip("Hyper'ın yatay hızı (birim/sn), stick açısından bağımsız. Koşu 10, dash 35.7; dash'ten hızlı olmalı ki ödüllendirsin (Celeste gibi).")]
+        public float HyperSpeedX = 36f;
         [Tooltip("Zıplama hızının hyper'da kullanılan katı. 0.5 → dikey 8, yaklaşık 1.2 birim yükseklik.")]
         public float HyperJumpYMultiplier = 0.5f;
-        [Tooltip("Dash başlayalı bu süre (sn) geçtiyse hyper yere iniş sayılır ve haklar yenilenir (Celeste 0.1).")]
-        public float HyperRefillDelay = 0.1f;
+        [Tooltip("Dash başlayalı bu süre (sn) geçtiyse hyper yere iniş sayılır ve haklar yenilenir. DashDuration'dan küçük olmalı.")]
+        public float HyperRefillDelay = 0.08f;
         [Tooltip("Hyper için dash yönünün aşağı ve yatay bileşenlerinin en azı (0.3 → yataydan ~17°–72° aşağı).")]
         public float HyperMinAxis = 0.3f;
 

@@ -67,7 +67,7 @@ Düşüş hızı `TerminalVelocity` ile sınırlı. Tavana çarpınca dikey hız
 
 **Dash hakkı.** `HasDashCharge` tek bir bool. Şunlar yeniler: yere inmek (`NormalState.OnLand`), tek ya da çift kancaya tutunmak (`SwingingState`, `DualSwingingState`), launch pad ([`platforms.md`](platforms.md)) ve respawn. Hyper da, dash `HyperRefillDelay`'i geçtiyse yeniler.
 
-**Hyper / wavedash (deneme, 1 Aralık 2026).** `DashState.TryHyper`, her dash adımında bitiş kontrolünden önce. Koşul: `HyperEnabled`; dash yönü yerçekimine göre çapraz aşağı (aşağı ve yatay bileşen ≥ `HyperMinAxis`); oyuncu yerde; zıplama buffer'ı dolu. Sonuç: yatayda `HyperSpeedX` (yalnızca yön işareti), dikeyde `JumpVelocity × HyperJumpYMultiplier × GravitySign`, hava profili `AirEntry.Hyper()`. Dash `HyperRefillDelay`'i geçtiyse yere iniş gibi her şey yenilenir (`PlayerController.RefillOnLand`). Hyper uçuşu yerde bitince yatay hız o adımda `stick × MoveSpeed`. Havadan gelen çapraz aşağı dash yere değince aynı koşul wavedash'i verir. Zamanlama: zıplama dash'e basıldıktan sonra yaklaşık 0.21 sn içinde (hit-stop 0.05 + dash 0.16); geç yenileme dash zamanlayıcısı 0.10–0.16 iken (4 kontrol adımı). Zıplama tuşu basılı değilse normal zıplamadaki gibi yükseliş 3× yerçekimiyle kesilir, yani uçuş belirgin biçimde kısalır. Yerde dash ve zıplamaya aynı karede basmak hyper değil, normal zıplama + hava dash'i verir. Tasarım: [`../superpowers/specs/2026-12-01-hyper-dash-design.md`](../superpowers/specs/2026-12-01-hyper-dash-design.md).
+**Hyper / wavedash (deneme, 1 Aralık 2026).** `DashState.TryHyper`, her dash adımında bitiş kontrolünden önce. Koşul: `HyperEnabled`; dash yönü yerçekimine göre çapraz aşağı (aşağı ve yatay bileşen ≥ `HyperMinAxis`); oyuncu yerde; zıplama buffer'ı dolu. Sonuç: yatayda `HyperSpeedX` (yalnızca yön işareti), dikeyde `JumpVelocity × HyperJumpYMultiplier × GravitySign`, hava profili `AirEntry.Hyper()`. Dash `HyperRefillDelay`'i geçtiyse yere iniş gibi her şey yenilenir (`PlayerController.RefillOnLand`). Hyper uçuşu yerde bitince yatay hız o adımda `stick × MoveSpeed`. Havadan gelen çapraz aşağı dash yere değince aynı koşul wavedash'i verir. Zamanlama: zıplama dash'e basıldıktan sonra yaklaşık 0.19 sn içinde (hit-stop 0.05 + dash 0.14); geç yenileme dash zamanlayıcısı 0.08–0.14 iken (4 kontrol adımı). Zıplama tuşu basılı değilse normal zıplamadaki gibi yükseliş 3× yerçekimiyle kesilir, yani uçuş belirgin biçimde kısalır. Yerde dash ve zıplamaya aynı karede basmak hyper değil, normal zıplama + hava dash'i verir. Tasarım: [`../superpowers/specs/2026-12-01-hyper-dash-design.md`](../superpowers/specs/2026-12-01-hyper-dash-design.md).
 
 ## Game feel bağlantıları
 
@@ -110,14 +110,14 @@ Asset'teki gerçek değerler. Koddaki varsayılanlar farklı, asset esas.
 | `AirAcceleration` / `AirDrag` | 40 / 20 | |
 | `AirOverspeedReduce` | 20 | sınır üstü + stick aynı yönde; `AirDrag`'den (24) küçük kalmalı. 16 → 12 → 20 (17 Kasım): 12 yana slingshot'ı fazla uzattı, 20 gamepad'le denendi |
 | `CoyoteTimeDuration` / `JumpBufferDuration` | 0.1 / 0.1 | `PlayerStatsSanityTests` 0.01–0.25 bandını korur |
-| `DashDistance` / `DashDuration` | 7 / 0.16 | → `DashSpeed` 43.75 |
-| `DashEndMomentumMultiplier` | 0.3 | dash sonu ~10.5 birim/sn kalır |
+| `DashDistance` / `DashDuration` | 5 / 0.14 | → `DashSpeed` 35.7 (1 Aralık 2026, `feel-notlari.md`) |
+| `DashEndMomentumMultiplier` | 0.34 | dash sonu ~12.1 birim/sn kalır |
 | `DashImpactMultiplier` | 0.5 | yalnızca kamera sarsıntısının büyüklüğü |
 | `HitStopDuration` | 0.05 | dash ve slingshot fırlatışı ortak |
 | `HyperEnabled` | açık | hyper/wavedash denemesi |
-| `HyperSpeedX` | 30 | koşu 10, dash 43.75; 36 Celeste oranına yakın |
+| `HyperSpeedX` | 36 | koşu 10, dash 35.7 |
 | `HyperJumpYMultiplier` | 0.5 | dikey hız 8 |
-| `HyperRefillDelay` | 0.1 | sn, Celeste değeri |
+| `HyperRefillDelay` | 0.08 | sn; `DashDuration`'dan küçük olmalı |
 | `HyperMinAxis` | 0.3 | yataydan yaklaşık 17°–72° aşağı |
 | `WallSpeedRetentionTime` | 0.06 | Celeste değeri |
 | `CeilingCornerCorrection` / `DashCornerCorrection` | 0.25 / 0.25 | Celeste 4 px = 0.5, gamepad'de fazla kaygan geldi (16 Kasım 2026) |

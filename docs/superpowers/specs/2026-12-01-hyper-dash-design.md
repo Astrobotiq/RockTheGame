@@ -48,6 +48,8 @@ A, istenen hareketin kendisi ve tek başına denenebilen en küçük parça.
 
 ## Başlangıç değerleri (`PlayerStatsSO`, "Hyper" başlığı)
 
+*Güncelleme (1 Aralık 2026, geliştirici isteği): dash 5 / 0.14'e kısaldı, `HyperSpeedX` 36, `HyperRefillDelay` 0.08. Aşağıdaki tablo, zamanlama ve menzil sayıları ilk değerleri anlatır; güncelleri [`../../feel-notlari.md`](../../feel-notlari.md) ve [`../../systems/movement-core.md`](../../systems/movement-core.md).*
+
 | Alan | Değer | Not |
 |---|---|---|
 | `HyperEnabled` | açık | açık/kapalı karşılaştırması için |

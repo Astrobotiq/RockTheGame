@@ -192,7 +192,8 @@ namespace RockTheGame.Tests.PlayMode
         public IEnumerator HY4_Wavedash_AirDashTouchingGround_IsHyper_AndLateRefillsAll()
         {
             yield return WaitFixedSteps(2);
-            SpawnFloor(Origin.y - 4.5f);
+            // Zemin dash düşüşünün %75'inde: ayar değişse de dash bitmeden ve geç yenileme penceresinde değilir.
+            SpawnFloor(Origin.y - 0.5f - 0.75f * Player.Stats.DashDistance * DiagonalDownRight.x);
             Player.UseSlingshot();
             Player.ConsumeWallStamina(1f);
             AssertInAir();

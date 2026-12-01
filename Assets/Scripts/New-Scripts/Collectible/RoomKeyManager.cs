@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using New_Scripts.Door;
 using New_Scripts.Death;
+using New_Scripts.Player.IFramePauseable;
 using UnityEngine;
 
 namespace New_Scripts.Collectible
@@ -29,8 +30,19 @@ namespace New_Scripts.Collectible
         [Tooltip("Anahtarlar toplandığında kapıya uygulanacak eylem.")]
         [SerializeField] private KeyActionType actionType = KeyActionType.Open;
 
+        [Tooltip("Pena uçuş süresi buradan okunur; boşsa kapı son anahtarda hemen hareket eder.")]
+        [SerializeField] private DoorVisualSettingsSO visualSettings;
+
         /// <summary>Bu kapıyı etkileyen anahtarlar (HUD sayacı okur).</summary>
         public IReadOnlyList<Collectible> Keys => keys;
+
+        public RoomDoor Door => door;
+        public KeyActionType ActionType => actionType;
+
+        /// <summary>Son anahtar toplandı, pena kapıya uçuyor; eylem henüz uygulanmadı.</summary>
+        public bool IsActionPending { get; private set; }
+
+        private float pendingSeconds;
 
         private PlayerHealth playerHealth;
         private bool wasActionExecuted = false;
@@ -47,8 +59,20 @@ namespace New_Scripts.Collectible
             }
         }
 
+        private void Update()
+        {
+            if (!IsActionPending || HitStopEvents.IsActive) return;
+
+            // Ölçekli zaman: pause ve tutorial donmasında pena da bekler.
+            pendingSeconds -= Time.deltaTime;
+            if (pendingSeconds <= 0f) ApplyAction();
+        }
+
         private void OnDisable()
         {
+            // Uyuyan odada geri sayım ilerlemez; eylem kaybolmasın.
+            if (IsActionPending) ApplyAction();
+
             foreach (var key in keys)
             {
                 if (key != null)
@@ -86,15 +110,32 @@ namespace New_Scripts.Collectible
                 }
             }
 
-            if (collectedCount >= keys.Count && !wasActionExecuted)
+            if (collectedCount >= keys.Count && !wasActionExecuted && !IsActionPending && door != null)
             {
-                if (door != null)
-                {
-                    doorStateBeforeAction = door.IsOpen;
-                    wasActionExecuted = true;
-                    ExecuteDoorAction();
-                }
+                pendingSeconds = visualSettings != null ? visualSettings.pickFlightSeconds : 0f;
+                IsActionPending = true;
+                if (pendingSeconds <= 0f) ApplyAction();
             }
+        }
+
+        private void ApplyAction()
+        {
+            IsActionPending = false;
+            if (door == null) return;
+
+            doorStateBeforeAction = door.IsOpen;
+            wasActionExecuted = true;
+            ExecuteDoorAction();
+        }
+
+        private bool AreAllKeysCommitted()
+        {
+            foreach (var k in keys)
+            {
+                if (k != null && (!k.IsCollected || !k.IsCommitted)) return false;
+            }
+
+            return true;
         }
 
         private void ExecuteDoorAction()
@@ -131,6 +172,8 @@ namespace New_Scripts.Collectible
         /// </summary>
         public void ResetForRoomReentry()
         {
+            IsActionPending = false;
+
             foreach (var key in keys)
             {
                 if (key != null) key.ForceReset();
@@ -142,20 +185,18 @@ namespace New_Scripts.Collectible
 
         private void HandlePlayerDeath()
         {
+            // Pena uçarken ölüm: anahtarlar kaydedildiyse eylem hemen uygulanır (yoksa kapı bir daha açılamaz),
+            // kaydedilmediyse iptal.
+            if (IsActionPending)
+            {
+                if (AreAllKeysCommitted()) ApplyAction();
+                else IsActionPending = false;
+            }
+
             // Eğer aksiyon çalışmışsa ama tüm anahtarlar henüz checkpoint ile kalıcı (committed) yapılmadıysa kapıyı eski haline döndür
             if (door != null && wasActionExecuted)
             {
-                bool allKeysCommitted = true;
-                foreach (var k in keys)
-                {
-                    if (k != null && (!k.IsCollected || !k.IsCommitted))
-                    {
-                        allKeysCommitted = false;
-                        break;
-                    }
-                }
-
-                if (!allKeysCommitted)
+                if (!AreAllKeysCommitted())
                 {
                     if (doorStateBeforeAction)
                     {

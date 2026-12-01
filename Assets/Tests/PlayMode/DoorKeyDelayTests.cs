@@ -1,0 +1,140 @@
+using System.Collections;
+using System.Reflection;
+using New_Scripts.Collectible;
+using New_Scripts.Death;
+using New_Scripts.Door;
+using New_Scripts.LevelChange;
+using New_Scripts.Multiplayer.Penalty;
+using New_Scripts.Player;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace RockTheGame.Tests.PlayMode
+{
+    /// <summary>
+    /// Kapı eylemi pena uçuşu kadar bekler (oda 8). docs/superpowers/specs/2026-11-30-door-strings-design.md.
+    /// </summary>
+    public class DoorKeyDelayTests
+    {
+        private const int RoomId = 8;
+        private const float RespawnTimeout = 15f;
+
+        private PlayerController _player;
+        private Room _room;
+        private RoomDoor _door;
+        private RoomKeyManager _manager;
+        private Collider2D _doorCollider;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            if (Object.FindFirstObjectByType<PlayerController>() == null)
+            {
+                SceneManager.LoadScene("NewScene");
+                yield return null;
+                yield return new WaitForSeconds(0.5f);
+            }
+
+            _player = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+            var roomManager = Object.FindFirstObjectByType<RoomManager>(FindObjectsInactive.Include);
+            foreach (var room in Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (room.RoomId == RoomId) _room = room;
+            Assert.IsNotNull(_room);
+
+            roomManager.TransitionToRoom(_room);
+            _player.OnStartRespawn();
+            _player.transform.position = _room.InitialCheckpoint.transform.position;
+            _player.OnEndRespawn();
+            yield return null;
+
+            RoomStateReset.ResetRoom(_room);
+            _door = _room.GetComponentInChildren<RoomDoor>(true);
+            _manager = _room.GetComponentInChildren<RoomKeyManager>(true);
+            _doorCollider = (Collider2D)typeof(RoomDoor)
+                .GetField("doorCollider", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_door);
+            Assert.IsFalse(_door.IsOpen, "ön koşul: oda 8 kapısı kapalı");
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Time.timeScale = 1f;
+            float end = Time.realtimeSinceStartup + RespawnTimeout;
+            while ((!_player.gameObject.activeSelf || _player.IsPaused) && Time.realtimeSinceStartup < end)
+                yield return null;
+            RoomStateReset.ResetRoom(_room);
+            yield return null;
+        }
+
+        private void CollectKeys()
+        {
+            var collect = typeof(Collectible).GetMethod("Collect", BindingFlags.Instance | BindingFlags.NonPublic);
+            foreach (var key in _manager.Keys) collect.Invoke(key, new object[] { _player });
+        }
+
+        private void Kill() => _player.GetComponent<PlayerHealth>().Kill();
+
+        [UnityTest]
+        public IEnumerator LastKey_OpensAfterFlight()
+        {
+            CollectKeys();
+            Assert.IsTrue(_manager.IsActionPending, "eylem bekliyor");
+            Assert.IsFalse(_door.IsOpen, "pena uçarken kapı kapalı");
+            Assert.IsTrue(_doorCollider.enabled);
+
+            yield return new WaitForSeconds(0.6f);
+
+            Assert.IsTrue(_door.IsOpen);
+            Assert.IsFalse(_manager.IsActionPending);
+        }
+
+        [UnityTest]
+        public IEnumerator DeathDuringFlight_Uncommitted_Cancels()
+        {
+            CollectKeys();
+            Kill();
+            yield return new WaitForSeconds(1f);
+
+            Assert.IsFalse(_manager.IsActionPending);
+            Assert.IsFalse(_door.IsOpen, "kaydedilmemiş pena geri döner, kapı kıpırdamaz");
+        }
+
+        [UnityTest]
+        public IEnumerator DeathDuringFlight_Committed_Opens()
+        {
+            CollectKeys();
+            _room.InitialCheckpoint.ActivateCheckpoint();
+            Assert.IsTrue(_manager.Keys[0].IsCommitted, "ön koşul: pena kaydedildi");
+
+            Kill();
+
+            Assert.IsTrue(_door.IsOpen, "kaydedilmiş penaların eylemi kaybolmaz");
+            Assert.IsFalse(_manager.IsActionPending);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TimeScaleZero_HoldsFlight()
+        {
+            CollectKeys();
+            Time.timeScale = 0f;
+            yield return new WaitForSecondsRealtime(0.8f);
+
+            Assert.IsTrue(_manager.IsActionPending, "pause sırasında pena uçmaz");
+            Assert.IsFalse(_door.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator RoomReset_CancelsPending()
+        {
+            CollectKeys();
+            RoomStateReset.ResetRoom(_room);
+            yield return new WaitForSeconds(1f);
+
+            Assert.IsFalse(_manager.IsActionPending);
+            Assert.IsFalse(_door.IsOpen);
+        }
+    }
+}

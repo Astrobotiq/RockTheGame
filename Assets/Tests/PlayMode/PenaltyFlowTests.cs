@@ -416,6 +416,12 @@ namespace RockTheGame.Tests.PlayMode
             foreach (var key in manager.Keys) collect.Invoke(key, new object[] { _player });
         }
 
+        // Kapı pena uçuşu kadar sonra hareket eder (DoorKeyDelayTests).
+        private static IEnumerator WaitDoor(RoomKeyManager manager)
+        {
+            while (manager.IsActionPending) yield return null;
+        }
+
         private static void AssertRoomKeysFresh(int roomId)
         {
             foreach (var m in ManagersOf(roomId))
@@ -439,8 +445,10 @@ namespace RockTheGame.Tests.PlayMode
 
             // 11'in iki anahtarı alınır (kapı açılır sonra kapanır), 12'ye geçişte checkpoint hepsini kalıcı yapar.
             CollectKeys(openKey);
+            yield return WaitDoor(openKey);
             Assert.IsTrue(door.IsOpen, "açan anahtardan sonra kapı açık");
             CollectKeys(closeKey);
+            yield return WaitDoor(closeKey);
             Assert.IsFalse(door.IsOpen, "kapatan anahtardan sonra kapı kapalı");
             RoomById(11).InitialCheckpoint.ActivateCheckpoint();
             Assert.IsTrue(openKey.Keys[0].IsCommitted, "ön koşul: anahtar checkpoint ile kalıcı olmuş");
@@ -456,6 +464,7 @@ namespace RockTheGame.Tests.PlayMode
 
             // Oyuncu kapıyı yeniden açabilmeli.
             CollectKeys(openKey);
+            yield return WaitDoor(openKey);
             Assert.IsTrue(door.IsOpen, "açan anahtar yeniden alınınca kapı açılır");
         }
 
@@ -468,6 +477,7 @@ namespace RockTheGame.Tests.PlayMode
             var openKey = ManagerWith(8, KeyActionType.Open);
 
             CollectKeys(openKey);
+            yield return WaitDoor(openKey);
             Assert.IsTrue(door.IsOpen, "ön koşul: anahtarlarla kapı açılmış");
             RoomById(8).InitialCheckpoint.ActivateCheckpoint();
 
@@ -481,6 +491,7 @@ namespace RockTheGame.Tests.PlayMode
 
             // Oyuncu üç anahtar parçasını yeniden toplayınca kapı açılmalı (playtest bildirimi: açılmıyordu).
             CollectKeys(openKey);
+            yield return WaitDoor(openKey);
             Assert.IsTrue(door.IsOpen, "üç parça yeniden toplanınca kapı açılır");
         }
 
@@ -493,6 +504,7 @@ namespace RockTheGame.Tests.PlayMode
             var door = DoorOf(8);
             var openKey = ManagerWith(8, KeyActionType.Open);
             CollectKeys(openKey);
+            yield return WaitDoor(openKey);
             RoomById(8).InitialCheckpoint.ActivateCheckpoint();
 
             _handler.Enqueue();
@@ -506,6 +518,7 @@ namespace RockTheGame.Tests.PlayMode
                 Physics2D.SyncTransforms();
                 for (int i = 0; i < 4; i++) yield return new WaitForFixedUpdate();
             }
+            yield return WaitDoor(openKey);
 
             Assert.IsTrue(door.IsOpen, "üç parçaya yürüyünce kapı açılır");
 
@@ -546,7 +559,9 @@ namespace RockTheGame.Tests.PlayMode
             yield return StartIn(8);
             RoomStateReset.ResetRoom(RoomById(8));
             var door = DoorOf(8);
-            CollectKeys(ManagerWith(8, KeyActionType.Open));
+            var openedKeys = ManagerWith(8, KeyActionType.Open);
+            CollectKeys(openedKeys);
+            yield return WaitDoor(openedKeys);
             RoomById(8).InitialCheckpoint.ActivateCheckpoint();
             Assert.IsTrue(door.IsOpen, "ön koşul: oda 8 kapısı açık");
 

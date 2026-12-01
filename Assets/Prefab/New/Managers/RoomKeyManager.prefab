@@ -47,3 +47,5 @@ MonoBehaviour:
   keys:
   - {fileID: 0}
   door: {fileID: 0}
+  actionType: 0
+  visualSettings: {fileID: 11400000, guid: 3128bd5d6b4319e40bd882734d6c3c13, type: 2}

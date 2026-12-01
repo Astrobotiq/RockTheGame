@@ -275,12 +275,15 @@ namespace RockTheGame.Tests.PlayMode
         protected IEnumerator TouchLaunchPad()
         {
             LaunchPad source = null;
+            // Hep ayni ped (oda 13'un tek, duz pedi): sahnedeki ucgen/daire pedler kopyalaninca oyuncuyu firlatmiyor
+            // ve FindObjectsByType sirasi belirsiz.
             foreach (var pad in Object.FindObjectsByType<LaunchPad>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
+                if (pad.transform.root.name != "RoomNew-13") continue;
                 source = pad;
                 break;
             }
-            Assert.IsNotNull(source, "NewScene icinde LaunchPad bulunamadi");
+            Assert.IsNotNull(source, "NewScene'de oda 13'un LaunchPad'i bulunamadi");
 
             var clone = Object.Instantiate(source, Player.PlayerRigidbody.position, Quaternion.identity);
             _spawned.Add(clone.gameObject);

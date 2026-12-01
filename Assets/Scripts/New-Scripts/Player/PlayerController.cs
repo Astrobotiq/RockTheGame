@@ -170,6 +170,8 @@ namespace New_Scripts.Player
 
         // --- Hit Stop & Frame Pause ---
         private bool _isPaused;
+        // _isPaused hem hit-stop'ta hem respawn'da true; zıplama buffer'ı yalnızca hit-stop'ta yazılır.
+        private bool _isRespawning;
         /// <summary>Respawn ya da hitstop sırasında true; oyuncu girdi ve fizik işlemez.</summary>
         public bool IsPaused => _isPaused;
         private Vector2 _velocityCache;
@@ -213,12 +215,15 @@ namespace New_Scripts.Player
 
         private void Update()
         {
-            if (_isPaused || New_Scripts.Pause.PauseManager.BlocksGameplay) return;
+            if (_isRespawning || New_Scripts.Pause.PauseManager.BlocksGameplay) return;
 
+            // Hit-stop sırasında basılan zıplama kaybolmaz ve donma boyunca azalmaz.
             if (Input.IsJumpPressed)
                 JumpBufferTimer = Stats.JumpBufferDuration;
-            else if (JumpBufferTimer > 0f)
+            else if (!_isPaused && JumpBufferTimer > 0f)
                 JumpBufferTimer -= Time.deltaTime;
+
+            if (_isPaused) return;
 
             CurrentState?.UpdateState();
         }
@@ -499,6 +504,9 @@ namespace New_Scripts.Player
         
         public void OnStartRespawn(){
             _isPaused = true;
+            _isRespawning = true;
+            // Ölüm hit-stop'unda yazılan zıplama doğunca zıplatmasın.
+            ConsumeJumpBuffer();
             Velocity = Vector2.zero;
             LeftAnchor = null;
             RightAnchor = null;
@@ -519,6 +527,7 @@ namespace New_Scripts.Player
             _gravityTracker.Recompute();
             TransitionToState(new NormalState(this, Vector2.zero, AirEntry.Fall()));
             _isPaused = false;
+            _isRespawning = false;
         }
 
         public void ConsumeJumpBuffer()

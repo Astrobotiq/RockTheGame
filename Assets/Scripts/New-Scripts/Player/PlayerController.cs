@@ -436,6 +436,27 @@ namespace New_Scripts.Player
             CanSlingshot = false;
         }
 
+        /// <summary>Yere iniş yenilemesi. Sıra D2/L2/W2'ye bağlı; NormalState.OnLand ve hyper (DashState) ortak kullanır.</summary>
+        public void RefillOnLand()
+        {
+            ResetDash();
+            ResetSlingshot();
+            RefillWallStamina();
+            ColorController.ResetAllColors();
+            ResetWallSlideTime();
+        }
+
+        /// <summary>Yerden zıplamanın sesi, tozu ve titreşimi (normal zıplama ve hyper).</summary>
+        public void PlayJumpFeedback()
+        {
+            if (Audio != null) Audio.PlayJump();
+            if (VFX != null) VFX.PlayJumpDust();
+            if (VibrationSettings != null && HapticManager.Instance != null)
+            {
+                HapticManager.Instance.Vibrate(VibrationSettings.Jump);
+            }
+        }
+
         public void ConsumeWallStamina(float amount)
         {
             CurrentWallStamina -= amount;

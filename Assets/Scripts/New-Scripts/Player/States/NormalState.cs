@@ -117,11 +117,7 @@ namespace New_Scripts.Player.States
 
             _context.LeftAnchor = null;
             _context.RightAnchor = null;
-            _context.ResetDash();
-            _context.ResetSlingshot();
-            _context.RefillWallStamina();
-            _context.ColorController.ResetAllColors();
-            _context.ResetWallSlideTime();
+            _context.RefillOnLand();
 
             if (Time.timeSinceLevelLoad > 0.1f)
             {
@@ -217,12 +213,7 @@ namespace New_Scripts.Player.States
             if (_context.JumpBufferTimer > 0f)
             {
                 _context.ConsumeJumpBuffer();
-                if (_context.Audio != null) _context.Audio.PlayJump();
-                if (_context.VFX != null) _context.VFX.PlayJumpDust();
-                if (_context.VibrationSettings != null && HapticManager.Instance != null)
-                {
-                    HapticManager.Instance.Vibrate(_context.VibrationSettings.Jump);
-                }
+                _context.PlayJumpFeedback();
 
                 Vector2 jumpVelocityVector = new Vector2(_context.Velocity.x, _stats.JumpVelocity * _context.GravitySign);
 

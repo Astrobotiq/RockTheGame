@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using New_Scripts.Player;
 using New_Scripts.Player.States;
@@ -265,6 +266,78 @@ namespace RockTheGame.Tests.PlayMode
             while (DashRunning()) yield return new WaitForFixedUpdate();
 
             AssertHyperVelocity(-1f);
+        }
+
+        [UnityTest]
+        public IEnumerator HY7_AfterHyperLanding_HorizontalSpeedIsRunSpeed()
+        {
+            yield return StandOnFloor();
+
+            DashNow(DiagonalDownRight);
+            FillJumpBuffer();
+            StartDeadline();
+            while (DashRunning()) yield return new WaitForFixedUpdate();
+            Assert.IsTrue(IsHyper);
+
+            Input.LeftStick = new Vector2(0.5f, 0f);
+            float previousX = Player.Velocity.x;
+            StartDeadline();
+            while (!Player.IsInNormalGround)
+            {
+                Assert.Less(Time.unscaledTime, _deadline, "Yere inilmedi");
+                previousX = Player.Velocity.x;
+                yield return new WaitForFixedUpdate();
+            }
+
+            float runSpeed = 0.5f * Player.Stats.MoveSpeed;
+            Assert.Greater(previousX, runSpeed + 1f, "kurulum: inis oncesi hiz kosudan buyuk olmali");
+            Assert.AreEqual(runSpeed, Player.Velocity.x, 1e-3f);
+        }
+
+        [UnityTest]
+        public IEnumerator HY7b_HyperDistance_DoesNotDependOnFrameRate()
+        {
+            int oldRate = Application.targetFrameRate;
+            int oldVSync = QualitySettings.vSyncCount;
+            QualitySettings.vSyncCount = 0;
+            var distances = new List<float>();
+
+            try
+            {
+                yield return StandOnFloor();
+
+                foreach (int rate in new[] { 30, 60, 144 })
+                {
+                    Application.targetFrameRate = rate;
+                    yield return ResetOnFloor();
+
+                    DashNow(DiagonalDownRight);
+                    FillJumpBuffer();
+                    StartDeadline();
+                    while (DashRunning()) yield return new WaitForFixedUpdate();
+                    Assert.IsTrue(IsHyper);
+                    float startX = Player.PlayerRigidbody.position.x;
+
+                    Input.LeftStick = Vector2.right;
+                    StartDeadline();
+                    while (!Player.IsInNormalGround)
+                    {
+                        Assert.Less(Time.unscaledTime, _deadline, "Yere inilmedi");
+                        yield return new WaitForFixedUpdate();
+                    }
+
+                    distances.Add(Player.PlayerRigidbody.position.x - startX);
+                    Input.LeftStick = Vector2.zero;
+                }
+            }
+            finally
+            {
+                Application.targetFrameRate = oldRate;
+                QualitySettings.vSyncCount = oldVSync;
+            }
+
+            Assert.AreEqual(distances[0], distances[1], 1e-3f, "30 ve 60 fps farkli mesafe");
+            Assert.AreEqual(distances[0], distances[2], 1e-3f, "30 ve 144 fps farkli mesafe");
         }
 
         [UnityTest]

@@ -280,6 +280,9 @@ namespace New_Scripts.Player.States
 
             if (_context.IsGrounded && Up(_currentVelocity.y) <= 0.01f)
             {
+                // Hyper hızı inişte korunmaz: yoksa iniş anında zıplayınca hızın kalması kare hızına bağlı olurdu.
+                if (_isHyperFlight)
+                    _context.Velocity = new Vector2(_context.Input.LeftStick.x * _stats.MoveSpeed, _context.Velocity.y);
                 OnLand();
                 return;
             }

@@ -161,6 +161,90 @@ namespace RockTheGame.Tests.PlayMode
             Assert.AreEqual(1, impacts, "sessiz sıfırlama çarpma yayınlamaz");
         }
 
+        private static void Collect(Collectible key, PlayerController player) =>
+            typeof(Collectible).GetMethod("Collect", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(key, new object[] { player });
+
+        private DoorStringsVisual Strings()
+        {
+            var strings = _door.GetComponentInChildren<DoorStringsVisual>(true);
+            Assert.IsNotNull(strings, "kapının DoorStringsVisual'ı yok");
+            return strings;
+        }
+
+        [UnityTest]
+        public IEnumerator Strings_PickCutsItsOwnString_AndDeathRestoresIt()
+        {
+            var strings = Strings();
+            yield return null;
+            Assert.AreEqual(3, strings.StringCount);
+
+            Collect(_manager.Keys[0], _player);
+            yield return null;
+            Assert.IsFalse(strings.IsCut(0), "pena uçarken tel sağlam");
+
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsTrue(strings.IsCut(0));
+            Assert.IsFalse(strings.IsCut(1));
+            Assert.IsFalse(strings.IsCut(2));
+
+            Kill();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(strings.IsCut(0), "kaydedilmemiş pena geri gelince teli de gelir");
+        }
+
+        [UnityTest]
+        public IEnumerator Strings_StayCutAfterRoomSleeps_AndFlightDiesWithDeath()
+        {
+            var strings = Strings();
+            Collect(_manager.Keys[1], _player);
+            yield return new WaitForSeconds(0.6f);
+
+            _door.gameObject.SetActive(false);
+            yield return null;
+            _door.gameObject.SetActive(true);
+            Assert.IsTrue(strings.IsCut(1), "uyanınca animasyonsuz kopuk");
+
+            Collect(_manager.Keys[0], _player);
+            Kill();
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsFalse(strings.IsCut(0), "uçarken ölünen pena teli koparmaz");
+            Assert.AreEqual(0, strings.GetComponentsInChildren<SpriteRenderer>(true).Length - 3,
+                "uçan kopya kalmaz (gövde + iki köprü)");
+        }
+
+        [UnityTest]
+        public IEnumerator Strings_PerDoorKind()
+        {
+            var roomManager = Object.FindFirstObjectByType<RoomManager>(FindObjectsInactive.Include);
+            foreach (var (id, count) in new[] { (9, 3), (11, 2), (17, 1), (20, 3) })
+            {
+                Room target = null;
+                foreach (var room in Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (room.RoomId == id) target = room;
+                roomManager.TransitionToRoom(target);
+                yield return null;
+                yield return null;
+
+                var door = target.GetComponentInChildren<RoomDoor>(true);
+                var strings = door.GetComponentInChildren<DoorStringsVisual>(true);
+                Assert.AreEqual(count, strings.StringCount, $"oda {id}");
+
+                if (id == 17)
+                {
+                    Assert.IsFalse(strings.IsCut(0));
+                    door.Open();
+                    yield return null;
+                    Assert.IsTrue(strings.IsCut(0), "tur kapısı açılınca tel kopar");
+                    door.Close();
+                    yield return null;
+                }
+
+                if (id == 9) Assert.IsFalse(strings.IsCut(0), "penasız kapının teli kopmaz");
+            }
+        }
+
         [UnityTest]
         public IEnumerator RoomReset_CancelsPending()
         {

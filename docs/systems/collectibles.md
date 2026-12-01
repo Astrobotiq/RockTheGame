@@ -1,6 +1,6 @@
 # Toplanabilirler, anahtarlar ve kapılar
 
-*GDD §5.3, §6.2 "Toplanabilirler" ve "Diğer", §12 madde 4. Son kod doğrulaması: 2026-11-30 (peri ve cam kavanoz; kavanoz geçirgen).*
+*GDD §5.3, §6.2 "Toplanabilirler" ve "Diğer", §12 madde 4. Son kod doğrulaması: 2026-12-01 (telli kapı; önceki: 2026-11-30, peri ve cam kavanoz; kavanoz geçirgen).*
 
 ## Tasarım niyeti
 
@@ -95,11 +95,13 @@ Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers
 - Bir anahtar parçası listesini (`Collectible`) ve bir `RoomDoor`'u bağlar.
 - Bütün parçalar toplanınca kapıya bir eylem uygular: `Open`, `Close` ya da `Toggle` (`KeyActionType`). Yani anahtarlar kapı açabildiği gibi kapatabilir de (GDD: "açar ya da kapatır").
 - Ölünce: parçaların hepsi kalıcı değilse kapı eylemden önceki hâline döner; parçalar da `Collectible` kuralıyla geri gelir.
+- **Eylem gecikmelidir (2026-12-01):** son parça toplanınca eylem, pena kapıya uçarken `DoorVisualSettingsSO.pickFlightSeconds` (başlangıç 0,4 sn, mesafeden bağımsız) bekler (`IsActionPending`). Ölçekli zaman; hit-stop'ta durur. Uçuş sırasında ölünce parçalar kaydedildiyse eylem hemen uygulanır, kaydedilmediyse iptal. Bekleyen yönetici kapanırsa (uyku) eylem hemen uygulanır; ceza sıfırlaması iptal eder. `visualSettings` boşsa gecikme yoktur. Testler: PlayMode `DoorKeyDelayTests`.
 
 ### `RoomDoor` + `DoorJuicyVisual`
 
 - `RoomDoor`: `Open()`/`Close()`, collider'ı kapatıp açar (`disableColliderOnOpen`), ses kanalına olay gönderir, `OnOpened`/`OnClosed` olaylarını yayınlar. Başlangıç durumu `startOpen`.
-- `DoorJuicyVisual`: kapı olaylarını dinleyen görsel/animasyon katmanı.
+- `DoorJuicyVisual`: kapının hareketi (DOTween). Ölçek tween'i yoktur (collider aynı objede). Kapanma yerine oturunca `OnImpact`; sessiz sıfırlamada (`RoomDoor.IsSilentChange`) yayınlanmaz.
+- **Görünüm "Teller ve Pena" (2026-12-01; [`../superpowers/specs/2026-11-30-door-strings-design.md`](../superpowers/specs/2026-11-30-door-strings-design.md)):** `Door` → `Strings` (`DoorStringsVisual`) döşenen koyu gövde, iki köprü ve `LineRenderer` telleri oyun başında kurar, `Square`'i izler; `Square`'in sprite'ı yalnızca oyunda kapatılır (Scene'de kapının ayak izi görünür). **Renkli telin bir penası vardır, kağıt telin yoktur:** anahtarlı kapıda pena sayısı kadar renkli tel (sıra: açan, toggle, kapatan yöneticiler), toplanan penanın teli kopar; anahtarsız ve açık başlayan kapıda 3 hiç kopmayan kağıt tel (9, 10, 21); anahtarsız ve kapalı başlayanda tek kalın kağıt tel, kapı açılınca kopar (17). Durum `IsCollected` / `IsOpen`'dan okunur; oda uyanınca animasyonsuz. Kopmada ve çarpmada titreşim (`snapRumble`, `slamRumble`). Ayarlar `Assets/Material/Door/DoorVisualSettings.asset`, sprite'lar `Assets/Sprites/Door/`. His gamepad'de denenmedi.
 - Kapıyı anahtarlardan başka şeyler de açabilir: oda 17'de bir dönen node, `RotationEventTrigger` üzerinden `Open`'ı çağırıyor ([`grapple.md`](grapple.md)). Bu yolla açılan bir kapı ölünce kapanmaz.
 
 ## Kod
@@ -108,7 +110,7 @@ Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers
 - `Collectible/Fairy.cs`, `FairyMotionMath.cs`, `FairyJar.cs`, `FairyJarFallMath.cs`, `FairySettingsSO.cs`
 - `Collectible/CollectibleInventorySO.cs`, `CollectibleInventoryManager.cs`, `CollectibleUIController.cs`
 - `Collectible/AirborneCoinShardManager.cs`, `RoomKeyManager.cs`
-- `Door/RoomDoor.cs`, `Door/DoorJuicyVisual.cs`
+- `Door/RoomDoor.cs`, `Door/DoorJuicyVisual.cs`, `Door/DoorStringsVisual.cs`, `Door/DoorStringMath.cs`, `Door/DoorVisualSettingsSO.cs`
 - `Player/Visual/PlayerEyesController.cs` (göz şekli)
 
 ## Bilinen kenar durumlar ve GDD ile farklar

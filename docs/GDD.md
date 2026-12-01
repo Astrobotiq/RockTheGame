@@ -139,7 +139,7 @@ Her odanın kendi checkpoint'i ve gerekirse kendi kamera ayarı (yakınlık/uzak
 
 **Toplanabilirler**
 - **Ananas/altın**: toplanan ödül; bazıları yere basmadan tek nefeste toplanmalıdır.
-- **Anahtar parçaları**: hepsi toplanınca oda kapısını açar (ya da kapatır).
+- **Gitar penaları (anahtar)**: her biri kapının kendi rengindeki telini koparır; hepsi toplanınca kapı açılır (ya da kapanır).
 - **Slingshot yenileyici (peri)**: havada slingshot hakkını geri verir. Bir node'un etrafında döner ya da yanında süzülür; toplanınca birkaç saniye sonra yeniden belirir. Bazı yerlerde zincirle asılı bir **cam kavanozun** içindedir: kavanoz yalnızca dash ile kırılır ve hakkı hemen yeniler (dash ile slingshot arasında bağ). Yerçekimi node'u olan odalarda yerçekimini çevirmek zinciri koparır, kavanoz düşüp kırılır ve peri serbest kalır (hak bu yolla yenilenmez, periye dokunmak gerekir).
 - **Kozmetik**: karakterin göz şeklini değiştirir.
 

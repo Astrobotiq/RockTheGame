@@ -17,6 +17,8 @@ namespace New_Scripts.Door
     {
         private const int Points = 12;
         private const int KeylessSortingBoost = 3; // oda 8 ve 9'un kapıları aynı yerde durabiliyor
+        private const float PickSwayDegrees = 12f;
+        private const float PickSwaySpeed = 3f;
 
         [SerializeField] private RoomDoor door;
         [SerializeField] private DoorJuicyVisual motion;
@@ -48,6 +50,7 @@ namespace New_Scripts.Door
         private readonly List<StringSlot> _slots = new();
         private readonly List<Flight> _flights = new();
         private readonly List<Collectible.Collectible> _keys = new();
+        private readonly List<SpriteRenderer> _picks = new(); // _keys ile aynı sırada
         private readonly Vector3[] _buffer = new Vector3[Points];
 
         private DoorStringKind _kind;
@@ -75,6 +78,7 @@ namespace New_Scripts.Door
 
             CollectKeys();
             Build();
+            TintPicks();
 
             foreach (var key in _keys) key.OnCollected += HandleKeyCollected;
         }
@@ -110,6 +114,28 @@ namespace New_Scripts.Door
         private void LateUpdate()
         {
             Refresh(HitStopEvents.IsActive ? 0f : Time.deltaTime);
+            SwayPicks();
+        }
+
+        /// <summary>Dünyadaki pena, koparacağı telin rengini taşır.</summary>
+        private void TintPicks()
+        {
+            foreach (var key in _keys)
+            {
+                var pick = key.GetComponentInChildren<SpriteRenderer>(true);
+                if (pick != null) pick.color = ColorOf(key);
+                _picks.Add(pick);
+            }
+        }
+
+        private void SwayPicks()
+        {
+            for (int i = 0; i < _picks.Count; i++)
+            {
+                if (_picks[i] == null || _keys[i].IsCollected) continue;
+                float angle = Mathf.Sin(Time.time * PickSwaySpeed + i * 2f) * PickSwayDegrees;
+                _picks[i].transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            }
         }
 
         /// <summary>Anahtarlar bu kapıya bağlı yöneticilerden: önce açanlar, sonra toggle, sonra kapatanlar.</summary>

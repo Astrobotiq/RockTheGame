@@ -246,6 +246,25 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Picks_WearTheColourOfTheirString()
+        {
+            var strings = Strings();
+            yield return null;
+
+            var seen = new System.Collections.Generic.HashSet<Color>();
+            foreach (var key in _manager.Keys)
+            {
+                var pick = key.GetComponent<SpriteRenderer>();
+                Assert.AreEqual(strings.ColorOf(key), pick.color);
+                Assert.AreNotEqual(Color.white, pick.color);
+                Assert.AreEqual("Pick", pick.sprite.name);
+                seen.Add(pick.color);
+            }
+
+            Assert.AreEqual(3, seen.Count, "her penanın kendi rengi var");
+        }
+
+        [UnityTest]
         public IEnumerator RoomReset_CancelsPending()
         {
             CollectKeys();

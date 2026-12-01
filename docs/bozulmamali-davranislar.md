@@ -9,7 +9,7 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | ID | Kural |
 |---|---|
 | D1 | Oyuncunun aynı anda en fazla bir dash hakkı vardır. |
-| D2 | Hak yalnızca dört durumda yenilenir: yere inmek, tek ya da çift kancaya tutunmak, launch pad ve respawn. |
+| D2 | Hak yalnızca dört durumda yenilenir: yere inmek, tek ya da çift kancaya tutunmak, launch pad ve respawn. Hyper, dash `HyperRefillDelay`'i geçtikten sonra yapıldıysa yere iniş sayılır *(1 Aralık 2026, deneme, geliştirici onayı bekliyor)*. |
 | D3 | Oyun, respawn'da olduğu gibi dash hakkı dolu başlar. |
 | D4 | Aynı dash, kare hızından bağımsız olarak her seferinde aynı mesafeyi gider. *(16 Kasım 2026)* |
 
@@ -27,7 +27,7 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | ID | Kural |
 |---|---|
 | L1 | Hak, gerilme başlar başlamaz harcanır; gerilme sırasında tetikler bırakılsa bile geri gelmez. |
-| L2 | Hak yalnızca yere inmek, slingshot yenileyici (peri), cam kavanozu dash ile kırmak, launch pad ve respawn ile yenilenir. |
+| L2 | Hak yalnızca yere inmek, slingshot yenileyici (peri), cam kavanozu dash ile kırmak, launch pad ve respawn ile yenilenir. Hyper, dash `HyperRefillDelay`'i geçtikten sonra yapıldıysa yere iniş sayılır *(1 Aralık 2026, deneme, geliştirici onayı bekliyor)*. |
 | L3 | Kancaya tutunmak slingshot hakkını yenilemez. |
 | L4 | Hak yoksa aynı node'a iki kolla tutunmak çift kanca olur. |
 | L5 | Slingshot çıkışı zıplama tuşundan bağımsızdır: tuşu basılı tutmak fırlatışı uzatmaz. *(16 Kasım 2026)* |
@@ -37,7 +37,7 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | ID | Kural |
 |---|---|
 | W1 | Tırmanma dayanıklılığı yere değmeden toplam ~6 sn'dir. |
-| W2 | Dayanıklılık yalnızca yere inmek, launch pad ve respawn ile dolar; duvar zıplaması doldurmaz. |
+| W2 | Dayanıklılık yalnızca yere inmek, launch pad ve respawn ile dolar; duvar zıplaması doldurmaz. Hyper, dash `HyperRefillDelay`'i geçtikten sonra yapıldıysa yere iniş sayılır *(1 Aralık 2026, deneme, geliştirici onayı bekliyor)*. |
 | W3 | Tırmanırken kanca atılamaz, kayarken atılabilir. |
 | W4 | Kayarken zıplamak kayma süresini yeniler; iki duvar arasında duvar zıplaması zinciri bilerek serbesttir. |
 | W5 | Tırmanırken zıplamak düz yukarı, kayarken zıplamak duvardan dışarı atar. |
@@ -114,6 +114,21 @@ Ters yerçekimi `PlayerController.GravitySign` ile ([`gravity.md`](systems/gravi
 | G14 | Yön dönünce bakış yönü (dash yönü) korunur; görsel kök 180° döner, fizik objesi dönmez; animasyon yerçekimine göre dikey hızı okur. |
 | G15 | Bölge okları bölgenin o anki yönünü gösterir. |
 
+## Hyper
+
+Deneme: yerde çapraz aşağı dash + zıplama (`HyperEnabled` ile kapatılır). Tasarım: [`superpowers/specs/2026-12-01-hyper-dash-design.md`](superpowers/specs/2026-12-01-hyper-dash-design.md). *(1 Aralık 2026, geliştirici onayı bekliyor)*
+
+| ID | Kural |
+|---|---|
+| HY1 | Yerde çapraz aşağı dash sırasında zıplamak yatayda `HyperSpeedX`, dikeyde zıplama hızının `HyperJumpYMultiplier` katını verir; stick açısı fark etmez. |
+| HY2 | Dash'in hit-stop'u sırasında basılan zıplama da hyper yapar. Hit-stop'ta basılan zıplama kaybolmaz; pause menüsünde ve respawn'da yazılmaz. |
+| HY3 | Dash `HyperRefillDelay`'den önce zıplanırsa hiçbir hak yenilenmez; sonra (son dash adımı dahil) zıplanırsa yere iniş gibi yenilenir. |
+| HY4 | Havadan gelen çapraz aşağı dash yere değince zıplamak da hyper'dır (wavedash); gecikme dolduysa dash, slingshot ve stamina yenilenir. |
+| HY5 | Yerde değilken, yatay ve düz aşağı dash'te hyper olmaz. |
+| HY6 | Ters yerçekiminde hyper aynalanır (stick çapraz yukarı). |
+| HY7 | Hyper uçuşu yerde bitince yatay hız o adımda stick × koşu hızıdır; hyper mesafesi kare hızından bağımsızdır. |
+| HY8 | `HyperEnabled` kapalıyken hyper olmaz. |
+
 ## Kavanoz
 
 Peri ve cam kavanoz ([`collectibles.md`](systems/collectibles.md), tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](superpowers/specs/2026-11-29-fairy-jar-design.md)). *(30 Kasım 2026, geliştirici onayı bekliyor)*
@@ -132,7 +147,7 @@ Peri ve cam kavanoz ([`collectibles.md`](systems/collectibles.md), tasarım: [`.
 
 ## Testler
 
-`Assets/Tests/PlayMode/`: `DashRulesTests`, `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`, `GravityRulesTests`, `FairyJarRulesTests`. D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre bantları (W1'in ~6 sn'si) `PlayerStatsSanityTests`'te. Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
+`Assets/Tests/PlayMode/`: `DashRulesTests`, `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`, `GravityRulesTests`, `FairyJarRulesTests`, `HyperRulesTests`. D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre bantları (W1'in ~6 sn'si) `PlayerStatsSanityTests`'te. Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
 
 ## Henüz kural olmayanlar
 

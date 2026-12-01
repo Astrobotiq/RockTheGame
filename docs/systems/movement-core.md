@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2 "Temel hareket" ve "His". Son kod doğrulaması: 2026-11-25 (ters yerçekimi; 2026-11-20: spiral çıkışı `SpiralRelease`, SP8; `AirOverspeedReduce` 20; dash süresi fizik adımında; hit-stop platformları durdurur; havada duvar çarpması; köşe düzeltmesi; havaya giriş `AirEntry` profilleri; yer/hava tek durum `NormalState`).*
+*GDD §5.1, §5.2 "Temel hareket" ve "His". Son kod doğrulaması: 2026-12-01 (hyper/wavedash denemesi, hit-stop sırasında zıplama buffer'ı; ters yerçekimi; 2026-11-20: spiral çıkışı `SpiralRelease`, SP8; `AirOverspeedReduce` 20; dash süresi fizik adımında; hit-stop platformları durdurur; havada duvar çarpması; köşe düzeltmesi; havaya giriş `AirEntry` profilleri; yer/hava tek durum `NormalState`).*
 
 ## Tasarım niyeti
 
@@ -47,6 +47,7 @@ Bu çarpanlar yalnızca `IsJumping` profilleriyle girilen havada uygulanır. Hav
 | Swing bırakma, slingshot çıkışı (16 Kasım 2026'dan beri), launch pad | `SwingRelease`, `SlingshotLaunch`, `LaunchPad` | Yükselirken hep 3×, düşerken 1.5×, apex hang yok; tuştan bağımsız | H2, L5 |
 | Spiral node'dan gönüllü bırakış (20 Kasım 2026) | `SpiralRelease` | `SwingRelease` ile aynı; ayrıca `SpiralExitHoldTime` boyunca havada fren yok | SP5, SP8 |
 | `JumpBoostMultiplier > 0` olan hareketli zeminden/duvardan zıplama | `Jump(true)`, `WallJump`/`ClimbJump` (`boostedSurface`) | Aynısı ama yükselirken 1.5× (`EndEarlyGravityMultiplier` 0.5). Coyote ile yapılırsa yalnızca apex hang kapanır. | H3 |
+| Hyper / wavedash (1 Aralık 2026, deneme) | `Hyper` | Yerden zıplamayla aynı tam kural; inişte yatay hız `stick × MoveSpeed` | H1, HY |
 | Dash sonu, dual swing bırakma, kanca kopması, oda geçişi, respawn | `Fall` | Sabit 1× (düşüş bile hızlanmaz) | H4 |
 | Duvardan bırakma, kayma süresi bitmesi, dayanıklılık bitmesi | `WallDrop` | Sabit 1×; taşıyan duvarın hızı, duvar kilidi; coyote yok (hemen zıplamayı havadan duvar zıplaması karşılar, W9) | — |
 
@@ -58,13 +59,15 @@ Düşüş hızı `TerminalVelocity` ile sınırlı. Tavana çarpınca dikey hız
 
 **Hava kontrolü.** Yatay hız `MoveTowards` ile hedefe yaklaşır. Stick basılıysa `AirAcceleration`, boştaysa `AirDrag` kullanılır. Hız `MoveSpeed × AirControlMultiplier`'ın (10) üstündeyken stick aynı yöndeyse `AirOverspeedReduce` (20) kullanılır (16 Kasım 2026, Celeste `RunReduce`): ileri basmak momentumu bırakmaktan (`AirDrag` 24) daha yavaş söndürür, eskiden 40 ile iki kat hızlı söndürüyordu. Yere inişte hız hâlâ tek adımda `stick × 10`'a kesilir (anlık koşu, bilinçli). Böylece kancadan ya da launch pad'den gelen momentum hemen kaybolmaz, ama yönlendirilebilir.
 
-**Coyote time ve jump buffer.** Zıplamaya basmak `JumpBufferTimer`'ı doldurur. Yere değen ilk karede buffer doluysa zıplama hemen gerçekleşir. Kenardan yürüyerek düşünce `NormalState.OnLeaveGround` coyote'u `CoyoteTimeDuration` süresiyle açar, bu sürede zıplama hâlâ çalışır. Coyote ve havadaki kilit sayaçları (yatay girdi, kanca, duvar tırmanma) fizik adımında düşer (16 Kasım 2026, PF-6), süreleri kare hızından bağımsız. `JumpBufferTimer` hâlâ `PlayerController.Update`'te `Time.deltaTime` ile düşer.
+**Coyote time ve jump buffer.** Zıplamaya basmak `JumpBufferTimer`'ı doldurur. Yere değen ilk karede buffer doluysa zıplama hemen gerçekleşir. Kenardan yürüyerek düşünce `NormalState.OnLeaveGround` coyote'u `CoyoteTimeDuration` süresiyle açar, bu sürede zıplama hâlâ çalışır. Coyote ve havadaki kilit sayaçları (yatay girdi, kanca, duvar tırmanma) fizik adımında düşer (16 Kasım 2026, PF-6), süreleri kare hızından bağımsız. `JumpBufferTimer` hâlâ `PlayerController.Update`'te `Time.deltaTime` ile düşer. Hit-stop sırasında basılan zıplama da buffer'a yazılır ve donma boyunca azalmaz; pause menüsünde ve respawn'da yazılmaz, respawn buffer'ı temizler.
 
 **Hareketli zeminden zıplama.** Üstünde durulan yüzey `IMovingSurface` ise ve `JumpBoostMultiplier > 0` ise, yüzeyin hızı zıplamaya eklenir ve değişken zıplama yerçekimi devre dışı kalır. Coyote zıplamasında da son yüzey (`LastMovingSurface`) kullanılır. Ayrıntı: [`platforms.md`](platforms.md).
 
 **Dash.** `DashSpeed = DashDistance / DashDuration` hızla, yerçekimsiz, sabit yönde gider. Bitince havaya (`NormalState`, `AirEntry.Fall`) geçer ve hızın yalnızca `DashEndMomentumMultiplier` kadarını taşır. Yerde bitse bile önce havaya geçer, sonraki fizik adımında iner (`OnLand`); `NormalState` birleştirmesinde bilerek korundu.
 
-**Dash hakkı.** `HasDashCharge` tek bir bool. Şunlar yeniler: yere inmek (`NormalState.OnLand`), tek ya da çift kancaya tutunmak (`SwingingState`, `DualSwingingState`), launch pad ([`platforms.md`](platforms.md)) ve respawn.
+**Dash hakkı.** `HasDashCharge` tek bir bool. Şunlar yeniler: yere inmek (`NormalState.OnLand`), tek ya da çift kancaya tutunmak (`SwingingState`, `DualSwingingState`), launch pad ([`platforms.md`](platforms.md)) ve respawn. Hyper da, dash `HyperRefillDelay`'i geçtiyse yeniler.
+
+**Hyper / wavedash (deneme, 1 Aralık 2026).** `DashState.TryHyper`, her dash adımında bitiş kontrolünden önce. Koşul: `HyperEnabled`; dash yönü yerçekimine göre çapraz aşağı (aşağı ve yatay bileşen ≥ `HyperMinAxis`); oyuncu yerde; zıplama buffer'ı dolu. Sonuç: yatayda `HyperSpeedX` (yalnızca yön işareti), dikeyde `JumpVelocity × HyperJumpYMultiplier × GravitySign`, hava profili `AirEntry.Hyper()`. Dash `HyperRefillDelay`'i geçtiyse yere iniş gibi her şey yenilenir (`PlayerController.RefillOnLand`). Hyper uçuşu yerde bitince yatay hız o adımda `stick × MoveSpeed`. Havadan gelen çapraz aşağı dash yere değince aynı koşul wavedash'i verir. Zamanlama: zıplama dash'e basıldıktan sonra yaklaşık 0.21 sn içinde (hit-stop 0.05 + dash 0.16); geç yenileme dash zamanlayıcısı 0.10–0.16 iken (4 kontrol adımı). Zıplama tuşu basılı değilse normal zıplamadaki gibi yükseliş 3× yerçekimiyle kesilir, yani uçuş belirgin biçimde kısalır. Yerde dash ve zıplamaya aynı karede basmak hyper değil, normal zıplama + hava dash'i verir. Tasarım: [`../superpowers/specs/2026-12-01-hyper-dash-design.md`](../superpowers/specs/2026-12-01-hyper-dash-design.md).
 
 ## Game feel bağlantıları
 
@@ -76,7 +79,7 @@ Düşüş hızı `TerminalVelocity` ile sınırlı. Tavana çarpınca dikey hız
 | Koşma | Koşu tozu | `PlayerVFXManager.HandleRunDust` |
 | Dash harcandı | Taç rengi griye döner | `PlayerColorController.SetDashExhausted` |
 
-**Hit-stop oyuncuyu ve hareketli platformları/tehlikeleri durdurur (16 Kasım 2026, PF-7).** `HitStopManager` `Time.timeScale`'e dokunmaz (pause ve swing tutorial onu yazıyor); `HitStopEvents` yayınlar ve `HitStopEvents.IsActive` bayrağını tutar. `PlayerController` hem `Update` hem `FixedUpdate`'i atlar. `PlatformController`, `TriggeredPlatformController` ve `WrappingPlatformManager` bayrak true iken `FixedUpdate`'te yerinde bekler (`DeltaPosition` 0, strateji zamanı ilerlemez), hit-stop bitince kaldıkları yerden devam eder. Tehlikeler aynı sürücüleri kullandığı için onlar da durur. **Durmayanlar:** `LaunchPad` cooldown'u, kırılan platform sayaçları (`BreakablePlatform`, `SegmentedBreakablePlatform`), animasyonlar ve parçacıklar. Dash zamanlayıcısı `FixedUpdateState`'te (fizik adımında) ilerler ve hit-stop sırasında `FixedUpdate` atlandığı için hit-stop dash süresinden yemez: her dash önce `HitStopDuration` kadar donar, sonra `DashDuration` kadar gider.
+**Hit-stop oyuncuyu ve hareketli platformları/tehlikeleri durdurur (16 Kasım 2026, PF-7).** `HitStopManager` `Time.timeScale`'e dokunmaz (pause ve swing tutorial onu yazıyor); `HitStopEvents` yayınlar ve `HitStopEvents.IsActive` bayrağını tutar. `PlayerController` durum güncellemesini ve `FixedUpdate`'i atlar; yalnızca zıplama buffer'ı yazılır. `PlatformController`, `TriggeredPlatformController` ve `WrappingPlatformManager` bayrak true iken `FixedUpdate`'te yerinde bekler (`DeltaPosition` 0, strateji zamanı ilerlemez), hit-stop bitince kaldıkları yerden devam eder. Tehlikeler aynı sürücüleri kullandığı için onlar da durur. **Durmayanlar:** `LaunchPad` cooldown'u, kırılan platform sayaçları (`BreakablePlatform`, `SegmentedBreakablePlatform`), animasyonlar ve parçacıklar. Dash zamanlayıcısı `FixedUpdateState`'te (fizik adımında) ilerler ve hit-stop sırasında `FixedUpdate` atlandığı için hit-stop dash süresinden yemez: her dash önce `HitStopDuration` kadar donar, sonra `DashDuration` kadar gider.
 
 **Havada duvar çarpması (16 Kasım 2026, PF-4, seçenek c).** Havadaki `NormalState` her fizik adımında önceki adımın sensörüne bakar (`IsTouchingLeft/RightWall`). Hız duvara doğruysa oyuncunun yatay hızı sıfırlanır, çarpma hızı saklanır. Duvar `WallSpeedRetentionTime` (0.06 sn, 3 fizik adımı) içinde biterse (köşe, duvar ucu) saklanan hız geri verilir; oyuncu ters yöne basarsa ya da pencere dolarsa verilmez. Stick duvara itiyorsa ilk çarpma hızı korunur. Mantık `WallSpeedRetention` (saf C#, `WallSpeedRetentionTests`). Eskiden saklı hız duvar boyunca kaydıktan sonra `AirDrag` ile ~1 sn sönerek duvar bitince fırlatıyordu. Tavan için ayrı kural var (`HandleVerticalObstructions`, önce köşe düzeltmesi denenir). `WallSpeedRetentionTime = 0` geri vermeyi kapatır (yalnızca sıfırlar). Taşıyan yüzeyin hızı (`_carriedVelocityX`) bu hesaba girmez.
 
@@ -107,10 +110,15 @@ Asset'teki gerçek değerler. Koddaki varsayılanlar farklı, asset esas.
 | `AirAcceleration` / `AirDrag` | 40 / 20 | |
 | `AirOverspeedReduce` | 20 | sınır üstü + stick aynı yönde; `AirDrag`'den (24) küçük kalmalı. 16 → 12 → 20 (17 Kasım): 12 yana slingshot'ı fazla uzattı, 20 gamepad'le denendi |
 | `CoyoteTimeDuration` / `JumpBufferDuration` | 0.1 / 0.1 | `PlayerStatsSanityTests` 0.01–0.25 bandını korur |
-| `DashDistance` / `DashDuration` | 7 / 0.2 | → `DashSpeed` 35 |
+| `DashDistance` / `DashDuration` | 7 / 0.16 | → `DashSpeed` 43.75 |
 | `DashEndMomentumMultiplier` | 0.3 | dash sonu ~10.5 birim/sn kalır |
 | `DashImpactMultiplier` | 0.5 | yalnızca kamera sarsıntısının büyüklüğü |
-| `HitStopDuration` | 0.2 | dash ve slingshot fırlatışı ortak |
+| `HitStopDuration` | 0.05 | dash ve slingshot fırlatışı ortak |
+| `HyperEnabled` | açık | hyper/wavedash denemesi |
+| `HyperSpeedX` | 30 | koşu 10, dash 43.75; 36 Celeste oranına yakın |
+| `HyperJumpYMultiplier` | 0.5 | dikey hız 8 |
+| `HyperRefillDelay` | 0.1 | sn, Celeste değeri |
+| `HyperMinAxis` | 0.3 | yataydan yaklaşık 17°–72° aşağı |
 | `WallSpeedRetentionTime` | 0.06 | Celeste değeri |
 | `CeilingCornerCorrection` / `DashCornerCorrection` | 0.25 / 0.25 | Celeste 4 px = 0.5, gamepad'de fazla kaygan geldi (16 Kasım 2026) |
 | `MomentumDecay` | 5 | hiçbir yerde okunmuyor |
@@ -119,7 +127,7 @@ Asset'teki gerçek değerler. Koddaki varsayılanlar farklı, asset esas.
 
 - `Player/PlayerController.cs`: FSM bağlamı, jump buffer, dash hakkı, `NotifyImpact`
 - `Player/KinematicPhysicsHandler.cs`: çarpışma çözümü, `IsGrounded`, duvar ve tavan sensörleri, tek yönlü platform, hareketli yüzey taşıma
-- `Player/States/NormalState.cs`, `AirEntry.cs`, `DashState.cs`, `Player/WallSpeedRetention.cs`
+- `Player/States/NormalState.cs`, `AirEntry.cs`, `DashState.cs` (hyper), `PlayerController.RefillOnLand` / `PlayJumpFeedback`, `Player/WallSpeedRetention.cs`
 - `Player/InputHandler.cs` (`IInputReader`): tetik eşiği 0.1
 - `Player/IFramePauseable/HitStopManager.cs`, `Player/PlayerVFXManager.cs`, `Player/Visual/PlayerColorController.cs`
 
@@ -135,4 +143,4 @@ Asset'teki gerçek değerler. Koddaki varsayılanlar farklı, asset esas.
 
 ## Testler
 
-`PlayerStatsSanityTests`: coyote/buffer bantları ve `DashSpeed` tutarlılığı. Dash kuralları: `DashRulesTests` ve `PlayerStartStateTests`, liste [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md).
+`PlayerStatsSanityTests`: coyote/buffer bantları ve `DashSpeed` tutarlılığı. Hyper: `HyperRulesTests` ve `HyperDashMathTests`. Dash kuralları: `DashRulesTests` ve `PlayerStartStateTests`, liste [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md).

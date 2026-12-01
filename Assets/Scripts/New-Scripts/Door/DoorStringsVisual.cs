@@ -55,6 +55,7 @@ namespace New_Scripts.Door
         private readonly List<Flight> _flights = new();
         private readonly List<Collectible.Collectible> _keys = new();
         private readonly List<SpriteRenderer> _picks = new(); // _keys ile aynı sırada
+        private readonly List<SpriteRenderer> _pickPreviews = new(); // yalnız düzenleme modu
         private readonly Vector3[] _buffer = new Vector3[Points];
 
         private DoorStringKind _kind;
@@ -145,13 +146,47 @@ namespace New_Scripts.Door
             _root.position = target.position;
             Layout(Mathf.Abs(target.lossyScale.y));
             foreach (var slot in _slots) Draw(slot);
+            DrawPickPreviews();
+        }
+
+        /// <summary>
+        /// Scene'de penalar da telinin rengiyle görünsün. Kayıtlı renderer'a renk yazılmaz (sahne override'ı olurdu);
+        /// üstüne kaydedilmeyen, tıklanamayan renkli bir kopya çizilir.
+        /// </summary>
+        private void DrawPickPreviews()
+        {
+            while (_pickPreviews.Count < _keys.Count)
+            {
+                var created = CreateSprite("PickPreview", null, 0);
+#if UNITY_EDITOR
+                // Tıklama kopyaya değil, altındaki penaya gitsin.
+                UnityEditor.SceneVisibilityManager.instance.DisablePicking(created.gameObject, true);
+#endif
+                _pickPreviews.Add(created);
+            }
+
+            for (int i = 0; i < _keys.Count; i++)
+            {
+                var source = _keys[i].GetComponentInChildren<SpriteRenderer>(true);
+                var copy = _pickPreviews[i];
+                copy.enabled = source != null && source.enabled && source.gameObject.activeInHierarchy;
+                if (!copy.enabled) continue;
+
+                copy.sprite = source.sprite;
+                copy.sharedMaterial = source.sharedMaterial;
+                copy.color = ColorOf(_keys[i]);
+                copy.sortingLayerID = source.sortingLayerID;
+                copy.sortingOrder = source.sortingOrder + 1;
+                copy.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
+                copy.transform.localScale = source.transform.lossyScale;
+            }
         }
 
         /// <summary>Önizlemenin yeniden kurulmasını gerektiren her şey.</summary>
         private string Signature()
         {
             var kind = DoorStringMath.KindFor(_keys.Count, door.StartsOpen);
-            string signature = $"{kind}/{DoorStringMath.CountFor(kind, _keys.Count)}/{settings.stringWidth}/" +
+            string signature = $"{_keys.Count}/{kind}/{DoorStringMath.CountFor(kind, _keys.Count)}/{settings.stringWidth}/" +
                                $"{settings.rotationStringWidth}/{ColorUtility.ToHtmlStringRGBA(settings.paperColor)}";
             for (int i = 0; i < DoorStringMath.MaxStrings; i++)
                 signature += ColorUtility.ToHtmlStringRGBA(settings.ColorFor(i));
@@ -208,6 +243,7 @@ namespace New_Scripts.Door
             }
 
             _slots.Clear();
+            _pickPreviews.Clear();
             _height = -1f;
             _signature = Signature();
             _root = CreateChild(RootName, transform).transform;

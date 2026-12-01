@@ -1,4 +1,6 @@
+using New_Scripts.Collectible;
 using New_Scripts.Door;
+using New_Scripts.LevelChange;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -56,6 +58,45 @@ namespace RockTheGame.Tests
             foreach (var child in _visual.GetComponentsInChildren<Transform>(true))
                 if (child != _visual.transform)
                     Assert.AreNotEqual(0, (int)(child.gameObject.hideFlags & HideFlags.DontSaveInEditor), child.name);
+        }
+
+        [Test]
+        public void Preview_ColoursThePicks_WithoutTouchingTheSavedRenderer()
+        {
+            var room = new GameObject("Room", typeof(Room));
+            SceneManager.MoveGameObjectToScene(room, _scene);
+            _door.transform.SetParent(room.transform, true);
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/New/Collectable/Collectable-Keyshard.prefab");
+            var key = (GameObject)PrefabUtility.InstantiatePrefab(prefab, _scene);
+            key.transform.SetParent(room.transform, true);
+            key.transform.position = new Vector3(-4f, 1f, 0f);
+
+            var manager = new GameObject("Keys").AddComponent<RoomKeyManager>();
+            SceneManager.MoveGameObjectToScene(manager.gameObject, _scene);
+            manager.transform.SetParent(room.transform, true);
+            var serialized = new SerializedObject(manager);
+            serialized.FindProperty("door").objectReferenceValue = _door.GetComponent<RoomDoor>();
+            var keys = serialized.FindProperty("keys");
+            keys.arraySize = 1;
+            keys.GetArrayElementAtIndex(0).objectReferenceValue = key.GetComponent<Collectible>();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            _visual.RefreshPreview();
+            key.transform.position = new Vector3(-6f, 2f, 0f);
+            _visual.RefreshPreview();
+
+            var saved = key.GetComponent<SpriteRenderer>();
+            Assert.AreEqual(Color.white, saved.color, "kayıtlı renderer'a renk yazılmaz");
+            Assert.AreEqual(4, Sprites().Length, "gövde + iki köprü + tek pena kopyası");
+
+            var copy = System.Array.Find(Sprites(), s => s.sprite == saved.sprite);
+            Assert.IsNotNull(copy, "pena kopyası yok");
+            Assert.AreEqual(_visual.ColorOf(key.GetComponent<Collectible>()), copy.color);
+            Assert.AreNotEqual(Color.white, copy.color);
+            Assert.AreEqual(key.transform.position, copy.transform.position, "kopya penayı izler");
+            Assert.Greater(copy.sortingOrder, saved.sortingOrder);
+            Assert.AreNotEqual(0, (int)(copy.gameObject.hideFlags & HideFlags.DontSaveInEditor));
         }
 
         [Test]

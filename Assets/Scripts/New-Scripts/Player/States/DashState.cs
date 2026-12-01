@@ -15,6 +15,9 @@ namespace New_Scripts.Player.States
         private float _dashTimer;
         private bool _resisted;
 
+        /// <summary>Dash'in fizik adımında sayılan süresi (sn); hit-stop sayılmaz.</summary>
+        public float Elapsed => _dashTimer;
+
         /// <summary>Son fizik adımında dash hızına uygulanan çarpan (1 = dirençsiz).</summary>
         public float SpeedScale { get; private set; } = 1f;
 
@@ -60,6 +63,9 @@ namespace New_Scripts.Player.States
 
         public void FixedUpdateState()
         {
+            // Bitişten önce: son dash adımında basılan zıplama da hyper'dır.
+            if (TryHyper()) return;
+
             // Sure fizik adiminda sayilir: dash her zaman ayni adim sayisi kadar (DashDuration / fixedDeltaTime) surer,
             // mesafe frame hizindan bagimsiz. Epsilon, 0.02 * 10 gibi birikimli float hatasinin fazladan adim eklemesini onler.
             if (_dashTimer + 1e-4f >= _stats.DashDuration)
@@ -75,6 +81,22 @@ namespace New_Scripts.Player.States
         }
 
         public void ExitState() { }
+
+        // Celeste hyper / wavedash: yerde, çapraz aşağı dash sırasında zıplama (specs/2026-12-01-hyper-dash-design.md).
+        private bool TryHyper()
+        {
+            if (!_stats.HyperEnabled || !_context.IsGrounded || _context.JumpBufferTimer <= 0f
+                || !IsHyperDirection(_dashDirection, _context.GravitySign, _stats.HyperMinAxis)) return false;
+
+            _context.ConsumeJumpBuffer();
+            if (_dashTimer + 1e-4f >= _stats.HyperRefillDelay) _context.RefillOnLand();
+            _context.PlayJumpFeedback();
+
+            Vector2 velocity = HyperVelocity(_dashDirection.x, _stats.HyperSpeedX, _stats.JumpVelocity,
+                _stats.HyperJumpYMultiplier, _context.GravitySign);
+            _context.TransitionToState(new NormalState(_context, velocity, AirEntry.Hyper()));
+            return true;
+        }
 
         private void ExitDashSequence()
         {

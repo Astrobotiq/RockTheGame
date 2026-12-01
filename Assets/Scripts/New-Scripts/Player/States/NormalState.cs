@@ -22,6 +22,10 @@ namespace New_Scripts.Player.States
         /// Bir kez altına inince geri açılmaz: düşerken yeniden hızlanmak fırlatış sayılmaz.</summary>
         public bool IsSlingshotFlight { get; set; }
 
+        /// <summary>Hyper uçuşu sürüyor (AirEntry.IsHyper); yere inince biter.</summary>
+        public bool IsHyperFlight => !IsOnGround && _isHyperFlight;
+        private bool _isHyperFlight;
+
         // ---- Hava alanları: her havaya girişte BeginAir sıfırlar ----
         private Vector2 _currentVelocity;
         private float _grappleLockoutTimer;
@@ -144,6 +148,7 @@ namespace New_Scripts.Player.States
         {
             IsOnGround = false;
             IsSlingshotFlight = false;
+            _isHyperFlight = entry.IsHyper;
             _currentVelocity = inheritedVelocity + new Vector2(0f, entry.CarriedVelocity.y);
             _carriedVelocityX = entry.CarriedVelocity.x;
             _carriedDecayRate = entry.CarriedDecayTime > 0f ? Mathf.Abs(_carriedVelocityX) / entry.CarriedDecayTime : 0f;

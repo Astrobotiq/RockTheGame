@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Tutorial'ı dünyanın içinden anlatmak: brainstorming</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --red:#FC1E00; --yel:#FCAE04; --blue:#597DCE; --teal:#289AA4; --pink:#E8459A; --grey:#4E4A4E; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#e2dfd8; color:var(--ink); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { padding:22px 28px 6px; max-width:1240px; }
+  h1 { margin:0 0 6px; font-size:28px; letter-spacing:-.5px; }
+  h2 { margin:34px 0 12px; font-size:20px; border-bottom:3px solid var(--ink); padding-bottom:4px; }
+  h3 { margin:0 0 4px; font-size:16px; }
+  .sub { color:var(--grey); max-width:960px; }
+  main { padding:0 28px 60px; max-width:1240px; }
+  .bar { position:sticky; top:0; z-index:5; background:#e2dfd8; border-bottom:3px solid var(--ink); padding:8px 28px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; font-size:14px; }
+  .bar b { margin-right:4px; }
+  .bar label { cursor:pointer; }
+  .shots { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:14px; }
+  figure { margin:0; border:3px solid var(--ink); background:var(--paper); }
+  figure img { display:block; width:100%; border-bottom:3px solid var(--ink); }
+  figcaption { padding:8px 10px; font-size:13.5px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:16px; }
+  .card { border:3px solid var(--ink); background:var(--paper); display:flex; flex-direction:column; }
+  .card svg { display:block; width:100%; height:auto; border-bottom:3px solid var(--ink); background:#000; }
+  .card .t { padding:10px 12px 12px; font-size:13.8px; }
+  .tag { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 7px; border:2px solid var(--ink); margin:0 4px 6px 0; background:#fff; }
+  .tag.g { background:#bfe8c4; } .tag.z { background:#ffd98a; } .tag.m { background:#c9d6ff; } .tag.d { background:#f5c2dc; }
+  .card dl { margin:6px 0 0; display:grid; grid-template-columns:92px 1fr; gap:3px 8px; }
+  .card dt { font-weight:700; color:var(--grey); font-size:12.5px; }
+  .card dd { margin:0; }
+  .stars { color:var(--red); letter-spacing:1px; }
+  ul.p { margin:6px 0; padding-left:20px; }
+  ul.p li { margin:3px 0; }
+  table { border-collapse:collapse; background:var(--paper); border:3px solid var(--ink); font-size:14px; }
+  th, td { border:1.5px solid var(--ink); padding:6px 9px; text-align:left; vertical-align:top; }
+  th { background:var(--ink); color:var(--paper); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:900px){ .two { grid-template-columns:1fr; } }
+  .box { border:3px solid var(--ink); background:var(--paper); padding:12px 14px; }
+  .box.hot { background:#fff4d6; box-shadow:6px 6px 0 var(--ink); }
+  .note { font-size:13px; color:var(--grey); }
+  .ladder { display:flex; gap:0; flex-wrap:wrap; margin-top:8px; }
+  .ladder div { flex:1 1 170px; border:3px solid var(--ink); margin:0 -3px -3px 0; padding:10px; background:var(--paper); font-size:13.5px; }
+  .ladder div b { display:block; font-size:22px; color:var(--red); }
+  .read svg { width:100%; height:auto; display:block; border:3px solid var(--ink); }
+  code { background:#fff; border:1px solid #bbb; padding:0 4px; font-size:13px; }
+</style>
+</head>
+<body>
+
+<!-- Paylaşılan SVG tanımları: arka plan desenleri ve semboller -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <pattern id="pSky" width="8" height="4" patternUnits="userSpaceOnUse">
+      <rect width="8" height="4" fill="#8cc6ec"/><rect y="3" width="8" height="1" fill="#7fb8de"/>
+    </pattern>
+    <pattern id="pShapes" width="180" height="140" patternUnits="userSpaceOnUse">
+      <rect width="180" height="140" fill="#f4efe3"/>
+      <rect x="18" y="14" width="46" height="34" fill="#f6c9d6" opacity=".55" transform="rotate(-8 40 30)"/>
+      <circle cx="128" cy="44" r="26" fill="none" stroke="#e98a7b" stroke-width="1.6" opacity=".6"/>
+      <path d="M96 118 L128 72 L152 122 Z" fill="#a8dccb" opacity=".55"/>
+      <rect x="30" y="86" width="30" height="30" fill="none" stroke="#5fb3b0" stroke-width="1.6" opacity=".55" transform="rotate(12 45 100)"/>
+      <rect x="160" y="100" width="6" height="6" fill="#8b8484" opacity=".5"/><rect x="82" y="22" width="5" height="5" fill="#f2c94c" opacity=".7"/>
+      <rect x="8" y="64" width="4" height="4" fill="#e45b7a" opacity=".6"/>
+    </pattern>
+    <pattern id="pChev" width="34" height="34" patternUnits="userSpaceOnUse">
+      <rect width="34" height="34" fill="#1c2756"/><path d="M9 12 L17 19 L25 12" fill="none" stroke="#3a5aa8" stroke-width="2.2"/>
+    </pattern>
+    <pattern id="pHatch" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#6b8fc4"/><path d="M0 12 L12 0 M-3 3 L3 -3 M9 15 L15 9" stroke="#7fb58f" stroke-width="1.3" opacity=".7"/>
+      <path d="M0 0 L12 12" stroke="#7fb58f" stroke-width="1" opacity=".35"/>
+    </pattern>
+    <pattern id="pScan" width="4" height="3" patternUnits="userSpaceOnUse"><rect y="2" width="4" height="1" fill="#000" opacity=".16"/></pattern>
+    <pattern id="pDots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.25" fill="#e05a2b"/></pattern>
+    <pattern id="pDotsInk" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#140C1C"/></pattern>
+    <pattern id="pHaz" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#FCAE04"/><rect width="5" height="10" fill="#140C1C"/></pattern>
+    <pattern id="pAcid" width="10" height="6" patternUnits="userSpaceOnUse"><rect width="10" height="6" fill="#2fd23a"/><rect x="2" y="2" width="2" height="1" fill="#7cf06e"/></pattern>
+    <pattern id="pCake" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#e9a368"/><rect y="5" width="16" height="1" fill="#d68f57" opacity=".6"/></pattern>
+
+    <!-- Şeker karakter -->
+    <g id="candy">
+      <path d="M-11 -3 L-6 0 L-11 3 Z" fill="#ffd23a" stroke="#140C1C" stroke-width="1"/>
+      <path d="M11 -4 L6 0 L11 4 L13 0 Z" fill="#e8459a" stroke="#140C1C" stroke-width="1"/>
+      <ellipse cx="0" cy="0" rx="7" ry="6" fill="#f08a2c" stroke="#140C1C" stroke-width="1.2"/>
+      <rect x="-3" y="-2" width="1.6" height="2.6" fill="#140C1C"/><rect x="1.6" y="-2" width="1.6" height="2.6" fill="#140C1C"/>
+    </g>
+    <!-- Node -->
+    <g id="node">
+      <circle r="30" fill="#e79a8f" opacity=".35"/>
+      <circle r="25" fill="#f6eed2"/><circle r="21" fill="#2a8f97"/><circle r="17" fill="#8d8a1e"/>
+      <circle r="13" fill="#fcae04"/><circle r="9" fill="#fc4a10"/><circle r="5" fill="#f6eed2"/><circle r="2.6" fill="#ffe100"/>
+    </g>
+    <!-- Gamepad glifleri -->
+    <g id="gRT"><path d="M-11 6 L-9 -6 Q0 -9 9 -6 L11 6 Z" fill="#140C1C"/><text y="3.6" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" font-size="9" fill="#F1E6C7">RT</text></g>
+    <g id="gLT"><path d="M-11 6 L-9 -6 Q0 -9 9 -6 L11 6 Z" fill="#140C1C"/><text y="3.6" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" font-size="9" fill="#F1E6C7">LT</text></g>
+    <g id="gRS"><circle r="8" fill="#140C1C"/><circle r="4.5" fill="none" stroke="#F1E6C7" stroke-width="1.4"/><text y="3" x="0" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" font-size="7" fill="#F1E6C7">R</text></g>
+    <g id="gLS"><circle r="8" fill="#140C1C"/><circle r="4.5" fill="none" stroke="#F1E6C7" stroke-width="1.4"/><text y="3" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" font-size="7" fill="#F1E6C7">L</text></g>
+    <g id="gX"><circle r="8" fill="#3a6fd8" stroke="#140C1C" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" font-size="9" fill="#fff">X</text></g>
+    <g id="gA"><circle r="8" fill="#3fae49" stroke="#140C1C" stroke-width="1.5"/><text y="3.5" text-anchor="middle" font-family="Consolas,monospace" font-weight="700" font-size="9" fill="#fff">A</text></g>
+    <!-- Zemin parçası -->
+    <g id="ledge"><rect width="70" height="40" fill="url(#pCake)" stroke="#140C1C" stroke-width="1"/><rect width="70" height="5" fill="#e8459a"/></g>
+  </defs>
+</svg>
+
+<header>
+  <h1>Tutorial'ı dünyanın içinden anlatmak</h1>
+  <div class="sub">Şu anki öğretici yazılara, oda arka planlarına ve oyunun görsel diline bakıp çıkardığım fikirler. Her kartta bir küçük taslak, nereden aldığım, bu dünyaya neden uyduğu ve ne kadar iş olduğu var. Taslaklar el çizimi taklit; Unity'de denenmedi. Üstteki çubuktan arka planı değiştirince bütün taslaklar o zeminde çizilir.</div>
+</header>
+
+<div class="bar">
+  <span><b>Arka plan:</b>
+    <label><input type="radio" name="bg" value="pShapes" checked> Şekiller (şu an takılı)</label>
+    <label><input type="radio" name="bg" value="pSky"> Eski düz mavi</label>
+    <label><input type="radio" name="bg" value="pHatch"> Tarama</label>
+    <label><input type="radio" name="bg" value="pChev"> Lacivert ok deseni</label>
+  </span>
+  <label><input type="checkbox" id="scan" checked> CRT tarama çizgisi</label>
+</div>
+
+<main>
+
+<h2>1. Şu anki hal</h2>
+<div class="shots">
+  <figure><img src="../../moodboard/level_01.png" alt="Oda 1"><figcaption><b>Oda 1.</b> "USE (L) TO" bir satırda, "WALK" altında kaymış; sağ-sol okları ve kare ikon havada asılı. Yazı dünyanın bir parçası değil, üstüne yapıştırılmış.</figcaption></figure>
+  <figure><img src="../../moodboard/level_05.png" alt="Oda 5"><figcaption><b>Oda 5.</b> Node'un üstünde graffiti "SWING", altında farklı fontta "Move Right Arm / Right Grapple". İkonların hepsi aynı (L), ayrım yazıda. Swing tutorial bunları artık zaman donunca açıyor, ama görünüş aynı.</figcaption></figure>
+  <figure><img src="../spike-arc/bg_shapes.png" alt="Şekiller arka planı"><figcaption><b>Şu an takılı arka plan.</b> Kırık beyaz zemin. Bugünkü beyaz tutorial yazısı bu zeminde neredeyse kaybolur; aşağıdaki okunurluk testine bak.</figcaption></figure>
+  <figure><img src="../../superpowers/shots/jar_hanging.png" alt="Lacivert oda"><figcaption><b>Lacivert ok desenli oda.</b> Burada tersine açık renk iyi okunur. Yani tek bir yazı rengi her odada çalışmaz; yazının kendi zemini olmalı.</figcaption></figure>
+</div>
+
+<div class="two" style="margin-top:16px">
+  <div class="box">
+    <h3>Sorunlar</h3>
+    <ul class="p">
+      <li><b>Dünyaya ait değil.</b> Yazılar havada süzülüyor, hiçbir nesneye bağlı değil. Oyun bir yerde "oyun olduğunu" söylüyor.</li>
+      <li><b>İki font, iki boyut</b> (GDD §8.1 de not etmiş), bir de döndürülmüş "JUMP" ve graffiti "SWING".</li>
+      <li><b>Cümle kuruyor:</b> "Use L to walk", "Move Right Arm". Oyuncu havadayken cümle okumak zorunda.</li>
+      <li><b>Arka plana bağımlı okunurluk:</b> beyaz yazı yeni kırık beyaz zeminde çöker.</li>
+      <li><b>Bilgi her zaman orada:</b> oyuncu mekaniği öğrendikten sonra da yazı odada kalıyor (oda tekrarında ve ölümlerde).</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>Dünyanın elindeki malzeme</h3>
+    <ul class="p">
+      <li><b>CRT televizyon:</b> kalıcı filtre. Oyuncu zaten bir televizyon izliyor.</li>
+      <li><b>Baskı dili:</b> halftone, Bauhaus şekilleri, titrek el çizimi arka plan, beton levhalar, tehlike şeritleri (HUD, oda kartı, NPC levhası).</li>
+      <li><b>Şeker:</b> karakter bayram şekeri, zemin pasta kreması. Şekerin bir ambalajı, ambalajın üstünde yazı var.</li>
+      <li><b>Rock:</b> oyunun adı, tel ve pena kapılar.</li>
+      <li><b>Çocuk kitabı NPC'leri</b> ve 4. duvarı yıkan kısa diyalog levhası. GDD §7: ölmek diyalog ilerletmenin bir yolu olabilir.</li>
+      <li><b>Hazır sistemler:</b> çok oyunculu hayalet (kol, göz, kontur), zaman donduran tutorial akışları, <code>UiSpring</code>, NPC levhası.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>2. Okunurluk testi: aynı yazı, üç zemin</h2>
+<div class="read" id="readTest"></div>
+<p class="note">Soldan sağa: bugünkü düz beyaz, mürekkep konturlu, kendi levhası olan. Levha (NPC diyalog levhasının parçalarıyla) her zeminde aynı okunuyor; seçilecek fikir hangisi olursa olsun yazı bir zemin taşımalı.</p>
+
+<h2>3. Fikirler</h2>
+<p class="note" style="margin-top:-4px">Etiketler: <span class="tag g">görsel / nesne</span><span class="tag z">zaman donması</span><span class="tag m">metin / ses</span><span class="tag d">seviye tasarımı</span>. Yıldızlar benim önerim: dünyaya uyum ve iş/getiri dengesi.</p>
+<div class="grid" id="ideas"></div>
+
+<h2>4. Metnin dili (hangi fikir seçilirse seçilsin)</h2>
+<div class="two">
+  <div class="box">
+    <ul class="p">
+      <li><b>Önce glif, sonra fiil.</b> "Use L to walk" yerine <code>[LS] YÜRÜ</code>. En fazla iki kelime; çoğu yerde tek glif ve bir piktogram yeter.</li>
+      <li><b>Bir font.</b> Oda kartı ve NPC levhasının mono fontu; graffiti ve döndürülmüş yazılar kalkar.</li>
+      <li><b>Her glif farklı görünsün.</b> Bugün sağ tetik, sol tetik ve stick'in hepsi aynı (L) dairesi. Tetik yamuk, stick daire, yüz tuşu renkli daire.</li>
+      <li><b>Yazı bir zemin taşısın:</b> levha, etiket, ekran. Havada süzülen yazı yok.</li>
+      <li><b>Bilgi işi bitince gitsin.</b> Öğrenildi sayılan şeyi tekrar göstermek yerine ölüm sayısına göre geri getir (kademeli ipucu, aşağıda).</li>
+      <li><b>Dil:</b> yazılar şu an İngilizce. Glif + tek fiil seçilirse çeviri yükü neredeyse sıfır; karar senin.</li>
+    </ul>
+  </div>
+  <div class="read" id="beforeAfter"></div>
+</div>
+
+<h2>5. Kademeli ipucu: aynı odada bilgi ne zaman artar</h2>
+<div class="ladder">
+  <div><b>0</b>Hiçbir şey. Oda düzeni öğretir (güvenli ilk karşılaşma).</div>
+  <div><b>1</b>Nesnenin kendi damgası: node halkasında RT, kavanozda "X ile kır" etiketi. Hep var, sessiz.</div>
+  <div><b>2</b>Zaman donar, VCR "DURAKLAT" ekranı adımı söyler (bugünkü swing/kavanoz akışları, yeni kılıkta).</div>
+  <div><b>3</b>N ölümden sonra: dünyadaki küçük televizyon ya da hayalet hareketi gösterir.</div>
+  <div><b>4</b>Daha fazla ölümde: NPC levhası lafı sokar ("Sağ tetik. Hayır, öbür sağ.").</div>
+</div>
+<p class="note">Super Mario Bros. Wii'deki Super Guide aynı mantık: oyuncu bir yerde 8 kez ölünce yardım bloğu çıkar. Celeste ipucu göstermez ama oda düzeniyle ilk karşılaşmayı güvenli yapar. Bizde GDD §7'deki "ölünce diyalog ilerler" özelliği basamak 4'ü zaten taşıyor.</p>
+
+<h2>6. Önerim</h2>
+<div class="box hot">
+  <p style="margin-top:0"><b>Tek bir fikir değil, üç katman:</b></p>
+  <ol>
+    <li><b>Nesne damgası (C)</b> hep olsun: bilgi nesnenin üstünde, oyuncunun gözü zaten orada. Yazı neredeyse yok.</li>
+    <li><b>Zaman donmaları VCR duraklatma ekranına dönsün (A).</b> Akışlar hazır; sadece ipucu gruplarının görünüşü değişir. CRT filtresiyle en doğal uyuşan fikir bu: oyun durunca "televizyon duraklatılmış" gibi görünür, 4. duvar kırılmaz, televizyonun kendi diliyle konuşur.</li>
+    <li><b>Takılan oyuncuya hayalet tekrarı (B)</b>, çok oyunculu hayalet görselini yeniden kullanarak; önce dünyadaki küçük televizyonla dene (en "dünya içi" hali).</li>
+  </ol>
+  <p>NPC lafı (G) baharat olarak kalsın; oda 1–4 için yazıları kaldırıp seviye tasarımıyla öğretmeyi (H) ayrıca düşün. Piktogram afişleri (D) güzel ama arka plan tasarım belgesi "arka plan oyun bilgisi taşımaz" diyor: istersen ayrı bir dekal katmanı olarak, arka plan shader'ına karışmadan.</p>
+  <p style="margin-bottom:0"><b>Sıradaki adım:</b> hangi fikirleri beğendiğini söyle; seçtiklerin için Unity'de gerçek arka plan ve CRT ile 2–3 ekran görüntüsü çekip planı ve task'ları çıkarırım (TASKS.md'ye eklemeden önce sorarım).</p>
+</div>
+
+<p class="note" style="margin-top:20px">Oyun referansları bilgimden; bu oturumda web'de tek tek doğrulanmadı. Taslaklardaki renkler moodboard ve arka plan belgesinden (<code>docs/systems/background.md</code>) yaklaşık alındı.</p>
+</main>
+
+<script>
+const W = 320, H = 180;
+let BG = 'pShapes';
+
+function frame(inner, opts = {}) {
+  const scan = document.getElementById('scan').checked;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+    <rect class="bgr" width="${W}" height="${H}" fill="url(#${opts.bg || BG})"/>
+    ${inner}
+    ${scan ? `<rect width="${W}" height="${H}" fill="url(#pScan)" pointer-events="none"/>` : ''}
+    <rect width="${W}" height="${H}" fill="none" stroke="#000" stroke-width="10" opacity=".35" rx="14"/>
+  </svg>`;
+}
+const use = (id, x, y, s = 1, extra = '') => `<use href="#${id}" transform="translate(${x} ${y}) scale(${s})" ${extra}/>`;
+const acid = (y = 160) => `<rect x="0" y="${y}" width="${W}" height="${H - y}" fill="url(#pAcid)"/>`;
+const slab = (x, y, w, h, body) => `<g transform="translate(${x} ${y})">
+  <path d="M4 4 L${w + 4} 4 L${w + 4} ${h - 2} L${w - 4} ${h + 4} L4 ${h + 4} Z" fill="#140C1C" opacity=".85"/>
+  <path d="M0 0 L${w} 0 L${w} ${h - 6} L${w - 8} ${h} L0 ${h} Z" fill="#d9d2c3" stroke="#140C1C" stroke-width="1.5"/>
+  <rect x="0" y="0" width="${w}" height="3" fill="url(#pHaz)"/>${body}</g>`;
+
+const ideas = [
+{
+  id: 'A', stars: '★★★', tags: ['z'], title: 'A · VCR duraklatma ekranı',
+  svg: () => frame(`
+    ${acid()}
+    ${use('ledge', -10, 112)}
+    ${use('node', 210, 62, 1.15)}
+    <line x1="92" y1="88" x2="210" y2="62" stroke="#140C1C" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>
+    ${use('candy', 92, 88, 1.3)}
+    <g font-family="Consolas,monospace" font-weight="700" fill="#e9ffe0" style="paint-order:stroke" stroke="#0b3a10" stroke-width="2.4">
+      <text x="16" y="26" font-size="15">❚❚ DURAKLAT</text>
+      <text x="252" y="26" font-size="11">SP 0:05</text>
+      <text x="16" y="150" font-size="12">KOLU ÇEVİR</text>
+    </g>
+    ${use('gRS', 112, 146, 1.3)}
+    <g><rect x="0" y="120" width="${W}" height="7" fill="#fff" opacity=".18">
+      <animate attributeName="y" values="20;150;20" dur="3.5s" repeatCount="indefinite"/></rect></g>
+    <g><text x="16" y="26" font-family="Consolas,monospace" font-size="15" font-weight="700" fill="#e9ffe0" opacity="0">❚❚</text></g>`),
+  steal: 'VHS kaset ekranları; Katana Zero (ölümü kaset geri sarma olarak gösterir); Superhot\'un "zaman durunca sahne bir oynatıcı" hissi.',
+  why: 'CRT filtresi kalıcı: oyuncu zaten televizyon izliyor. Zaman donması bugün açıklanmayan bir sihir; "izleyici duraklattı" deyince anlam kazanıyor. Yazı televizyonun kendi ekran yazısı (OSD), dünyaya yabancı değil.',
+  cost: 'Düşük. Swing ve kavanoz akışları hazır; yalnızca ipucu gruplarının görünüşü değişir (yeşil OSD fontu, köşe yerleşimi, tarama kayması). Devamında ▶ OYNAT kısa görünür.',
+  risk: 'Pause menüsüyle karışmamalı: pause başka bir dil (beton levha) kullanıyor, bu iyi bir ayrım.'
+},
+{
+  id: 'B', stars: '★★★', tags: ['g','z'], title: 'B · Dünyadaki televizyon / hayalet tekrarı',
+  svg: () => frame(`
+    ${acid()}
+    ${use('ledge', -10, 112)}
+    ${use('node', 220, 58, 1)}
+    <g transform="translate(22 72)">
+      <rect x="0" y="0" width="58" height="42" rx="6" fill="#3b3434" stroke="#140C1C" stroke-width="1.5"/>
+      <rect x="5" y="5" width="40" height="32" rx="5" fill="#8cc6ec"/>
+      <g clip-path="inset(0)">
+        <circle cx="25" cy="12" r="5" fill="#fc4a10" stroke="#f6eed2" stroke-width="2"/>
+        <g><line x1="25" y1="12" x2="25" y2="28" stroke="#140C1C" stroke-width="1"/>${use('candy', 25, 30, .55)}
+          <animateTransform attributeName="transform" type="rotate" values="-45 25 12;45 25 12;-45 25 12" dur="1.6s" repeatCount="indefinite"/></g>
+      </g>
+      <rect x="5" y="5" width="40" height="32" rx="5" fill="url(#pScan)"/>
+      <circle cx="51" cy="12" r="2.4" fill="#fcae04"/><circle cx="51" cy="20" r="2.4" fill="#e8459a"/>
+      <path d="M18 0 L10 -10 M40 0 L48 -10" stroke="#140C1C" stroke-width="1.5"/>
+    </g>
+    <g opacity=".55">
+      <path id="ghostArc" d="M100 108 Q150 40 210 96 Q230 112 258 86" fill="none" stroke="#140C1C" stroke-width="1" stroke-dasharray="2 4"/>
+      <g><g transform="scale(1.3)"><ellipse rx="7" ry="6" fill="url(#pDots)" stroke="#e05a2b" stroke-width="1"/></g>
+        <animateMotion dur="2.4s" repeatCount="indefinite"><mpath href="#ghostArc"/></animateMotion></g>
+    </g>
+    ${use('candy', 100, 106, 1.3)}`),
+  steal: 'Super Mario Galaxy 2\'nin ipucu televizyonları (dünyada duran TV, Mario\'nun hareketi yapan kaydını oynatır); Trackmania hayaletleri; NSMB Wii Super Guide.',
+  why: 'CRT dünyasında televizyon bir dekor nesnesi olabilir. İçinde oynayan şey yazı değil, hareketin kendisi. İkinci hal: noktalı (halftone) hayalet şeker odada yayı bir kez çizer.',
+  cost: 'Orta. Çok oyunculu hayalet (kol, göz, kontur, interpolasyon) hazır; eksik olan bir kayıt dosyası ve oynatıcı. Televizyon bir RenderTexture ya da küçük ikinci kamera.',
+  risk: 'Hayalet gerçek oyuncu sanılabilir; noktalı/soluk görünüş ve tek seferlik oynatma şart. Yarışta (çok oyunculu) kapalı olmalı.'
+},
+{
+  id: 'C', stars: '★★★', tags: ['g'], title: 'C · Nesnenin üstüne damga',
+  svg: () => frame(`
+    ${acid()}
+    ${use('ledge', -10, 112)}
+    ${use('node', 120, 66, 1.3)}
+    <path d="M152 50 A36 36 0 0 1 152 82" fill="none" stroke="#140C1C" stroke-width="5"/>
+    ${use('gRT', 166, 66, 1.15)}
+    <path d="M88 50 A36 36 0 0 0 88 82" fill="none" stroke="#140C1C" stroke-width="5" opacity=".25"/>
+    <g transform="translate(250 40)">
+      <line x1="0" y1="-40" x2="0" y2="0" stroke="#777" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <rect x="-14" y="0" width="28" height="34" rx="4" fill="#cfe9f5" fill-opacity=".55" stroke="#140C1C" stroke-width="1.5"/>
+      <rect x="-16" y="-3" width="32" height="5" fill="#8a5a2b" stroke="#140C1C" stroke-width="1"/>
+      <circle cx="0" cy="18" r="6" fill="#fff6a8"/>
+      <rect x="-15" y="24" width="30" height="11" fill="#F1E6C7" stroke="#140C1C" stroke-width="1"/>
+      ${use('gX', -7, 29.5, .55)}
+      <text x="5" y="32.5" font-family="Consolas,monospace" font-size="7" font-weight="700" fill="#140C1C" text-anchor="middle">KIR</text>
+    </g>
+    ${use('candy', 60, 106, 1.3)}`),
+  steal: 'Portal\'ın oda tabelaları; ürün ambalajındaki kullanım talimatı; Celeste\'in dash kristali (nesnenin şekli ne yaptığını söyler).',
+  why: 'Şeker, kavanoz, ambalaj: dünyada etiket zaten doğal. Node halkasının sağ yayı koyulaşır ve RT damgası taşır: "sağ kol, sağ tetik" bilgisi oyuncunun baktığı noktada, yazısız. Kavanozun kağıt etiketinde "X KIR".',
+  cost: 'Düşük-orta. Node halkasına damga (sprite ya da shader parametresi), kavanoza etiket. Hangi node\'larda görüneceği bir bayrak.',
+  risk: 'Her node\'da olursa gürültü. Yalnızca tanıtım odalarında ya da basamak 1 olarak.'
+},
+{
+  id: 'D', stars: '★★', tags: ['g'], title: 'D · Bauhaus piktogram afişi',
+  svg: () => frame(`
+    <g opacity=".8" transform="translate(150 22)">
+      <rect width="120" height="92" fill="#F1E6C7" stroke="#140C1C" stroke-width="2"/>
+      <rect x="0" y="0" width="120" height="12" fill="#FC1E00"/>
+      <circle cx="78" cy="38" r="12" fill="none" stroke="#140C1C" stroke-width="4"/>
+      <line x1="78" y1="38" x2="46" y2="62" stroke="#140C1C" stroke-width="2.5"/>
+      <circle cx="44" cy="64" r="7" fill="#140C1C"/>
+      <path d="M30 78 Q60 96 96 70" fill="none" stroke="#FCAE04" stroke-width="4"/>
+      <path d="M96 70 l-8 1 l4 -7 z" fill="#FCAE04"/>
+      <rect x="8" y="22" width="18" height="18" fill="#3a6fd8"/>
+      <path d="M8 84 L26 84 L17 70 Z" fill="#140C1C"/>
+    </g>
+    ${acid()}
+    ${use('ledge', -10, 112)}
+    ${use('node', 110, 60, 1)}
+    ${use('candy', 50, 106, 1.3)}`),
+  steal: 'Otl Aicher\'in 1972 Münih piktogramları; Bauhaus afişleri; Animal Well\'in duvar resimleri; havaalanı tabelaları.',
+  why: 'Arka planın kendisi zaten Bauhaus şekilleri ve titrek kağıt dokusu. Hareketi anlatan yazısız bir afiş o dünyanın parçası gibi durur, oyunu söylemez.',
+  cost: 'Orta. Her mekanik için bir piktogram çizimi; yerleştirme elle. Arka plan shader\'ından ayrı bir dekal katmanı.',
+  risk: 'Arka plan tasarım belgesi "oyun bilgisi taşımaz, öne çıkmaz" diyor. Afiş belirgin olursa bu kuralı esnetir; soluk olursa okunmaz. Karar senin.'
+},
+{
+  id: 'E', stars: '★★', tags: ['g'], title: 'E · Talimat kağıdı (1-2-3 panelleri)',
+  svg: () => frame(`
+    ${acid()}
+    ${use('ledge', -10, 112)}
+    <g transform="translate(70 30)">
+      ${[0,1,2].map(i => `<g transform="translate(${i*78} ${i%2?6:0}) rotate(${[-3,2,-1][i]})">
+        <rect width="70" height="58" fill="#F1E6C7" stroke="#140C1C" stroke-width="1.5"/>
+        <rect x="24" y="-5" width="22" height="9" fill="#f6e08a" opacity=".85"/>
+        <text x="6" y="14" font-family="Consolas,monospace" font-weight="700" font-size="11" fill="#FC1E00">${i+1}</text>
+        ${i===0 ? `<path d="M20 46 Q35 18 50 30" fill="none" stroke="#140C1C" stroke-dasharray="2 2"/><g transform="translate(20 46) scale(.7)"><use href="#candy"/></g>${use('gA', 52, 46, .7)}` : ''}
+        ${i===1 ? `<circle cx="48" cy="20" r="7" fill="none" stroke="#140C1C" stroke-width="3"/><line x1="24" y1="40" x2="42" y2="25" stroke="#140C1C" stroke-width="1.5" stroke-dasharray="2 2"/><g transform="translate(24 40) scale(.7)"><use href="#candy"/></g>${use('gRS', 16, 22, .7)}` : ''}
+        ${i===2 ? `<circle cx="48" cy="18" r="7" fill="none" stroke="#140C1C" stroke-width="3"/><line x1="26" y1="40" x2="45" y2="22" stroke="#140C1C" stroke-width="2"/><g transform="translate(26 40) scale(.7)"><use href="#candy"/></g>${use('gRT', 16, 22, .7)}` : ''}
+      </g>`).join('')}
+    </g>
+    ${use('candy', 40, 106, 1.3)}`),
+  steal: 'IKEA kurulum kılavuzları (yazısız adım panelleri); Tunic\'in oyun içinde bulunan kılavuz sayfaları; çizgi roman panelleri.',
+  why: 'Baskı dili (halftone, kağıt, bant) zaten oyunun UI kimliği. Adımlar sırayla okunur, cümle yok. Duvara bantlanmış kağıt dünyada bir nesne.',
+  cost: 'Orta. Çizim işi her mekanik için 3 panel. Statik olduğu için kod neredeyse yok; canlılık için panel sırayla hafif yaylanabilir.',
+  risk: 'Oyuncu hareket halindeyken üç panel okumaz: duraklanan yerde (odanın girişi, güvenli zemin) durmalı.'
+},
+{
+  id: 'F', stars: '★', tags: ['m','z'], title: 'F · Karaoke topu (zamanlama için)',
+  svg: () => frame(`
+    ${acid()}
+    ${use('ledge', -10, 112)}
+    ${use('node', 200, 58, 1)}
+    ${use('candy', 160, 96, 1.3)}
+    ${slab(40, 128, 240, 26, `
+      ${use('gLT', 26, 14, 1)}${use('gRT', 50, 14, 1)}
+      <text x="78" y="18" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="#140C1C">ger · · · ve · · </text>
+      <text x="186" y="18" font-family="Consolas,monospace" font-size="12" font-weight="700" fill="#FC1E00">BIRAK!</text>
+      <circle r="4" fill="#FC1E00" cy="-2"><animate attributeName="cx" values="30;95;150;205;30" dur="2s" repeatCount="indefinite"/>
+        <animate attributeName="cy" values="-2;-10;-2;-12;-2" dur="2s" repeatCount="indefinite"/></circle>`)}`),
+  steal: 'Karaoke zıplayan top; Guitar Hero nota yolu; Rhythm Heaven\'in alıştırma bölümleri.',
+  why: 'Oyunun adı Rock, kapılar tel ve pena. "Ne zaman bırak" bilgisi (slingshot, spiral çıkışı) yazıyla anlatılamıyor, ritimle anlatılabilir.',
+  cost: 'Orta. Yalnızca zamanlama gerektiren mekaniklerde anlamlı; ses ile bağlanırsa daha iyi.',
+  risk: 'Oyunu ritim oyunu gibi gösterebilir. Yalnızca bir iki "vitrin" anda.'
+},
+{
+  id: 'G', stars: '★★', tags: ['m'], title: 'G · NPC kenar notu (ölümle tetiklenir)',
+  svg: () => frame(`
+    ${acid()}
+    ${use('ledge', -10, 112)}
+    ${use('node', 140, 54, 1)}
+    <g opacity=".5">${use('candy', 120, 150, 1.2)}</g>
+    <text x="14" y="22" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#140C1C" opacity=".6">ölüm ×3</text>
+    ${slab(150, 112, 158, 50, `
+      <circle cx="20" cy="26" r="13" fill="#FCAE04" stroke="#140C1C" stroke-width="1.5"/><circle cx="20" cy="26" r="5" fill="#140C1C"/>
+      <text x="40" y="22" font-family="Consolas,monospace" font-size="9.5" font-weight="700" fill="#140C1C">Sağ tetik. Hayır,</text>
+      <text x="40" y="35" font-family="Consolas,monospace" font-size="9.5" font-weight="700" fill="#140C1C">öbür sağ.</text>
+      ${use('gRT', 120, 33, .8)}`)}`),
+  steal: 'Getting Over It ve Stanley Parable anlatıcıları; Celeste\'te Theo\'nun yarı alaycı uyarıları; Hades\'in ölüme bağlı diyalogları.',
+  why: 'GDD §7: NPC\'ler zaten 4. duvarı yıkan araya giren ses, ve ölüm diyaloğu ilerletebiliyor. İpucunu bir karakter söyleyince "oyun kuralı" değil espri olur.',
+  cost: 'Düşük. NPC levhası ve <code>OnPlayerDeath</code> ilerlemesi hazır; yalnızca satır yazmak ve odaya tetik koymak.',
+  risk: 'Esprisi tutmazsa küçümseyici durur. Kısa ve seyrek.'
+},
+{
+  id: 'H', stars: '★★', tags: ['d'], title: 'H · Yazısız öğretim: güvenli ilk karşılaşma',
+  svg: () => frame(`
+    <rect x="0" y="146" width="150" height="34" fill="url(#pCake)" stroke="#140C1C"/><rect x="0" y="146" width="150" height="5" fill="#e8459a"/>
+    ${acid(160).replace('x="0"','x="150"')}
+    ${use('node', 80, 70, .85)}
+    ${use('node', 240, 70, .85)}
+    <path d="M40 140 Q80 150 120 110" fill="none" stroke="#140C1C" stroke-dasharray="3 3"/>
+    ${use('candy', 40, 138, 1.2)}
+    <text x="20" y="26" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#140C1C">1: altı zemin</text>
+    <text x="20" y="38" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#140C1C">düşmek bedava</text>
+    <text x="200" y="26" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#140C1C">2: altı asit</text>`),
+  steal: 'Super Mario Bros. 1-1; Celeste bölüm 1; Portal\'ın ilk test odaları; Inside ve Limbo (hiç yazı yok).',
+  why: 'GDD sütun 4: "hikâye zorla anlatılmaz". Öğretim de öyle olabilir. Oda 5\'te ilk node\'un altı asit; altı zemin olan bir alıştırma node\'u yazının yarısını gereksiz kılar.',
+  cost: 'Oda düzeni değişikliği (senin işin). Kod yok.',
+  risk: 'Oda sayısı/süre artar. Oyunun hızlı akışını yavaşlatmamalı.'
+},
+];
+
+function renderIdeas() {
+  const tagName = { g: 'görsel / nesne', z: 'zaman donması', m: 'metin / ses', d: 'seviye tasarımı' };
+  document.getElementById('ideas').innerHTML = ideas.map(i => `
+    <div class="card">${i.svg()}
+      <div class="t">
+        <h3>${i.title} <span class="stars">${i.stars}</span></h3>
+        ${i.tags.map(t => `<span class="tag ${t}">${tagName[t]}</span>`).join('')}
+        <dl><dt>Nereden</dt><dd>${i.steal}</dd><dt>Neden uyar</dt><dd>${i.why}</dd><dt>İş</dt><dd>${i.cost}</dd><dt>Risk</dt><dd>${i.risk}</dd></dl>
+      </div></div>`).join('');
+}
+
+function renderRead() {
+  const bgs = ['pShapes', 'pSky', 'pChev'];
+  const names = ['Şekiller', 'Eski mavi', 'Lacivert'];
+  const cell = (bg, x) => {
+    const t = (y, style) => {
+      if (style === 0) return `<text x="${x + 20}" y="${y}" font-family="Consolas,monospace" font-weight="700" font-size="16" fill="#fff">Right Grapple</text>`;
+      if (style === 1) return `<text x="${x + 20}" y="${y}" font-family="Consolas,monospace" font-weight="700" font-size="16" fill="#fff" stroke="#140C1C" stroke-width="4" style="paint-order:stroke">Right Grapple</text>`;
+      return `<g transform="translate(${x + 14} ${y - 18})"><path d="M3 3 L153 3 L153 22 L147 28 L3 28 Z" fill="#140C1C" opacity=".85"/><path d="M0 0 L150 0 L150 19 L144 25 L0 25 Z" fill="#d9d2c3" stroke="#140C1C" stroke-width="1.5"/><rect width="150" height="3" fill="url(#pHaz)"/><use href="#gRT" transform="translate(18 14)"/><text x="36" y="18" font-family="Consolas,monospace" font-weight="700" font-size="14" fill="#140C1C">TUTUN</text></g>`;
+    };
+    return `<rect x="${x}" y="0" width="300" height="190" fill="url(#${bg})"/>
+      <text x="${x + 10}" y="18" font-family="Segoe UI" font-size="12" font-weight="700" fill="${bg === 'pChev' ? '#fff' : '#140C1C'}">${names[bgs.indexOf(bg)]}</text>
+      ${t(62, 0)}${t(112, 1)}${t(168, 2)}`;
+  };
+  document.getElementById('readTest').innerHTML = `<svg viewBox="0 0 900 190">${bgs.map((b, i) => cell(b, i * 300)).join('')}
+    ${document.getElementById('scan').checked ? '<rect width="900" height="190" fill="url(#pScan)"/>' : ''}</svg>`;
+
+  document.getElementById('beforeAfter').innerHTML = `<svg viewBox="0 0 400 230">
+    <rect width="400" height="230" fill="url(#${BG})"/>
+    <text x="14" y="22" font-family="Segoe UI" font-size="12" font-weight="700" fill="${BG === 'pChev' ? '#fff' : '#140C1C'}">Önce</text>
+    <text x="30" y="62" font-family="Consolas,monospace" font-size="18" font-weight="700" fill="#fff">USE</text>
+    <circle cx="104" cy="56" r="11" fill="#fff"/><text x="104" y="61" text-anchor="middle" font-family="Consolas" font-weight="700" font-size="13" fill="#8cc6ec">L</text>
+    <text x="128" y="62" font-family="Consolas,monospace" font-size="18" font-weight="700" fill="#fff">TO</text>
+    <text x="60" y="92" font-family="Consolas,monospace" font-size="18" font-weight="700" fill="#fff">WALK</text>
+    <text x="14" y="132" font-family="Segoe UI" font-size="12" font-weight="700" fill="${BG === 'pChev' ? '#fff' : '#140C1C'}">Sonra</text>
+    <g transform="translate(30 150)"><path d="M3 3 L143 3 L143 34 L137 40 L3 40 Z" fill="#140C1C" opacity=".85"/><path d="M0 0 L140 0 L140 31 L134 37 L0 37 Z" fill="#d9d2c3" stroke="#140C1C" stroke-width="1.5"/><rect width="140" height="3" fill="url(#pHaz)"/>
+      <use href="#gLS" transform="translate(20 20) scale(1.2)"/><path d="M36 20 h10 m-4 -4 l4 4 l-4 4" stroke="#140C1C" stroke-width="2" fill="none"/>
+      <text x="56" y="25" font-family="Consolas,monospace" font-weight="700" font-size="15" fill="#140C1C">YÜRÜ</text></g>
+    <g transform="translate(220 150)"><path d="M3 3 L163 3 L163 34 L157 40 L3 40 Z" fill="#140C1C" opacity=".85"/><path d="M0 0 L160 0 L160 31 L154 37 L0 37 Z" fill="#d9d2c3" stroke="#140C1C" stroke-width="1.5"/><rect width="160" height="3" fill="url(#pHaz)"/>
+      <use href="#gRS" transform="translate(18 20) scale(1.1)"/><use href="#gRT" transform="translate(42 20)"/>
+      <text x="60" y="25" font-family="Consolas,monospace" font-weight="700" font-size="15" fill="#140C1C">SALLAN</text></g>
+    ${document.getElementById('scan').checked ? '<rect width="400" height="230" fill="url(#pScan)"/>' : ''}</svg>`;
+}
+
+function renderAll() { renderIdeas(); renderRead(); }
+document.querySelectorAll('input[name=bg]').forEach(r => r.addEventListener('change', e => { BG = e.target.value; renderAll(); }));
+document.getElementById('scan').addEventListener('change', renderAll);
+renderAll();
+</script>
+</body>
+</html>

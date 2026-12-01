@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Tutorial v2: oyuncuya oyun oynadığını hatırlatmadan</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --red:#FC1E00; --yel:#FCAE04; --blue:#597DCE; --teal:#289AA4; --pink:#E8459A; --grey:#4E4A4E; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#e2dfd8; color:var(--ink); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { padding:22px 28px 6px; max-width:1240px; }
+  h1 { margin:0 0 6px; font-size:28px; letter-spacing:-.5px; }
+  h2 { margin:36px 0 12px; font-size:20px; border-bottom:3px solid var(--ink); padding-bottom:4px; }
+  h3 { margin:0 0 4px; font-size:16px; }
+  .sub { color:var(--grey); max-width:980px; }
+  main { padding:0 28px 60px; max-width:1240px; }
+  .bar { position:sticky; top:0; z-index:5; background:#e2dfd8; border-bottom:3px solid var(--ink); padding:8px 28px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; font-size:14px; }
+  .bar label { cursor:pointer; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(370px,1fr)); gap:16px; }
+  .card { border:3px solid var(--ink); background:var(--paper); display:flex; flex-direction:column; }
+  .card svg { display:block; width:100%; height:auto; border-bottom:3px solid var(--ink); background:#000; }
+  .card .t { padding:10px 12px 12px; font-size:13.8px; }
+  .tag { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 7px; border:2px solid var(--ink); margin:0 4px 6px 0; background:#fff; }
+  .tag.gd { background:#ffd98a; } .tag.wd { background:#bfe8c4; } .tag.ld { background:#c9d6ff; } .tag.all { background:#f5c2dc; }
+  .card dl { margin:6px 0 0; display:grid; grid-template-columns:96px 1fr; gap:3px 8px; }
+  .card dt { font-weight:700; color:var(--grey); font-size:12.5px; }
+  .card dd { margin:0; }
+  .stars { color:var(--red); letter-spacing:1px; }
+  ul.p { margin:6px 0; padding-left:20px; } ul.p li { margin:3px 0; }
+  table { border-collapse:collapse; background:var(--paper); border:3px solid var(--ink); font-size:13.8px; width:100%; }
+  th, td { border:1.5px solid var(--ink); padding:6px 9px; text-align:left; vertical-align:top; }
+  th { background:var(--ink); color:var(--paper); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .three { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  @media (max-width:950px){ .two, .three { grid-template-columns:1fr; } }
+  .box { border:3px solid var(--ink); background:var(--paper); padding:12px 14px; }
+  .box.hot { background:#fff4d6; box-shadow:6px 6px 0 var(--ink); }
+  .box.key { background:#fff; border-left:12px solid var(--red); }
+  .note { font-size:13px; color:var(--grey); }
+  .small { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:10px; }
+  .small div { border:2px solid var(--ink); background:var(--paper); padding:8px 10px; font-size:13.3px; }
+  .ladder { display:flex; flex-wrap:wrap; margin-top:8px; }
+  .ladder div { flex:1 1 170px; border:3px solid var(--ink); margin:0 -3px -3px 0; padding:10px; background:var(--paper); font-size:13.5px; }
+  .ladder div b { display:block; font-size:22px; color:var(--red); }
+  code { background:#fff; border:1px solid #bbb; padding:0 4px; font-size:13px; }
+  a { color:var(--ink); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <pattern id="pSky" width="8" height="4" patternUnits="userSpaceOnUse"><rect width="8" height="4" fill="#8cc6ec"/><rect y="3" width="8" height="1" fill="#7fb8de"/></pattern>
+    <pattern id="pShapes" width="180" height="140" patternUnits="userSpaceOnUse">
+      <rect width="180" height="140" fill="#f4efe3"/>
+      <rect x="18" y="14" width="46" height="34" fill="#f6c9d6" opacity=".55" transform="rotate(-8 40 30)"/>
+      <circle cx="128" cy="44" r="26" fill="none" stroke="#e98a7b" stroke-width="1.6" opacity=".6"/>
+      <path d="M96 118 L128 72 L152 122 Z" fill="#a8dccb" opacity=".55"/>
+      <rect x="30" y="86" width="30" height="30" fill="none" stroke="#5fb3b0" stroke-width="1.6" opacity=".55" transform="rotate(12 45 100)"/>
+      <rect x="160" y="100" width="6" height="6" fill="#8b8484" opacity=".5"/><rect x="82" y="22" width="5" height="5" fill="#f2c94c" opacity=".7"/>
+    </pattern>
+    <pattern id="pChev" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="#1c2756"/><path d="M9 12 L17 19 L25 12" fill="none" stroke="#3a5aa8" stroke-width="2.2"/></pattern>
+    <pattern id="pHatch" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#6b8fc4"/><path d="M0 12 L12 0" stroke="#7fb58f" stroke-width="1.3" opacity=".7"/></pattern>
+    <pattern id="pScan" width="4" height="3" patternUnits="userSpaceOnUse"><rect y="2" width="4" height="1" fill="#000" opacity=".16"/></pattern>
+    <pattern id="pAcid" width="10" height="6" patternUnits="userSpaceOnUse"><rect width="10" height="6" fill="#2fd23a"/><rect x="2" y="2" width="2" height="1" fill="#7cf06e"/></pattern>
+    <pattern id="pCake" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#e9a368"/><rect y="5" width="16" height="1" fill="#d68f57" opacity=".6"/></pattern>
+    <pattern id="pDots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#e8459a"/></pattern>
+
+    <g id="body">
+      <path d="M-11 -3 L-6 0 L-11 3 Z" fill="#ffd23a" stroke="#140C1C" stroke-width="1"/>
+      <path d="M11 -4 L6 0 L11 4 L13 0 Z" fill="#e8459a" stroke="#140C1C" stroke-width="1"/>
+      <ellipse rx="7" ry="6" fill="#f08a2c" stroke="#140C1C" stroke-width="1.2"/>
+      <rect x="-3" y="-2" width="1.6" height="2.6" fill="#140C1C"/><rect x="1.6" y="-2" width="1.6" height="2.6" fill="#140C1C"/>
+    </g>
+    <g id="node">
+      <circle r="30" fill="#e79a8f" opacity=".35"/>
+      <circle r="25" fill="#f6eed2"/><circle r="21" fill="#2a8f97"/><circle r="17" fill="#8d8a1e"/>
+      <circle r="13" fill="#fcae04"/><circle r="9" fill="#fc4a10"/><circle r="5" fill="#f6eed2"/><circle r="2.6" fill="#ffe100"/>
+    </g>
+    <g id="pine"><ellipse rx="3.4" ry="4" fill="#f39a1e" stroke="#140C1C" stroke-width=".8"/><path d="M-2 -4 L0 -7 L2 -4" fill="#3fae49"/></g>
+    <g id="fairy"><circle r="5" fill="#fff6a8" opacity=".5"/><circle r="2.6" fill="#fffbe0"/><path d="M-1 -1 L-6 -4 L-4 1 Z M1 -1 L6 -4 L4 1 Z" fill="#cfe9f5" opacity=".9"/></g>
+  </defs>
+</svg>
+
+<header>
+  <h1>Tutorial v2: oyuncuya oyun oynadığını hatırlatmadan</h1>
+  <div class="sub">İlk sayfadaki fikirler (VCR ekranı, glif damgası, afiş, talimat kağıdı...) hâlâ "oyun" diye konuşuyordu. Bu turda üç ayrı agent aynı soruya üç gözle baktı: <b>game designer</b> (mekanik kendini nasıl öğretir), <b>world designer</b> (bu bilgiyi dünyada kim, neden bırakmış) ve <b>level designer</b> (oda geometrisi nasıl öğretir). Aşağıda hepsinin fikirleri birleşik; her kartın etiketi hangi gözden geldiğini söylüyor. Taslaklar el çizimi taklit, Unity'de denenmedi.</div>
+</header>
+
+<div class="bar">
+  <span><b>Arka plan:</b>
+    <label><input type="radio" name="bg" value="pShapes" checked> Şekiller</label>
+    <label><input type="radio" name="bg" value="pSky"> Eski mavi</label>
+    <label><input type="radio" name="bg" value="pHatch"> Tarama</label>
+    <label><input type="radio" name="bg" value="pChev"> Lacivert</label>
+  </span>
+  <label><input type="checkbox" id="scan" checked> CRT tarama çizgisi</label>
+  <span style="margin-left:auto"><span class="tag gd">game</span><span class="tag wd">world</span><span class="tag ld">level</span><span class="tag all">üçü de</span></span>
+</div>
+
+<main>
+
+<h2>Puan tablosu (2. tur: agent'lar birbirini puanladı)</h2>
+<p class="note" style="margin-top:-4px">Her agent 23 fikrin hepsine 1–10 verdi, birbirinin puanını görmeden. <b>Son puan = diğer iki agent'ın puanı + fikir sahibinin kendi puanının yarısı</b> (en fazla 25). Altı çizili puan sahibin kendi puanı. Kimse kendini şişirmedi: üçünün de kendi fikirlerine verdiği ortalama, diğerlerinin verdiğine eşit ya da altında.</p>
+<table id="score"></table>
+
+<div class="three" style="margin-top:14px">
+  <div class="box"><h3>Game designer'ın seçimi</h3><b>En güçlü:</b> L2 kuyu, L3 maymun barı, L1 eldiven oyuncağı.<br><b>En zayıf:</b> W2 L/R etiketi (gizlenmiş glif), W7 şurup, W8 rehber peri (perinin "hak yeniler" anlamını bulandırır).<br><b>Birleştir:</b> G1+L6 (sol el bir nesne tutar, LT'de sıkılıp gıcırdar); L3+G4 (maymun barının son node'u Boş Yuva).</div>
+  <div class="box"><h3>World designer'ın seçimi</h3><b>En güçlü:</b> G1 Tek Kol, G2 Tetik Nefesi, L1 eldiven oyuncağı.<br><b>En zayıf:</b> W7 şurup, W3 macuncu, L5 kadraj (öğretmiyor).<br><b>Birleştir:</b> G1+L1 (yalnız sağ el serbestken zil sağ elin oyuncağı; ambalaj yırtılınca sola ikinci zil); G4+W8 (boş yuvayı peri işaretler).</div>
+  <div class="box"><h3>Level designer'ın seçimi</h3><b>En güçlü:</b> G1 Tek Kol, G4 Boş Yuva, L3 maymun barı.<br><b>En zayıf:</b> W7 şurup, W4 tebeşir, G6 riff.<br><b>Birleştir:</b> G1+L2+L3 (sol kol bağlıyken kuyu RT'yi dayatır, ambalaj maymun barının hemen önünde yırtılır); G2+L1 (eldiven oyuncağına tetiği hafif basarak da uzanılır).</div>
+</div>
+
+<div class="box hot" style="margin-top:14px">
+  <b>Ortaya çıkan omurga (üç agent'ın birleştirmelerinden):</b> oda 1'de <b>eldiven oyuncağı</b> (L1, istenirse G2 tetik nefesiyle) sağ stick + sağ tetik bağını tehlikesiz kurar → sol kol <b>ambalajda bağlı</b> (G1) → oda 5 <b>kilitli kuyu</b> (L2) RT'yi dayatır → ambalaj yırtılır, hemen ardından <b>maymun barı</b> (L3) LT'yi gerektirir → barın son node'u <b>Boş Yuva</b> (G4) slingshot'a akar. İlk beşin tamamı bu zincirde. Göz Pusulası (G3) ve kırık kavanoz (W5) oda 5/6 için yedek ve destek.
+  <br><span class="note">Üçünün ortak uyarısı: W8 rehber peri, perinin "slingshot hakkını yeniler" anlamıyla karışabilir. G2 tetik eşiğini yükseltmeyi gerektirir, bu kanca hissini etkiler.</span>
+</div>
+
+<h2>1. Üç agent'ın bağımsız olarak aynı yere vardığı noktalar</h2>
+<div class="three">
+  <div class="box key"><h3>Sağ/sol eşlemesi bedenden gelsin</h3>"Sağ tetik = sağ kol" bilgisini glif değil karakterin kendi bedeni taşısın. Game designer <b>Tek Kol</b>, level designer <b>Dolu El</b>, world designer <b>ambalajın anten gibi uzanması</b> dedi. Üçü de aynı fikrin farklı kılıkları.</div>
+  <div class="box key"><h3>Taraflı titreşim ve ses destek olsun, tek başına değil</h3>Sağ kolun her olayı sağ motordan ve sağ hoparlörden gelsin. Üçü de önerdi, üçü de aynı uyarıyı yaptı: Xbox gamepad'de iki motor ağır/tiz diye ayrılıyor, "taraf" hissi zayıf. Rumble kapalı ya da mono oynayan oyuncu kaçırır.</div>
+  <div class="box key"><h3>İpucu yalnız takılana, ölüm sayısıyla</h3>Takılmayan oyuncu hiçbir şey görmesin. Aynı yerde ölüm arttıkça işaret biraz daha belirginleşsin (NSMB Wii'nin Super Guide'ı). GDD §7'deki "ölüm diyaloğu ilerletir" bunun zaten bir parçası.</div>
+</div>
+
+<div class="box" style="margin-top:14px">
+  <b>Koddan çıkan, işe yarayan bir gerçek (doğruladım):</b> kanca <b>tetik + aynı taraftaki stick</b> ister; stick boştayken tetik hiçbir node bulmaz (<code>NodeDetector.TryFindBestNode</code>, satır 48). Yerde kanca yalnız sağ tetikle atılıyor. Yani "sağ el = sağ stick + sağ tetik" ikilisi oda 5'ten çok önce, yerde ve tehlikesiz öğretilebilir.
+</div>
+
+<h2>2. Fikirler</h2>
+<div class="grid" id="ideas"></div>
+
+<h2>3. Daha küçük ya da daha pahalı fikirler</h2>
+<div class="small">
+  <div><span class="tag gd">game</span><b>Tetik Nefesi.</b> Tetiğe hafif basınca o taraftaki kol basınç kadar kalkıp gerilir, sonuna kadar basınca fırlar. Journey'nin basılı tutunca büyüyen şarkı tuşu gibi. Risk: her gamepad'in tetiği analog değil.</div>
+  <div><span class="tag gd">game</span><b>Riff Bekliyor.</b> Öğretim anında müzik aynı akoru döndürür, sağdan bir gitar "soru" cümlesi çalar, kanca sesi "cevap" olur ve müzik ilerler (Hi-Fi Rush). Güzel ama adaptif müzik demek; müzik şu an zaten geçici.</div>
+  <div><span class="tag wd">world</span><b>Macuncu.</b> Node'un gökkuşağı halkaları macuncunun tepsisi. Arka katmanda çocuk kitabı macuncu NPC'si çubuğu döndürür (spiral), iki çiviye macun gerip bırakır (slingshot). Super Metroid'de Etecoon'lar duvar zıplamasını oyuncunun önünde yapar.</div>
+  <div><span class="tag wd">world</span><b>Çırakların antrenman salonu.</b> İlk odalarda asit yerine ölümsüz pembe şurup; düşen şeker odanın başına döner (Outer Wilds'ın başlangıç köyündeki eğitim mağarası). Yeni bir hazard türü demek.</div>
+  <div><span class="tag ld">level</span><b>Kadraj.</b> Odaya girişte kamera mevcut <code>CameraOverrideZone</code> ile node'u ve çıkışı birlikte gösterir, ilk adımda takibe döner. Menzile giren node hafifçe açılır: menzil kural metni olmadan öğrenilir.</div>
+  <div><span class="tag gd">game</span><b>Kavanozdaki tıkırtı.</b> Oyuncu dash menzilindeyken peri camı tıklatır, kavanoz oyuncuya doğru hafifçe eğilir. Kanca değerse "tok" diye boş ses: yanlış yolu da sessizce söyler.</div>
+</div>
+
+<h2>4. Oda 1–8: yazısız öğretim dizisi (level designer)</h2>
+<p class="note" style="margin-top:-4px">Moodboard'daki bugünkü odalara dayanıyor. Çerçeve: öğret → test et → bük → ustalaş. Oda düzeni senin işin; bu bir öneri.</p>
+<table>
+  <tr><th>Oda</th><th>Bugün</th><th>Tanıtılan</th><th>Nasıl, yazısız</th><th>Hata yaparsa</th></tr>
+  <tr><td>1</td><td>Uzun koridor, tepede ulaşılamayan iki node, "USE L TO WALK"</td><td>Yürüme, sağ kol</td><td>Yazı kalkar. Çıkıştaki ananas yem. Tepedeki node'lar "sonra" diye görünür kalır. Yolda sağ eldivenin erişeceği bir zil/püskül (<b>eldiven oyuncağı</b>).</td><td>Hata yok.</td></tr>
+  <tr><td>2</td><td>Basamaklar, dikenler, "JUMP"</td><td>Zıplama, değişken yükseklik</td><td>1 sonra 2 birimlik basamak. Alçak tavan kısa basışı öğretir. Ananas yayları zıplama çizgisini gösterir: <b>kırıntı dili</b> burada kurulur.</td><td>Diken, anında respawn.</td></tr>
+  <tr><td>3</td><td>Asit havuzu, "DASH" figürü</td><td>Dash</td><td>Zıplamayla geçilmeyen, zıplama + dash ile geçilen tek boşluk; ortasında düz ananas çizgisi. Önce altı zemin, sonra asit.</td><td>İlk boşlukta zemine düşer.</td></tr>
+  <tr><td>4</td><td>Dikey baca, "CLIMB"</td><td>Duvar, bumper</td><td>İlk duvar sağda ve kısa, tek yol o; sonra yalnız solda bir duvar (sağ duvar RB, sol duvar LB). Uzun baca en sonda. <b>Erime izi</b> burada.</td><td>Kısa duvardan düşmek zararsız.</td></tr>
+  <tr><td>5</td><td>Asit üstünde 3 node, zaman donduran tutorial</td><td>RT, sonra LT</td><td><b>Kilitli kuyu</b> (RT) → <b>maymun barı</b> (LT, node aralığı 25 → ~13–15) → <b>dolu elin bırakılması</b>. Salınım yayına ananas. Zaman donması yalnız yedek.</td><td>İlk düşüş kuyuya; asit ikinci node'dan sonra.</td></tr>
+  <tr><td>6</td><td>Dikey baca, 3 node, kavanoz</td><td>Slingshot, yenilenme, kavanoz</td><td>İlk slingshot'ta alt node'un altı zemin: ıskalayan iner, hak yenilenir. <b>Boş yuva</b> node'u. Kavanoz aşağıdan, içinde parlayan periyle görünür; öncesinde <b>kırık kavanoz</b> kalıntısı. Sonra zemin yok, tek çare kavanoz.</td><td>Alt bölümde zemin. Son node'un 9.93/10 marjı genişlemeli.</td></tr>
+  <tr><td>7</td><td>İki büyük node, dikenler</td><td>Test: swing + dual</td><td>Kamera girişte iki node'u birlikte kadraja alır, aradaki yaya ananas. Çentikteki ananas isteğe bağlı ustalık ödülü.</td><td>Ödülü ıskalamak cezasız.</td></tr>
+  <tr><td>8</td><td>Koridorlar, anahtarlar</td><td>Pena ve kapı</td><td>Kapının telleri girişten görünür: üç tel, üç pena. Sayaç dünyanın içinde. Bükme: dönüşte bir pena yalnız slingshot ile alınır.</td><td>Ölünce tel yeniden gerilir; kayıp görünür.</td></tr>
+</table>
+
+<h2>5. Glif tamamen kalkabilir mi? (dürüst cevap)</h2>
+<div class="two">
+  <div class="box">
+    <h3>Kalkabilir</h3>
+    <ul class="p">
+      <li><b>Yürüme, zıplama:</b> A ile zıplama oyuncuda zaten alışkanlık; oyuncu kendiliğinden dener.</li>
+      <li><b>Sağ/sol kanca, duvar bumper'ları:</b> beden eşlemesiyle (sol taraf, sol kol). Tek Kol / Dolu El + kuyu + maymun barı.</li>
+      <li><b>Kavanoz, yenilenme, menzil, yön, zamanlama:</b> kalıntı, kırıntı dili, kadraj.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>Kaçınılmaz olabilir</h3>
+    <ul class="p">
+      <li><b>X ile dash:</b> bedende karşılığı yok. Dünya "buraya çarp" der ama hangi tuş olduğunu söyleyemez. Oyuncu X'e hiç basmazsa takılır.</li>
+      <li><b>Slingshot girdisi</b> (aynı node'a ikinci tetik + ikinci stick): keşfedilmesi zor; Boş Yuva bunu "boştaki elini de koy" isteğine çevirir ama playtest gerekir.</li>
+      <li><b>Tuş atamasını değiştiren oyuncu</b> için beden eşlemesi bozulur.</li>
+    </ul>
+    <p style="margin-bottom:0">Öneri: glif silinmez, <b>en alta iner</b>: kademeli ısrarın son basamağında ambalaja basılmış gibi soluk bir işaret, bir de pause menüsünde kontrol sayfası.</p>
+  </div>
+</div>
+
+<h2>6. Kademeli ısrar: aynı yerde ölüm arttıkça</h2>
+<div class="ladder">
+  <div><b>0</b>Oda öğretir: geometri, kırıntı, kalıntı. Takılmayan hiçbir şey görmez.</div>
+  <div><b>1</b>Karakterin gözleri hedefe kilitlenir (Göz Pusulası).</div>
+  <div><b>2</b>İlgili kol seğirir, o taraftan tık ve ses gelir.</div>
+  <div><b>3</b>Peri doğru noktaya uçup konar.</div>
+  <div><b>4</b>Ambalajın üstünde soluk bir tetik/düğme baskısı belirir. Başarınca hepsi sıfırlanır.</div>
+</div>
+<p class="note">Eşikler (kaç ölümde ne çıkar) his kararı, playtest gerekir. Bugünkü oda 5 ve 6 zaman donmaları bu merdivenin bir basamağı olarak kalabilir; akış kodu aynı, yalnız yazının yerine poz/göz/titreşim tetiklenir.</p>
+
+<h2>7. Önerim: mekanik başına</h2>
+<table>
+  <tr><th>Mekanik</th><th>Asıl öğreten (dünya içi)</th><th>Takılana</th></tr>
+  <tr><td>Yürü, zıpla</td><td>Oda geometrisi, ananas yayları (kırıntı dili)</td><td>Gerek yok</td></tr>
+  <tr><td>Dash</td><td>Tek geçilebilir boşluk + düz ananas çizgisi; kırık kavanoz kalıntısı</td><td>Son basamakta X baskısı (kaçınılmaz)</td></tr>
+  <tr><td>Duvar</td><td>Kısa sağ duvar, sonra sol; dondurma adamın erime izi</td><td>Kol/taraf seğirmesi</td></tr>
+  <tr><td>Sağ kanca</td><td>Eldiven oyuncağı (oda 1) → kilitli kuyu (oda 5)</td><td>Göz pusulası, sağdan tık</td></tr>
+  <tr><td>Sol kanca</td><td>Dolu El / Tek Kol: sol el serbest kalır → maymun barı</td><td>Sol kol seğirir</td></tr>
+  <tr><td>Slingshot</td><td>Boş Yuva + altı zemin olan ilk deneme</td><td>Peri yuvaya konar; son basamakta LT+RT baskısı</td></tr>
+  <tr><td>Kavanoz / peri</td><td>Kırık kavanoz kalıntısı, peri camı tıklatır</td><td>Peri ısrarla tıklatır</td></tr>
+  <tr><td>Tekrarlayan taşıyıcı</td><td colspan="2"><b>Serbest peri</b> (world designer): mekanik olarak zaten var. Önden uçar, doğru node'un etrafında döner; dönüş yönü spiral'i söyler. Hiç konuşmaz (Navi'nin "Hey, listen!" tuzağına düşmez).</td></tr>
+</table>
+
+<div class="box hot" style="margin-top:16px">
+  <b>İlk denenecek üçlü (iş/getiri en iyi):</b>
+  <ol style="margin:6px 0">
+    <li><b>Kırıntı dili</b>: sıfır kod, oda 5'in ince menzil marjını da oyuncu tarafında çözer (ananas tam menzil sınırındaki tepede).</li>
+    <li><b>Dolu El / Tek Kol</b>: sol/sağ eşlemesinin tek gerçekten bedensel çözümü; "yerde yalnız RT" kuralına zaten oturuyor.</li>
+    <li><b>Göz Pusulası</b>: oda 5 ve 6 akışları olduğu gibi kalır, yalnız yazının yerine göz/kol/titreşim; mevcut kodun en ucuz dönüşümü.</li>
+  </ol>
+  Sonra <b>Boş Yuva</b> (slingshot) ve <b>serbest peri</b>. Hangilerini beğendiğini söylersen önce Unity'de oyun kamerasıyla kontrol edilecekleri (gözler ortho 12'de okunur mu, kol hangi yöne bakınca yer değiştirir) ölçer, sonra plan ve task'ları çıkarırım. TASKS.md'ye eklemeden sorarım.
+</div>
+
+<h2>8. Açık sorular ve riskler</h2>
+<ul class="p">
+  <li><b>Karakter sola dönünce kollar yer değiştiriyor mu?</b> Game designer <code>ArmController</code>'da kolu yöne göre çeviren kod bulamadı; sağ kol muhtemelen hep ekranın sağında. Beden eşlemesinin hepsi buna dayanıyor, oyunda bakılmalı.</li>
+  <li><b>Gözler küçük:</b> oyun kamerası ortho ≥12 ve CRT ile Göz Pusulası okunmayabilir; abartılı göz animasyonu gerekebilir.</li>
+  <li><b>Arka plan kuralı:</b> erime izi, tebeşir, kırık kavanoz arka plan shader'ına girmez; ayrı prop/dekal olarak durur.</li>
+  <li><b>Ses ve titreşim:</b> destekleyici; tek başına hiçbir şeyi öğretmemeli.</li>
+  <li><b>His ve oda düzeni senin kararın:</b> eşikler, yaylar, node aralıkları gamepad ile denenmeli.</li>
+</ul>
+<p class="note">Oyun referansları agent'ların ve benim bilgimden; web'de tek tek doğrulanmadı. İlk tur: <a href="tutorial-yonler.html">tutorial-yonler.html</a>.</p>
+</main>
+
+<script>
+const W = 320, H = 180;
+let BG = 'pShapes';
+const frame = inner => `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${W}" height="${H}" fill="url(#${BG})"/>${inner}
+  ${document.getElementById('scan').checked ? `<rect width="${W}" height="${H}" fill="url(#pScan)"/>` : ''}
+  <rect width="${W}" height="${H}" fill="none" stroke="#000" stroke-width="10" opacity=".35" rx="14"/></svg>`;
+const use = (id, x, y, s = 1, ex = '') => `<use href="#${id}" transform="translate(${x} ${y}) scale(${s})" ${ex}/>`;
+const acid = (x = 0, y = 160, w = W) => `<rect x="${x}" y="${y}" width="${w}" height="${H - y}" fill="url(#pAcid)"/>`;
+const ground = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#pCake)" stroke="#140C1C"/><rect x="${x}" y="${y}" width="${w}" height="5" fill="#e8459a"/>`;
+// kollu şeker: ax/ay sağ el ucu, bx/by sol el ucu (göreli)
+const candy = (x, y, s, r = [10, -6], l = [-10, -6], lTied = false) => `<g transform="translate(${x} ${y}) scale(${s})">
+  ${lTied ? `<path d="M-6 -1 Q-11 2 -8 6" fill="none" stroke="#ffd23a" stroke-width="3"/><path d="M-9 1 l-3 2 M-8 4 l-3 1" stroke="#140C1C" stroke-width=".7"/>`
+          : `<line x1="-5" y1="0" x2="${l[0]}" y2="${l[1]}" stroke="#140C1C" stroke-width="1.4"/><circle cx="${l[0]}" cy="${l[1]}" r="2.2" fill="#fff" stroke="#140C1C" stroke-width="1"/>`}
+  <line x1="5" y1="0" x2="${r[0]}" y2="${r[1]}" stroke="#140C1C" stroke-width="1.4"/><circle cx="${r[0]}" cy="${r[1]}" r="2.2" fill="#fff" stroke="#140C1C" stroke-width="1"/>
+  <use href="#body"/></g>`;
+
+const ideas = [
+{
+  title: 'Dolu El / Tek Kol', stars: '★★★', tags: ['gd', 'ld'],
+  svg: () => frame(`${ground(0, 120, 320, 60)}
+    ${use('node', 250, 50, .9)}
+    ${candy(110, 108, 2.2, [11, -8], null, true)}
+    <g font-family="Consolas,monospace" font-size="9" fill="#140C1C" font-weight="700">
+      <text x="44" y="70">hışır</text><text x="52" y="82" opacity=".6">hışır</text></g>
+    <path d="M30 96 q6 -6 12 0 q6 6 12 0" fill="none" stroke="#140C1C" stroke-width="1.5" opacity=".7"><animate attributeName="opacity" values=".7;.1;.7" dur=".6s" repeatCount="indefinite"/></path>
+    <g transform="translate(176 96)"><path d="M0 0 L10 -14 L20 0 Z" fill="#c9c9c9" stroke="#140C1C"/></g>
+    <text x="160" y="146" font-family="Consolas,monospace" font-size="9" fill="#140C1C">sonra: ambalaj dikene takılır,</text>
+    <text x="160" y="158" font-family="Consolas,monospace" font-size="9" fill="#140C1C">sol kol dışarı fırlar</text>`),
+  what: 'Oda 1–5 boyunca şekerin sol kolu ambalajın içinde bağlı (ya da sol elinde bir şey taşıyor). LT\'ye basınca ambalaj hışırdar, kol içeride kıpırdar, sol motor kısa bir "henüz değil" vuruşu verir. Oda 5\'te ambalaj bir dikene takılıp yırtılır, kol dışarı fırlar; LT o andan sonra çalışır.',
+  map: '"Bu tuş bu kol" bilgisi daha kol açılmadan bedende öğrenilir. Serbest kalan el soldaysa yeni tetik de soldadır.',
+  steal: 'Portal: silah önce yalnız bir portal atar, ikincisi sonra gelir.',
+  why: 'Kısıt karakterin kendi bedeni; ekrana hiçbir şey eklenmez. Taşınan nesne Egg / dondurma adam hikâyesine bağlanabilir.',
+  cost: 'Kol kilidi bayrağı, ambalaj animasyonu, rumble profili. "Yerde yalnız RT" kuralı zaten uyuyor.',
+  risk: 'Rumble kapalıysa "henüz değil" yalnız sese kalır. Kollar karakter dönünce yer değiştiriyorsa kafa karıştırır (bkz. §8).'
+},
+{
+  title: 'Boş Yuva (slingshot)', stars: '★★★', tags: ['gd'],
+  svg: () => frame(`${acid()}
+    ${use('node', 170, 56, 1.2)}
+    <circle cx="186" cy="68" r="6" fill="#fffbe0" stroke="#140C1C" stroke-width="1.5"><animate attributeName="r" values="5;7;5" dur=".9s" repeatCount="indefinite"/></circle>
+    <line x1="160" y1="64" x2="128" y2="104" stroke="#140C1C" stroke-width="1.6"/>
+    ${candy(126, 108, 2, [2, -4], [14, -12])}
+    <path d="M150 92 Q170 82 182 72" fill="none" stroke="#140C1C" stroke-dasharray="2 3"><animate attributeName="stroke-dashoffset" values="0;-10" dur=".5s" repeatCount="indefinite"/></path>
+    <text x="176" y="118" font-family="Consolas,monospace" font-size="9" fill="#140C1C">halka lastik gibi gerilir,</text>
+    <text x="176" y="130" font-family="Consolas,monospace" font-size="9" fill="#140C1C">karşıda ikinci yuva açılır</text>`),
+  what: 'Slingshot\'ın tanıtıldığı node özel. Bir kol tutununca halka lastik gibi gerilip gıcırdar, karşı yüzünde boş, parlayan ikinci bir yuva açılır. Boştaki kol istemsizce yuvaya uzanıp titrer. Sallanma burada yavaş. İkinci kol da tutununca lastik gerilir ve oyuncu fırlar.',
+  map: 'Hangi kol uzanıyorsa o taraftaki tetik. Soyut kombinasyon "boştaki elini de buraya koy" isteğine dönüşür.',
+  steal: 'Brothers: A Tale of Two Sons: her kardeş kontrolcünün bir yarısında; ortak işler iki eli aynı nesneye getirmekle yapılır.',
+  why: 'Sapan zaten iki uçtan tutulan bir nesne. Bilgi node\'un fiziğinde.',
+  cost: 'Node varyant bayrağı, ikinci yuva görseli, uzanma pozu, lastik sesi.',
+  risk: 'Oyuncu bunu yalnız bu node\'a özel sanabilir: hemen ardından yuvasız iki node daha gerekir.'
+},
+{
+  title: 'Göz Pusulası', stars: '★★★', tags: ['gd'],
+  svg: () => frame(`${acid()}${ground(0, 118, 80, 42)}
+    ${use('node', 230, 56, 1.1)}
+    <g transform="translate(120 82) scale(3)">
+      <line x1="5" y1="0" x2="11" y2="-4" stroke="#140C1C" stroke-width=".9"><animate attributeName="x2" values="11;12.5;11" dur=".35s" repeatCount="indefinite"/></line>
+      <circle cx="11" cy="-4" r="1.6" fill="#fff" stroke="#140C1C" stroke-width=".6"/>
+      <line x1="-5" y1="0" x2="-9" y2="5" stroke="#140C1C" stroke-width=".9"/><circle cx="-9" cy="5" r="1.6" fill="#fff" stroke="#140C1C" stroke-width=".6"/>
+      <path d="M-11 -3 L-6 0 L-11 3 Z" fill="#ffd23a" stroke="#140C1C" stroke-width=".5"/><path d="M11 -4 L6 0 L11 4 L13 0 Z" fill="#e8459a" stroke="#140C1C" stroke-width=".5"/>
+      <ellipse rx="7" ry="6" fill="#f08a2c" stroke="#140C1C" stroke-width=".7"/>
+      <circle cx="-1.6" cy="-1.4" r="1.6" fill="#fff"/><circle cx="2.6" cy="-1.4" r="1.6" fill="#fff"/>
+      <circle cx="-0.8" cy="-2" r=".8" fill="#140C1C"/><circle cx="3.4" cy="-2" r=".8" fill="#140C1C"/>
+    </g>
+    <path d="M300 40 v80" stroke="#FC1E00" stroke-width="4" opacity=".6"><animate attributeName="opacity" values=".7;0;.7" dur=".7s" repeatCount="indefinite"/></path>
+    <text x="234" y="140" font-family="Consolas,monospace" font-size="9" fill="#140C1C">sağ motor nabzı</text>`),
+  what: 'Oda 5 ve 6\'daki zaman donması kalır, yalnız yazılar kalkar. Donmada şekerin gözleri node\'a kilitlenir, sağ kolu ona doğru seğirir, sağ motor nabız gibi atar. Kavanoz anında gözler kavanoza döner, şeker o yöne hafifçe eğilir.',
+  map: 'Seğiren kol ve o tarafın motoru hangi tetiği söyler.',
+  steal: 'Shadow of the Colossus: kılıç havaya kaldırılınca yansıyan ışık sıradaki devi gösterir.',
+  why: 'Karakter ne düşündüğünü bedeniyle gösterir; zaman donması da "karakterin odaklandığı an" olur.',
+  cost: 'En ucuzu. SwingTutorialFlow ve DashJarTutorialFlow adımları aynen kalır; TutorialHintGroup yerine poz ve rumble.',
+  risk: 'Gözler ortho 12 ve CRT ile okunmayabilir; abartılı göz animasyonu gerekebilir. X ile dash adımını tek başına öğretemez.'
+},
+{
+  title: 'Kırıntı dili (ananas yayları)', stars: '★★★', tags: ['ld'],
+  svg: () => { let p = ''; for (let i = 0; i <= 8; i++) { const t = i / 8; const x = 60 + t * 120, y = 112 - Math.sin(t * Math.PI) * 50; p += use('pine', x, y, 1.3); }
+    let d = ''; for (let i = 0; i < 6; i++) d += use('pine', 220 + i * 14, 70, 1.3);
+    return frame(`${acid()}${ground(0, 118, 64, 42)}${ground(260, 118, 60, 42)}
+      ${p}${d}${candy(40, 108, 1.6)}
+      <text x="80" y="148" font-family="Consolas,monospace" font-size="9" fill="#140C1C">yay = zıpla / sallan</text>
+      <text x="214" y="56" font-family="Consolas,monospace" font-size="9" fill="#140C1C">düz çizgi = dash</text>`); },
+  what: 'Ananaslar hareketin şeklini çizer: yay biçimli dizi zıplama ya da salınım, düz çizgi dash, çember dönen ya da spiral node. Dil oda 2–3\'te bir kez kurulur, sonra her yerde okunur.',
+  map: 'Buton değil; yön, mesafe ve zamanlama öğretir.',
+  steal: 'Mario\'nun havada yay çizen para dizileri.',
+  why: 'Ödül zaten dünyada var; oyuncu ananası alırken doğru hareketi kendisi yapar.',
+  cost: 'Sıfır kod. Oda 5\'te tam menzil sınırındaki tepeye bir ananas, 9.65/10\'luk ince marjı oyuncu tarafında çözer.',
+  risk: 'Her yerde kullanılırsa toplanabilir ödül değeri düşer.'
+},
+{
+  title: 'Kilitli kuyu + maymun barı (oda 5)', stars: '★★', tags: ['ld'],
+  svg: () => frame(`${ground(0, 140, 110, 40)}
+    <rect x="0" y="60" width="14" height="80" fill="url(#pCake)" stroke="#140C1C"/><rect x="96" y="96" width="14" height="44" fill="url(#pCake)" stroke="#140C1C"/>
+    <path d="M96 96 l4 -6 l3 6 l4 -6 l3 6" fill="#c9c9c9" stroke="#140C1C"/>
+    ${acid(110, 160, 210)}
+    ${use('node', 100, 46, .7)}${use('node', 180, 46, .7)}${use('node', 258, 46, .7)}
+    ${candy(50, 132, 1.5)}
+    <path d="M50 130 Q80 80 100 50" fill="none" stroke="#140C1C" stroke-dasharray="3 3"/>
+    <text x="22" y="30" font-family="Consolas,monospace" font-size="9" fill="#140C1C">kuyu: tek çıkış sağ üstte</text>
+    <text x="150" y="98" font-family="Consolas,monospace" font-size="9" fill="#140C1C">aralık 25 → ~13-15:</text>
+    <text x="150" y="110" font-family="Consolas,monospace" font-size="9" fill="#140C1C">el değiştirmek zorunda</text>`),
+  what: 'Oda 5 sığ bir kuyuyla başlar; geri çıkılmaz, duvar tırmanılamaz, tek çıkış sağ üstteki node. Yerde yalnız RT çalıştığı için oyuncu ya LT\'nin bir şey yapmadığını ya da RT\'nin onu yukarı çektiğini bulur. Sonra node\'lar öyle dizilir ki salınım tepesinde sonraki node menzile girer ve tek boş el sol el olur.',
+  map: 'Kural kodda (yerde yalnız RT); oda onu denettirir. "Diğer el = diğer tetik" el doluluğundan gelir.',
+  steal: 'Portal\'ın tek çıkışlı test odaları; oyun bahçesindeki maymun barı.',
+  why: 'Hiçbir şey eklenmez; öğreten odanın kendisi.',
+  cost: 'Oda düzeni (senin işin). Node aralığı ve menziller yeniden ölçülmeli.',
+  risk: 'Stick boşken RT işe yaramaz, oyuncu "bozuk" sanabilir: oda 1\'deki eldiven oyuncağı bunu önceden öğretmeli.'
+},
+{
+  title: 'Serbest peri: tekrarlayan taşıyıcı', stars: '★★', tags: ['wd'],
+  svg: () => frame(`${acid()}${ground(0, 118, 80, 42)}
+    ${use('node', 200, 64, 1.1)}
+    <g><g transform="translate(200 64)"><g transform="translate(34 0)"><use href="#fairy" transform="scale(1.8)"/></g>
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2.4s" repeatCount="indefinite" additive="sum"/></g></g>
+    <path d="M200 26 a38 38 0 0 1 38 38" fill="none" stroke="#140C1C" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>
+    ${candy(50, 108, 1.6)}
+    <text x="110" y="148" font-family="Consolas,monospace" font-size="9" fill="#140C1C">önden uçar, doğru node'un etrafında döner;</text>
+    <text x="110" y="160" font-family="Consolas,monospace" font-size="9" fill="#140C1C">dönüş yönü spiral'in yönü</text>`),
+  what: 'Peri mekanik olarak zaten var (node etrafında döner, birkaç saniyede yeniden doğar). Celeste\'in kuşu gibi kullanılır: önden uçup yakalanacak node\'un etrafında döner, kavanozdan kaçmış olanlar dash\'i ima eder, oyuncu takılınca bir sonraki doğru noktaya konar.',
+  map: 'Yok; nereye ve hangi yöne olduğunu söyler.',
+  steal: 'Celeste\'in kuşu; Zelda\'nın Navi\'sinden ders: hiç konuşmamalı.',
+  why: 'Yeni bir karakter değil, dünyanın zaten var olan canlısı.',
+  cost: 'Orta: periye "rehber" davranışı (yol noktaları, konma).',
+  risk: 'Oyuncu periyi toplanabilir sanıp kovalayabilir; rehber peri ile toplanan peri ayrışmalı.'
+},
+{
+  title: 'Stereo dünya: L / R amfi kabloları', stars: '★★', tags: ['wd'],
+  svg: () => frame(`${acid()}
+    ${use('node', 110, 60, .9)}${use('node', 220, 60, .9)}
+    <g transform="translate(276 92)"><rect width="36" height="48" fill="#2c2a2a" stroke="#140C1C" stroke-width="1.5"/><circle cx="18" cy="18" r="10" fill="#555" stroke="#111"/><circle cx="18" cy="38" r="5" fill="#555"/>
+      <rect x="4" y="-12" width="14" height="12" fill="#F1E6C7" stroke="#140C1C"/><text x="11" y="-3" text-anchor="middle" font-family="Consolas" font-weight="700" font-size="10" fill="#FC1E00">R</text></g>
+    <g transform="translate(8 92)"><rect width="36" height="48" fill="#2c2a2a" stroke="#140C1C" stroke-width="1.5"/><circle cx="18" cy="18" r="10" fill="#555" stroke="#111"/><circle cx="18" cy="38" r="5" fill="#555"/>
+      <rect x="18" y="-12" width="14" height="12" fill="#F1E6C7" stroke="#140C1C"/><text x="25" y="-3" text-anchor="middle" font-family="Consolas" font-weight="700" font-size="10" fill="#3a6fd8">L</text></g>
+    <path d="M220 30 Q260 20 288 80" fill="none" stroke="#FC1E00" stroke-width="3"/>
+    <path d="M110 30 Q60 20 30 80" fill="none" stroke="#3a6fd8" stroke-width="3"/>
+    <path d="M298 70 q8 -8 0 -16 M306 74 q14 -12 0 -24" fill="none" stroke="#FC1E00" stroke-width="1.5"><animate attributeName="opacity" values="1;0;1" dur=".8s" repeatCount="indefinite"/></path>`),
+  what: 'Müziğin dünyadaki kaynağı amfiler. Node\'ları besleyen borular hoparlör kablosu; kabinlerin üstünde gerçek stereo jak etiketi var: "L" ve "R". Kablosu R kabinine giden node sağ kanalda; sağ kanca atınca tel sesi sağ hoparlörden gelir. Yerde kanca yalnız RT ile atıldığı için ilk node\'ların hepsi R\'ye bağlı.',
+  map: 'Elimizdeki fikirlerden eşlemeyi en dürüst taşıyanlardan: "R" oyuncuya yazılmış etiket değil, amfinin kendi etiketi. "Tetik" kavramını taşımaz.',
+  steal: 'Fez: duvar glifleri sonradan kumanda girdisi olduğu anlaşılan dünya yazısı.',
+  why: 'Oyunun adı Rock, kapılar tel ve pena: "dünyada neden müzik var" sorusunu cevaplar.',
+  cost: 'Orta: kablo propları, ses panlaması.',
+  risk: 'Kulaklıksız/mono oynayan sesi kaçırır; kablo görseli tek başına da okunmalı. Her odaya kablo çekmek görsel gürültü.'
+},
+{
+  title: 'Dondurma adamın erime izi', stars: '★★', tags: ['wd'],
+  svg: () => { let drops = ''; for (let i = 0; i < 9; i++) { const y = 150 - i * 11; drops += `<ellipse cx="${200 + Math.sin(i) * 2}" cy="${y}" rx="${2 + i * .35}" ry="${2.4 + i * .5}" fill="#f7c6d9" stroke="#e8459a" stroke-width=".6"/>`; }
+    return frame(`${ground(0, 150, 320, 30)}
+      <rect x="210" y="20" width="60" height="130" fill="url(#pCake)" stroke="#140C1C"/>
+      ${drops}
+      <path d="M199 58 Q196 90 203 140" fill="none" stroke="#f7c6d9" stroke-width="6" opacity=".8"/>
+      <rect x="196" y="52" width="10" height="10" fill="url(#pDots)"/>
+      ${candy(120, 142, 1.6)}
+      <text x="40" y="40" font-family="Consolas,monospace" font-size="9" fill="#140C1C">damlalar sıklaşır, sulanır,</text>
+      <text x="40" y="52" font-family="Consolas,monospace" font-size="9" fill="#140C1C">burada "eridi" ve kaydı</text>`); },
+  what: 'Dondurma adam bu odalardan senden önce geçmiş. Duvarda yukarı doğru damlalar giderek sıklaşıp sulanıyor, belli bir yükseklikte kayma lekesine dönüp aşağı iniyor: orada eridi. Başka bir duvarda damlalar üste kıvrılıyor: o kenara ulaşmış.',
+  map: 'Aktarılamıyor; bumper\'ı dünya söyleyemez. "Bu duvar tırmanılır, şuraya kadar" der.',
+  steal: 'Death Stranding\'de çok yürünen yerde zeminde patika oluşması; Super Metroid\'in kalıntı anlatımı.',
+  why: 'Öğretim ve hikâye tek nesnede (GDD sütun 4, Egg ve dondurma adam).',
+  cost: 'Az: statik sprite/dekal.',
+  risk: 'Damlanın bittiği yükseklik gerçek dayanıklılık süresiyle (~6 sn) uyuşmazsa yalan söyler; değer değişirse elle güncellenir.'
+},
+{
+  title: 'Kırık kavanoz kalıntısı', stars: '★★', tags: ['wd'],
+  svg: () => frame(`${ground(0, 130, 320, 50)}
+    <g transform="translate(110 124)"><path d="M-12 6 L-6 -6 L-2 4 L4 -8 L10 5 Z" fill="#cfe9f5" fill-opacity=".6" stroke="#140C1C"/><path d="M14 6 l6 -4 l2 4 Z" fill="#cfe9f5" fill-opacity=".6" stroke="#140C1C"/></g>
+    <path d="M30 128 L96 128" stroke="#5a2b10" stroke-width="3" opacity=".55"/><path d="M30 126 L96 126" stroke="#140C1C" stroke-width="1" stroke-dasharray="4 3" opacity=".4"/>
+    <g transform="translate(150 80)"><use href="#fairy" transform="scale(1.8)"/><animateTransform attributeName="transform" type="translate" values="150 80;160 70;150 80" dur="2s" repeatCount="indefinite"/></g>
+    <g transform="translate(260 30)"><line x1="0" y1="-30" x2="0" y2="0" stroke="#777" stroke-dasharray="3 2"/><rect x="-12" y="0" width="24" height="30" rx="4" fill="#cfe9f5" fill-opacity=".55" stroke="#140C1C" stroke-width="1.5"/><circle cx="0" cy="15" r="5" fill="#fff6a8"/></g>
+    <text x="20" y="156" font-family="Consolas,monospace" font-size="9" fill="#140C1C">yanık dash izi → kırık → serbest peri</text>`),
+  what: 'Şekerciler perileri kavanozda lamba gibi asmış. İlk kavanozdan önce yerde bir kavanoz kırığı: önünde kremaya yanık bir dash izi, ötesinde havada süzülen serbest bir peri. Aynı sıra hemen ardından oyuncunun önünde bir kez daha kurulur.',
+  map: 'Yok. Dash\'i bilen oyuncuya "bununla kırılır" der.',
+  steal: 'Inside ve Limbo\'nun yazısız çevre anlatımı: kalıntıdan sonuç çıkarmak.',
+  why: 'Dünyada "biri bunu daha önce yapmış" der; oyuncuya değil.',
+  cost: 'Az: oda 6\'ya bir prop.',
+  risk: 'Kırık tehlike sanılabilir.'
+},
+{
+  title: 'Kaldırım tebeşiri ve boy çentikleri', stars: '★', tags: ['wd'],
+  svg: () => frame(`${ground(0, 130, 320, 50)}
+    <g stroke="#fff" stroke-width="1.6" fill="none" opacity=".9">
+      <rect x="40" y="134" width="20" height="12"/><rect x="60" y="134" width="20" height="12"/><rect x="80" y="134" width="20" height="12"/>
+      <path d="M150 140 h60 M210 134 v12"/>
+    </g>
+    <text x="214" y="160" font-family="Comic Sans MS, cursive" font-size="9" fill="#fff">rekor!</text>
+    <rect x="270" y="20" width="40" height="110" fill="url(#pCake)" stroke="#140C1C"/>
+    <g stroke="#140C1C" stroke-width="1.2"><path d="M262 110 h10 M262 92 h10 M262 70 h10"/></g>
+    <g font-family="Comic Sans MS, cursive" font-size="8" fill="#140C1C"><text x="226" y="112">Ayşe 7</text><text x="228" y="94">Mert 9</text><text x="236" y="72">Egg?</text></g>
+    ${candy(120, 122, 1.6)}`),
+  what: 'Kremanın üstünde tebeşirle seksek kareleri ve "buradan atla" çizgisi; mahalle çocuklarının kendi oyunu, oyuncuya yazılmamış. Duvarda boy ölçme çentikleri: "Ayşe 7 yaş", en üstte "Egg?". Uzun atlamanın ötesinde rekor işareti.',
+  map: 'Yok; zıplama yüksekliği ve mesafesini söyler.',
+  steal: 'Hollow Knight\'ın başlangıç alanındaki taş tablet (iyileşmeyi dünya içinden öğretir); burada tablet yerine çocuk karalaması.',
+  why: 'Çocuk kitabı NPC\'leri ve titrek el çizimi arka planla aynı el.',
+  cost: 'Çok az: dekal.',
+  risk: 'Süs gibi okunup fark edilmeyebilir.'
+},
+];
+
+const scores = [
+ ['G1','Tek Kol',8,8,9],['G4','Boş Yuva',8,8,8],['L2','Kilitli kuyu',8,8,7],['L3','Maymun barı',8,7,8],
+ ['G2','Tetik Nefesi',5,8,8],['L1','Eldiven oyuncağı',7,8,6],['G3','Göz Pusulası',7,7,7],['W5','Kırık kavanoz kalıntısı',7,6,7],
+ ['G7','Kavanozdaki tıkırtı',7,7,6],['L6','Dolu El',7,6,6],['G8','Kademeli ısrar',6,6,7],['W6','Ambalaj anten',6,5,7],
+ ['L4','Kırıntı dilbilgisi',6,6,7],['W1','Erime izi',6,6,6],['G5','Taraflı ses ve titreşim',5,6,6],['L5','Kadraj ve ışık',6,5,6],
+ ['L7','Taraf titreşimi (menzil tıkı)',5,6,5],['W8','Serbest peri rehber',4,7,5],['W3','Macuncu',5,4,5],['G6','Riff bekliyor',4,5,4],
+ ['W2','L/R amfi kabloları',3,5,5],['W4','Kaldırım tebeşiri',4,4,4],['W7','Çırak salonu (şurup)',3,3,4]];
+function renderScores() {
+  const ownIdx = { G: 0, W: 1, L: 2 }, own = { G: 'game', W: 'world', L: 'level' }, cls = { G: 'gd', W: 'wd', L: 'ld' };
+  const rows = scores.map(([id, name, g, w, l]) => { const a = [g, w, l], o = ownIdx[id[0]];
+    const fin = a.reduce((s, v, i) => s + (i === o ? v / 2 : v), 0); return { id, name, a, o, fin }; })
+    .sort((x, y) => y.fin - x.fin);
+  document.getElementById('score').innerHTML = `<tr><th>#</th><th>Fikir</th><th>Sahibi</th><th>Game</th><th>World</th><th>Level</th><th>Son puan</th><th style="width:30%"></th></tr>` +
+    rows.map((r, i) => `<tr${i < 5 ? ' style="background:#fff4d6"' : ''}><td>${i + 1}</td><td><b>${r.id}</b> ${r.name}</td><td><span class="tag ${cls[r.id[0]]}">${own[r.id[0]]}</span></td>
+      ${r.a.map((v, j) => `<td style="text-align:center${j === r.o ? ';text-decoration:underline;color:#4E4A4E' : ''}">${v}</td>`).join('')}
+      <td style="text-align:center"><b>${r.fin.toFixed(1)}</b></td>
+      <td><div style="height:12px;background:${i < 5 ? '#FC1E00' : '#140C1C'};width:${r.fin / 25 * 100}%"></div></td></tr>`).join('');
+}
+renderScores();
+
+function render() {
+  const nm = { gd: 'game designer', wd: 'world designer', ld: 'level designer' };
+  document.getElementById('ideas').innerHTML = ideas.map(i => `<div class="card">${i.svg()}
+    <div class="t"><h3>${i.title} <span class="stars">${i.stars}</span></h3>
+      ${i.tags.map(t => `<span class="tag ${t}">${nm[t]}</span>`).join('')}
+      <dl><dt>Ne olur</dt><dd>${i.what}</dd><dt>Tuş eşlemesi</dt><dd>${i.map}</dd><dt>Nereden</dt><dd>${i.steal}</dd>
+      <dt>Neden kırmaz</dt><dd>${i.why}</dd><dt>İş</dt><dd>${i.cost}</dd><dt>Risk</dt><dd>${i.risk}</dd></dl></div></div>`).join('');
+}
+document.querySelectorAll('input[name=bg]').forEach(r => r.addEventListener('change', e => { BG = e.target.value; render(); }));
+document.getElementById('scan').addEventListener('change', render);
+render();
+</script>
+</body>
+</html>

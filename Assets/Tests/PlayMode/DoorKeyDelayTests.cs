@@ -127,6 +127,41 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Motion_DoesNotScaleCollider_AndOnlyAudibleCloseImpacts()
+        {
+            var motion = _door.GetComponentInChildren<DoorJuicyVisual>(true);
+            var target = motion.GraphicTarget;
+            Vector3 scale = target.localScale;
+            int impacts = 0;
+            void Count() => impacts++;
+            motion.OnImpact += Count;
+
+            _door.Open();
+            for (float end = Time.time + 1.2f; Time.time < end;)
+            {
+                Assert.AreEqual(scale, target.localScale, "açılırken collider ölçeklenmez");
+                yield return null;
+            }
+
+            _door.Close();
+            for (float end = Time.time + 1f; Time.time < end;)
+            {
+                Assert.AreEqual(scale, target.localScale, "kapanırken collider ölçeklenmez");
+                yield return null;
+            }
+
+            Assert.AreEqual(1, impacts, "kapanma yerine oturunca bir kez çarpar");
+
+            _door.Open();
+            yield return new WaitForSeconds(1.2f);
+            _door.ResetToInitial();
+            yield return new WaitForSeconds(1f);
+            motion.OnImpact -= Count;
+
+            Assert.AreEqual(1, impacts, "sessiz sıfırlama çarpma yayınlamaz");
+        }
+
+        [UnityTest]
         public IEnumerator RoomReset_CancelsPending()
         {
             CollectKeys();

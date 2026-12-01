@@ -30,6 +30,9 @@ namespace New_Scripts.Door
         /// <summary>Kapı ilk girişte açık mı (sahne ayarı). Ceza sıfırlaması açık başlayan kapıları yeniden açar.</summary>
         public bool StartsOpen => startOpen;
 
+        /// <summary>Olay yayınlanırken sesi istenmeyen değişim (ceza sıfırlaması): görsel de çarpma/titreşim üretmez.</summary>
+        public bool IsSilentChange { get; private set; }
+
         private bool _isInitialized;
 
         private void Awake()
@@ -55,8 +58,10 @@ namespace New_Scripts.Door
         /// </summary>
         public void ResetToInitial()
         {
+            IsSilentChange = true;
             if (startOpen) Open(false);
             else Close(false);
+            IsSilentChange = false;
         }
 
         private void Open(bool playSound)

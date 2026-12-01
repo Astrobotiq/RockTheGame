@@ -1,3 +1,4 @@
+using System;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -24,14 +25,17 @@ namespace New_Scripts.Door
         private float closeDuration = 0.25f;
 
         private Vector3 _initialLocalPosition;
-        private Vector3 _initialLocalScale;
         private Sequence _activeSequence;
+
+        /// <summary>Kapanma hareketi yerine oturdu. Sessiz değişimde yayınlanmaz.</summary>
+        public event Action OnImpact;
+
+        public Transform GraphicTarget => graphicTarget != null ? graphicTarget : transform;
 
         private void Awake()
         {
             if (graphicTarget == null) graphicTarget = transform;
             _initialLocalPosition = graphicTarget.localPosition;
-            _initialLocalScale = graphicTarget.localScale;
         }
 
         private void OnEnable()
@@ -69,37 +73,17 @@ namespace New_Scripts.Door
             }
         }
 
+        // Ölçek tween'i yok: collider graphicTarget'ta, ölçek onu da büyütürdü. Çarpma hissini teller verir.
         private void PlayOpenAnimation()
         {
             _activeSequence?.Kill();
             _activeSequence = DOTween.Sequence();
 
-            bool isHorizontal = Mathf.Abs(openTargetX) > Mathf.Abs(openTargetY);
-            Vector3 squashedScale;
-            Vector3 stretchedScale;
-
-            if (isHorizontal)
-            {
-                squashedScale = new Vector3(_initialLocalScale.x * 0.8f, _initialLocalScale.y * 1.15f, _initialLocalScale.z);
-                stretchedScale = new Vector3(_initialLocalScale.x * 1.2f, _initialLocalScale.y * 0.85f, _initialLocalScale.z);
-            }
-            else
-            {
-                squashedScale = new Vector3(_initialLocalScale.x * 1.15f, _initialLocalScale.y * 0.8f, _initialLocalScale.z);
-                stretchedScale = new Vector3(_initialLocalScale.x * 0.85f, _initialLocalScale.y * 1.2f, _initialLocalScale.z);
-            }
-
-            _activeSequence.Append(graphicTarget.DOScale(squashedScale, openDuration * 0.2f)
-                .SetEase(Ease.OutQuad));
-
             Vector3 targetPosition = new Vector3(_initialLocalPosition.x + openTargetX, _initialLocalPosition.y + openTargetY, _initialLocalPosition.z);
+            // Baştaki bekleme, kopan telin okunması için.
+            _activeSequence.AppendInterval(openDuration * 0.2f);
             _activeSequence.Append(graphicTarget
                 .DOLocalMove(targetPosition, openDuration * 0.8f).SetEase(Ease.OutBack));
-
-            _activeSequence.Join(graphicTarget.DOScale(stretchedScale, openDuration * 0.4f)
-                .SetEase(Ease.OutQuad));
-
-            _activeSequence.Append(graphicTarget.DOScale(_initialLocalScale, openDuration * 0.2f));
         }
 
         private void PlayCloseAnimation()
@@ -107,43 +91,12 @@ namespace New_Scripts.Door
             _activeSequence?.Kill();
             _activeSequence = DOTween.Sequence();
 
-            bool isHorizontal = Mathf.Abs(openTargetX) > Mathf.Abs(openTargetY);
-            Vector3 prepScale;
-            Vector3 impactScale;
-            Vector3 bounceScale;
-
-            if (isHorizontal)
-            {
-                prepScale = new Vector3(_initialLocalScale.x * 1.1f, _initialLocalScale.y * 0.9f, _initialLocalScale.z);
-                impactScale = new Vector3(_initialLocalScale.x * 0.6f, _initialLocalScale.y * 1.3f, _initialLocalScale.z);
-                bounceScale = new Vector3(_initialLocalScale.x * 1.05f, _initialLocalScale.y * 0.95f, _initialLocalScale.z);
-            }
-            else
-            {
-                prepScale = new Vector3(_initialLocalScale.x * 0.9f, _initialLocalScale.y * 1.1f, _initialLocalScale.z);
-                impactScale = new Vector3(_initialLocalScale.x * 1.3f, _initialLocalScale.y * 0.6f, _initialLocalScale.z);
-                bounceScale = new Vector3(_initialLocalScale.x * 0.95f, _initialLocalScale.y * 1.05f, _initialLocalScale.z);
-            }
+            bool silent = roomDoorContext != null && roomDoorContext.IsSilentChange;
 
             _activeSequence.Append(graphicTarget.DOLocalMove(_initialLocalPosition, closeDuration)
                 .SetEase(Ease.InCubic));
 
-            _activeSequence.Join(graphicTarget.DOScale(prepScale, closeDuration * 0.5f));
-
-            _activeSequence.AppendCallback(() =>
-            {
-                TriggerImpactVFX();
-            });
-
-            _activeSequence.Append(graphicTarget.DOScale(impactScale, 0.08f).SetEase(Ease.OutQuad));
-
-            _activeSequence.Append(graphicTarget.DOScale(bounceScale, 0.08f).SetEase(Ease.InOutQuad));
-            _activeSequence.Append(graphicTarget.DOScale(_initialLocalScale, 0.05f));
-        }
-
-        private void TriggerImpactVFX()
-        {
-            Debug.Log("[Door Juice] Kapı yere çarptı! Ağır çarpma hissi tetiklendi.");
+            if (!silent) _activeSequence.AppendCallback(() => OnImpact?.Invoke());
         }
 
         private void OnDrawGizmosSelected()

@@ -56,6 +56,7 @@ MonoBehaviour:
   followLerpSpeed: 5
   lookAheadMultiplier: 0.15
   lookAheadLerpSpeed: 5
+  speedNormalizationReference: 70
   transitionCurve:
     serializedVersion: 2
     m_Curve:
@@ -102,7 +103,7 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
     ImpulseDuration: 0.2
-    ImpulseType: 2
+    ImpulseType: 0
     DissipationRate: 0.25
     RawSignal: {fileID: 0}
     AmplitudeGain: 1
@@ -150,3 +151,4 @@ MonoBehaviour:
   roomManager: {fileID: 0}
   sfxPlayChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
   transitionSoundCue: {fileID: 11400000, guid: 94c40515ed9756940ae5e70869550354, type: 2}
+  vibrationSettings: {fileID: 0}

@@ -1,6 +1,6 @@
 # Ölüm ve yeniden doğma
 
-*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-11-29 (güneş saati ölümü; önceki: 2026-11-23 `PlayerHealth.LastKiller`, 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`).*
+*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-12-01 (ölüm sarsıntısı; önceki: 2026-11-29 güneş saati ölümü, 2026-11-23 `PlayerHealth.LastKiller`, 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`).*
 
 ## Tasarım niyeti
 
@@ -28,7 +28,7 @@ Can barı yok, tek temas öldürür. Ölüm hızlı ve ucuz olmalı ki "bir daha
 
 - **Parçacıklar (`DeathBurst`).** Görünen karakterin (`PlayerController.SpriteRenderer`, `Animation` çocuğu) o anki animasyon karesinin dolu pikselleri `cellTexels × cellTexels` hücrelere bölünür (`DeathBurstMath.BuildPixelCells`); her hücre kendi ortalama renginde kare bir parçacık olur (2 piksel: ~250 parçacık). Pikseller RenderTexture üzerinden okunur (doku okunabilir olmak zorunda değil), sprite karesi başına bir kez hesaplanıp saklanır; renderer'lar önceden üretilip yeniden kullanılır. Parçacıklar merkezden dışa üstel yavaşlayan hızla (yayılma ≈ `spread` birim), gecikmeli yerçekimiyle saçılır; dönme ve şekil bozulması yok; sönerken yanıp sönüp kaybolur (`duration` 0,6 sn). Oyuncunun ölüm hızının bir kısmı (`velocityInherit`) parçacıklara geçer.
 - **Beyaz flaş.** `Mat_Player`'ın shader'ına (`PaletteSwap`) `_FlashAmount` eklendi. `DeathBurst`, gövde sprite'ının kopyasını aynı materyalle ve `_FlashAmount = 1` ile `flashFrames` kare gösterir (oyuncunun kendi renderer'ına dokunulmaz, çünkü oyuncu `SetActive(false)` olur). Palet değişimi (`_Blend`) açıksa parçacık renkleri ham dokudan okunduğu için farklı olabilir.
-- **Hitstop ve sarsıntı.** `HitStopEvents.RequestHitStop(hitstopSeconds)` (0,09 sn) ve `CameraController.ShakeImpulse` (ölüm hızı yönünde, `shakeForce`). Parçacıklar hitstop boyunca yerinde durur. Sarsıntının px karşılığı önizlemeyle birebir değil; `shakeForce` oyunda ayarlanır.
+- **Hitstop ve sarsıntı.** `HitStopEvents.RequestHitStop(hitstopSeconds)` (0,09 sn) ve `CameraController.ShakeImpulse` (ölüm hızı yönünde, `shakeForce`). Parçacıklar hitstop boyunca yerinde durur. Sarsıntının px karşılığı önizlemeyle birebir değil; `shakeForce` oyunda ayarlanır (şu an 0,3 ≈ 0,3 birim; eski 15 ekranın üçte biri kadar sallıyordu, bkz. [`camera.md`](camera.md#sarsıntı)).
 - **CRT notu.** Ekran 480×360'a indiği için 2 sprite pikseli (≈1,3 sanat pikseli) titreyebilir; asit damlaları bu yüzden en az 2 sanat pikseli. Titrerse `cellTexels` 3'e çıkarılır.
 - **Kafa.** Şimdilik `DeathHeadPlaceholder.png` (pembe daire); gerçek pixel art gelince `DeathBurstSettings.asset` içindeki `headSprite` ve `headStartOffsetY` (şu an 0,55) değişir. Kafayı `DeathBurst` yönetmez: asitte `AcidHeadPool`, diğer ölümlerde `GroundHeadPool` bırakır (aşağıda).
 

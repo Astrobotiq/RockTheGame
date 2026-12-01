@@ -1,6 +1,6 @@
 # Kamera
 
-*Son kod doğrulaması: 2026-11-15 (derleme, EditMode testleri ve Play Mode'da kare kare ölçüm; gamepad denemesi yapılmadı).*
+*Son kod doğrulaması: 2026-12-01 (sarsıntı, Play Mode ölçümü; önceki: 2026-11-15 derleme, EditMode testleri ve Play Mode'da kare kare ölçüm). Gamepad denemesi yapılmadı.*
 
 ## Tasarım niyeti
 
@@ -36,6 +36,12 @@ Kamera oyuncuyu hızına göre öne bakarak takip eder; oda sınırında durur. 
 - Hit sarsıntısı (`CinemachineImpulseListener`) çerçeve kameralarına da kopyalanır.
 
 **Oda geçişi / ışınlama:** `PrepareForTransition` çerçeve kamerasını kesip bırakır (pan, şu an ekranda görünen boyla başlar). `SnapToRoomBounds` kesip bırakır ve bir bayrak koyar; bir sonraki `LateUpdate`'te oyuncu çerçeve bölgesindeyse çerçeve kamerası blend'siz (kesme) devreye girer (oda o anda henüz uyuyor olabileceği için hemen değil).
+
+## Sarsıntı
+
+Ölüm, dash ve slingshot sarsıntıları `CameraController`'daki tek `CinemachineImpulseSource`'tan çıkar. Tipi **`Uniform`** (`Prefab/New/Managers/CameraManager.prefab`): her odada aynı güçte hissedilir. `Propagating`/`Dissipating` yapılmamalı: sarsıntı sabit duran `CameraManager` objesinden yayılır ve ondan uzak odalarda zayıflayıp kaybolur (2026-12-01 ölçümü).
+
+En büyük kayma verilen `velocity` büyüklüğüne yaklaşık eşittir (1 ≈ 1 birim): ölüm 0,3 (`DeathBurstSettings.shakeForce`), dash 0,5 (`PlayerStats.DashImpactMultiplier`), slingshot 1 (`SlingshotState`, normalize yön). Değerler gamepad ile denenmeli.
 
 ## Editörde
 

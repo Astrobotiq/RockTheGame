@@ -21,6 +21,14 @@ namespace New_Scripts.Player.States
         /// <summary>Bu fizik adımında dash bir malzemeyi yarıyor; oyuncunun FixedUpdate'inden önce çağrılır.</summary>
         public void Resist() => _resisted = true;
 
+        /// <summary>Dash yönü yerçekimine göre çapraz aşağı mı; <paramref name="direction"/> normalize.</summary>
+        public static bool IsHyperDirection(Vector2 direction, int gravitySign, float minAxis) =>
+            -direction.y * gravitySign >= minAxis && Mathf.Abs(direction.x) >= minAxis;
+
+        /// <summary>Hyper'ın çıkış hızı: yatayda yalnızca yön işareti, dikeyde yerçekimine karşı.</summary>
+        public static Vector2 HyperVelocity(float directionX, float speedX, float jumpVelocity, float yMultiplier, int gravitySign) =>
+            new Vector2(Mathf.Sign(directionX) * speedX, jumpVelocity * yMultiplier * gravitySign);
+
         public DashState(PlayerController context, Vector2 direction)
         {
             _context = context;

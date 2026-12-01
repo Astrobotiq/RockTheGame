@@ -37,6 +37,11 @@ MonoBehaviour:
   DashEndMomentumMultiplier: 0.28
   DashMaterialSpeedMultiplier: 0.5
   SlingshotSwapMinSpeed: 20
+  HyperEnabled: 1
+  HyperSpeedX: 30
+  HyperJumpYMultiplier: 0.5
+  HyperRefillDelay: 0.1
+  HyperMinAxis: 0.3
   MovingNodeLaunchMultiplier: 1
   MovingNodeCarryDecayTime: 0.6
   MovingNodeInertia: 0.6

@@ -71,6 +71,15 @@ namespace RockTheGame.Tests.EditMode
             AssertEntry(AirEntry.WallDrop(carried, 0.2f), false, wallClimb: 0.2f, carried: carried);
         }
 
+        [Test]
+        public void Hyper_SameAsGroundJump_WithHyperFlag()
+        {
+            AssertEntry(AirEntry.Hyper(), true, variable: true);
+            Assert.IsTrue(AirEntry.Hyper().IsHyper);
+            Assert.IsFalse(AirEntry.Jump(false).IsHyper);
+            Assert.IsFalse(AirEntry.Fall().IsHyper);
+        }
+
         [TestCase(16f, 32f, 0.2f)]
         [TestCase(15f, 32f, 0.2f)]
         [TestCase(12f, 50f, 0.1f)]

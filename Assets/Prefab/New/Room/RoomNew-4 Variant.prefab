@@ -242,7 +242,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.078431375, g: 0.047058824, b: 0.10980392, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -423,7 +423,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 0.078431375, g: 0.047058824, b: 0.10980392, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -27607,6 +27607,18 @@ PrefabInstance:
       propertyPath: m_fontSize
       value: 18
       objectReference: {fileID: 0}
+    - target: {fileID: 4555417331346973387, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 4555417331346973387, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 4555417331346973387, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.r
+      value: 0.078431375
+      objectReference: {fileID: 0}
     - target: {fileID: 5113079587338460092, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
       propertyPath: m_Name
       value: Tutorial-Animation-TextEffect (2)
@@ -27623,6 +27635,18 @@ PrefabInstance:
       propertyPath: tagEffects.Array.data[0].effect
       value: 
       objectReference: {fileID: 11400000, guid: 83462067908d88541aa644e5f17102a1, type: 2}
+    - target: {fileID: 5693471089642781417, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_Color.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 5693471089642781417, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_Color.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 5693471089642781417, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_Color.r
+      value: 0.078431375
+      objectReference: {fileID: 0}
     - target: {fileID: 5704263177807954623, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
       propertyPath: m_SizeDelta.x
       value: 3
@@ -27650,6 +27674,18 @@ PrefabInstance:
     - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
       propertyPath: m_fontSize
       value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.r
+      value: 0.078431375
       objectReference: {fileID: 0}
     - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
       propertyPath: m_fontSizeBase
@@ -27821,6 +27857,18 @@ PrefabInstance:
       propertyPath: m_fontSize
       value: 18
       objectReference: {fileID: 0}
+    - target: {fileID: 4555417331346973387, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 4555417331346973387, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 4555417331346973387, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.r
+      value: 0.078431375
+      objectReference: {fileID: 0}
     - target: {fileID: 5113079587338460092, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
       propertyPath: m_Name
       value: Tutorial-Animation-TextEffect (1)
@@ -27837,6 +27885,18 @@ PrefabInstance:
       propertyPath: tagEffects.Array.data[0].effect
       value: 
       objectReference: {fileID: 11400000, guid: 83462067908d88541aa644e5f17102a1, type: 2}
+    - target: {fileID: 5693471089642781417, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_Color.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 5693471089642781417, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_Color.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 5693471089642781417, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_Color.r
+      value: 0.078431375
+      objectReference: {fileID: 0}
     - target: {fileID: 5704263177807954623, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
       propertyPath: m_SizeDelta.x
       value: 3
@@ -27864,6 +27924,18 @@ PrefabInstance:
     - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
       propertyPath: m_fontSize
       value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
+      propertyPath: m_fontColor.r
+      value: 0.078431375
       objectReference: {fileID: 0}
     - target: {fileID: 8390918333310905004, guid: 840532ffbb6f37d4f81d563a151a6a98, type: 3}
       propertyPath: m_fontSizeBase

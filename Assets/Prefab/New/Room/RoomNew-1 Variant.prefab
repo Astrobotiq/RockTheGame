@@ -70,6 +70,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 296267131865717313, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_fontColor.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 296267131865717313, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_fontColor.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 296267131865717313, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_fontColor.r
+      value: 0.078431375
+      objectReference: {fileID: 0}
     - target: {fileID: 342547967484541846, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: m_LocalPosition.x
       value: 122.5
@@ -30530,6 +30542,30 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: -10.3
       objectReference: {fileID: 0}
+    - target: {fileID: 5716788981659456038, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_fontColor.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 5716788981659456038, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_fontColor.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 5716788981659456038, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_fontColor.r
+      value: 0.078431375
+      objectReference: {fileID: 0}
+    - target: {fileID: 6748389879320882183, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_fontColor.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 6748389879320882183, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_fontColor.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 6748389879320882183, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_fontColor.r
+      value: 0.078431375
+      objectReference: {fileID: 0}
     - target: {fileID: 7041505184054556484, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: m_CompositePaths.m_Paths.Array.size
       value: 4
@@ -34733,6 +34769,18 @@ PrefabInstance:
     - target: {fileID: 7672023630951347784, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: m_Tiles.Array.data[21].second.m_TileObjectToInstantiateIndex
       value: 65535
+      objectReference: {fileID: 0}
+    - target: {fileID: 8369903916497748579, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_Color.b
+      value: 0.10980392
+      objectReference: {fileID: 0}
+    - target: {fileID: 8369903916497748579, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_Color.g
+      value: 0.047058824
+      objectReference: {fileID: 0}
+    - target: {fileID: 8369903916497748579, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_Color.r
+      value: 0.078431375
       objectReference: {fileID: 0}
     - target: {fileID: 8733263020147822266, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: m_ChunkCullingBounds.x

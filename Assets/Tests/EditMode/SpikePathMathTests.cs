@@ -146,6 +146,42 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void InnerSpikeHeight_ClampsOnSmallRadii()
+        {
+            // core .24, H .6, innerLimit = 0.9 * yarıçap
+            Assert.That(SpikePathMath.InnerSpikeHeight(.6f, .24f, .9f * 3f), Is.EqualTo(.6f));
+            Assert.That(SpikePathMath.InnerSpikeHeight(.6f, .24f, .9f * 1f), Is.EqualTo((.9f - .12f - .1f) / 1.4f).Within(1e-5f));
+            Assert.That(SpikePathMath.InnerSpikeHeight(.6f, .24f, .9f * .2f), Is.EqualTo(0f));
+            Assert.That(SpikePathMath.InnerSpikeHeight(.6f, .24f, float.PositiveInfinity), Is.EqualTo(.6f));
+        }
+
+        [Test]
+        public void KillBand_Asymmetric_EqualHeightsMatchSymmetric()
+        {
+            foreach (SpikeDirection d in System.Enum.GetValues(typeof(SpikeDirection)))
+                Assert.That(SpikePathMath.KillBand(d, .24f, .6f, .6f, .35f),
+                    Is.EqualTo(SpikePathMath.KillBand(d, .24f, .6f, .35f)).Using(new Vector2EqualityComparer(1e-5f)));
+        }
+
+        [Test]
+        public void KillBand_Asymmetric_StaysInsideShortenedSide()
+        {
+            const float core = .24f, hOut = .6f, hIn = .2f, kf = .35f;
+            float outer = core * .5f + hOut * kf;
+            float inner = core * .5f + hIn * kf;
+
+            var both = SpikePathMath.KillBand(SpikeDirection.Both, core, hOut, hIn, kf);
+            Assert.That(both.x + both.y, Is.EqualTo(outer).Within(1e-5f));
+            Assert.That(both.y - both.x, Is.EqualTo(inner).Within(1e-5f));
+
+            var inward = SpikePathMath.KillBand(SpikeDirection.Inward, core, hOut, hIn, kf);
+            Assert.That(inward.y - inward.x, Is.EqualTo(inner).Within(1e-5f));
+
+            Assert.That(SpikePathMath.KillBand(SpikeDirection.Outward, core, hOut, hIn, kf),
+                Is.EqualTo(SpikePathMath.KillBand(SpikeDirection.Outward, core, hOut, kf)));
+        }
+
+        [Test]
         public void OffsetAndTrim_ShortensBothEnds()
         {
             var p = SpikePathMath.BuildSubPaths(SpikePathShape.Line, Vector2.zero, 0f, 10f, new List<Vector2>())[0];

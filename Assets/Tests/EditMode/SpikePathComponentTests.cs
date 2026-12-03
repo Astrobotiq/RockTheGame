@@ -76,6 +76,20 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void SmallRadius_ShortensInnerSpikes()
+        {
+            sp.radii = new Vector2(1f, 1f);
+            sp.Rebuild();
+            var uv = new List<Vector2>();
+            sp.GetComponent<MeshFilter>().sharedMesh.GetUVs(0, uv);
+
+            Assert.That(sp.InnerExtentClamped, Is.True);
+            Assert.That(uv.Min(v => v.y), Is.GreaterThanOrEqualTo(-.9f - 1e-4f)); // 0.9 * yarıçap
+            var band = sp.CurrentKillBand;
+            Assert.That(band.y - band.x, Is.LessThan(.12f + .6f * .35f)); // iç kenar kısalan dikenle gelir
+        }
+
+        [Test]
         public void QuartzStyle_UsesQuartzKillFraction()
         {
             sp.style = SpikeStyle.Quartz;

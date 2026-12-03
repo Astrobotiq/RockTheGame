@@ -13,6 +13,10 @@ namespace New_Scripts.Death
         public const float MaxAngleStepDeg = 5f;
         /// <summary>Ardışık iki örnek arasındaki en büyük kiriş uzunluğu.</summary>
         public const float MaxSegmentLength = 0.5f;
+        /// <summary>Şeridin dikenli tarafta diken boyunun kaç katı uzandığı (Kuvars prizması, nefes, kontur payı).</summary>
+        public const float SpikeReach = 1.4f;
+        /// <summary>Şeridin kenarında bırakılan pay (birim).</summary>
+        public const float EdgePadding = 0.1f;
 
         public static Vector2 OvalPointAtPolarAngle(float radiusX, float radiusY, float angleDeg)
         {
@@ -126,6 +130,29 @@ namespace New_Scripts.Death
             float reach = spikeHeight * killFraction;
             float offset = reach * 0.5f;
             return new Vector2(dir == SpikeDirection.Outward ? offset : -offset, (core + reach) * 0.5f);
+        }
+
+        /// <summary>
+        /// Dış ve iç tarafta farklı diken boyu için öldürme bandı: <paramref name="hOut"/> dışa,
+        /// <paramref name="hIn"/> merkeze bakan taraf. Bant iki tarafta da o tarafın dolu dibinde biter.
+        /// </summary>
+        public static Vector2 KillBand(SpikeDirection dir, float core, float hOut, float hIn, float killFraction)
+        {
+            if (dir == SpikeDirection.Outward) return KillBand(dir, core, hOut, killFraction);
+            if (dir == SpikeDirection.Inward) return KillBand(dir, core, hIn, killFraction);
+
+            float outer = KillHalfThickness(core, hOut, killFraction);
+            float inner = KillHalfThickness(core, hIn, killFraction);
+            return new Vector2((outer - inner) * 0.5f, (outer + inner) * 0.5f);
+        }
+
+        /// <summary>
+        /// Merkeze bakan taraftaki diken boyu: şerit <paramref name="innerLimit"/> uzaklığını aşmayacak kadar
+        /// kısaltılır (küçük yarıçapta iç kenar katlanmasın). Çizgide sınır sonsuzdur.
+        /// </summary>
+        public static float InnerSpikeHeight(float spikeHeight, float core, float innerLimit)
+        {
+            return Mathf.Clamp((innerLimit - core * 0.5f - EdgePadding) / SpikeReach, 0f, spikeHeight);
         }
 
         /// <summary>

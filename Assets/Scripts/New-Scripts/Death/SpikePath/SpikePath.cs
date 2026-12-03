@@ -12,13 +12,13 @@ namespace New_Scripts.Death
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class SpikePath : MonoBehaviour
     {
-        // Dikenli tarafta Kuvars'ın uzun orta prizması, nefes ve kontur için pay.
-        private const float SpikeReach = 1.4f;
-        private const float EdgePadding = 0.1f;
         private const float MinSize = 0.01f;
+        // Şerit iç tarafta merkeze en çok yarıçapın bu oranı kadar yaklaşır.
+        private const float InnerLimitFraction = 0.9f;
 
         private static readonly int StyleId = Shader.PropertyToID("_Style");
         private static readonly int SpikeHeightId = Shader.PropertyToID("_SpikeHeight");
+        private static readonly int SpikeHeightInId = Shader.PropertyToID("_SpikeHeightIn");
         private static readonly int SpacingId = Shader.PropertyToID("_Spacing");
         private static readonly int CoreId = Shader.PropertyToID("_Core");
         private static readonly int TaperId = Shader.PropertyToID("_Taper");
@@ -58,8 +58,26 @@ namespace New_Scripts.Death
 
         /// <summary>x = normal yönünde ofset, y = edgeRadius. Ayar atanmamışsa sıfır.</summary>
         public Vector2 CurrentKillBand => settings != null
-            ? SpikePathMath.KillBand(direction, coreThickness, spikeHeight, settings.KillFraction(style))
+            ? SpikePathMath.KillBand(direction, coreThickness, spikeHeight, InnerHeight, settings.KillFraction(style))
             : Vector2.zero;
+
+        /// <summary>İç taraftaki dikenler yarıçap yüzünden kısaldı (ya da hiç sığmadı).</summary>
+        public bool InnerExtentClamped => InnerHeight < spikeHeight;
+
+        private Vector2 AngularSize =>
+            Vector2.Max(shape == SpikePathShape.RoundedBox ? halfSize : radii, new Vector2(MinSize, MinSize));
+
+        // Merkeze bakan tarafın diken boyu. Dışa yönde o tarafta diken yoktur, sınırlama sayılmaz.
+        private float InnerHeight
+        {
+            get
+            {
+                if (direction == SpikeDirection.Outward) return spikeHeight;
+                Vector2 size = AngularSize;
+                float limit = shape == SpikePathShape.Line ? float.PositiveInfinity : InnerLimitFraction * Mathf.Min(size.x, size.y);
+                return SpikePathMath.InnerSpikeHeight(spikeHeight, coreThickness, limit);
+            }
+        }
 
         private void OnEnable()
         {
@@ -89,12 +107,11 @@ namespace New_Scripts.Death
 
         public void Rebuild()
         {
-            float spiky = coreThickness * 0.5f + spikeHeight * SpikeReach + EdgePadding;
-            float bare = coreThickness * 0.5f + EdgePadding;
-            float extentOut = direction == SpikeDirection.Inward ? bare : spiky;
-            float extentIn = direction == SpikeDirection.Outward ? bare : spiky;
+            float bare = coreThickness * 0.5f + SpikePathMath.EdgePadding;
+            float extentOut = direction == SpikeDirection.Inward ? bare : bare + spikeHeight * SpikePathMath.SpikeReach;
+            float extentIn = direction == SpikeDirection.Outward ? bare : bare + InnerHeight * SpikePathMath.SpikeReach;
 
-            Vector2 size = Vector2.Max(shape == SpikePathShape.RoundedBox ? halfSize : radii, new Vector2(MinSize, MinSize));
+            Vector2 size = AngularSize;
             // İç tarafta şerit kendi üstüne katlanmasın.
             float corner = SpikePathMath.ClampCornerRadius(size, cornerRadius, extentIn);
 
@@ -147,6 +164,7 @@ namespace New_Scripts.Death
             meshRenderer.GetPropertyBlock(_block);
             _block.SetFloat(StyleId, (float)style);
             _block.SetFloat(SpikeHeightId, spikeHeight);
+            _block.SetFloat(SpikeHeightInId, InnerHeight);
             _block.SetFloat(SpacingId, spacing);
             _block.SetFloat(CoreId, coreThickness);
             _block.SetFloat(TaperId, taperLength);

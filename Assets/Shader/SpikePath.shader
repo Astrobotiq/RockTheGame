@@ -18,6 +18,7 @@ Shader "RockTheGame/SpikePath"
         [Header(Per instance (written by SpikePath))]
         [Enum(Soft,0,Quartz,1)] _Style ("Style", Float) = 0
         _SpikeHeight ("Spike Height", Float) = 0.6
+        _SpikeHeightIn ("Spike Height (inner side)", Float) = 0.6
         _Spacing ("Spacing", Float) = 0.45
         _Core ("Core Thickness", Float) = 0.24
         _Taper ("Taper Length", Float) = 1.2
@@ -62,7 +63,7 @@ Shader "RockTheGame/SpikePath"
             };
 
             fixed4 _Light, _Mid, _Dark, _Ink;
-            float _OutlineWidth, _SpikeHeight, _Spacing, _Core, _Taper, _Dir;
+            float _OutlineWidth, _SpikeHeight, _SpikeHeightIn, _Spacing, _Core, _Taper, _Dir;
 
             v2f vert(appdata_t v)
             {
@@ -112,6 +113,8 @@ Shader "RockTheGame/SpikePath"
                 float nn = n * side - _Core * 0.5;              // gövde yüzeyinden dışa
                 float d = 1e3;
                 float ci = floor(s / w - off);
+                // Merkeze bakan taraf küçük yarıçapta kısalır; 0 ise o tarafta yalnız gövde kalır.
+                float height = side > 0.0 ? _SpikeHeight : _SpikeHeightIn;
 
                 for (int k = -1; k <= 1; k++)
                 {
@@ -120,7 +123,7 @@ Shader "RockTheGame/SpikePath"
                     // Halkada dikişin iki yanındaki komşu aynı diken olmalı.
                     float id = closed ? i - count * floor((i + 0.5) / count) : i;
                     float hj = hash(id * 1.7 + side * 13.0 + layer * 31.0);
-                    float h = _SpikeHeight * (layer > 0.5 ? 0.55 + 0.25 * hj : 0.85 + 0.30 * hj);
+                    float h = height * (layer > 0.5 ? 0.55 + 0.25 * hj : 0.85 + 0.30 * hj);
                     h *= 1.0 + 0.06 * sin(_Time.y * 2.2 + id * 1.3 + side); // nefes
                     h *= taper(closed ? 1e3 : min(sc, L - sc), _Taper);
                     if (h < 0.02) continue;
@@ -166,7 +169,8 @@ Shader "RockTheGame/SpikePath"
                 float inner = 1.0 - smoothstep(-aa, aa, d);
 
                 // Yumuşak: gövdeden uca degrade, parlak uç, yol boyunca ağır dalga
-                float t = saturate(abs(n) / (_Core * 0.5 + _SpikeHeight));
+                float sideHeight = n < 0.0 && _SpikeHeightIn > 0.0 ? _SpikeHeightIn : _SpikeHeight;
+                float t = saturate(abs(n) / (_Core * 0.5 + sideHeight));
                 float3 col = lerp(_Dark.rgb, _Mid.rgb, smoothstep(0.1, 0.8, t));
                 col = lerp(col, _Light.rgb, smoothstep(0.75, 1.0, t) * 0.7);
                 // Halkada dalga sayısı tam olmalı, yoksa dikişte renk atlar.

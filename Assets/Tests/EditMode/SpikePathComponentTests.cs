@@ -17,6 +17,9 @@ namespace RockTheGame.Tests
             settings = ScriptableObject.CreateInstance<SpikePathSettingsSO>();
             sp = new GameObject("SpikePathTest").AddComponent<SpikePath>();
             sp.settings = settings;
+            // Beklenen sayılar bu ölçülere göre; bileşenin varsayılanlarından bağımsız.
+            sp.spikeHeight = 0.6f;
+            sp.coreThickness = 0.24f;
         }
 
         [TearDown]

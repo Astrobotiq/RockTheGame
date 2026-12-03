@@ -38,9 +38,9 @@ namespace New_Scripts.Death
         [Header("Görünüş")]
         public SpikeStyle style = SpikeStyle.Soft;
         public SpikeDirection direction = SpikeDirection.Both;
-        [Min(0f)] public float spikeHeight = 0.6f;
-        [Min(0.05f)] public float spacing = 0.45f;
-        [Min(0f)] public float coreThickness = 0.24f;
+        [Min(0f)] public float spikeHeight = 1.0f;
+        [Min(0.05f)] public float spacing = 0.6f;
+        [Min(0f)] public float coreThickness = 0.16f;
         [Min(0f)] public float taperLength = 1.2f;
 
         [Header("Hedefe otur")]

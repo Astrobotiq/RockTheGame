@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace New_Scripts.Death
@@ -33,5 +34,14 @@ namespace New_Scripts.Death
         public Vector2 Tangent;
         /// <summary>Yol başından itibaren kümülatif kiriş uzunluğu.</summary>
         public float S;
+    }
+
+    /// <summary>Görünür tek bir parça; S her parçada 0'dan başlar.</summary>
+    public sealed class SubPath
+    {
+        public List<PathSample> Samples;
+        public float Length;
+        /// <summary>Tam halka: son örnek ilkinin konumunu S = Length ile tekrarlar.</summary>
+        public bool Closed;
     }
 }

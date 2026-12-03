@@ -71,6 +71,125 @@ namespace New_Scripts.Death
             return BuildSamples(points);
         }
 
+        /// <summary>
+        /// Şekli görünür aralıklarına böler. Yay/kutuda aralıklar derece (x başlangıç, y bitiş), boş liste kapalı
+        /// tam halka; çizgide soldan ölçülen birim, boş liste tam çizgi.
+        /// </summary>
+        public static List<SubPath> BuildSubPaths(SpikePathShape shape, Vector2 size, float cornerRadius, float lineLength, IReadOnlyList<Vector2> visibleRanges)
+        {
+            var paths = new List<SubPath>();
+            if (shape == SpikePathShape.Line)
+            {
+                if (visibleRanges.Count == 0) paths.Add(LinePath(lineLength, 0f, lineLength));
+                foreach (var range in visibleRanges) paths.Add(LinePath(lineLength, range.x, range.y));
+                return paths;
+            }
+
+            if (visibleRanges.Count == 0)
+            {
+                var loop = SampleAngles(shape, size, cornerRadius, 0f, 360f);
+                CloseSeam(loop);
+                paths.Add(ToSubPath(loop, true));
+                return paths;
+            }
+
+            foreach (var range in visibleRanges)
+                paths.Add(ToSubPath(SampleAngles(shape, size, cornerRadius, range.x, range.y), false));
+            return paths;
+        }
+
+        public static float KillHalfThickness(float core, float spikeHeight, float killFraction)
+        {
+            return core * 0.5f + spikeHeight * killFraction;
+        }
+
+        /// <summary>Öldürme bandı: x = normal yönünde ofset, y = edgeRadius.</summary>
+        public static Vector2 KillBand(SpikeDirection dir, float core, float spikeHeight, float killFraction)
+        {
+            if (dir == SpikeDirection.Both) return new Vector2(0f, KillHalfThickness(core, spikeHeight, killFraction));
+
+            // Tek yönlü bant: gövdenin dikensiz yüzünden dikenli taraftaki dolu dibe kadar.
+            float reach = spikeHeight * killFraction;
+            float offset = reach * 0.5f;
+            return new Vector2(dir == SpikeDirection.Outward ? offset : -offset, (core + reach) * 0.5f);
+        }
+
+        /// <summary>
+        /// Noktaları normal boyunca kaydırır ve açık yolun iki ucundan, yol uzunluğu (S) boyunca
+        /// <paramref name="trimEachEnd"/> keser. Geriye uzunluk kalmazsa boş liste döner.
+        /// </summary>
+        public static List<Vector2> OffsetAndTrim(SubPath path, float offset, float trimEachEnd)
+        {
+            float trim = path.Closed ? 0f : trimEachEnd;
+            float from = trim;
+            float to = path.Length - trim;
+            var points = new List<Vector2>();
+            if (to <= from) return points;
+
+            var samples = path.Samples;
+            for (int i = 1; i < samples.Count; i++)
+            {
+                PathSample a = samples[i - 1];
+                PathSample b = samples[i];
+                if (b.S <= from || a.S >= to) continue;
+
+                if (points.Count == 0) points.Add(OffsetPointAt(a, b, offset, from));
+                points.Add(OffsetPointAt(a, b, offset, Mathf.Min(b.S, to)));
+            }
+
+            return points;
+        }
+
+        /// <summary>Öldürme alanının hedefe bakan kenarı hedeften fitGap uzakta olacak orta çizgi boyu.</summary>
+        public static float FitCenterline(float targetExtent, float fitGap, SpikeDirection dir, float core, float spikeHeight, float killFraction)
+        {
+            Vector2 band = KillBand(dir, core, spikeHeight, killFraction);
+            return targetExtent + fitGap - band.x + band.y;
+        }
+
+        private static SubPath LinePath(float lineLength, float from, float to)
+        {
+            float left = -lineLength * 0.5f;
+            var start = new PathSample { Position = new Vector2(left + from, 0f), Normal = Vector2.up, Tangent = Vector2.right, S = 0f };
+            var end = start;
+            end.Position = new Vector2(left + to, 0f);
+            end.S = to - from;
+            return ToSubPath(new List<PathSample> { start, end }, false);
+        }
+
+        private static SubPath ToSubPath(List<PathSample> samples, bool closed)
+        {
+            return new SubPath { Samples = samples, Length = samples[samples.Count - 1].S, Closed = closed };
+        }
+
+        // Son örneği ilkinin konumuna oturtur; dikişteki teğet/normal iki komşudan merkezi farkla hesaplanır.
+        private static void CloseSeam(List<PathSample> loop)
+        {
+            int last = loop.Count - 1;
+            PathSample first = loop[0];
+            PathSample previous = loop[last - 1];
+
+            first.Tangent = (loop[1].Position - previous.Position).normalized;
+            first.Normal = OutwardNormal(first.Tangent, first.Position);
+            loop[0] = first;
+
+            PathSample end = first;
+            end.S = previous.S + Vector2.Distance(previous.Position, first.Position);
+            loop[last] = end;
+        }
+
+        private static Vector2 OffsetPointAt(PathSample a, PathSample b, float offset, float s)
+        {
+            float t = Mathf.InverseLerp(a.S, b.S, s);
+            return Vector2.Lerp(a.Position + a.Normal * offset, b.Position + b.Normal * offset, t);
+        }
+
+        private static Vector2 OutwardNormal(Vector2 tangent, Vector2 position)
+        {
+            var normal = new Vector2(tangent.y, -tangent.x);
+            return Vector2.Dot(normal, position) < 0f ? -normal : normal;
+        }
+
         private static Vector2 Direction(float angleDeg)
         {
             float rad = angleDeg * Mathf.Deg2Rad;
@@ -109,10 +228,7 @@ namespace New_Scripts.Death
                 if (i > 0) s += Vector2.Distance(points[i - 1], points[i]);
 
                 Vector2 tangent = (points[Mathf.Min(i + 1, points.Count - 1)] - points[Mathf.Max(i - 1, 0)]).normalized;
-                var normal = new Vector2(tangent.y, -tangent.x);
-                if (Vector2.Dot(normal, points[i]) < 0f) normal = -normal;
-
-                samples.Add(new PathSample { Position = points[i], Normal = normal, Tangent = tangent, S = s });
+                samples.Add(new PathSample { Position = points[i], Normal = OutwardNormal(tangent, points[i]), Tangent = tangent, S = s });
             }
 
             return samples;

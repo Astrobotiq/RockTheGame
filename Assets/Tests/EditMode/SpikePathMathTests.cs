@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using New_Scripts.Death;
 using NUnit.Framework;
 using UnityEngine;
@@ -57,6 +58,102 @@ namespace RockTheGame.Tests
         {
             Assert.That(SpikePathMath.ClampCornerRadius(new Vector2(4f, 2f), 0.1f, 0.5f), Is.EqualTo(0.5f));
             Assert.That(SpikePathMath.ClampCornerRadius(new Vector2(4f, 2f), 9f, 0.5f), Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void ClosedLoop_LastSampleRepeatsFirstWithFullLength()
+        {
+            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Arc, new Vector2(3f, 3f), 0f, 0f, new List<Vector2>());
+            Assert.That(p.Count, Is.EqualTo(1));
+            Assert.That(p[0].Closed, Is.True);
+
+            var a = p[0].Samples[0];
+            var b = p[0].Samples[p[0].Samples.Count - 1];
+            Assert.That(Vector2.Distance(a.Position, b.Position), Is.LessThan(1e-4f));
+            Assert.That(b.S, Is.EqualTo(p[0].Length).Within(1e-5f));
+        }
+
+        [Test]
+        public void ClosedLoop_SeamNormalIsNotSkewed()
+        {
+            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Arc, new Vector2(3f, 3f), 0f, 0f, new List<Vector2>())[0];
+
+            foreach (var seam in new[] { p.Samples[0], p.Samples[p.Samples.Count - 1] })
+            {
+                Assert.That(seam.Tangent, Is.EqualTo(Vector2.up).Using(new Vector2EqualityComparer(1e-3f)));
+                Assert.That(seam.Normal, Is.EqualTo(Vector2.right).Using(new Vector2EqualityComparer(1e-3f)));
+            }
+        }
+
+        [Test]
+        public void RangeWrappingZero_IsSingle120DegreePath()
+        {
+            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Arc, new Vector2(2f, 2f), 0f, 0f, new List<Vector2> { new Vector2(300f, 60f) });
+            Assert.That(p.Count, Is.EqualTo(1));
+            Assert.That(p[0].Length, Is.EqualTo(2f * Mathf.PI * 2f / 3f).Within(0.02f));
+        }
+
+        [Test]
+        public void TwoRanges_TwoOpenPaths_EndsAtRangeAngles()
+        {
+            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Arc, new Vector2(2f, 2f), 0f, 0f, new List<Vector2> { new Vector2(0f, 90f), new Vector2(180f, 270f) });
+            Assert.That(p.Count, Is.EqualTo(2));
+            Assert.That(p[1].Closed, Is.False);
+            Assert.That(p[1].Samples[0].Position, Is.EqualTo(new Vector2(-2f, 0f)).Using(new Vector2EqualityComparer(1e-4f)));
+        }
+
+        [Test]
+        public void Line_RangesInUnitsFromLeft()
+        {
+            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Line, Vector2.zero, 0f, 10f, new List<Vector2> { new Vector2(1f, 4f) });
+            Assert.That(p[0].Samples[0].Position.x, Is.EqualTo(-4f).Within(1e-5f));
+            Assert.That(p[0].Length, Is.EqualTo(3f).Within(1e-5f));
+            Assert.That(p[0].Samples[0].Normal, Is.EqualTo(Vector2.up));
+        }
+
+        [Test]
+        public void KillBand_Values()
+        {
+            // core .24, H .6, kf .35
+            Assert.That(SpikePathMath.KillBand(SpikeDirection.Both, .24f, .6f, .35f), Is.EqualTo(new Vector2(0f, .33f)).Using(new Vector2EqualityComparer(1e-5f)));
+            Assert.That(SpikePathMath.KillBand(SpikeDirection.Outward, .24f, .6f, .35f), Is.EqualTo(new Vector2(.105f, .225f)).Using(new Vector2EqualityComparer(1e-5f)));
+            Assert.That(SpikePathMath.KillBand(SpikeDirection.Inward, .24f, .6f, .35f), Is.EqualTo(new Vector2(-.105f, .225f)).Using(new Vector2EqualityComparer(1e-5f)));
+        }
+
+        [Test]
+        public void KillBand_StaysInsideDrawnSolidPart()
+        {
+            // Cömert bant: dışa uzanım ≤ gövde + H*kf (dikenlerin dibi)
+            foreach (SpikeDirection d in System.Enum.GetValues(typeof(SpikeDirection)))
+            {
+                var b = SpikePathMath.KillBand(d, .24f, .6f, .2f);
+                Assert.That(Mathf.Abs(b.x) + b.y, Is.LessThanOrEqualTo(.12f + .6f * .2f + 1e-5f));
+            }
+        }
+
+        [Test]
+        public void OffsetAndTrim_ShortensBothEnds()
+        {
+            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Line, Vector2.zero, 0f, 10f, new List<Vector2>())[0];
+            var pts = SpikePathMath.OffsetAndTrim(p, .5f, 1f);
+            Assert.That(pts[0], Is.EqualTo(new Vector2(-4f, .5f)).Using(new Vector2EqualityComparer(1e-4f)));
+            Assert.That(pts[pts.Count - 1].x, Is.EqualTo(4f).Within(1e-4f));
+        }
+
+        [Test]
+        public void TrimLongerThanPath_ReturnsEmpty()
+        {
+            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Line, Vector2.zero, 0f, 1f, new List<Vector2>())[0];
+            Assert.That(SpikePathMath.OffsetAndTrim(p, 0f, .6f), Is.Empty);
+        }
+
+        [Test]
+        public void FitCenterline_KeepsGapToKillEdge()
+        {
+            // hedef 0.5, boşluk 1
+            Assert.That(SpikePathMath.FitCenterline(.5f, 1f, SpikeDirection.Both, .24f, .6f, .35f), Is.EqualTo(1.83f).Within(1e-4f));
+            Assert.That(SpikePathMath.FitCenterline(.5f, 1f, SpikeDirection.Outward, .24f, .6f, .35f), Is.EqualTo(1.62f).Within(1e-4f));
+            Assert.That(SpikePathMath.FitCenterline(.5f, 1f, SpikeDirection.Inward, .24f, .6f, .35f), Is.EqualTo(1.83f).Within(1e-4f));
         }
     }
 }

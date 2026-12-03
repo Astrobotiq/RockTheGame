@@ -67,6 +67,23 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void NoValidRange_WithDeathZone_LeavesNoActiveKillArea()
+        {
+            // DeathZone son Collider2D'nin silinmesine izin vermez: eski öldürme alanı açık kalmamalı.
+            sp.Rebuild();
+            sp.gameObject.AddComponent<DeathZone>();
+
+            sp.radii = new Vector2(1f, 1f);
+            sp.visibleRanges = new List<Vector2> { new(0, 10) };
+            sp.Rebuild();
+            Assert.That(sp.GetComponents<EdgeCollider2D>().Count(c => c.enabled), Is.EqualTo(0));
+
+            sp.visibleRanges = new List<Vector2>();
+            sp.Rebuild();
+            Assert.That(sp.GetComponents<EdgeCollider2D>().Count(c => c.enabled), Is.EqualTo(1));
+        }
+
+        [Test]
         public void Mesh_HasUvChannels_AndCoversSpikes()
         {
             sp.Rebuild();

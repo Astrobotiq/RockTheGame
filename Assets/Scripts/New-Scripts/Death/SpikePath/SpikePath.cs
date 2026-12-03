@@ -64,6 +64,13 @@ namespace New_Scripts.Death
         /// <summary>İç taraftaki dikenler yarıçap yüzünden kısaldı (ya da hiç sığmadı).</summary>
         public bool InnerExtentClamped => InnerHeight < spikeHeight;
 
+        /// <summary>Kurulumda kullanılan köşe yarıçapı: şeridin iç uzanımı ve kutu boyuyla sınırlı.</summary>
+        public float EffectiveCornerRadius => SpikePathMath.ClampCornerRadius(AngularSize, cornerRadius, ExtentIn);
+
+        private float BareExtent => coreThickness * 0.5f + SpikePathMath.EdgePadding;
+
+        private float ExtentIn => direction == SpikeDirection.Outward ? BareExtent : BareExtent + InnerHeight * SpikePathMath.SpikeReach;
+
         private Vector2 AngularSize =>
             Vector2.Max(shape == SpikePathShape.RoundedBox ? halfSize : radii, new Vector2(MinSize, MinSize));
 
@@ -88,7 +95,7 @@ namespace New_Scripts.Death
 
         private void OnDestroy()
         {
-            if (_mesh != null) DestroyObject(_mesh);
+            if (_mesh != null) Remove(_mesh);
         }
 
 #if UNITY_EDITOR
@@ -107,18 +114,13 @@ namespace New_Scripts.Death
 
         public void Rebuild()
         {
-            float bare = coreThickness * 0.5f + SpikePathMath.EdgePadding;
-            float extentOut = direction == SpikeDirection.Inward ? bare : bare + spikeHeight * SpikePathMath.SpikeReach;
-            float extentIn = direction == SpikeDirection.Outward ? bare : bare + InnerHeight * SpikePathMath.SpikeReach;
-
-            Vector2 size = AngularSize;
-            // İç tarafta şerit kendi üstüne katlanmasın.
-            float corner = SpikePathMath.ClampCornerRadius(size, cornerRadius, extentIn);
+            float extentOut = direction == SpikeDirection.Inward ? BareExtent : BareExtent + spikeHeight * SpikePathMath.SpikeReach;
 
             _subPaths.Clear();
-            _subPaths.AddRange(SpikePathMath.BuildSubPaths(shape, size, corner, lineLength, visibleRanges));
+            // Köşe yarıçapı sınırlanır: iç tarafta şerit kendi üstüne katlanmasın.
+            _subPaths.AddRange(SpikePathMath.BuildSubPaths(shape, AngularSize, EffectiveCornerRadius, lineLength, visibleRanges));
 
-            RebuildMesh(extentOut, extentIn);
+            RebuildMesh(extentOut, ExtentIn);
             RebuildColliders();
             ApplyProperties();
         }
@@ -147,6 +149,7 @@ namespace New_Scripts.Death
 
                     var edge = used < colliders.Length ? colliders[used] : gameObject.AddComponent<EdgeCollider2D>();
                     used++;
+                    edge.enabled = true;
                     edge.isTrigger = true;
                     edge.offset = Vector2.zero;
                     edge.edgeRadius = band.y;
@@ -154,7 +157,14 @@ namespace New_Scripts.Death
                 }
             }
 
-            for (int i = used; i < colliders.Length; i++) DestroyObject(colliders[i]);
+            // DeathZone son Collider2D'nin silinmesine izin vermez: hiç alan kalmadıysa birini kapalı tut.
+            if (used == 0 && colliders.Length > 0 && TryGetComponent(out DeathZone _))
+            {
+                colliders[0].enabled = false;
+                used = 1;
+            }
+
+            for (int i = used; i < colliders.Length; i++) Remove(colliders[i]);
         }
 
         private void ApplyProperties()
@@ -172,7 +182,7 @@ namespace New_Scripts.Death
             meshRenderer.SetPropertyBlock(_block);
         }
 
-        private static void DestroyObject(Object target)
+        private static void Remove(Object target)
         {
             if (Application.isPlaying) Destroy(target);
             else DestroyImmediate(target);

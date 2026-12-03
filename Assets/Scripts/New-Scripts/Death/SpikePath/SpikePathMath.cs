@@ -81,7 +81,8 @@ namespace New_Scripts.Death
             if (shape == SpikePathShape.Line)
             {
                 if (visibleRanges.Count == 0) paths.Add(LinePath(lineLength, 0f, lineLength));
-                foreach (var range in visibleRanges) paths.Add(LinePath(lineLength, range.x, range.y));
+                foreach (var range in visibleRanges)
+                    if (TryClampLineRange(range, lineLength, out var clamped)) paths.Add(LinePath(lineLength, clamped.x, clamped.y));
                 return paths;
             }
 
@@ -96,6 +97,19 @@ namespace New_Scripts.Death
             foreach (var range in visibleRanges)
                 paths.Add(ToSubPath(SampleAngles(shape, size, cornerRadius, range.x, range.y), false));
             return paths;
+        }
+
+        /// <summary>
+        /// Çizgi aralığını sıralar (ters girileni çevirir) ve [0, lineLength] içine kırpar.
+        /// Geriye uzunluk kalmazsa false döner.
+        /// </summary>
+        public static bool TryClampLineRange(Vector2 range, float lineLength, out Vector2 clamped)
+        {
+            float max = Mathf.Max(0f, lineLength);
+            clamped = new Vector2(
+                Mathf.Clamp(Mathf.Min(range.x, range.y), 0f, max),
+                Mathf.Clamp(Mathf.Max(range.x, range.y), 0f, max));
+            return clamped.y > clamped.x;
         }
 
         public static float KillHalfThickness(float core, float spikeHeight, float killFraction)

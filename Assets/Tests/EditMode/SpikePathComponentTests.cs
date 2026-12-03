@@ -1,0 +1,87 @@
+using System.Collections.Generic;
+using System.Linq;
+using New_Scripts.Death;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace RockTheGame.Tests
+{
+    public class SpikePathComponentTests
+    {
+        private SpikePath sp;
+        private SpikePathSettingsSO settings;
+
+        [SetUp]
+        public void SetUp()
+        {
+            settings = ScriptableObject.CreateInstance<SpikePathSettingsSO>();
+            sp = new GameObject("SpikePathTest").AddComponent<SpikePath>();
+            sp.settings = settings;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(sp.gameObject);
+            Object.DestroyImmediate(settings);
+        }
+
+        [Test]
+        public void TwoRanges_TwoTriggerEdgeColliders_WithBandRadius()
+        {
+            // Both, Soft: k = .12 + .6*.35
+            sp.visibleRanges = new List<Vector2> { new(0, 90), new(180, 270) };
+            sp.Rebuild();
+
+            var cols = sp.GetComponents<EdgeCollider2D>();
+            Assert.That(cols.Length, Is.EqualTo(2));
+            foreach (var c in cols)
+            {
+                Assert.That(c.isTrigger, Is.True);
+                Assert.That(c.edgeRadius, Is.EqualTo(.33f).Within(1e-4f));
+            }
+        }
+
+        [Test]
+        public void RangeCountShrinks_ExtraCollidersRemoved()
+        {
+            sp.visibleRanges = new List<Vector2> { new(0, 60), new(120, 180), new(240, 300) };
+            sp.Rebuild();
+            sp.visibleRanges = new List<Vector2> { new(0, 60) };
+            sp.Rebuild();
+
+            Assert.That(sp.GetComponents<EdgeCollider2D>().Length, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TinyRange_NoColliderNoException()
+        {
+            sp.radii = new Vector2(1f, 1f);
+            sp.visibleRanges = new List<Vector2> { new(0, 10) };
+
+            Assert.DoesNotThrow(() => sp.Rebuild());
+            Assert.That(sp.GetComponents<EdgeCollider2D>().Length, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Mesh_HasUvChannels_AndCoversSpikes()
+        {
+            sp.Rebuild();
+            var m = sp.GetComponent<MeshFilter>().sharedMesh;
+            var uv = new List<Vector2>();
+            m.GetUVs(0, uv);
+
+            Assert.That(m.vertexCount, Is.GreaterThan(0));
+            Assert.That(uv.Max(v => v.y), Is.GreaterThanOrEqualTo(.12f + .6f)); // dışa: gövde + diken boyu sığar
+        }
+
+        [Test]
+        public void QuartzStyle_UsesQuartzKillFraction()
+        {
+            sp.style = SpikeStyle.Quartz;
+            sp.Rebuild();
+
+            Assert.That(sp.CurrentKillBand.y, Is.EqualTo(.12f + .6f * .2f).Within(1e-4f));
+        }
+    }
+}

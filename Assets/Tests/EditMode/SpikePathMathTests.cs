@@ -112,6 +112,20 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void Line_ReversedAndOverflowingRangesAreClamped()
+        {
+            Assert.That(SpikePathMath.TryClampLineRange(new Vector2(12f, 4f), 10f, out var r), Is.True);
+            Assert.That(r, Is.EqualTo(new Vector2(4f, 10f)));
+            Assert.That(SpikePathMath.TryClampLineRange(new Vector2(-3f, 2f), 10f, out r), Is.True);
+            Assert.That(r, Is.EqualTo(new Vector2(0f, 2f)));
+            Assert.That(SpikePathMath.TryClampLineRange(new Vector2(11f, 15f), 10f, out _), Is.False);
+
+            // Hepsi geçersizse hiç yol yok: boş sonuç "tam çizgi"ye dönmemeli.
+            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Line, Vector2.zero, 0f, 10f, new List<Vector2> { new Vector2(11f, 15f), new Vector2(3f, 3f) });
+            Assert.That(p, Is.Empty);
+        }
+
+        [Test]
         public void KillBand_Values()
         {
             // core .24, H .6, kf .35

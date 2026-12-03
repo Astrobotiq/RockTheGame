@@ -182,7 +182,7 @@ Shader "RockTheGame/SpikePath"
                         if (di < d)
                         {
                             d = di;
-                            face = lp.x / hw * side;
+                            face = lp.x / hw;
                             tipF = step(hb, lp.y);
                         }
                     }
@@ -241,7 +241,8 @@ Shader "RockTheGame/SpikePath"
                 {
                     // Işık ekranda sol üstten: teğetin ona göre yönü hangi yüzün aydınlık olduğunu seçer.
                     float lightSide = sign(dot(normalize(IN.tangent), normalize(float2(-1.0, 1.0))) + 1e-4);
-                    float f = face * lightSide;
+                    // lp.x iki tarafta da teğet yönünde (side yalnız n'yi aynalar); f < 0 ışığa bakan yüz.
+                    float f = -face * lightSide;
                     if (tipF < 0.5)
                     {
                         col = f < -0.33 ? _Light.rgb : (f < 0.33 ? _Mid.rgb : _Dark.rgb);

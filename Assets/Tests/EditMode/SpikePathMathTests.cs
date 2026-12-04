@@ -198,6 +198,15 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void SolveIncreasing_FindsRootInEitherDirection()
+        {
+            // Kök başlangıcın üstünde ve altında; hi döndüğü için sonuç kökün hemen üstünde, hedef asla aşılmaz.
+            Assert.That(SpikePathMath.SolveIncreasing(x => x * x, 9f, 1f), Is.EqualTo(3f).Within(1e-3f));
+            Assert.That(SpikePathMath.SolveIncreasing(x => x - 0.25f, 0f, 4f), Is.EqualTo(0.25f).Within(1e-3f));
+            Assert.That(SpikePathMath.SolveIncreasing(x => x * x, 9f, 1f), Is.GreaterThanOrEqualTo(3f));
+        }
+
+        [Test]
         public void FitCenterline_KeepsGapToKillEdge()
         {
             // hedef 0.5, boşluk 1

@@ -105,10 +105,47 @@ namespace New_Scripts.Editor
 
             Apply(path, "Hedefe otur", () =>
             {
-                if (path.shape == SpikePathShape.Arc) path.radii = size;
-                else path.halfSize = size;
+                SetSize(path, size);
+                RefineToColliders(path, size);
             });
             return true;
+        }
+
+        private static void SetSize(SpikePath path, Vector2 size)
+        {
+            if (path.shape == SpikePathShape.Arc) path.radii = size;
+            else path.halfSize = size;
+        }
+
+        // Sınır kutusu tahmini köşeli, dönük ya da diken yolu hedefte şaşar: boy oranı korunarak şekil büyütülüp
+        // küçültülür, ta ki öldürme alanı ile hedefin gerçek collider'ları arasındaki en kısa mesafe fitGap olana dek.
+        private static void RefineToColliders(SpikePath path, Vector2 size)
+        {
+            var targets = new System.Collections.Generic.List<Collider2D>();
+            foreach (Collider2D c in path.fitTarget.GetComponents<Collider2D>())
+                if (c.enabled && c.gameObject != path.gameObject) targets.Add(c);
+            if (targets.Count == 0) return;
+
+            float GapAt(float scale)
+            {
+                SetSize(path, size * scale);
+                path.Rebuild();
+                Physics2D.SyncTransforms();
+                float best = float.PositiveInfinity;
+                foreach (EdgeCollider2D edge in path.GetComponents<EdgeCollider2D>())
+                {
+                    if (!edge.enabled) continue;
+                    foreach (Collider2D target in targets)
+                    {
+                        ColliderDistance2D d = Physics2D.Distance(edge, target);
+                        if (d.isValid) best = Mathf.Min(best, d.distance);
+                    }
+                }
+                return best;
+            }
+
+            if (float.IsPositiveInfinity(GapAt(1f))) { SetSize(path, size); return; }
+            SetSize(path, size * SpikePathMath.SolveIncreasing(GapAt, path.fitGap, 1f));
         }
 
         private static bool TryGetExtents(Component fitTarget, out Vector2 extents)

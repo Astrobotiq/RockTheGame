@@ -188,6 +188,25 @@ namespace New_Scripts.Death
             return targetExtent + fitGap - band.x + band.y;
         }
 
+        /// <summary>
+        /// Artan f için f(x) = target olan x'i ikiye bölerek bulur; start'tan iki yana katlayarak aralık arar.
+        /// Aralık bulunamazsa en yakın uç döner.
+        /// </summary>
+        public static float SolveIncreasing(System.Func<float, float> f, float target, float start, int iterations = 24)
+        {
+            float lo = start, hi = start;
+            for (int i = 0; i < 16 && f(lo) > target; i++) lo *= 0.5f;
+            for (int i = 0; i < 16 && f(hi) < target; i++) hi *= 2f;
+            for (int i = 0; i < iterations; i++)
+            {
+                float mid = (lo + hi) * 0.5f;
+                if (f(mid) < target) lo = mid;
+                else hi = mid;
+            }
+
+            return hi;
+        }
+
         private static SubPath LinePath(float lineLength, float from, float to)
         {
             float left = -lineLength * 0.5f;

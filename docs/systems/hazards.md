@@ -1,6 +1,6 @@
 # Tehlikeler
 
-*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-12-03 (diken yolu; 2026-11-30: asit çekimi ve köprü; 2026-11-18: asit temas tepkisi).*
+*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-12-04 (diken yolu Hedefe otur; 2026-12-03: diken yolu; 2026-11-30: asit çekimi ve köprü; 2026-11-18: asit temas tepkisi).*
 
 ## Tasarım niyeti
 
@@ -48,11 +48,11 @@ Node ve blokların etrafına yay, yuvarlatılmış kutu ya da çizgi boyunca, sh
 
 **Küçük yarıçap.** Merkeze bakan taraftaki dikenler, şerit yarıçapın 0.9'unu geçmeyecek kadar kısalır ve öldürme bandı o tarafta onunla daralır. İnspector uyarır: bu yarıçapta iki yana/içe diken iç tarafı doldurur; "Dışa" yönü ya da daha büyük yarıçap kullan. Varsayılan ölçülerle bir node'a oturtulan yay (r=1.43) bu uyarıyı verir.
 
-**Editör.** Sahnede boy tutamaçları ve her görünür aralığın iki ucu sürüklenir. Obje seçiliyken öldürme alanı objedeki gerçek `EdgeCollider2D`'lerden okunup kırmızı çizilir (fizikteki kapsül zinciri; Edit ve Play Mode, **Gizmos** düğmesi açık olmalı). "Hedefe otur" tek seferliktir: öldürme alanı hedeften en az `fitGap` uzakta kalır; çizgide kapalıdır. `DeathZone` son collider'ın silinmesine izin vermediği için, hiç geçerli aralık kalmazsa o collider kapatılır. Inspector ve tutamaçlar elle henüz denenmedi.
+**Editör.** Sahnede boy tutamaçları ve her görünür aralığın iki ucu sürüklenir. Obje seçiliyken öldürme alanı objedeki gerçek `EdgeCollider2D`'lerden okunup kırmızı çizilir (fizikteki kapsül zinciri; Edit ve Play Mode, **Gizmos** düğmesi açık olmalı). "Hedefe otur" tek seferliktir: önce hedefin sınır kutusundan boy tahmin edilir, sonra boy oranı korunarak şekil ölçeklenir ve öldürme alanı ile hedefin gerçek collider'ları arasındaki en kısa mesafe `fitGap` olana dek ikiye bölmeyle aranır (`SpikePathMath.SolveIncreasing`). Bu yüzden köşeli, dönük ve başka bir diken yolu (renderer'ı verilir, collider'ları kullanılır) hedefte de tutar; hedefte collider yoksa sınır kutusu tahmini kalır. Dikdörtgen hedefte en yakın nokta köşe olduğu için kenarlarda boşluk `fitGap`'ten büyük kalır. Çizgide kapalıdır. `DeathZone` son collider'ın silinmesine izin vermediği için, hiç geçerli aralık kalmazsa o collider kapatılır. Inspector ve tutamaçlar elle henüz denenmedi.
 
 **Hareketli ebeveyn.** Hareketli node'un child'ı olduğunda kendi `Rigidbody2D`'si gerekmez: collider ebeveynin kinematic gövdesine bağlanır, onunla taşınır ve öldürür (Play Mode, 3 Aralık 2026).
 
-**Test odası:** `RoomNew-MovingNodeTest`: `Node-Static` etrafında Yumuşak yay, `Node-Moving-Carry` node'unda Kuvars halka, zeminde Kuvars çizgi, boşlukta iki boşluklu Yumuşak kutu (odada ayrı bir blok yok). Okunurluk ve his gamepad ile henüz denenmedi.
+**Test odası:** `RoomNew-MovingNodeTest`: `Node-Static` etrafında Yumuşak yay, `Node-Moving-Carry` node'unda Kuvars halka, zeminde Kuvars çizgi, boşlukta iki boşluklu Yumuşak kutu (odada ayrı bir blok yok). Tavana yakın `HedefeOtur-Ornekleri` grubu "Hedefe otur"u yan yana gösterir: aynı node'da boşluk 0 / 0.5 / 1.5, Dışa ile İki yana, Kuvars, dikdörtgen blokta kutu ve geniş blokta oval yay. Oval, hedefin yalnız genişlik ve yüksekliğine oturur; dikdörtgen hedefin köşelerinde boşluk neredeyse sıfıra iner. `HedefeOtur-Zorlu` grubu sınırları gösterir: iç içe üç halkalı "kale" (her halka bir öncekinin renderer'ına oturtuldu), 45° dönük blok ve ince uzun sütun. Her örneğin altında istenen ve ölçülen boşluk yazar. İlk ölçümde (2026-12-04) sınır kutusu tahmini köşeli hedefte 0.30, ovalde –0.08, diken yolu hedefte 3.15/2.71, dönük blokta 1.00 vermişti; düzeltmeden sonra hepsi istenen değerde (fizik mesafesiyle ±0.001, bağımsız geometrik ölçümle ±0.02). Okunurluk ve his gamepad ile henüz denenmedi.
 
 **Kod:** `Death/SpikePath/` (`SpikePath`, `SpikePathMath`, `SpikePathMeshBuilder`, `SpikePathTypes`, `SpikePathSettingsSO`), `Editor/SpikePathEditor.cs`, `Assets/Shader/SpikePath.shader`, `Assets/Material/Hazard/M_SpikePath.mat`; testler `SpikePathMathTests`, `SpikePathComponentTests`.
 

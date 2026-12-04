@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yerçekimi · G · F + D (renk alanı + üçgenler, disk node, dalgalı çevrilme)</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --bg:#E8E1CC; --mut:#4E4A4E; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI", sans-serif; }
+  main { max-width: 992px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font: 700 26px/1.2 Bahnschrift, sans-serif; margin: 0 0 4px; }
+  h2 { font: 700 20px/1.2 Bahnschrift, sans-serif; margin: 26px 0 6px; border-top: 3px solid var(--ink); padding-top: 10px; }
+  h3 { font: 600 16px Bahnschrift, sans-serif; margin: 16px 0 6px; }
+  .lead { color: var(--mut); margin: 0 0 10px; max-width: 80ch; }
+  .bar { position: sticky; top: 0; z-index: 5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 0; background:var(--bg); }
+  button, select { font: 600 14px Bahnschrift, sans-serif; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); padding: 6px 12px; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+  label { font: 600 13px Bahnschrift, sans-serif; display:flex; gap:6px; align-items:center; }
+  canvas { display:block; width:100%; max-width:960px; aspect-ratio:16/9; border:3px solid var(--ink); }
+  ul { padding-left: 20px; } li { margin: 3px 0; max-width: 80ch; }
+  .hint { font-size: 13px; color: var(--mut); }
+</style>
+</head>
+<body>
+<main>
+  <h1>G · F + D: renk alanı ve üçgenler, D'nin diski ve dalgası</h1>
+  <p class="lead">Taban F: düz renk alanı, büyük yarı saydam üçgenler, kenar çerçevesi. D'den gelenler: node (düz disk, yerçekimi tarafında çıkıntı, turu gösteren kenar delikleri, tur bitince tık diye yarım tur) ve arka plandaki çevrilme dalgası (node'dan dışa yayılır, üçgenler düzleşip ters yönde fırlar, geçerken bir an koyulaşır). "F orijinal" düğmesiyle eski F'ye dönüp karşılaştırabilirsin.</p>
+
+  <div class="bar">
+    <button id="bFlip">Çevir (Space / A)</button>
+    <button id="bMode" aria-pressed="false">F orijinal</button>
+    <button id="bSlow" aria-pressed="false">Yavaş 0.25×</button>
+    <button id="bFreeze" aria-pressed="false">Dondur</button>
+    <button id="bCrt" aria-pressed="true">CRT</button>
+    <label>Çıkıntı
+      <select id="sTab"><option value="tri">Üçgen (F dili)</option><option value="round">Yuvarlak kulakçık (D)</option></select>
+    </label>
+    <label>Delik
+      <select id="sHole"><option value="circle">Daire (D)</option><option value="tri">Üçgen</option></select>
+    </label>
+    <label>Disk rengi
+      <select id="sDisc"><option value="zone">Alanın çerçeve rengi</option><option value="ink">Mürekkep (D gibi siyah)</option></select>
+    </label>
+  </div>
+  <p class="hint">Sahne B'de oyuncu kendiliğinden tur atıp çevirir. Sahne A 4 sn'de bir kendiliğinden çevrilir; dalga bu kez sınırdan içeri yayılır.</p>
+
+  <h3>Sahne A · kısmi bölge</h3>
+  <canvas id="ca" width="960" height="540"></canvas>
+  <h3>Sahne B · oda kaplayan bölge + node</h3>
+  <canvas id="cb" width="960" height="540"></canvas>
+
+  <h2>Ne aldım, F'ye nasıl uydurdum</h2>
+  <ul>
+    <li><b>Üçgenler (F, aynen):</b> 4 birimlik seyrek ızgara, boyut hash'li, yerçekimi yönüne 0.4 birim/sn kayıyor, güç 0.35. Node'ların çevresinde 2.4 birimlik boşluk açılıyor (D'deki gibi), üçgen node'un arkasına girmiyor.</li>
+    <li><b>Disk (D'den):</b> D'nin siyahı yerine alanın çerçeve rengi (aşağı lacivert, yukarı bordo); istersen siyaha alınabilir. Çıkıntı F'nin üçgeniyle aynı biçimde: diskten yerçekimine bakan bir uç. Turda oyuncunun geçtiği yerde 8 delik açılıyor; delikten alanın rengi görünüyor. F'nin dıştaki 4 küçük üçgeni kalktı.</li>
+    <li><b>Tık (D'den):</b> tur bitince disk 0.22 sn'de yarım tur atlıyor (hafif aşma), çıkıntı yeni yerçekimi tarafına geçiyor, delikler 0.3 sn'de kapanıyor.</li>
+    <li><b>Çevrilme dalgası (D'den, F'ye çevrildi):</b> D'de çizgiler düzleşip ters kıvrılıyordu; burada her üçgen dalga kendisine ulaşınca dikeyde ezilip düzleşiyor ve ters yönde aşarak açılıyor (0.3 sn, easeOutBack). Aynı anda yeni alan rengi node'dan dışa doğru daire olarak yayılıyor (60 birim/sn) ve dalga geçerken üçgenler 0.25 sn koyulaşıp 0.3 sn'de sönüyor. F'deki tek seferlik halka patlamasının yerini bu aldı.</li>
+  </ul>
+  <h2>Risk</h2>
+  <ul>
+    <li>Renk dalgası odayı bir an iki renge bölüyor (yaklaşık 0.3 sn). Çok sert gelirse yalnızca üçgen dalgası kalır, renk eskisi gibi tümden geçer.</li>
+    <li>Bordo disk, kırmızı yukarı alanında dikenle karışabilir mi oyunda bakılmalı. Mürekkep seçeneği bunun için.</li>
+  </ul>
+</main>
+
+<script>
+(() => {
+"use strict";
+const U = 15, W = 480, H = 270;
+const PAL = { down: { fill:"#DCE6F2", tri:"#597DCE", edge:"#30346D" }, up: { fill:"#F6DCD3", tri:"#E8574A", edge:"#8A2A22" } };
+const INKC = "#140C1C";
+const TRI_STRENGTH = 0.35, CELL = 4, DRIFT = 0.4, SPREAD = 60;
+const FLIP_DUR = 0.3, INK_HOLD = 0.25, INK_FADE = 0.3, INK_MAX = 0.6;
+let modeF = false, slow = false, frozen = false, crt = true, tabShape = "tri", holeShape = "circle", discMode = "zone";
+
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const ease = t => t<0?0:t>1?1:1-Math.pow(1-t,3);
+const easeOutBack = t => { const c1 = 1.9, c3 = c1+1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); };
+const hex = h => [1,3,5].map(i => parseInt(h.substr(i,2),16));
+const mix = (a,b,t) => { const A=hex(a),B=hex(b); return "rgb("+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")+")"; };
+const mixc = (a,b,t) => { const A=typeof a==="string"?hex(a):a, B=typeof b==="string"?hex(b):b; return A.map((v,i)=>v+(B[i]-v)*t); };
+const css = c => typeof c==="string" ? c : "rgb("+c.map(Math.round).join(",")+")";
+const cols = s => s>0 ? PAL.down : PAL.up;
+function rng(s){ return () => (s = (s*16807)%2147483647)/2147483647; }
+function inkAt(t){
+  if (t < 0) return 0;
+  if (t < INK_HOLD) return INK_MAX*Math.min(1, t/0.04);
+  if (t < INK_HOLD+INK_FADE) return INK_MAX*(1-(t-INK_HOLD)/INK_FADE);
+  return 0;
+}
+
+// ---------- dünya parçaları (F'den) ----------
+function drawBackground(g, seed) {
+  g.fillStyle = "#F4EEDC"; g.fillRect(0,0,W,H);
+  const r = rng(seed); g.lineWidth = 1.5;
+  const c = ["#F2B8A8","#B8D8C8","#F4D58A","#C9B8E0"];
+  for (let i=0;i<9;i++){
+    const x=r()*W,y=r()*H,s=20+r()*40; g.strokeStyle=c[i%4]; g.globalAlpha=.55;
+    g.save(); g.translate(x,y); g.rotate(r()*3);
+    if(i%3==0) g.strokeRect(-s/2,-s/2,s,s);
+    else if(i%3==1){ g.beginPath(); g.arc(0,0,s/2,0,7); g.stroke(); }
+    else { g.beginPath(); g.moveTo(0,-s/2); g.lineTo(s/2,s/2); g.lineTo(-s/2,s/2); g.closePath(); g.stroke(); }
+    g.restore();
+  }
+  g.globalAlpha=1;
+}
+function drawTerrain(g, x, y, w, h, creamTop, creamBottom) {
+  g.fillStyle="#E9A06B"; g.fillRect(x*U,y*U,w*U,h*U);
+  g.strokeStyle="#D88A55"; g.lineWidth=1;
+  for(let yy=y*U+3; yy<(y+h)*U; yy+=4){ g.beginPath(); g.moveTo(x*U,yy); g.lineTo((x+w)*U,yy); g.stroke(); }
+  const cream = (cy, dir) => {
+    g.fillStyle="#F04FB0"; g.fillRect(x*U, cy-(dir>0?0:6), w*U, 6);
+    g.beginPath(); for(let px=x*U; px<=(x+w)*U; px+=6) g.arc(px+3, cy+(dir>0?6:-6), 3, 0, Math.PI*2); g.fill();
+  };
+  if (creamTop) cream(y*U, 1);
+  if (creamBottom) cream((y+h)*U, -1);
+  g.strokeStyle=INKC; g.lineWidth=1.5; g.strokeRect(x*U,y*U,w*U,h*U);
+}
+function drawSpikes(g, x0, x1, y, dir) {
+  g.fillStyle="#D9D6D0"; g.strokeStyle=INKC; g.lineWidth=1.2;
+  for(let x=x0; x<x1; x+=0.5){ g.beginPath(); g.moveTo(x*U,y*U); g.lineTo((x+0.25)*U,(y-0.5*dir)*U); g.lineTo((x+0.5)*U,y*U); g.closePath(); g.fill(); g.stroke(); }
+}
+function drawRainbowNode(g, x, y, r) {
+  const c=["#EEEAC7","#289AA4","#888C03","#FCAE04","#FC1E00","#F1E6C7","#FCAE04"];
+  for(let i=0;i<c.length;i++){ g.fillStyle=c[i]; g.beginPath(); g.arc(x*U,y*U,r*U*(1-i/c.length),0,7); g.fill(); }
+}
+function drawPlayer(g, p) {
+  g.save(); g.translate(p.x*U, p.y*U); g.rotate(p.rot);
+  const w=0.9*U;
+  g.fillStyle="#FF51DE"; g.strokeStyle=INKC; g.lineWidth=1.5;
+  g.beginPath(); g.roundRect(-w/2,-w/2,w,w,5); g.fill(); g.stroke();
+  const f=p.face;
+  g.fillStyle="#fff"; g.beginPath(); g.arc(f*2.5-2,-1.5,2.4,0,7); g.arc(f*2.5+3,-1.5,2.4,0,7); g.fill();
+  g.fillStyle=INKC; g.beginPath(); g.arc(f*2.5-1.4,-1.5,1.2,0,7); g.arc(f*2.5+3.6,-1.5,1.2,0,7); g.fill();
+  g.restore();
+}
+function drawArms(g, p, nx, ny, k){
+  const x=p.x*U, y=p.y*U, ex=x+(nx*U-x)*k, ey=y+(ny*U-y)*k;
+  g.strokeStyle="#C73FAD"; g.lineWidth=2; g.lineCap="round";
+  const dx=-(ey-y), dy=ex-x, L=Math.hypot(dx,dy)||1;
+  for (const o of [-2.5,2.5]){ g.beginPath(); g.moveTo(x+dx/L*o,y+dy/L*o); g.lineTo(ex+dx/L*o*.3, ey+dy/L*o*.3); g.stroke(); }
+  g.lineCap="butt";
+}
+// Üçgen: merkez piksel, boyut s piksel; sy = +1 aşağı bakar, -1 yukarı, 0 düz
+function triS(g, cx, cy, s, sy) {
+  g.save(); g.translate(cx,cy); g.scale(1, sy);
+  g.beginPath(); g.moveTo(0, s*0.55); g.lineTo(s*0.6, -s*0.45); g.lineTo(-s*0.6, -s*0.45); g.closePath(); g.fill();
+  g.restore();
+}
+
+// ---------- bölge ----------
+// z: {x,y,w,h, edges, sign, prevSign, flipT, origin:{x,y}|null, originX, drift, clear:[{x,y,r}]}
+function localT(z, now, ux, uy){
+  if (z.flipT == null) return 99;
+  const d = z.origin ? Math.hypot(ux-z.origin.x, uy-z.origin.y) : Math.abs(ux - z.originX);
+  return now - z.flipT - d/SPREAD;
+}
+function drawZone(g, z, t) {
+  const A = cols(z.prevSign), B = cols(z.sign);
+  const since = z.flipT==null ? 99 : t - z.flipT;
+  g.save();
+  g.beginPath(); g.rect(z.x*U, z.y*U, z.w*U, z.h*U); g.clip();
+  // dolgu
+  if (modeF) {
+    g.fillStyle = mix(A.fill, B.fill, ease(since/0.3)); g.fillRect(z.x*U, z.y*U, z.w*U, z.h*U);
+  } else {
+    g.fillStyle = A.fill; g.fillRect(z.x*U, z.y*U, z.w*U, z.h*U);
+    const R = since*SPREAD*U;
+    g.fillStyle = B.fill; g.beginPath();
+    if (z.origin) g.arc(z.origin.x*U, z.origin.y*U, Math.max(0,R), 0, 7); else g.rect(z.originX*U, z.y*U, Math.max(0,R), z.h*U);
+    g.fill();
+    // dalga cephesi: ince koyu bant, sönerek
+    if (since < 0.8) {
+      g.globalAlpha = 0.5*(1-since/0.8); g.strokeStyle = B.edge; g.lineWidth = 3; g.beginPath();
+      if (z.origin) g.arc(z.origin.x*U, z.origin.y*U, Math.max(0,R), 0, 7); else { g.moveTo(z.originX*U+R, z.y*U); g.lineTo(z.originX*U+R, (z.y+z.h)*U); }
+      g.stroke(); g.globalAlpha = 1;
+    }
+  }
+  // üçgenler
+  const off = ((z.drift % CELL) + CELL) % CELL;
+  for (let cx = Math.floor(z.x/CELL)-1; cx <= (z.x+z.w)/CELL+1; cx++) {
+    for (let cy = -2; cy <= H/U/CELL+2; cy++) {
+      const hsh = Math.abs(Math.sin(cx*12.9898+cy*78.233)*43758.5453)%1;
+      const size = (1.4 + hsh*1.4)*U;
+      const ux = cx*CELL + (cy%2?CELL/2:0) + 2;
+      const uy = cy*CELL + 2 + off;
+      let a = TRI_STRENGTH;
+      for (const c of z.clear) a *= clamp((Math.hypot(ux-c.x, uy-c.y) - c.r)/1.0, 0, 1);
+      if (a <= 0.001) continue;
+      let sy, col;
+      if (modeF) {
+        // F orijinal: yarım tur dönme, renk tümden geçer
+        const lt = localT(z, t, ux, uy);
+        sy = (lt >= 99) ? z.sign : Math.cos(Math.PI*ease(lt/0.25)) * z.prevSign;
+        col = mix(A.tri, B.tri, ease(since/0.3));
+      } else {
+        const lt = localT(z, t, ux, uy);
+        if (lt < 0) { sy = z.prevSign; col = A.tri; }
+        else if (lt >= FLIP_DUR) { sy = z.sign; col = B.tri; }
+        else { sy = z.prevSign + (z.sign - z.prevSign)*easeOutBack(lt/FLIP_DUR); col = B.tri; }
+        const ink = inkAt(lt);
+        if (ink > 0) { col = css(mixc(col, B.edge, ink)); a = a + (0.9 - a)*(ink/INK_MAX); }
+      }
+      g.fillStyle = col; g.globalAlpha = a;
+      triS(g, ux*U, uy*U, size, sy);
+    }
+  }
+  g.globalAlpha = 1;
+  // çerçeve bandı
+  const e = 0.35*U;
+  const edgeLt = localT(z, t, z.x, z.y + z.h/2);
+  g.fillStyle = modeF ? mix(A.edge, B.edge, ease(since/0.3)) : (edgeLt < 0 ? A.edge : B.edge);
+  if (z.edges.l) g.fillRect(z.x*U, z.y*U, e, z.h*U);
+  if (z.edges.r) g.fillRect((z.x+z.w)*U-e, z.y*U, e, z.h*U);
+  g.fillStyle = "rgba(255,255,255,0.6)";
+  if (z.edges.l) g.fillRect(z.x*U+e, z.y*U, 1.5, z.h*U);
+  g.restore();
+  // F orijinal: halka patlaması
+  if (modeF && z.origin && since < 0.35) {
+    g.save(); g.globalAlpha = 0.35*(1-since/0.35); g.strokeStyle = B.edge; g.lineWidth = 4;
+    g.beginPath(); g.arc(z.origin.x*U, z.origin.y*U, since*60*U, 0, 7); g.stroke(); g.restore();
+  }
+}
+function fillAt(z, t, ux, uy){
+  if (modeF) return mix(cols(z.prevSign).fill, cols(z.sign).fill, ease((z.flipT==null?99:t-z.flipT)/0.3));
+  return localT(z, t, ux, uy) < 0 ? cols(z.prevSign).fill : cols(z.sign).fill;
+}
+
+// ---------- node ----------
+const NOTCHES = 8;
+function drawNodeFD(g, n, z, t){
+  const x=n.x*U, y=n.y*U, r=21;
+  const since = z.flipT==null ? 99 : t - z.flipT;
+  const tc = n.click ? (t - n.click.t0) : 99;
+  const punch = tc < 0.35 ? 1 + 0.14*Math.exp(-tc*10)*Math.cos(tc*26) : 1;
+  const disc = discMode === "ink" ? INKC : mix(cols(z.prevSign).edge, cols(z.sign).edge, ease(since/0.15));
+  g.save(); g.translate(x,y); g.scale(punch,punch);
+  g.fillStyle = disc; g.beginPath(); g.arc(0,0,r,0,7); g.fill();
+  // çıkıntı: disk ile birlikte döner
+  g.save(); g.rotate(n.rot); g.beginPath();
+  if (tabShape === "tri") { g.moveTo(r-4,-8); g.lineTo(r+9,0); g.lineTo(r-4,8); g.closePath(); }
+  else { const tw=5, tl=r+6; g.moveTo(r-3,-tw); g.lineTo(tl-2,-tw); g.quadraticCurveTo(tl+1,-tw,tl+1,-tw+3); g.lineTo(tl+1,tw-3); g.quadraticCurveTo(tl+1,tw,tl-2,tw); g.lineTo(r-3,tw); g.closePath(); }
+  g.fill(); g.restore();
+  // delikler: oyuncunun geçtiği yerde, alanın rengi görünür
+  g.fillStyle = fillAt(z, t, n.x, n.y);
+  const gs = Math.sin(n.rot) >= 0 ? 1 : -1; // üçgen delik yerçekimine baksın
+  for (let i=0;i<NOTCHES;i++){
+    let o = n.connected ? clamp((n.progress*NOTCHES - i - 0.7)/0.3, 0, 1) : 0;
+    if (n.healT0 !== null){ const h = t - n.healT0; o = h < 0 ? 1 : clamp(1 - h/0.3, 0, 1); }
+    if (o <= 0) continue;
+    const na = n.notchBase + n.sgn*(i+1)/NOTCHES*Math.PI*2, hr = r-5.5;
+    const hx = Math.cos(na)*hr, hy = Math.sin(na)*hr;
+    if (holeShape === "tri") triS(g, hx, hy, 7*o, gs);
+    else { g.beginPath(); g.arc(hx, hy, 3*o, 0, 7); g.fill(); }
+  }
+  g.restore();
+}
+function drawNodeF(g, n, z, t){
+  const since = z.flipT==null ? 99 : t - z.flipT, k = ease(since/0.3);
+  const edge = mix(cols(z.prevSign).edge, cols(z.sign).edge, k), triC = mix(cols(z.prevSign).tri, cols(z.sign).tri, k);
+  const pop = since < 0.3 ? 1 + 0.25*Math.sin(since/0.3*Math.PI) : 1;
+  const r = 1.15*U*pop, cx = n.x*U, cy = n.y*U;
+  g.fillStyle = "#F4EEDC"; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill();
+  g.lineWidth = 0.32*U; g.strokeStyle = edge; g.beginPath(); g.arc(cx,cy,r-0.16*U,0,7); g.stroke();
+  g.fillStyle = triC; triS(g, cx, cy, 1.15*U, since < 0.25 ? Math.cos(Math.PI*ease(since/0.25))*z.prevSign : z.sign);
+  const lit = n.connected ? Math.floor(n.progress*4) : 0;
+  for (let i=0;i<4;i++){
+    const a = i*Math.PI/2 + Math.PI/4, px = cx+Math.cos(a)*(r+0.45*U), py = cy+Math.sin(a)*(r+0.45*U);
+    g.fillStyle = i < lit ? edge : "rgba(20,12,28,0.18)";
+    triS(g, px, py, (i<lit?0.5:0.38)*U, z.sign);
+  }
+}
+
+// ---------- sahneler ----------
+const FLOOR = 15, CEIL = 3, GRAV = 70, VMAX = 24, WALK = 5.5;
+const $ = id => document.getElementById(id);
+class Scene {
+  constructor(id, kind){
+    this.dc = $(id).getContext("2d");
+    this.off = document.createElement("canvas"); this.off.width = W; this.off.height = H;
+    this.g = this.off.getContext("2d"); this.kind = kind; this.time = 0;
+    this.p = { x:3, y:FLOOR-0.5, vx:0, vy:0, rot:0, face:1, g:1 };
+    if (kind === "A") {
+      this.zone = { x:16, y:CEIL, w:16, h:FLOOR-CEIL, edges:{l:true}, sign:-1, prevSign:-1, flipT:null, origin:null, originX:16, drift:0, clear:[] };
+      this.walkDir = 1; this.pause = 0; this.autoT = 0;
+    } else {
+      this.node = { x:16, y:9, progress:0, notchBase:0, sgn:1, connected:false, rot:Math.PI/2, click:null, healT0:null };
+      this.zone = { x:0, y:0, w:32, h:18, edges:{}, sign:1, prevSign:1, flipT:null, origin:{x:16,y:9}, originX:0, drift:0, clear:[{x:16,y:9,r:2.4},{x:27,y:9,r:2.2}] };
+      this.state = "idle"; this.st = 0; this.p.x = 11; this.cycle = 0;
+    }
+  }
+  flipZone(){
+    const z = this.zone; z.prevSign = z.sign; z.sign = -z.sign; z.flipT = this.time;
+    if (this.node){ const n = this.node; n.click = { from:n.rot, to:n.rot + (n.sgn||1)*Math.PI, t0:this.time }; if (n.connected && n.progress >= 1) n.healT0 = this.time + 0.22; }
+  }
+  manualFlip(){
+    this.flipZone();
+    if (this.kind === "A") this.autoT = 0;
+    else if (this.state === "swing") this.flippedThisConn = true;
+    else if (this.state === "idle"){ this.state = "fall"; this.p.vx = 0; }
+  }
+  gravAt(){
+    const z = this.zone, p = this.p;
+    if (this.kind === "B") return z.sign;
+    return (p.x >= z.x && p.x <= z.x + z.w) ? z.sign : 1;
+  }
+  physics(dt){
+    const p = this.p, g = this.gravAt();
+    p.vy = clamp(p.vy + g*GRAV*dt, -VMAX, VMAX); p.y += p.vy*dt;
+    let landed = false;
+    if (p.y > FLOOR-0.5){ p.y = FLOOR-0.5; if (p.vy > 0){ p.vy = 0; if (g > 0) landed = true; } }
+    if (p.y < CEIL+0.5){ p.y = CEIL+0.5; if (p.vy < 0){ p.vy = 0; if (g < 0) landed = true; } }
+    p.g = g; return landed;
+  }
+  update(dt){
+    this.time += dt;
+    const z = this.zone, p = this.p;
+    // kayma: yön değişiminde yumuşak
+    const k = z.flipT==null ? 1 : ease((this.time - z.flipT)/0.3);
+    z.drift += (z.prevSign + (z.sign - z.prevSign)*k) * DRIFT * dt;
+    if (this.kind === "A") {
+      this.autoT += dt; if (this.autoT > 4) { this.autoT = 0; this.flipZone(); }
+      if (this.pause > 0) this.pause -= dt;
+      else { p.x += this.walkDir*WALK*dt; if (p.x > 29){ p.x=29; this.walkDir=-1; this.pause=.5; } if (p.x < 3){ p.x=3; this.walkDir=1; this.pause=.5; } }
+      p.face = this.walkDir*(p.g>0?1:-1);
+      this.physics(dt);
+    } else this.updateB(dt);
+    const target = p.g > 0 ? 0 : Math.PI, step = Math.PI/0.15*dt;
+    p.rot = Math.abs(target-p.rot) <= step ? target : p.rot + Math.sign(target-p.rot)*step;
+    if (this.node){
+      const n = this.node;
+      if (n.click){ const u = (this.time - n.click.t0)/0.22; if (u >= 1){ n.rot = n.click.to; n.click = null; } else n.rot = n.click.from + (n.click.to-n.click.from)*easeOutBack(clamp(u,0,1)); }
+      if (n.healT0 !== null && this.time - n.healT0 > 0.3) n.healT0 = null;
+    }
+  }
+  updateB(dt){
+    const p = this.p, n = this.node, z = this.zone, R = 3.4;
+    this.st += dt;
+    if (this.state === "idle"){
+      p.g = z.sign;
+      const tx = 11;
+      if (Math.abs(p.x-tx) > 0.05){ const d = Math.sign(tx-p.x); p.x += d*Math.min(WALK*dt, Math.abs(tx-p.x)); p.face = d*(p.g>0?1:-1); this.st = 0; }
+      this.physics(dt);
+      if (this.st > 0.8){ this.state = "hook"; this.st = 0; this.hookFrom = {x:p.x, y:p.y}; n.sgn = (this.cycle%2) ? -1 : 1; this.cycle++; }
+    } else if (this.state === "hook"){
+      const u = clamp(this.st/0.35, 0, 1), a0 = Math.atan2(this.hookFrom.y-n.y, this.hookFrom.x-n.x);
+      const tx = n.x+Math.cos(a0)*R, ty = n.y+Math.sin(a0)*R, e = 1-Math.pow(1-u,2);
+      p.x = this.hookFrom.x+(tx-this.hookFrom.x)*e; p.y = this.hookFrom.y+(ty-this.hookFrom.y)*e;
+      if (u >= 1){ this.state = "swing"; this.st = 0; this.ang = a0; this.acc = 0; this.w = 3.4; this.flippedThisConn = false; n.connected = true; n.notchBase = a0; n.progress = 0; n.healT0 = null; }
+    } else if (this.state === "swing"){
+      this.w = Math.min(6.2, this.w + 3*dt);
+      const da = this.w*dt; this.ang += n.sgn*da; this.acc += da;
+      n.progress = clamp(this.acc/(Math.PI*2), 0, 1);
+      p.x = n.x+Math.cos(this.ang)*R; p.y = n.y+Math.sin(this.ang)*R; p.face = n.sgn;
+      if (this.acc >= Math.PI*2){
+        if (!this.flippedThisConn) this.flipZone(); else if (n.healT0 === null) n.healT0 = this.time;
+        this.flippedThisConn = true;
+        const tx = -Math.sin(this.ang)*n.sgn, ty = Math.cos(this.ang)*n.sgn;
+        p.vx = clamp(tx*this.w*R*0.4, -4, 4); p.vy = ty*this.w*R*0.4;
+        n.connected = false; this.state = "fall"; this.st = 0;
+      }
+    } else if (this.state === "fall"){
+      p.x = clamp(p.x + p.vx*dt, 1, 31);
+      if (this.physics(dt)){ p.vx = 0; this.state = "idle"; this.st = 0; }
+    }
+  }
+  draw(){
+    const g = this.g, t = this.time, p = this.p;
+    drawBackground(g, this.kind === "A" ? 7 : 21);
+    drawZone(g, this.zone, t);
+    drawTerrain(g, 0, FLOOR, 32, 3, true, false);
+    drawTerrain(g, 0, 0, 32, CEIL, false, true);
+    if (this.kind === "A") {
+      drawSpikes(g, 21, 27, FLOOR, 1);
+      drawRainbowNode(g, 8, 9, 1.3);
+    } else {
+      drawSpikes(g, 3, 7, FLOOR, 1);
+      drawSpikes(g, 23, 28, CEIL, -1);
+      drawRainbowNode(g, 27, 9, 1.2);
+      const n = this.node;
+      if (this.state === "hook") drawArms(g, p, n.x, n.y, clamp(this.st/0.12, 0, 1));
+      if (this.state === "swing") drawArms(g, p, n.x, n.y, 1);
+      (modeF ? drawNodeF : drawNodeFD)(g, n, this.zone, t);
+    }
+    drawPlayer(g, p);
+    const d = this.dc; d.imageSmoothingEnabled = true; d.drawImage(this.off, 0, 0, 960, 540);
+    if (crt){
+      d.fillStyle = "rgba(20,12,28,0.12)"; for (let y=0;y<540;y+=3) d.fillRect(0,y,960,1);
+      const vg = d.createRadialGradient(480,270,260,480,270,600);
+      vg.addColorStop(0,"rgba(20,12,28,0)"); vg.addColorStop(1,"rgba(20,12,28,0.38)");
+      d.fillStyle = vg; d.fillRect(0,0,960,540);
+    }
+  }
+}
+const scenes = [new Scene("ca","A"), new Scene("cb","B")];
+const flipAll = () => scenes.forEach(s => s.manualFlip());
+$("bFlip").onclick = flipAll;
+$("bMode").onclick = e => { modeF = !modeF; e.currentTarget.setAttribute("aria-pressed", modeF); };
+$("bSlow").onclick = e => { slow = !slow; e.currentTarget.setAttribute("aria-pressed", slow); };
+$("bFreeze").onclick = e => { frozen = !frozen; e.currentTarget.setAttribute("aria-pressed", frozen); };
+$("bCrt").onclick = e => { crt = !crt; e.currentTarget.setAttribute("aria-pressed", crt); };
+$("sTab").onchange = e => tabShape = e.target.value;
+$("sHole").onchange = e => holeShape = e.target.value;
+$("sDisc").onchange = e => discMode = e.target.value;
+addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); flipAll(); } });
+let padPrev = false;
+function pollPad(){
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let a = false; for (const p of pads) if (p && p.buttons[0] && p.buttons[0].pressed) a = true;
+  if (a && !padPrev) flipAll(); padPrev = a;
+}
+let last = performance.now();
+function frame(now){
+  let dt = Math.min(0.05, (now-last)/1000); last = now;
+  pollPad();
+  if (frozen) dt = 0; else if (slow) dt *= 0.25;
+  for (const s of scenes){ const n = Math.max(1, Math.ceil(dt/0.008)); for (let i=0;i<n;i++) s.update(dt/n); s.draw(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

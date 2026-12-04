@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yerçekimi · F · Basit renk alanı + üçgenler</title>
+<style>
+  body { margin: 0; background: #F4EEDC; color: #140C1C; font: 15px/1.5 "Segoe UI", sans-serif; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  h1 { font: 700 26px "Bahnschrift", sans-serif; margin: 0 0 4px; }
+  h2 { font: 700 18px "Bahnschrift", sans-serif; margin: 22px 0 6px; }
+  canvas { display: block; width: 960px; height: 540px; border: 3px solid #140C1C; image-rendering: auto; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  button, select { font: 600 14px "Bahnschrift", sans-serif; border: 3px solid #140C1C; background: #F1E6C7; padding: 6px 12px; cursor: pointer; }
+  button.on { background: #140C1C; color: #F1E6C7; }
+  label { font-size: 14px; }
+  p, li { max-width: 75ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>F · Basit: renk alanı + büyük üçgenler</h1>
+  <p>Kullanıcının Mario Galaxy örneğinden aldığı fikir: alan düz bir renkle boyanır, içinde büyük yarı saydam üçgenler yerçekimi yönünü gösterir, kenarda belirgin bir çerçeve sınırı çizer. Renk, şekil ve hareket aynı şeyi söyler. Görsel Nintendo'nun değil; ilke aynı, renkler ve biçimler bu oyunun.</p>
+
+  <div class="ctl">
+    <button id="flip">Çevir (Space / A)</button>
+    <button id="freeze">Dondur</button>
+    <button id="slow">Yavaş 0.25×</button>
+    <button id="crt" class="on">CRT</button>
+    <label>Renk
+      <select id="pal">
+        <option value="0">Mavi aşağı · Kırmızı yukarı</option>
+        <option value="1">Teal aşağı · Mor yukarı</option>
+      </select>
+    </label>
+    <label>Üçgen gücü <input id="tri" type="range" min="0.1" max="0.6" step="0.05" value="0.35"></label>
+  </div>
+
+  <h2>Sahne A · kısmi bölge (yukarı)</h2>
+  <canvas id="a" width="480" height="270"></canvas>
+  <h2>Sahne B · oda kaplayan bölge + node</h2>
+  <canvas id="b" width="480" height="270"></canvas>
+
+  <h2>Nasıl okunur</h2>
+  <ul>
+    <li><b>Yön:</b> üçgenlerin ucu yerçekimini gösterir ve üçgenler o yöne yavaşça kayar (0.4 birim/sn). Renk de söyler (aşağı soğuk, yukarı sıcak) ama asıl bilgi şekilde, renk körü oyuncu için de çalışır.</li>
+    <li><b>Sınır:</b> alanın kenarında 0.35 birimlik koyu bir çerçeve bandı. İçerisi düz renk, dışarısı kırık beyaz: nerede yön döneceği uzaktan görülür. Çerçeve zemine değmez ve pembe kremaya benzemez.</li>
+    <li><b>Node:</b> alanın renginde kalın halka, içinde alandaki üçgenin aynısı. Tur ilerlemesini halkanın dışındaki 4 küçük üçgen gösterir (her çeyrek turda biri yanar). Pasta dilimi yok.</li>
+    <li><b>Çevrilme:</b> node'daki üçgen 0.25 sn'de yarım tur döner. Aynı anda alanın rengi değişir ve odadaki üçgenler node'dan dışa doğru sırayla döner (dalga 60 birim/sn).</li>
+  </ul>
+  <h2>Neden oyuncunun önüne geçmez</h2>
+  <p>Dolgu kâğıda yakın açık bir ton, üçgenler yalnızca biraz daha koyu. Oyuncu (pembe), dikenler ve gökkuşağı node daha doygun kalır. Tek yüksek kontrastlı an çevrilmedir. "Üçgen gücü" kaydırıcısıyla ne kadar belirgin olacağını dene.</p>
+  <h2>Risk</h2>
+  <ul>
+    <li>Bugünkü yer tutucu oklara (mavi aşağı, kırmızı yukarı) en yakın tasarım bu. Fark: düz renk alanı, sınır çerçevesi, büyük ve seyrek üçgenler, node ile aynı dil.</li>
+    <li>Oda kaplayan bölgede bütün oda renklenir; bu oda dünyanın geri kalanından belirgin biçimde ayrılır. İstenen bu olabilir, ama oyunda bakılmalı.</li>
+    <li>Kırmızı, tehlike gibi okunabilir. İkinci palet (teal/mor) bunun için var.</li>
+  </ul>
+  <h2>Shader</h2>
+  <p>Kolay. Bölge boyutunda tek quad: dolgu rengi + kenara uzaklıkla çerçeve + <code>frac</code> ile tekrar eden üçgen ızgarası (her hücrede boyut için hash), <code>_Direction</code> ile ayna, <code>_FlipTime</code> ile renk geçişi ve node'a uzaklığa göre gecikmeli üçgen dönüşü. Açık kenarlar için 4 bayrak. Node: sprite + küçük bir shader ya da 4 alt sprite.</p>
+</div>
+
+<script>
+const U = 15, W = 32, H = 18;              // 1 birim = 15 px, 480x270
+const PALS = [
+  { down: { fill: "#DCE6F2", tri: "#597DCE", edge: "#30346D" }, up: { fill: "#F6DCD3", tri: "#E8574A", edge: "#8A2A22" } },
+  { down: { fill: "#D6ECEC", tri: "#289AA4", edge: "#04586C" }, up: { fill: "#E6DDF0", tri: "#7A5CC0", edge: "#362D70" } },
+];
+let palIdx = 0, triStrength = 0.35, frozen = false, slow = false, crt = true;
+const hex = h => [1,3,5].map(i => parseInt(h.substr(i,2),16));
+const mix = (a,b,t) => { const A=hex(a),B=hex(b); return "rgb("+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")+")"; };
+const ease = t => t<0?0:t>1?1:1-Math.pow(1-t,3);
+function rng(s){ return () => (s = (s*16807)%2147483647)/2147483647; }
+
+// ---------- ortak çizimler ----------
+function drawBackground(g, seed) {
+  g.fillStyle = "#F4EEDC"; g.fillRect(0,0,480,270);
+  const r = rng(seed); g.lineWidth = 1.5;
+  const cols = ["#F2B8A8","#B8D8C8","#F4D58A","#C9B8E0"];
+  for (let i=0;i<9;i++){
+    const x=r()*480,y=r()*270,s=20+r()*40; g.strokeStyle=cols[i%4]; g.globalAlpha=.55;
+    g.save(); g.translate(x,y); g.rotate(r()*3);
+    if(i%3==0){ g.strokeRect(-s/2,-s/2,s,s); } else if(i%3==1){ g.beginPath(); g.arc(0,0,s/2,0,7); g.stroke(); }
+    else { g.beginPath(); g.moveTo(0,-s/2); g.lineTo(s/2,s/2); g.lineTo(-s/2,s/2); g.closePath(); g.stroke(); }
+    g.restore();
+  }
+  g.globalAlpha=1;
+}
+function drawTerrain(g, x, y, w, h, creamTop, creamBottom) {
+  g.fillStyle="#E9A06B"; g.fillRect(x*U,y*U,w*U,h*U);
+  g.strokeStyle="#D88A55"; g.lineWidth=1;
+  for(let yy=y*U+3; yy<(y+h)*U; yy+=4){ g.beginPath(); g.moveTo(x*U,yy); g.lineTo((x+w)*U,yy); g.stroke(); }
+  const cream = (cy, dir) => {
+    g.fillStyle="#F04FB0"; g.fillRect(x*U, cy - (dir>0?0:6), w*U, 6);
+    g.beginPath();
+    for(let px=x*U; px<=(x+w)*U; px+=6){ g.arc(px+3, cy + (dir>0?6:-6), 3, 0, Math.PI*2); }
+    g.fill();
+  };
+  if (creamTop) cream(y*U, 1);
+  if (creamBottom) cream((y+h)*U, -1);
+  g.strokeStyle="#140C1C"; g.lineWidth=1.5; g.strokeRect(x*U,y*U,w*U,h*U);
+}
+function drawSpikes(g, x0, x1, y, dir) {
+  g.fillStyle="#D9D6D0"; g.strokeStyle="#140C1C"; g.lineWidth=1.2;
+  for(let x=x0; x<x1; x+=0.5){
+    g.beginPath(); g.moveTo(x*U, y*U); g.lineTo((x+0.25)*U, (y-0.5*dir)*U); g.lineTo((x+0.5)*U, y*U); g.closePath(); g.fill(); g.stroke();
+  }
+}
+function drawRainbowNode(g, x, y, r) {
+  const c=["#EEEAC7","#289AA4","#888C03","#FCAE04","#FC1E00","#F1E6C7","#FCAE04"];
+  for(let i=0;i<c.length;i++){ g.fillStyle=c[i]; g.beginPath(); g.arc(x*U,y*U,r*U*(1-i/c.length),0,7); g.fill(); }
+}
+function drawPlayer(g, x, y, sign, face, rot) {
+  g.save(); g.translate(x*U, y*U); g.rotate(rot);
+  const w=0.9*U, h=0.9*U;
+  g.fillStyle="#FF51DE"; g.strokeStyle="#140C1C"; g.lineWidth=1.5;
+  g.beginPath(); g.roundRect(-w/2,-h,w,h,5); g.fill(); g.stroke();
+  g.fillStyle="#fff"; g.beginPath(); g.arc(face*2.5-2,-h*0.62,2.4,0,7); g.arc(face*2.5+3,-h*0.62,2.4,0,7); g.fill();
+  g.fillStyle="#140C1C"; g.beginPath(); g.arc(face*2.5-1.4,-h*0.62,1.2,0,7); g.arc(face*2.5+3.6,-h*0.62,1.2,0,7); g.fill();
+  g.restore();
+}
+// Üçgen: merkez (cx,cy) piksel, boyut s piksel, açı a (0 = aşağı bakar)
+function tri(g, cx, cy, s, a) {
+  g.save(); g.translate(cx,cy); g.rotate(a);
+  g.beginPath(); g.moveTo(0, s*0.55); g.lineTo(s*0.6, -s*0.45); g.lineTo(-s*0.6, -s*0.45); g.closePath(); g.fill();
+  g.restore();
+}
+// Bölge: dolgu + kayan üçgenler + çerçeve. state: {sign, flipT, prevSign, origin:[x,y]}
+function zoneColors(sign){ const p=PALS[palIdx]; return sign>0?p.down:p.up; }
+function drawZone(g, z, t, st) {
+  const k = st.flipT==null ? 1 : ease((t-st.flipT)/0.3);
+  const A = zoneColors(st.prevSign), B = zoneColors(st.sign);
+  const fill = mix(A.fill,B.fill,k), triC = mix(A.tri,B.tri,k), edge = mix(A.edge,B.edge,k);
+  g.save();
+  g.beginPath(); g.rect(z.x*U, z.y*U, z.w*U, z.h*U); g.clip();
+  g.fillStyle = fill; g.fillRect(z.x*U, z.y*U, z.w*U, z.h*U);
+  // üçgen ızgarası: 4x4 birim hücre, yarım satır kaydırmalı, yerçekimi yönünde kayar
+  const cell = 4, speed = 0.4;
+  const off = (t*speed) % cell;
+  g.fillStyle = triC; g.globalAlpha = triStrength;
+  for (let cx = Math.floor(z.x/cell)-1; cx <= (z.x+z.w)/cell+1; cx++) {
+    for (let cy = -2; cy <= H/cell+2; cy++) {
+      const hsh = Math.abs(Math.sin(cx*12.9898+cy*78.233)*43758.5453)%1;
+      const size = (1.4 + hsh*1.4) * U;
+      const px = (cx*cell + (cy%2?cell/2:0) + 2) * U;
+      let py = (cy*cell + 2);
+      // kayma: düşen yön sign ile; dalga gecikmesi node uzaklığından
+      const d = st.origin ? Math.hypot(px/U-st.origin[0], py-st.origin[1]) : 0;
+      let ang;
+      if (st.flipT==null) ang = st.sign>0 ? 0 : Math.PI;
+      else {
+        const local = ease((t - st.flipT - d/60)/0.25);
+        const a0 = st.prevSign>0?0:Math.PI;
+        ang = a0 + Math.PI*local;
+      }
+      const sgn = st.sign;
+      py = (py + sgn*off) * U;
+      tri(g, px, py, size, ang);
+    }
+  }
+  g.globalAlpha = 1;
+  // çerçeve bandı (açık kenarlarda yok)
+  const e = 0.35*U; g.fillStyle = edge;
+  if (z.edges.l) g.fillRect(z.x*U, z.y*U, e, z.h*U);
+  if (z.edges.r) g.fillRect((z.x+z.w)*U-e, z.y*U, e, z.h*U);
+  if (z.edges.t) g.fillRect(z.x*U, z.y*U, z.w*U, e);
+  if (z.edges.b) g.fillRect(z.x*U, (z.y+z.h)*U-e, z.w*U, e);
+  // ince açık iç çizgi: çerçeveyi duvar değil "kenar" yapar
+  g.fillStyle = "rgba(255,255,255,0.6)";
+  if (z.edges.l) g.fillRect(z.x*U+e, z.y*U, 1.5, z.h*U);
+  g.restore();
+  // çevrilme anı: kısa kontrast patlaması
+  if (st.flipT!=null) {
+    const f = (t-st.flipT);
+    if (f < 0.35) {
+      g.save(); g.globalAlpha = 0.35*(1-f/0.35); g.strokeStyle = B.edge; g.lineWidth = 4;
+      const R = f*60*U;
+      g.beginPath(); g.arc(st.origin[0]*U, st.origin[1]*U, R, 0, 7); g.stroke(); g.restore();
+    }
+  }
+}
+function drawCRT(g) {
+  if (!crt) return;
+  g.fillStyle = "rgba(20,12,28,0.10)";
+  for (let y=0;y<270;y+=3) g.fillRect(0,y,480,1);
+  const vg = g.createRadialGradient(240,135,120,240,135,300);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(20,12,28,0.35)");
+  g.fillStyle = vg; g.fillRect(0,0,480,270);
+}
+
+// ---------- Sahne A ----------
+const A = { g: document.getElementById("a").getContext("2d") };
+A.zone = { x: 17, y: 2, w: 15, h: 13, edges: { l: true, r: false, t: false, b: false } };
+A.st = { sign: -1, prevSign: -1, flipT: null, origin: null };
+A.p = { x: 4, y: 15, vy: 0, dir: 1, sign: 1, vis: 0, visFrom: 0, visT: -9 };
+function stepA(dt, t) {
+  const p = A.p, z = A.zone;
+  const inside = p.x > z.x && p.x < z.x + z.w;
+  const sign = inside ? -1 : 1;
+  if (sign !== p.sign) { p.sign = sign; p.visFrom = p.vis; p.visT = t; }
+  const grounded = (sign>0 && p.y >= 15) || (sign<0 && p.y <= 2);
+  if (!grounded) { p.vy += sign * 60 * dt; p.vy = Math.max(-22, Math.min(22, p.vy)); p.y += p.vy*dt; }
+  if (p.y >= 15 && sign>0) { p.y = 15; p.vy = 0; }
+  if (p.y <= 2 && sign<0) { p.y = 2; p.vy = 0; }
+  p.x += p.dir * 5 * dt;
+  if (p.x > 28.5) p.dir = -1;
+  if (p.x < 3.5) p.dir = 1;
+  const k = ease((t - p.visT)/0.15); const target = sign>0 ? 0 : Math.PI;
+  p.vis = p.visFrom + (target - p.visFrom)*k;
+}
+function drawA(t) {
+  const g = A.g;
+  drawBackground(g, 7);
+  drawZone(g, A.zone, t, A.st);
+  drawTerrain(g, 0, 15, 32, 3, true, false);
+  drawTerrain(g, 0, 0, 32, 2, false, true);
+  drawTerrain(g, 9, 8, 3, 2, true, true);
+  drawSpikes(g, 23, 26, 15, 1);
+  drawRainbowNode(g, 6, 6, 1.3);
+  const p = A.p;
+  drawPlayer(g, p.x, p.y, p.sign, p.dir, p.vis);
+  drawCRT(g);
+}
+
+// ---------- Sahne B ----------
+const B = { g: document.getElementById("b").getContext("2d") };
+B.zone = { x: 0, y: 0, w: 32, h: 18, edges: { l: false, r: false, t: false, b: false } };
+B.node = { x: 16, y: 8.5 };
+B.st = { sign: 1, prevSign: 1, flipT: null, origin: [B.node.x, B.node.y] };
+B.p = { x: 16, y: 15, vy: 0, vx: 0, sign: 1, vis: 0, visFrom: 0, visT: -9, mode: "walk", modeT: 0, ang: 0, R: 4, swept: 0, face: 1 };
+function flipB(t) {
+  B.st.prevSign = B.st.sign; B.st.sign *= -1; B.st.flipT = t;
+  B.nodeFlipT = t;
+}
+function stepB(dt, t) {
+  const p = B.p, n = B.node, sign = B.st.sign;
+  if (sign !== p.sign) { p.sign = sign; p.visFrom = p.vis; p.visT = t; }
+  const floorY = 15, ceilY = 3;
+  if (p.mode === "walk") {
+    p.y = sign>0 ? floorY : ceilY;
+    p.x += p.face * 3 * dt;
+    if (t - p.modeT > 1.0) {
+      p.mode = "swing"; p.modeT = t;
+      p.ang = Math.atan2(p.y - n.y, p.x - n.x); p.R = Math.hypot(p.x - n.x, p.y - n.y); p.swept = 0;
+    }
+  } else if (p.mode === "swing") {
+    const R = 4; p.R += (R - p.R) * Math.min(1, dt*4);
+    const w = 2*Math.PI / 2.6;
+    p.ang += w*dt; p.swept += w*dt;
+    p.x = n.x + Math.cos(p.ang)*p.R; p.y = n.y + Math.sin(p.ang)*p.R + 0.45;
+    p.face = -Math.sin(p.ang) > 0 ? 1 : -1;
+    if (p.swept >= 2*Math.PI) {
+      flipB(t);
+      p.mode = "fall"; p.modeT = t;
+      p.vx = -Math.sin(p.ang) * w * 4 * 0.5; p.vy = Math.cos(p.ang) * w * 4 * 0.5;
+    }
+  } else if (p.mode === "fall") {
+    p.vy += sign * 60 * dt; p.vy = Math.max(-22, Math.min(22, p.vy));
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= 0.98;
+    p.x = Math.max(2, Math.min(30, p.x));
+    if (sign>0 && p.y >= floorY) { p.y = floorY; p.mode="walk"; p.modeT=t; p.face = p.x<16?1:-1; }
+    if (sign<0 && p.y <= ceilY) { p.y = ceilY; p.mode="walk"; p.modeT=t; p.face = p.x<16?1:-1; }
+  }
+  const k = ease((t - p.visT)/0.15); const target = sign>0 ? 0 : Math.PI;
+  p.vis = p.visFrom + (target - p.visFrom)*k;
+}
+function drawGravityNode(g, t) {
+  const n = B.node, st = B.st, p = B.p;
+  const k = st.flipT==null ? 1 : ease((t-st.flipT)/0.3);
+  const C = { edge: mix(zoneColors(st.prevSign).edge, zoneColors(st.sign).edge, k), tri: mix(zoneColors(st.prevSign).tri, zoneColors(st.sign).tri, k) };
+  const nf = B.nodeFlipT==null ? 1 : (t-B.nodeFlipT);
+  const pop = nf < 0.3 ? 1 + 0.25*Math.sin(nf/0.3*Math.PI) : 1;
+  const r = 1.15*U*pop, cx = n.x*U, cy = n.y*U;
+  // halka
+  g.fillStyle = "#F4EEDC"; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill();
+  g.lineWidth = 0.32*U; g.strokeStyle = C.edge; g.beginPath(); g.arc(cx,cy,r-0.16*U,0,7); g.stroke();
+  // iç üçgen: alandaki üçgenin aynısı, opak
+  let ang;
+  if (B.nodeFlipT==null) ang = st.sign>0?0:Math.PI;
+  else { const a0 = st.prevSign>0?0:Math.PI; ang = a0 + Math.PI*ease(nf/0.25); }
+  g.fillStyle = C.tri; tri(g, cx, cy, 1.15*U, ang);
+  // ilerleme: dışta 4 küçük üçgen, her çeyrekte biri yanar
+  const swept = p.mode==="swing" ? p.swept : 0;
+  const lit = Math.floor(swept / (Math.PI/2));
+  for (let i=0;i<4;i++){
+    const a = i*Math.PI/2 + Math.PI/4;
+    const px = cx + Math.cos(a)*(r+0.45*U), py = cy + Math.sin(a)*(r+0.45*U);
+    g.fillStyle = i < lit ? C.edge : "rgba(20,12,28,0.18)";
+    tri(g, px, py, (i<lit?0.5:0.38)*U, st.sign>0?0:Math.PI);
+  }
+}
+function drawB(t) {
+  const g = B.g;
+  drawBackground(g, 21);
+  drawZone(g, B.zone, t, B.st);
+  drawTerrain(g, 0, 15, 32, 3, true, false);
+  drawTerrain(g, 0, 0, 32, 3, false, true);
+  drawSpikes(g, 4, 7, 15, 1);
+  drawSpikes(g, 24, 28, 3, -1);
+  drawRainbowNode(g, 27, 9, 1.3);
+  const p = B.p;
+  if (p.mode === "swing") {
+    g.strokeStyle = "#140C1C"; g.lineWidth = 2;
+    const hx = p.x*U, hy = (p.y-0.45)*U;
+    g.beginPath(); g.moveTo(hx-3, hy); g.lineTo(B.node.x*U-3, B.node.y*U); g.moveTo(hx+3, hy); g.lineTo(B.node.x*U+3, B.node.y*U); g.stroke();
+  }
+  drawGravityNode(g, t);
+  drawPlayer(g, p.x, p.y, p.sign, p.face, p.vis);
+  drawCRT(g);
+}
+
+// ---------- döngü + kontroller ----------
+let simT = 0, last = performance.now();
+function frame(now) {
+  let dt = Math.min(0.05, (now - last)/1000); last = now;
+  if (frozen) dt = 0; if (slow) dt *= 0.25;
+  simT += dt;
+  if (dt > 0) { stepA(dt, simT); stepB(dt, simT); }
+  drawA(simT); drawB(simT);
+  pollPad();
+  requestAnimationFrame(frame);
+}
+function manualFlip() { flipB(simT); if (B.p.mode === "swing") { B.p.mode = "fall"; B.p.vx = 0; B.p.vy = 0; B.p.modeT = simT; } else if (B.p.mode === "walk") { B.p.mode = "fall"; B.p.vx = 0; B.p.vy = 0; } }
+const $ = id => document.getElementById(id);
+$("flip").onclick = manualFlip;
+$("freeze").onclick = e => { frozen = !frozen; e.target.classList.toggle("on", frozen); };
+$("slow").onclick = e => { slow = !slow; e.target.classList.toggle("on", slow); };
+$("crt").onclick = e => { crt = !crt; e.target.classList.toggle("on", crt); };
+$("pal").onchange = e => { palIdx = +e.target.value; };
+$("tri").oninput = e => { triStrength = +e.target.value; };
+addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); manualFlip(); } });
+let padPrev = false;
+function pollPad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const p = pads && [...pads].find(x => x);
+  const down = !!(p && p.buttons[0] && p.buttons[0].pressed);
+  if (down && !padPrev) manualFlip();
+  padPrev = down;
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

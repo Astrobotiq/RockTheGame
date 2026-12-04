@@ -41,8 +41,12 @@ namespace New_Scripts.Gravity
             if (_playerHealth != null) _playerHealth.OnDeath -= ResetToAuthored;
         }
 
-        public void Flip()
+        /// <summary>Son çeviren node (<see cref="Flip"/>'e verilen kaynak); görsel dalgayı oradan başlatır. Ölümde sıfırlanır.</summary>
+        public Transform LastFlipSource { get; private set; }
+
+        public void Flip(Transform source = null)
         {
+            LastFlipSource = source;
             _flipped = !_flipped;
             Notify();
             Flipped?.Invoke(this);
@@ -52,6 +56,7 @@ namespace New_Scripts.Gravity
         {
             if (!_flipped) return;
             _flipped = false;
+            LastFlipSource = null;
             Notify();
         }
 

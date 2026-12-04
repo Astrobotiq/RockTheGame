@@ -6,6 +6,10 @@
 
 ## Active
 
+### Yerçekimi görseli G: F + D (docs/superpowers/plans/2026-12-04-gravity-visual-g.md, mockup `ui-research/yercekimi-v4/g-f-arti-d.html`)
+
+- [ ] **GG5: G görseli gamepad testi** #test - seviye arka planında okunurluk, bordo disk/diken karışması, renk dalgasının sertliği, due 2026-12-05
+
 ### Hareketli node'lar (docs/hareketli-node-plani.md, branch `feature/moving-nodes`)
 
 ### Çok oyunculu
@@ -135,6 +139,11 @@
 - [ ] **FJ6: Peri, kavanoz ve oda 6 gamepad testi** #test - zaman durmaları, nişan toleransı 20°, dash'in kavanozdan geçişi, hit-stop 0.05, yörünge, kavanoz düşüşü 40/30; `feel-notlari.md` (plan Task 9)
 
 ## Done
+
+- [x] ~~**GG1: Bölge görseli ve shader'ı** #code~~ (2026-12-04) - `GravityFlipState` + `GravityZoneVisual` (GUID korunarak taşındı), `Shader/Gravity/GravityZone.shader`, `Mat_GravityZone`; nokta/çizgi dalga, temiz alanlar
+- [x] ~~**GG2: Node görseli ve shader'ı** #code~~ (2026-12-04) - `FullRotationNode.StartAngle/IsClockwise`, `GravityNodeVisual`, `Shader/Gravity/GravityNode.shader`, `Mat_GravityNode`; iki yönde delikler doğru, tık + heal
+- [x] ~~**GG3: Varsayılan prefablar ve odalar** #code~~ (2026-12-04) - `GravityZone.prefab` G, `Node-GravityFlip.prefab` G node'u (eski halka kapalı); `RoomNew-GravityTest` ve `RoomNew-FairyTest` bağlandı, 103 değişmedi; GravityRulesTests 46/46
+- [x] ~~**GG4: Eski yerçekimi görsellerini sil** #code~~ (2026-12-04) - prototipler, `RoomNew-GravityVisuals` (+ TestRooms örneği, RoomManager kaydı, kamera/confiner), oklar silindi; eksik script 0; G15 güncellendi; `gravity.md`. EditMode 1017/1017, PlayMode 242/242. Gerçek kancalı tur ve gamepad denenmedi (GG5). Commit yok
 
 - [x] ~~**FJB1: Kopmada kavanoz zincirde kalsın** #code~~ (2026-11-30) - `FairyJar.RopeDriven` + `MoveFalling`: kavanoz ipte yeni yerçekimiyle düşer, yüzeyde kırılınca ip ayrılır; zincirsiz kavanoz eski kinematik düşüş. J4 kuralı güncellendi, yeni PlayMode `J4_RopeJar_FallsOnRopeAndBreaksOnSurface` (kullanıcı 2026-11-30'da onayladı); FairyJarRulesTests 10/10. Eski kapsam: bugün bölge çevrilince kavanoz anında ipten ayrılıp düşüyor; istenen: kavanoz ipe bağlı kalır, ip+kavanoz yeni yerçekimiyle salınır/düşer, kavanoz bir yüzeye çarpıp kırılınca ip ayrılır (`FairyJar.HandleFlipped`, `FairyJarSwing`, J4 kuralı ve testi değişir, kullanıcı onaylar), due 2026-12-05
 - [x] ~~**FJB2: Sarkan ip yerçekimini canlı izlesin** #code~~ (2026-11-30) - `FairyJar.GravityDirectionNow`, düşen kavanoz ve sarkan ip her adımda bölgenin güncel yönünü okur; Play Mode'da kırıldıktan sonra geri çevirmede ipin aşağı sarktığı görüldü. Eski kapsam: dash ile kırılan kavanozun ipi sonraki bölge çevirmelerini umursamıyor; yerçekimiyle kırıldıktan sonra yerçekimi geri çevrilince de tepki yok. `FairyJarSwing` her adımda bölgenin güncel yönünü okusun (yalnızca kopma anındaki `FallDirection` değil), due 2026-12-05

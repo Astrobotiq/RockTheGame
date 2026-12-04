@@ -8471,6 +8471,10 @@ PrefabInstance:
       propertyPath: zone
       value: 
       objectReference: {fileID: 2510217243482988386}
+    - target: {fileID: 4721481504743805098, guid: 3a049cb02912c5b4b8833d48aeab05f7, type: 3}
+      propertyPath: zone
+      value: 
+      objectReference: {fileID: 2510217243482988386}
     - target: {fileID: 5179094749641285836, guid: 3a049cb02912c5b4b8833d48aeab05f7, type: 3}
       propertyPath: m_Name
       value: Node-GravityFlip alt
@@ -8682,7 +8686,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2863301736096426845, guid: cb1799ef779333a4ca574361c42f3118, type: 3}
       propertyPath: m_Positions.Array.data[0].y
-      value: 6
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 2863301736096426845, guid: cb1799ef779333a4ca574361c42f3118, type: 3}
       propertyPath: m_Positions.Array.data[1].x
@@ -8822,6 +8826,14 @@ PrefabInstance:
       propertyPath: m_Size.y
       value: 15.5
       objectReference: {fileID: 0}
+    - target: {fileID: 6283024963595634816, guid: c519ebf9cab18b74695e214dc98007e0, type: 3}
+      propertyPath: clearAround.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6283024963595634816, guid: c519ebf9cab18b74695e214dc98007e0, type: 3}
+      propertyPath: 'clearAround.Array.data[0]'
+      value: 
+      objectReference: {fileID: 6142892113103417495}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9191,6 +9203,14 @@ PrefabInstance:
       propertyPath: m_Size.y
       value: 14
       objectReference: {fileID: 0}
+    - target: {fileID: 6283024963595634816, guid: c519ebf9cab18b74695e214dc98007e0, type: 3}
+      propertyPath: clearAround.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6283024963595634816, guid: c519ebf9cab18b74695e214dc98007e0, type: 3}
+      propertyPath: 'clearAround.Array.data[0]'
+      value: 
+      objectReference: {fileID: 3683613316100936775}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9265,6 +9285,18 @@ PrefabInstance:
       propertyPath: direction
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6283024963595634816, guid: c519ebf9cab18b74695e214dc98007e0, type: 3}
+      propertyPath: waveOrigin
+      value: 
+      objectReference: {fileID: 8425411455494833844}
+    - target: {fileID: 6283024963595634816, guid: c519ebf9cab18b74695e214dc98007e0, type: 3}
+      propertyPath: clearAround.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6283024963595634816, guid: c519ebf9cab18b74695e214dc98007e0, type: 3}
+      propertyPath: 'clearAround.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1165132003101383063}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -9365,6 +9397,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 6240661639096945131}
     m_Modifications:
     - target: {fileID: 4548546949551270087, guid: 3a049cb02912c5b4b8833d48aeab05f7, type: 3}
+      propertyPath: zone
+      value: 
+      objectReference: {fileID: 2510217243482988386}
+    - target: {fileID: 4721481504743805098, guid: 3a049cb02912c5b4b8833d48aeab05f7, type: 3}
       propertyPath: zone
       value: 
       objectReference: {fileID: 2510217243482988386}

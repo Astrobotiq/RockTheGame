@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 5539545731565739288}
   - component: {fileID: 1300875323804985865}
   - component: {fileID: 4288434421203171095}
-  - component: {fileID: 8193281345122380324}
+  - component: {fileID: 6283024963595634816}
   m_Layer: 0
   m_Name: GravityZone
   m_TagString: Untagged
@@ -129,7 +129,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 20968f6a5bd9b2743a33ae86c3a7ccc4, type: 2}
+  - {fileID: 2100000, guid: d918e1179067cc741a64e21e1708fb9e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -153,7 +153,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &8193281345122380324
+--- !u!114 &6283024963595634816
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -162,10 +162,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1770243551470223961}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6b63db389d26b974aa403850b54a4072, type: 3}
+  m_Script: {fileID: 11500000, guid: ddea22e86b8a48c429a310ea0482f380, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Gravity.GravityArrowsVisual
-  downColor: {r: 0.2, g: 0.5, b: 1, a: 0.35}
-  upColor: {r: 1, g: 0.25, b: 0.2, a: 0.35}
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Gravity.GravityZoneVisual
+  waveOrigin: {fileID: 0}
+  boundaryEdges: {x: 1, y: 1, z: 0, w: 0}
+  clearAround: []
+  clearRadius: 2.4
   sortingLayerName: Background
   sortingOrder: 10

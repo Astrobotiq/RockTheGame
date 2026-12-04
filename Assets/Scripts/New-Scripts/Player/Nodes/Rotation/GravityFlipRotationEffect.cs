@@ -20,7 +20,7 @@ namespace New_Scripts.Player.Nodes.Rotation
                 return;
             }
 
-            zone.Flip();
+            zone.Flip(transform);
         }
     }
 }

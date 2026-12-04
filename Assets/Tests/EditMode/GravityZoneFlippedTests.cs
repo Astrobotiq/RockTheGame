@@ -42,5 +42,23 @@ namespace RockTheGame.Tests
             Assert.AreEqual(0, _flipped);
             Assert.AreEqual(1, _changed);
         }
+
+        // Görsel dalga, bölgeyi hangi node çevirdiyse oradan başlar (aynı bölgede birden çok node olabilir).
+        [Test]
+        public void FlipRemembersSourceUntilReset()
+        {
+            var node = new GameObject("Node").transform;
+            try
+            {
+                Transform seenInChanged = null;
+                _zone.DirectionChanged += z => seenInChanged = z.LastFlipSource;
+                _zone.Flip(node);
+                Assert.AreSame(node, _zone.LastFlipSource);
+                Assert.AreSame(node, seenInChanged, "Görsel DirectionChanged'de okuyor; kaynak ondan önce yazılmalı.");
+                _zone.ResetToAuthored();
+                Assert.IsNull(_zone.LastFlipSource);
+            }
+            finally { Object.DestroyImmediate(node.gameObject); }
+        }
     }
 }

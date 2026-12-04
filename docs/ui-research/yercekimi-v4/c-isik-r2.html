@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yerçekimi v4 · Düşen Gölge r2</title>
+<style>
+  :root{ --ink:#140C1C; --paper:#F1E6C7; --bg:#E9E3D2; --muted:#4E4A4E; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",sans-serif}
+  header{padding:20px 24px 8px;max-width:1000px;margin:0 auto}
+  h1{font:700 24px "Bahnschrift","Segoe UI",sans-serif;margin:0 0 4px}
+  h2{font:700 20px "Bahnschrift","Segoe UI",sans-serif;margin:28px 0 4px}
+  h3{font:600 15px "Bahnschrift","Segoe UI",sans-serif;margin:14px 0 6px;color:var(--muted)}
+  main{max-width:1000px;margin:0 auto;padding:0 24px 40px}
+  .controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:2px solid var(--ink)}
+  button{font:600 14px "Bahnschrift","Segoe UI",sans-serif;background:var(--paper);color:var(--ink);border:2px solid var(--ink);padding:6px 12px;cursor:pointer}
+  button.on{background:var(--ink);color:var(--paper)}
+  .hint{font-size:13px;color:var(--muted)}
+  canvas{display:block;width:100%;max-width:960px;aspect-ratio:16/9;background:#F4EEDC;border:2px solid var(--ink)}
+  .desc{max-width:960px;font-size:14px}
+  .desc p{margin:4px 0}
+  .desc ul{margin:4px 0;padding-left:20px}
+  .desc b{font-weight:600}
+  .lead{max-width:960px;margin:0 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Yerçekimi alanı + node · Düşen Gölge (C, revizyon 2)</h1>
+  <p class="lead">Fikir: bölgenin içinde ışık yerçekiminin tersinden gelir. Bunu odayı boyamadan, yalnızca üç gölgeyle söylüyoruz: oyuncunun temas gölgesi (çekirdek), yerçekimi tarafındaki yüzeyin önündeki ince gölge şeridi ve sınırdaki gölge kaması. Node, gölgesi oyuncuyla dönen bir prizma.</p>
+</header>
+<main>
+  <div class="controls">
+    <button id="bFlip">Çevir (Space / A)</button>
+    <button id="bFreeze">Dondur</button>
+    <button id="bCrt" class="on">CRT çizgileri</button>
+    <button id="bSlow">Yavaş çekim 0.25×</button>
+    <span class="hint" id="gp">Gamepad yok</span>
+  </div>
+
+  <h3>Sahne A · kısmi bölge (sağda, yukarı)</h3>
+  <canvas id="cA" width="960" height="540"></canvas>
+  <div class="desc">
+    <p><b>Nasıl okunur.</b> <b>Yön:</b> bölgede oyuncunun altında değil, yerçekimi tarafındaki yüzeyde (burada tavanda) yassı bir temas gölgesi var. Oyuncu yüzeye yaklaştıkça gölge koyulaşıyor ve küçülüyor, yani iniş yerini de gösteriyor. Tavanın önünde 0.6 birimlik opak bir gölge şeridi duruyor (çıkıntıların önünde yok, yoksa çıkıntı kalın ya da çift görünüyor). <b>Sınır:</b> dikey bir gölge kaması: yerçekimi tarafında kalın (0.4 birim), karşı uçta ince (0.2 birim), dış yüzünde 3 px'lik bir ışık çizgisi var. Kalın uç yönü renksiz de söylüyor ve tavandaki şeritle birleşip köşeli bir L oluşturuyor. <b>Geçilir mi:</b> oyuncu sınıra 2 birim yaklaşınca temas gölgesi karşı yüzeyde soluk olarak beliriyor ("geçersen buraya düşersin"); oyuncu geçerken kama onun hizasında açılıyor, 0.3 sn'de kapanıyor.</p>
+    <p><b>Neden önüne geçmez.</b> Oda boyanmıyor: gökkuşağı node'u, dikenler ve çıkıntı kendi renginde, hiçbirinin gölgesi yok. Dinlenmede hiçbir şey hareket etmiyor; tek hareketli işaret, oyuncuyu izleyen temas gölgesi.</p>
+    <p><b>Risk.</b> Kama sürekli bir dikey çizgi olduğu için uzaktan "ince bir duvar" sanılabilir; bunu açılma tepkisi ve önizleme gölgesi çözmeli, gamepad'le denenmeli. Temas gölgesi 0.25 birim yüksekliğinde; CRT'de seçilir ama ince.</p>
+    <p><b>Shader / uygulama.</b> Bölge quad'ı yalnızca şeridi ve kamayı çizer (kenarlara mesafe + yön parametresi + son çevrilme zamanı). Temas gölgesi tek sprite: C# her fizik adımında oyuncu X'inden yerçekimi yönüne tek bir <code>Physics2D.Raycast</code> atar, sonucu sprite'ın konumuna, ölçeğine ve rengine yazar. Kamanın açılması: oyuncunun Y'si ve geçiş zamanı shader'a iki float olarak gider.</p>
+  </div>
+
+  <h3>Sahne B · oda kaplayan bölge + node</h3>
+  <canvas id="cB" width="960" height="540"></canvas>
+  <div class="desc">
+    <p><b>Node: gölgeli prizma.</b> Tek renk derin teal (<code>#04586C</code>) elmas, mürekkep konturlu, kâğıt göbekli. Kendi uzun gölgesi (Bauhaus "long shadow", düz, opak) yerçekimi tarafına düşüyor. Köşeli silüet gökkuşağı halkalarından ayrılıyor, kontur ve göbek "tutunulur" diyor.</p>
+    <p><b>Tur ilerlemesi.</b> Oyuncu tutunduğunda gölge oyuncuya doğru döner ve onunla birlikte, 1:1, node'un etrafında döner. Her çeyrek turda gölge bir basamak uzar (0.5 → 1.7 birim, yaylı küçük bir "tık"). İlerleme, ışığın kendisi olarak okunuyor; pasta, yay ya da yüzde yok.</p>
+    <p><b>Çevrilme.</b> Tur tamamlanınca gölge karşı tarafa savrulup aşarak oturur. Yüzey şeridi node'un hizasından dışarı doğru yeni yüzeye yayılır (60 birim/sn, oda ~0.25 sn), eski yüzeydeki şerit aynı süpürmeyle siliniyor. Şerit, temas gölgesi ve node gölgesi 0.25 sn boyunca tam <code>#30346D</code>'ye çıkıyor, sonra 0.3 sn'de dinlenme tonuna iniyor. Beyaz flaş yok.</p>
+    <p><b>Risk.</b> "Aşağı" halde zemindeki şerit sıradan bir zemin gölgesi gibi okunabilir. İki hal birebir ayna, ama oyuncu normal odaları bilmeden ayrımı göremeyebilir; asıl yükü temas gölgesi taşıyor. Oyuncu node'dayken temas gölgesi ~6 birim uzakta ve soluk (%20). Çevrilme tepe anında tam koyu şerit 0.25 sn boyunca katı bir platform kenarı gibi görünebilir; süre kısa ama gamepad'le bakılmalı.</p>
+    <p><b>Shader / uygulama.</b> Node: elmas sprite + gölge için ikinci bir sprite (aynı silüet, uzunluk ve açı parametreli extrude shader'ı ya da gerilmiş dörtgen). Açı ve uzunluk C#'tan yaylı olarak sürülür. Alan: A ile aynı quad; süpürmenin merkezi node'un X'i.</p>
+  </div>
+
+  <h2>Eleştiriden ne değişti</h2>
+  <div class="desc">
+    <ul>
+      <li>V1 (pus, zerreler, Pokéball küre) tamamen kaldırıldı.</li>
+      <li>Oda tonu ve hüzmeler kaldırıldı. Ton yalnızca yerçekimi tarafındaki yüzeyin önünde 0.6 birimlik şerit olarak kaldı: kâğıt + <code>#30346D</code> %25, opak, alfa yok (kâğıda karşı ~1.5:1).</li>
+      <li>Statik geometri gölgeleri (çift platform, çift diken, soldurulmuş gökkuşağı node'u) kaldırıldı. Gölgesi olan yalnızca oyuncu (temas gölgesi) ve gravity node'u.</li>
+      <li>Temas gölgesi eleştirideki ölçülerle yapıldı: 1 × 0.25 birim, %45 karışım, 6 birimde %20'ye iner ve büyür. Yerçekimi yönündeki ilk yüzeye oturur (çıkıntı dahil).</li>
+      <li>Sınır çizgileri 3 px'e çıktı. Önizleme: sınıra 2 birim kala karşı yüzeyde %15 temas gölgesi beliriyor.</li>
+      <li>Node: alt/üst iki tonlu dolgu ("yarısı koyu" ailesi) ve pasta yelpazesi + yay kaldırıldı. Elmas tek renk #04586C; ilerleme gölgenin dönüşü ve çeyrek basamaklarla uzaması.</li>
+      <li>Çevrilme: beyaz flaş yerine şerit + temas gölgesi + node gölgesi 0.25 sn tam #30346D (~9:1), sonra 0.3 sn'de dinlenme. Yayılma node'dan dışarı doğru.</li>
+      <li>"Aşağı" ve "yukarı" birebir ayna: şerit, kama ve gölge aynı ölçüde karşı yüzeyde.</li>
+    </ul>
+    <p><b>Farklı yaptıklarım ve nedenleri.</b></p>
+    <ul>
+      <li><b>Sınırda "ton basamağı" kalmadı, yerine gölge kaması geldi.</b> Oda tonu kalkınca basamak da kalmıyor. Kâğıt üstünde açık ışık çizgisi tek başına 3:1'e çıkamıyor; sınırın kontrastını kama veriyor (%55 karışım, ~3:1). Kalın ucu yönü taşıyor; çünkü eleştiriye göre yönü taşımayan sınır "burada çizgi var"dan öteye geçmiyor. Kesikli sütun değil, tek parça ve konik. Bu yüzden A'nın kubbe sütunundan ve B'nin çubuk tarağından ayrılıyor.</li>
+      <li><b>Node gölgesi oyuncuya doğru dönüyor, oyuncudan uzağa değil.</b> Dinlenmede gölge yerçekimi tarafında; oyuncu da yerçekimi tarafından asılarak tutunuyor. Gölge oyuncuya bakınca tutunduğu an sıçramıyor ve "ağırlık oyuncunun kolunda" gibi okunuyor.</li>
+      <li><b>Göbek sarı değil, kâğıt rengi.</b> Sarı göbek normal node'un dili; tutunulabilirliği kontur ve göbek şekli taşıyor.</li>
+      <li><b>Şerit yalnızca odanın tavanında/zemininde, çıkıntıların önünde değil.</b> Çıkıntının altına 0.6 birimlik şerit koyunca ekranda yine "kalın/hayalet platform" oldu. Çıkıntıda yönü temas gölgesi söylüyor (gölge ilk yüzeye, çıkıntıya da oturur).</li>
+      <li><b>Önizleme gölgesi dışarı çıkarken de var</b> (bölgeden normal tarafa, zeminde %15). Eleştiri yalnızca girişi istedi; çıkış da aynı soruyu soruyor.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+(function(){
+"use strict";
+const W=480,H=270,CEIL=40,FLOOR=230,PR=7.5,U=15;
+const COL={ink:'#140C1C',paper:'#F1E6C7',bg:'#F4EEDC',orange:'#E9A06B',orangeD:'#D98E5A',cream:'#F04FB0',creamD:'#C23A8C',
+  pink:'#FF51DE',pinkD:'#97338A',arm:'#C73FAD',yellow:'#FCAE04',red:'#FC1E00',teal:'#289AA4',olive:'#888C03',dteal:'#04586C',dblue:'#30346D'};
+const REST={strip:.25,wedge:.55,contact:.45,contactFar:.20,preview:.15,node:.45};
+let speed=1, frozen=false, crt=true;
+
+function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,k)=>a+(b-a)*k;
+const easeInOut=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+// kâğıt (#F4EEDC) ile #30346D arası opak karışım
+function shade(k){k=clamp(k,0,1);return `rgb(${Math.round(lerp(244,48,k))},${Math.round(lerp(238,52,k))},${Math.round(lerp(220,109,k))})`;}
+// çevrilme tepe anı: 0.25 sn tam koyu, 0.3 sn'de dinlenmeye
+function boost(ft){return ft<0?0:ft<.25?1:ft<.55?1-(ft-.25)/.3:0;}
+
+/* ---------- ortak çizimler ---------- */
+function makeBg(seed){
+  const r=rng(seed), shapes=[], specks=[];
+  const cols=['#F2A9B9','#9ED5C8','#F3D98A','#F2B48A','#B9C3EA'];
+  for(let i=0;i<10;i++) shapes.push({t:i%3,x:r()*W,y:CEIL+10+r()*(FLOOR-CEIL-20),s:14+r()*26,a:r()*6.28,c:cols[i%5]});
+  for(let i=0;i<16;i++) specks.push({x:r()*W,y:CEIL+r()*(FLOOR-CEIL),s:2+r()*3,c:cols[(i*3)%5]});
+  return {shapes,specks,chk:{x:40+r()*380,y:CEIL+20+r()*120}};
+}
+function drawBg(ctx,bg,t){
+  ctx.fillStyle=COL.bg;ctx.fillRect(0,0,W,H);
+  const step=Math.floor(t*8);
+  bg.shapes.forEach((s,i)=>{
+    const jr=rng(step*31+i), jx=(jr()-.5)*1.2, jy=(jr()-.5)*1.2;
+    ctx.save();ctx.translate(s.x+jx,s.y+jy);ctx.rotate(s.a+Math.sin(t*.2+i)*.03);
+    ctx.globalAlpha=.55;ctx.strokeStyle=s.c;ctx.lineWidth=1.2;ctx.beginPath();
+    if(s.t===0) ctx.rect(-s.s/2,-s.s/2,s.s,s.s);
+    else if(s.t===1){ctx.moveTo(0,-s.s/2);ctx.lineTo(s.s/2,s.s/2);ctx.lineTo(-s.s/2,s.s/2);ctx.closePath();}
+    else ctx.arc(0,0,s.s/2,0,6.283);
+    ctx.stroke();ctx.restore();
+  });
+  ctx.globalAlpha=.45;
+  bg.specks.forEach(p=>{ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s);});
+  ctx.globalAlpha=.25;ctx.fillStyle='#E8B7C4';
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++)if((i+j)%2===0)ctx.fillRect(bg.chk.x+i*3,bg.chk.y+j*3,3,3);
+  ctx.globalAlpha=1;
+}
+function drawTerrain(ctx,r){
+  ctx.fillStyle=COL.orange;ctx.fillRect(r.x,r.y,r.w,r.h);
+  ctx.fillStyle=COL.orangeD;ctx.globalAlpha=.35;
+  for(let y=r.y+1;y<r.y+r.h;y+=3)ctx.fillRect(r.x,y,r.w,1);
+  ctx.globalAlpha=1;
+  const band=(y,dir)=>{
+    ctx.fillStyle=COL.cream;
+    const y0=dir>0?y:y-4; ctx.fillRect(r.x,y0,r.w,4);
+    for(let x=r.x+3;x<r.x+r.w;x+=6){ctx.beginPath();ctx.arc(x,dir>0?y+4:y-4,2.6,dir>0?0:Math.PI,dir>0?Math.PI:Math.PI*2);ctx.fill();}
+    ctx.fillStyle=COL.creamD;ctx.fillRect(r.x,dir>0?y:y-1,r.w,1);
+  };
+  if(r.surf==='top'||r.surf==='both')band(r.y,1);
+  if(r.surf==='bottom'||r.surf==='both')band(r.y+r.h,-1);
+  ctx.strokeStyle=COL.ink;ctx.lineWidth=1.2;ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);
+}
+function drawSpikes(ctx,s){
+  ctx.beginPath();
+  for(let i=0;i<s.n;i++){const x=s.x+i*7;ctx.moveTo(x,s.y);ctx.lineTo(x+3.5,s.y-7*s.d);ctx.lineTo(x+7,s.y);ctx.closePath();}
+  ctx.fillStyle='#FBF8F0';ctx.fill();ctx.strokeStyle=COL.ink;ctx.lineWidth=1;ctx.stroke();
+}
+function drawRainbow(ctx,n){
+  const cols=[COL.paper,COL.teal,COL.olive,COL.yellow,COL.red,COL.paper,COL.yellow];
+  cols.forEach((c,i)=>{ctx.beginPath();ctx.arc(n.x,n.y,n.r*(1-i/cols.length),0,6.283);ctx.fillStyle=c;ctx.fill();});
+  ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,6.283);ctx.strokeStyle=COL.dteal;ctx.lineWidth=1.5;ctx.stroke();
+}
+function drawPlayer(ctx,p){
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+  ctx.beginPath();ctx.arc(0,0,PR,0,6.283);ctx.fillStyle=COL.pink;ctx.fill();
+  ctx.lineWidth=1.3;ctx.strokeStyle=COL.pinkD;ctx.stroke();
+  const f=p.dir*(Math.cos(p.rot)>=0?1:-1);
+  for(const ex of[-2.2,2.2]){
+    ctx.beginPath();ctx.ellipse(f*2.4+ex,-2,1.8,2.4,0,0,6.283);ctx.fillStyle='#fff';ctx.fill();
+    ctx.beginPath();ctx.arc(f*2.4+ex+f*.7,-1.8,1,0,6.283);ctx.fillStyle=COL.ink;ctx.fill();
+  }
+  ctx.restore();
+}
+function drawArms(ctx,p,n,k){
+  const dx=n.x-p.x,dy=n.y-p.y,l=Math.hypot(dx,dy)||1,nx=-dy/l*2,ny=dx/l*2;
+  ctx.strokeStyle=COL.arm;ctx.lineWidth=2;ctx.lineCap='round';
+  for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(p.x+nx*s,p.y+ny*s);ctx.lineTo(p.x+nx*s+dx*k,p.y+ny*s+dy*k);ctx.stroke();}
+}
+const HW=14,HH=19;
+function diamondPts(x,y){return[[x,y-HH],[x+HW,y],[x,y+HH],[x-HW,y]];}
+
+/* ---------- sahne ---------- */
+class Scene{
+  constructor(id,type){
+    this.cv=document.getElementById(id);this.dctx=this.cv.getContext('2d');
+    this.buf=mk(W,H);this.ctx=this.buf.getContext('2d');
+    this.type=type;this.t=0;
+    this.bg=makeBg(type==='A'?31:32);
+    this.terrain=[{x:0,y:0,w:W,h:CEIL,surf:'bottom'},{x:0,y:FLOOR,w:W,h:H-FLOOR,surf:'top'}];
+    if(type==='A'){
+      this.zone={x0:262,y0:CEIL,x1:W,y1:FLOOR,sign:-1,flipT:-9,openLeft:true};
+      this.ledge={x:335,y:126,w:56,h:10,surf:'both'};
+      this.spikes=[{x:392,y:FLOOR,n:5,d:1},{x:140,y:CEIL,n:5,d:-1}];
+      this.rnode={x:118,y:118,r:28};this.gnode=null;
+    }else{
+      this.zone={x0:0,y0:CEIL,x1:W,y1:FLOOR,sign:1,flipT:-9,openLeft:false};
+      this.ledge={x:378,y:126,w:56,h:10,surf:'both'};
+      this.spikes=[{x:410,y:FLOOR,n:5,d:1},{x:410,y:CEIL,n:5,d:-1}];
+      this.rnode={x:86,y:112,r:24};
+      this.gnode={x:250,y:135,prog:0,start:0,sdir:1,shA:Math.PI/2,shAV:0,shL:.5*U,shLV:0};
+    }
+    this.gap={y:0,t:-9};
+    this.p={x:type==='A'?60:180,y:FLOOR-PR,vx:0,vy:0,dir:1,rot:0,state:'walk',wt:.6,arm:0,k:0,ang:0,acc:0,w:0,flipped:false};
+  }
+  inZone(x,y){const z=this.zone;return x>=z.x0&&x<=z.x1&&y>=z.y0-2&&y<=z.y1+2;}
+  sign(){return this.inZone(this.p.x,this.p.y)?this.zone.sign:1;}
+  flip(){this.zone.sign*=-1;this.zone.flipT=this.t;if(this.p.state==='walk'&&this.type==='B')this.p.state='air';}
+  // yerçekimi yönündeki ilk yüzey (çıkıntı dahil)
+  surfaceBelow(x,y,s){
+    const l=this.ledge;let sy=s>0?FLOOR:CEIL;
+    if(x>=l.x&&x<=l.x+l.w){
+      if(s>0&&y<=l.y)sy=l.y; if(s<0&&y>=l.y+l.h)sy=l.y+l.h;
+    }
+    return sy;
+  }
+
+  update(dt){
+    this.t+=dt;const p=this.p,G=760;
+    if(this.type==='A'){
+      const s=this.sign();
+      p.x+=p.dir*72*dt;if(p.x>446)p.dir=-1;if(p.x<36)p.dir=1;
+      p.vy=clamp(p.vy+G*s*dt,-330,330);p.y+=p.vy*dt;
+      if(p.y+PR>=FLOOR){p.y=FLOOR-PR;p.vy=0;} if(p.y-PR<=CEIL){p.y=CEIL+PR;p.vy=0;}
+      if(Math.abs(p.x-this.zone.x0)<PR+2){this.gap.y=p.y;this.gap.t=this.t;}
+    }else this.updateB(dt,G);
+    const s=this.sign(),tr=s>0?0:Math.PI,rs=Math.PI/.15*dt;
+    p.rot+=clamp(tr-p.rot,-rs,rs);
+    if(this.gnode)this.updateNodeShadow(dt);
+  }
+  updateB(dt,G){
+    const p=this.p,n=this.gnode,z=this.zone,s=z.sign;
+    if(p.state==='walk'){
+      p.y=s>0?FLOOR-PR:CEIL+PR;
+      if(p.wt>0){p.wt-=dt;}else p.dir=Math.sign(n.x-p.x)||1;
+      p.x=clamp(p.x+p.dir*72*dt,150,350);
+      if(p.wt<=0&&Math.abs(p.x-n.x)<48){p.state='cast';p.arm=0;}
+    }else if(p.state==='cast'){
+      p.arm+=dt/.12;if(p.arm>=1){p.arm=1;p.state='reel';p.k=0;p.sx=p.x;p.sy=p.y;}
+    }else if(p.state==='reel'){
+      p.k=Math.min(1,p.k+dt/.3);const dx=p.sx-n.x,dy=p.sy-n.y,l=Math.hypot(dx,dy),R=50;
+      const e=easeInOut(p.k);p.x=lerp(p.sx,n.x+dx/l*R,e);p.y=lerp(p.sy,n.y+dy/l*R,e);
+      if(p.k>=1){p.state='swing';p.ang=Math.atan2(p.y-n.y,p.x-n.x);p.acc=0;p.w=2.6;p.flipped=false;
+        n.sdir=(p.x<n.x)===(s>0)?1:-1;n.prog=0;}
+    }else if(p.state==='swing'){
+      p.w=Math.min(5.2,p.w+1.6*dt);const d=p.w*dt;p.ang+=d*n.sdir;p.acc+=d;
+      n.prog=Math.min(1,p.acc/6.2832);
+      p.x=n.x+Math.cos(p.ang)*50;p.y=n.y+Math.sin(p.ang)*50;
+      if(p.acc>=6.2832&&!p.flipped){p.flipped=true;this.flip();p.rt=.07;}
+      if(p.flipped){p.rt-=dt;if(p.rt<=0){const v=p.w*50*.32*n.sdir;p.vx=-Math.sin(p.ang)*v;p.vy=Math.cos(p.ang)*v;p.state='air';n.prog=0;}}
+    }else if(p.state==='air'){
+      p.x=clamp(p.x+p.vx*dt,20,460);p.vx*=Math.pow(.4,dt);
+      p.vy=clamp(p.vy+G*s*dt,-330,330);p.y+=p.vy*dt;
+      if(s>0&&p.y+PR>=FLOOR){p.y=FLOOR-PR;p.vy=0;this.land();}
+      else if(s<0&&p.y-PR<=CEIL){p.y=CEIL+PR;p.vy=0;this.land();}
+      else{if(p.y+PR>FLOOR){p.y=FLOOR-PR;p.vy=0;} if(p.y-PR<CEIL){p.y=CEIL+PR;p.vy=0;}}
+    }
+  }
+  land(){const p=this.p;p.state='walk';p.wt=1.0;p.dir=p.x<this.gnode.x?-1:1;}
+  updateNodeShadow(dt){
+    const n=this.gnode,p=this.p,s=this.zone.sign,ft=this.t-this.zone.flipT;
+    const swinging=(p.state==='swing'&&!p.flipped)||p.state==='reel';
+    let ta,tl;
+    if(swinging&&p.state==='swing'){
+      ta=Math.atan2(p.y-n.y,p.x-n.x);
+      tl=(.5+.3*Math.floor(n.prog*4+1e-6))*U;
+    }else{ta=s>0?Math.PI/2:-Math.PI/2;tl=.5*U;}
+    if(ft<.12)tl=Math.max(tl,1.7*U); // savrulurken uzun kalır
+    let d=ta-n.shA;d=Math.atan2(Math.sin(d),Math.cos(d));
+    if(swinging&&p.state==='swing'&&n.prog>0.02){n.shA+=d;n.shAV=0;} // 1:1 oyuncuyla
+    else{n.shAV+=(d*260-n.shAV*20)*dt;n.shA+=n.shAV*dt;}
+    n.shLV+=((tl-n.shL)*420-n.shLV*18)*dt;n.shL+=n.shLV*dt;
+  }
+
+  render(){
+    const ctx=this.ctx,z=this.zone,t=this.t,ft=t-z.flipT,b=boost(ft);
+    drawBg(ctx,this.bg,t);
+    // 1) yüzey gölge şeridi (arazinin altında)
+    this.drawStrips(ctx,ft,b);
+    // 2) temas gölgesi + önizleme
+    this.drawContact(ctx,b);
+    // 3) arazi ve nesneler
+    this.terrain.forEach(r=>drawTerrain(ctx,r));drawTerrain(ctx,this.ledge);
+    this.spikes.forEach(s=>drawSpikes(ctx,s));
+    drawRainbow(ctx,this.rnode);
+    if(z.openLeft)this.drawWedge(ctx,ft,b);
+    if(this.gnode){
+      const p=this.p,n=this.gnode;
+      this.drawNodeShadow(ctx,b);
+      if(p.state==='cast')drawArms(ctx,p,n,p.arm);
+      if(p.state==='reel'||p.state==='swing')drawArms(ctx,p,n,1);
+      this.drawNode(ctx);
+    }
+    drawPlayer(ctx,this.p);
+    const d=this.dctx;d.imageSmoothingEnabled=true;d.drawImage(this.buf,0,0,960,540);
+    if(crt){
+      d.fillStyle='rgba(20,12,28,.13)';for(let y=0;y<540;y+=2)d.fillRect(0,y,960,1);
+      const g=d.createRadialGradient(480,270,250,480,270,600);g.addColorStop(0,'rgba(20,12,28,0)');g.addColorStop(1,'rgba(20,12,28,.45)');
+      d.fillStyle=g;d.fillRect(0,0,960,540);
+    }
+  }
+  surfaces(s){ // yerçekimi tarafına bakan yüzeyler: [x0,x1,y(yüzey), şeridin yönü]
+    // yalnızca oda yüzeyi: çıkıntının önüne şerit koymak onu kalın/çift gösterir (hayalet platform)
+    const z=this.zone,out=[];
+    if(s>0)out.push([z.x0,z.x1,FLOOR,-1]);else out.push([z.x0,z.x1,CEIL,1]);
+    return out.map(q=>[Math.max(q[0],z.x0),Math.min(q[1],z.x1),q[2],q[3]]).filter(q=>q[1]>q[0]);
+  }
+  drawStrips(ctx,ft,b){
+    const z=this.zone,s=z.sign,SW=.6*U;
+    const ox=this.gnode?this.gnode.x:z.x0, r=ft*60*U, sweeping=ft>=0&&ft<.6;
+    const fillSeg=(q,a0,a1,col)=>{if(a1<=a0)return;ctx.fillStyle=col;ctx.fillRect(a0,q[3]>0?q[2]:q[2]-SW,a1-a0,SW);};
+    // yeni (geçerli) yüzeyler: node/sınır hizasından dışarı yayılarak
+    const cNew=shade(lerp(REST.strip,1,b));
+    for(const q of this.surfaces(s)){
+      if(!sweeping){fillSeg(q,q[0],q[1],cNew);continue;}
+      fillSeg(q,Math.max(q[0],ox-r),Math.min(q[1],ox+r),cNew);
+    }
+    // eski yüzeyler: aynı süpürmeyle silinir
+    if(sweeping){
+      const cOld=shade(REST.strip);
+      for(const q of this.surfaces(-s)){
+        fillSeg(q,q[0],Math.min(q[1],ox-r),cOld);
+        fillSeg(q,Math.max(q[0],ox+r),q[1],cOld);
+      }
+    }
+  }
+  drawContactAt(ctx,x,sy,s,dist,k){
+    const far=clamp(dist/(6*U),0,1);
+    const w=lerp(1,1.6,far)*U, h=lerp(.25,.32,far)*U*2;
+    ctx.beginPath();ctx.ellipse(x,sy-s*2,w/2,h/2,0,0,6.283);ctx.fillStyle=shade(k(far));ctx.fill();
+  }
+  drawContact(ctx,b){
+    const p=this.p,z=this.zone;
+    const inZ=this.inZone(p.x,p.y);
+    if(inZ){
+      const s=z.sign,sy=this.surfaceBelow(p.x,p.y,s),dist=Math.abs(sy-p.y)-PR;
+      this.drawContactAt(ctx,p.x,sy,s,dist,far=>lerp(lerp(REST.contact,REST.contactFar,far),1,b));
+    }
+    if(z.openLeft){
+      // sınıra 2 birim kala karşı tarafta önizleme
+      const dx=p.x-z.x0;
+      if(!inZ&&dx>-2*U&&dx<0&&p.dir>0){
+        const k=1-(-dx)/(2*U),x=z.x0+1.5*U,sy=this.surfaceBelow(x,p.y,z.sign);
+        this.drawContactAt(ctx,x,sy,z.sign,Math.abs(sy-p.y),()=>REST.preview*k);
+      }
+      if(inZ&&dx>=0&&dx<2*U&&p.dir<0){
+        const k=1-dx/(2*U),x=z.x0-1.5*U,sy=FLOOR;
+        this.drawContactAt(ctx,x,sy,1,Math.abs(sy-p.y),()=>REST.preview*k);
+      }
+    }
+  }
+  drawWedge(ctx,ft,b){
+    const z=this.zone,s=z.sign,x0=z.x0;
+    const e=ft>=0&&ft<.25?easeInOut(ft/.25):1;
+    const th=y=>{const u=(y-CEIL)/(FLOOR-CEIL);const now=s>0?u:1-u,old=1-now;return lerp(3,6,lerp(old,now,e));};
+    // geçiş açıklığı
+    const g=clamp(1-(this.t-this.gap.t)/.3,0,1),gh=12*g,gy=this.gap.y;
+    const seg=(ya,yb)=>{
+      if(yb<=ya)return;
+      ctx.beginPath();ctx.moveTo(x0,ya);
+      for(let y=ya;y<=yb;y+=4)ctx.lineTo(x0+th(y),y);
+      ctx.lineTo(x0+th(yb),yb);ctx.lineTo(x0,yb);ctx.closePath();
+      ctx.fillStyle=shade(lerp(REST.wedge,1,b));ctx.fill();
+      ctx.fillStyle='#FFFCF1';ctx.fillRect(x0-3,ya,3,yb-ya);
+    };
+    if(gh>.5){seg(CEIL,gy-gh);seg(gy+gh,FLOOR);}else seg(CEIL,FLOOR);
+  }
+  drawNodeShadow(ctx,b){
+    const n=this.gnode,dx=Math.cos(n.shA)*n.shL,dy=Math.sin(n.shA)*n.shL,pts=diamondPts(n.x,n.y);
+    ctx.fillStyle=shade(lerp(REST.node,1,b));
+    ctx.beginPath();
+    pts.forEach((q,i)=>{const r=pts[(i+1)%4];ctx.moveTo(q[0],q[1]);ctx.lineTo(r[0],r[1]);ctx.lineTo(r[0]+dx,r[1]+dy);ctx.lineTo(q[0]+dx,q[1]+dy);ctx.closePath();});
+    ctx.fill();
+    ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0]+dx,q[1]+dy):ctx.moveTo(q[0]+dx,q[1]+dy));ctx.closePath();ctx.fill();
+  }
+  drawNode(ctx){
+    const n=this.gnode,pts=diamondPts(n.x,n.y);
+    ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();
+    ctx.fillStyle=COL.dteal;ctx.fill();ctx.strokeStyle=COL.ink;ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.stroke();
+    ctx.beginPath();ctx.arc(n.x,n.y,4.5,0,6.283);ctx.fillStyle=COL.paper;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle=COL.ink;ctx.stroke();
+  }
+}
+
+const scenes=[new Scene('cA','A'),new Scene('cB','B')];
+window.__scenes=scenes;
+function flipAll(){scenes.forEach(s=>s.flip());}
+const $=id=>document.getElementById(id);
+$('bFlip').onclick=flipAll;
+$('bFreeze').onclick=e=>{frozen=!frozen;e.currentTarget.classList.toggle('on',frozen);};
+$('bCrt').onclick=e=>{crt=!crt;e.currentTarget.classList.toggle('on',crt);};
+$('bSlow').onclick=e=>{speed=speed===1?.25:1;e.currentTarget.classList.toggle('on',speed!==1);};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();flipAll();}});
+
+let last=performance.now(),padPrev=false;
+function loop(now){
+  const rdt=Math.min(.05,(now-last)/1000);last=now;
+  let pad=null;try{const ps=navigator.getGamepads?navigator.getGamepads():[];for(const g of ps)if(g){pad=g;break;}}catch(_){}
+  $('gp').textContent=pad?'Gamepad: A = Çevir':'Gamepad yok';
+  const a=!!(pad&&pad.buttons[0]&&pad.buttons[0].pressed);if(a&&!padPrev)flipAll();padPrev=a;
+  const dt=frozen?0:rdt*speed;
+  scenes.forEach(s=>{if(dt>0)s.update(dt);s.render();});
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

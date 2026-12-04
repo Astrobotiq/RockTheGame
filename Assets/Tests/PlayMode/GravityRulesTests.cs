@@ -759,13 +759,13 @@ namespace RockTheGame.Tests.PlayMode
             Assert.That(Mathf.DeltaAngle(visual.transform.localEulerAngles.z, 0f), Is.EqualTo(0f).Within(0.5f));
         }
 
-        // G15: ok deseni bölge boyutundadır ve bölgenin o anki yönünü (uyanınca da) gösterir.
+        // G15: bölge görseli bölge boyutundadır ve bölgenin o anki yönünü (uyanınca da) gösterir.
         [UnityTest]
         public IEnumerator G15_Arrows_FollowZoneDirection()
         {
             var zone = SpawnZone(Origin + new Vector2(50f, 0f), new Vector2(6f, 4f), GravityDirection.Down);
-            var arrows = zone.gameObject.AddComponent<GravityArrowsVisual>();
-            var renderer = arrows.GetComponent<MeshRenderer>();
+            var visual = zone.gameObject.AddComponent<GravityZoneVisual>();
+            var renderer = visual.GetComponent<MeshRenderer>();
             var block = new MaterialPropertyBlock();
             float Direction()
             {
@@ -773,7 +773,7 @@ namespace RockTheGame.Tests.PlayMode
                 return block.GetFloat("_Direction");
             }
 
-            Assert.AreEqual(new Vector2(6f, 4f), (Vector2)arrows.GetComponent<MeshFilter>().sharedMesh.bounds.size);
+            Assert.AreEqual(new Vector2(6f, 4f), (Vector2)visual.GetComponent<MeshFilter>().sharedMesh.bounds.size);
             Assert.AreEqual(1f, Direction());
 
             zone.Flip();

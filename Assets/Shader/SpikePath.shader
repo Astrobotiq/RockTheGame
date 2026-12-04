@@ -1,0 +1,277 @@
+// Diken yolu: dikenler SpikePath bileşeninin ürettiği şerit mesh üzerinde UV'den çizilir; shader şekli bilmez.
+// UV0 = (s: yol boyunca mesafe, n: yola dik işaretli mesafe, dışa +), UV1 = (yol uzunluğu L, kapalı mı),
+// UV2 = orta çizginin yerel teğeti (Kuvars'ta ışık yönü için).
+// Çizim docs/ui-research/spike-arc/preview.html içindeki GLSL'den taşındı. Ölçüler dünya birimi.
+Shader "RockTheGame/SpikePath"
+{
+    Properties
+    {
+        [Header(Colors)]
+        _Light ("Light", Color) = (0.72, 0.74, 1.00, 1)
+        _Mid ("Mid", Color) = (0.38, 0.40, 0.95, 1)
+        _Dark ("Dark", Color) = (0.20, 0.16, 0.55, 1)
+        _Ink ("Ink", Color) = (0.07, 0.05, 0.18, 1)
+
+        // Oyun kamerasında (ortho 12, CRT 480x360) ~15 piksel/birim: 0.14 yaklaşık 2 CRT pikseli.
+        _OutlineWidth ("Outline Width (world)", Float) = 0.14
+
+        // Aşağıdakileri SpikePath bileşeni örnek başına MaterialPropertyBlock ile yazar.
+        [Header(Per instance (written by SpikePath))]
+        [Enum(Soft,0,Quartz,1)] _Style ("Style", Float) = 0
+        _SpikeHeight ("Spike Height", Float) = 0.6
+        _SpikeHeightIn ("Spike Height (inner side)", Float) = 0.6
+        _Spacing ("Spacing", Float) = 0.45
+        _Core ("Core Thickness", Float) = 0.24
+        _Taper ("Taper Length", Float) = 1.2
+        [Enum(Both,0,Outward,1,Inward,2)] _Dir ("Direction", Float) = 0
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "Queue"="Transparent"
+            "IgnoreProjector"="True"
+            "RenderType"="Transparent"
+            "PreviewType"="Plane"
+            "DisableBatching"="True" // UV2 teğeti unity_ObjectToWorld ile dünyaya çevriliyor
+        }
+
+        Cull Off
+        Lighting Off
+        ZWrite Off
+        Blend One OneMinusSrcAlpha
+
+        Pass
+        {
+        CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            #include "UnityCG.cginc"
+
+            struct appdata_t
+            {
+                float4 vertex : POSITION;
+                float2 coords : TEXCOORD0; // (s, n)
+                float2 info   : TEXCOORD1; // (L, kapalı)
+                float2 tangent : TEXCOORD2; // yerel teğet
+            };
+
+            struct v2f
+            {
+                float4 vertex : SV_POSITION;
+                float2 coords : TEXCOORD0;
+                float2 info   : TEXCOORD1;
+                float2 tangent : TEXCOORD2; // dünya uzayı teğeti
+            };
+
+            fixed4 _Light, _Mid, _Dark, _Ink;
+            float _Style, _OutlineWidth, _SpikeHeight, _SpikeHeightIn, _Spacing, _Core, _Taper, _Dir;
+
+            v2f vert(appdata_t v)
+            {
+                v2f o;
+                o.vertex = UnityObjectToClipPos(v.vertex);
+                o.coords = v.coords;
+                o.info = v.info;
+                o.tangent = mul((float3x3)unity_ObjectToWorld, float3(v.tangent, 0.0)).xy;
+                return o;
+            }
+
+            float hash(float n)
+            {
+                return frac(sin(n * 127.1) * 43758.5453);
+            }
+
+            // iq: ikizkenar üçgen, uç orijinde, taban y = q.y'de
+            float sdTri(float2 p, float2 q)
+            {
+                p.x = abs(p.x);
+                float2 a = p - q * saturate(dot(p, q) / dot(q, q));
+                float2 b = p - q * float2(saturate(p.x / q.x), 1.0);
+                float s = -sign(q.y);
+                float2 d = min(float2(dot(a, a), s * (p.x * q.y - p.y * q.x)),
+                               float2(dot(b, b), s * (p.y - q.y)));
+                return -sqrt(d.x) * sign(d.y);
+            }
+
+            float smin(float a, float b, float k)
+            {
+                float h = saturate(0.5 + 0.5 * (b - a) / k);
+                return lerp(b, a, h) - k * h * (1.0 - h);
+            }
+
+            // Açık yolun uçlarına yaklaştıkça 0'a inen incelme; kapalı halkada edge çok büyüktür.
+            float taper(float edge, float len)
+            {
+                return len > 0.0 ? smoothstep(0.0, len, edge) : step(0.0, edge);
+            }
+
+            // Bir taraftaki tek diken katmanının SDF'i. side: +1 dışa, -1 içe; layer: 0 arkada uzun, 1 önde kısa.
+            float spikesSide(float s, float n, float L, bool closed, float side, float layer)
+            {
+                // Diken sayısı tam sayıya yuvarlanır: uçlar temiz, halkada dikiş yok.
+                float count = max(1.0, floor(L / _Spacing + 0.5));
+                float w = L / count;
+                float off = layer > 0.5 ? 0.5 : 0.0;            // ön katman yarım aralık kaydırılmış
+                float nn = n * side - _Core * 0.5;              // gövde yüzeyinden dışa
+                float d = 1e3;
+                float ci = floor(s / w - off);
+                // Merkeze bakan taraf küçük yarıçapta kısalır; 0 ise o tarafta yalnız gövde kalır.
+                float height = side > 0.0 ? _SpikeHeight : _SpikeHeightIn;
+
+                for (int k = -1; k <= 1; k++)
+                {
+                    float i = ci + k;
+                    float sc = (i + 0.5 + off) * w;             // dikenin yol üstündeki merkezi
+                    // Halkada dikişin iki yanındaki komşu aynı diken olmalı.
+                    float id = closed ? i - count * floor((i + 0.5) / count) : i;
+                    float hj = hash(id * 1.7 + side * 13.0 + layer * 31.0);
+                    float h = height * (layer > 0.5 ? 0.55 + 0.25 * hj : 0.85 + 0.30 * hj);
+                    h *= taper(closed ? 1e3 : min(sc, L - sc), _Taper);
+                    if (h < 0.02) continue;
+
+                    float hw = w * (layer > 0.5 ? 0.42 : 0.55);
+                    float di = sdTri(float2(s - sc, h - nn), float2(hw, h)) - 0.04; // köşeler yuvarlak
+                    d = min(d, di);
+                }
+
+                return d;
+            }
+
+            // Kuvars kümesi: üçlü altıgen prizma "kalemler", yelpaze gibi açılır; en yakın prizma d'yi günceller.
+            // face: prizmanın soldan sağa konumu (yüz rengi), tipF: 1 = sivri uç bölgesi.
+            void quartzSide(float s, float n, float L, bool closed, float side, inout float d, inout float face, inout float tipF)
+            {
+                float count = max(1.0, floor(L / (_Spacing * 2.4) + 0.5));
+                float W = L / count;
+                float base = _Core * 0.5;
+                float y = n * side - base;
+                float height = side > 0.0 ? _SpikeHeight : _SpikeHeightIn;
+                float ci = floor(s / W);
+
+                for (int k = -1; k <= 1; k++)
+                {
+                    float i = ci + k;
+                    float cc = (i + 0.5) * W;
+                    // Halkada dikişin iki yanındaki komşu aynı küme olmalı.
+                    float id = closed ? i - count * floor((i + 0.5) / count) : i;
+                    float tp = taper(closed ? 1e3 : min(cc, L - cc), _Taper);
+
+                    for (int j = 0; j < 3; j++)
+                    {
+                        float fj = j - 1.0;
+                        float hj = hash(id * 3.1 + fj * 7.7 + side * 11.0);
+                        float sc = cc + fj * W * 0.26 + (hj - 0.5) * W * 0.08;
+                        float phi = radians(-fj * 24.0 + (hj - 0.5) * 14.0); // yanlar dışa yatar
+                        float h = height * (j == 1 ? 1.15 + 0.25 * hj : 0.65 + 0.30 * hj) * tp; // sert madde: nefes yok
+                        if (h < 0.03) continue;
+
+                        float hw = W * (j == 1 ? 0.13 : 0.10);
+                        float2 lp = float2(s - sc, y + base * 0.6);          // taban gövdeye gömülü
+                        float c = cos(phi), sn = sin(phi);
+                        lp = float2(c * lp.x + sn * lp.y, -sn * lp.x + c * lp.y);
+                        float hb = h * 0.72;                                 // prizma gövdesi, kalanı uç
+                        float2 bq = abs(lp - float2(0.0, hb * 0.5)) - float2(hw, hb * 0.5);
+                        float dBox = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0);
+                        float dTip = sdTri(float2(lp.x, h - lp.y), float2(hw, h - hb));
+                        float di = min(dBox, dTip);
+                        if (di < d)
+                        {
+                            d = di;
+                            face = lp.x / hw;
+                            tipF = step(hb, lp.y);
+                        }
+                    }
+                }
+            }
+
+            fixed4 frag(v2f IN) : SV_Target
+            {
+                float s = IN.coords.x;
+                float n = IN.coords.y;
+                float L = IN.info.x;
+                bool closed = IN.info.y > 0.5;
+                float edge = closed ? 1e3 : min(s, L - s);
+
+                // Gövde şeridi; tek yönlüde dikensiz tarafa taşmaz (orayı kontur kaplar).
+                float body = abs(n) - _Core * 0.5;
+                if (_Dir > 0.5 && _Dir < 1.5) body = max(body, -n);
+                if (_Dir > 1.5) body = max(body, n);
+                body += (1.0 - taper(edge, _Taper * 0.6)) * _Core;
+
+                bool quartz = _Style > 0.5;
+                bool outwardSpikes = _Dir < 1.5;              // iki yana ya da dışa
+                bool inwardSpikes = _Dir < 0.5 || _Dir > 1.5; // iki yana ya da içe
+
+                float d, face = 0.0, tipF = 0.0;
+                if (quartz)
+                {
+                    float dq = 1e3;
+                    if (outwardSpikes) quartzSide(s, n, L, closed, 1.0, dq, face, tipF);
+                    if (inwardSpikes) quartzSide(s, n, L, closed, -1.0, dq, face, tipF);
+                    d = min(body, dq);
+                }
+                else
+                {
+                    float back = 1e3, front = 1e3;
+                    if (outwardSpikes)
+                    {
+                        back = min(back, spikesSide(s, n, L, closed, 1.0, 0.0));
+                        front = min(front, spikesSide(s, n, L, closed, 1.0, 1.0));
+                    }
+                    if (inwardSpikes)
+                    {
+                        back = min(back, spikesSide(s, n, L, closed, -1.0, 0.0));
+                        front = min(front, spikesSide(s, n, L, closed, -1.0, 1.0));
+                    }
+
+                    d = smin(smin(body, back, 0.18), front, 0.12);
+                }
+
+                float aa = max(fwidth(d) * 0.75, 1e-4);
+                float cover = 1.0 - smoothstep(_OutlineWidth - aa, _OutlineWidth + aa, d); // kontur dahil
+                float inner = 1.0 - smoothstep(-aa, aa, d);
+
+                float3 col;
+                if (quartz)
+                {
+                    // Işık ekranda sol üstten: teğetin ona göre yönü hangi yüzün aydınlık olduğunu seçer.
+                    float lightSide = sign(dot(normalize(IN.tangent), normalize(float2(-1.0, 1.0))) + 1e-4);
+                    // lp.x iki tarafta da teğet yönünde (side yalnız n'yi aynalar); f < 0 ışığa bakan yüz.
+                    float f = -face * lightSide;
+                    if (tipF < 0.5)
+                    {
+                        col = f < -0.33 ? _Light.rgb : (f < 0.33 ? _Mid.rgb : _Dark.rgb);
+                        if (abs(abs(f) - 0.33) < 0.07) col = lerp(col, _Ink.rgb, 0.3); // yüz çizgisi
+                    }
+                    else
+                    {
+                        col = f < 0.0 ? lerp(_Light.rgb, 1.0, 0.35) : _Mid.rgb;
+                    }
+
+                    // Yol boyunca kayan parıltı
+                    float sweep = exp(-pow((frac(s / max(L, 1e-3) - _Time.y * 0.12) - 0.5) * 9.0, 2.0));
+                    col = lerp(col, 1.0, 0.3 * sweep);
+                    if (body < 0.0) col = _Dark.rgb;
+                }
+                else
+                {
+                    // Yumuşak: gövdeden uca degrade, parlak uç, yol boyunca ağır dalga
+                    float sideHeight = n < 0.0 && _SpikeHeightIn > 0.0 ? _SpikeHeightIn : _SpikeHeight;
+                    float t = saturate(abs(n) / (_Core * 0.5 + sideHeight));
+                    col = lerp(_Dark.rgb, _Mid.rgb, smoothstep(0.1, 0.8, t));
+                    col = lerp(col, _Light.rgb, smoothstep(0.75, 1.0, t) * 0.7);
+                    // Halkada dalga sayısı tam olmalı, yoksa dikişte renk atlar.
+                    float frequency = closed ? UNITY_TWO_PI * max(1.0, floor(L * 2.0 / UNITY_TWO_PI + 0.5)) / L : 2.0;
+                    col = lerp(col, _Light.rgb, 0.25 * (0.5 + 0.5 * sin(s * frequency - _Time.y * 1.5)));
+                }
+
+                float3 outColor = lerp(_Ink.rgb, col, inner);
+                return fixed4(outColor * cover, cover);
+            }
+        ENDCG
+        }
+    }
+}

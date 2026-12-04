@@ -22,6 +22,10 @@ namespace New_Scripts.Player.States
         /// Bir kez altına inince geri açılmaz: düşerken yeniden hızlanmak fırlatış sayılmaz.</summary>
         public bool IsSlingshotFlight { get; set; }
 
+        /// <summary>Hyper uçuşu sürüyor (AirEntry.IsHyper); yere inince biter.</summary>
+        public bool IsHyperFlight => !IsOnGround && _isHyperFlight;
+        private bool _isHyperFlight;
+
         // ---- Hava alanları: her havaya girişte BeginAir sıfırlar ----
         private Vector2 _currentVelocity;
         private float _grappleLockoutTimer;
@@ -117,11 +121,7 @@ namespace New_Scripts.Player.States
 
             _context.LeftAnchor = null;
             _context.RightAnchor = null;
-            _context.ResetDash();
-            _context.ResetSlingshot();
-            _context.RefillWallStamina();
-            _context.ColorController.ResetAllColors();
-            _context.ResetWallSlideTime();
+            _context.RefillOnLand();
 
             if (Time.timeSinceLevelLoad > 0.1f)
             {
@@ -148,6 +148,7 @@ namespace New_Scripts.Player.States
         {
             IsOnGround = false;
             IsSlingshotFlight = false;
+            _isHyperFlight = entry.IsHyper;
             _currentVelocity = inheritedVelocity + new Vector2(0f, entry.CarriedVelocity.y);
             _carriedVelocityX = entry.CarriedVelocity.x;
             _carriedDecayRate = entry.CarriedDecayTime > 0f ? Mathf.Abs(_carriedVelocityX) / entry.CarriedDecayTime : 0f;
@@ -217,12 +218,7 @@ namespace New_Scripts.Player.States
             if (_context.JumpBufferTimer > 0f)
             {
                 _context.ConsumeJumpBuffer();
-                if (_context.Audio != null) _context.Audio.PlayJump();
-                if (_context.VFX != null) _context.VFX.PlayJumpDust();
-                if (_context.VibrationSettings != null && HapticManager.Instance != null)
-                {
-                    HapticManager.Instance.Vibrate(_context.VibrationSettings.Jump);
-                }
+                _context.PlayJumpFeedback();
 
                 Vector2 jumpVelocityVector = new Vector2(_context.Velocity.x, _stats.JumpVelocity * _context.GravitySign);
 
@@ -284,6 +280,9 @@ namespace New_Scripts.Player.States
 
             if (_context.IsGrounded && Up(_currentVelocity.y) <= 0.01f)
             {
+                // Hyper hızı inişte korunmaz: yoksa iniş anında zıplayınca hızın kalması kare hızına bağlı olurdu.
+                if (_isHyperFlight)
+                    _context.Velocity = new Vector2(_context.Input.LeftStick.x * _stats.MoveSpeed, _context.Velocity.y);
                 OnLand();
                 return;
             }

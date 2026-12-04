@@ -17,7 +17,7 @@
 - Öldürme: trigger collider + mevcut `DeathZone` (değiştirilmez), obje `Death` katmanında (8).
 - Sorting: `Platform` katmanı, order 1.
 - Ayarlanabilir değerler: şekil/ölçü bileşende; öldürme payları `SpikePathSettingsSO`'da; renkler materyalde.
-- Başlangıç değerleri: diken boyu 0.6, aralık 0.45, gövde 0.24, incelme 1.2; `killFraction` Yumuşak 0.35, Kuvars 0.2; `endInset` 0.4.
+- Başlangıç değerleri: diken boyu 1.0, aralık 0.6, gövde 0.16 (2026-12-03; ilk değer 0.6 / 0.45 / 0.24 idi), incelme 1.2; `killFraction` Yumuşak 0.55, Kuvars 0.25 (2026-12-03; ilk 0.35 / 0.2); `endInset` 0.45 (2026-12-03; ilk 0.4).
 - Kapsam dışı: serbest eğri, dönme, Kristal/Düz sivri/Yıldız topuz stilleri, mevcut Tilemap dikenlerini değiştirmek.
 - Her `.cs` değişikliğinden sonra: `unity command recompile`, `recompile_status` `completed`/`up_to_date` olana kadar bekle; hata `%LOCALAPPDATA%/Unity/Editor/Editor.log` içindeki `error CS` satırlarından okunur.
 - Sahne/obje işleri yalnız `unity command eval`; `.unity` dosyası elle düzenlenmez. Geçici çekim objeleri işten sonra silinir, sahne kaydedilmez (SP7 hariç).
@@ -62,7 +62,7 @@
   var hs = new Vector2(4f, 2f);
   Assert.That(SpikePathMath.RoundedBoxPointAtPolarAngle(hs, 1f, 0f).x, Is.EqualTo(4f).Within(1e-4f));
   Assert.That(SpikePathMath.RoundedBoxPointAtPolarAngle(hs, 1f, 90f).y, Is.EqualTo(2f).Within(1e-4f));
-  var c = SpikePathMath.RoundedBoxPointAtPolarAngle(hs, 1f, 45f) - new Vector2(3f, 1f); // köşe merkezi (3,1)
+  var c = SpikePathMath.RoundedBoxPointAtPolarAngle(hs, 1f, 24.7259f) - new Vector2(3f, 1f); // köşe merkezi (3,1); 24.73° = atan2(1+√½, 3+√½), köşe yayının ortası (45° üst kenarı (2,2)de keser)
   Assert.That(c.magnitude, Is.EqualTo(1f).Within(1e-3f)); }
 [Test] public void Circle_FullSweep_LengthIsTwoPiR() {
   var s = SpikePathMath.SampleAngles(SpikePathShape.Arc, new Vector2(3f, 3f), 0f, 0f, 360f);
@@ -248,12 +248,12 @@
 - [ ] **Step 1: Inspector** (`[CustomEditor(typeof(SpikePath))]`):
   - En üstte iki büyük düğme `Yumuşak | Kuvars` (`GUILayout.Toolbar`), tek tıkla `style` + `Rebuild`.
   - Şekle göre yalnız ilgili alanlar: Arc → `radii`; RoundedBox → `halfSize`, `cornerRadius`; Line → `lineLength`. Aralıklar etiketi şekle göre "derece" ya da "birim".
-  - Uyarılar (`HelpBox`): `cornerRadius` sınırlandıysa; `transform.lossyScale` (1,1) değilse ("ölçek 1 olmalı; boyu yarıçapla ayarla").
+  - Uyarılar (`HelpBox`): `cornerRadius` sınırlandıysa; `transform.lossyScale` (1,1) değilse ("ölçek 1 olmalı; boyu yarıçapla ayarla"); iç uzanım yarıçapla sınırlandıysa ("iki yana/içe diken bu yarıçapta iç tarafı doldurur; Dışa kullan ya da yarıçapı büyüt", koşul `SpikePath.InnerExtentClamped`, SP4 sonrası eklendi).
   - "Hedefe otur" düğmesi: hedefte `CircleCollider2D` varsa `radius * max(|lossyScale.x|, |lossyScale.y|)`, yoksa `Renderer`/`Collider2D` `bounds.extents`. Arc → `radii = (FitCenterline(ext.x), FitCenterline(ext.y))` (daire hedefte ikisi aynı); RoundedBox → `halfSize` eksen başına; Line → değişmez, düğme gri. Öldürme payı `settings.KillFraction(style)`. `Undo.RecordObject`.
 - [ ] **Step 2: Scene handles** (`OnSceneGUI`, `Undo` destekli): Arc'ta (rx,0) ve (0,ry) yarıçap tutamaçları; RoundedBox'ta köşe noktasında halfSize tutamacı; Line'da iki uç; her görünür aralığın iki ucu şekil üzerinde sürüklenebilir (açı = tutamacın kutupsal açısı, tam dereceye yuvarla). Öldürme bandını (offset + edgeRadius) yarı saydam kırmızı çiz.
 - [ ] **Step 3: Menu** `[MenuItem("GameObject/RockTheGame/Diken Yolu", false, 10)]`: seçili objenin child'ı (yoksa kök) olarak `SpikePath` objesi; katman `Death`, `MeshRenderer` sorting `Platform`/1, `M_SpikePath`, `SpikePathSettings`, `DeathZone`; varsayılan Arc radii (3,3), aralık (200, 340). Seçili objede collider/renderer varsa onu `fitTarget` yapıp "Hedefe otur" uygula.
 - [ ] **Step 4: Prefab** — menüyle kurulan objeden `Assets/Prefab/New/Death/SpikePath.prefab` (`unity command eval`, `PrefabUtility.SaveAsPrefabAsset`), sonra geçici objeyi sil.
-- [ ] **Step 5: Verify** — derleme temiz; `unity command eval` ile menüyü bir node seçiliyken çalıştır, oluşan objede katman 8, `DeathZone`, collider sayısı 1, `radii.x` = `FitCenterline(0.5, 0.5, Both, .24, .6, .35)` = 1.33 olduğunu döndür; objeyi sil. Tutamaçlar ve inspector'ın elle denenmesi geliştiricide (SP7).
+- [ ] **Step 5: Verify** — derleme temiz; `unity command eval` ile menüyü bir node seçiliyken çalıştır, oluşan objede katman 8, `DeathZone`, collider sayısı 1, `radii.x` = `FitCenterline(0.5, 0.5, Both, .16, 1.0, .35)` = 1.43 (yeni varsayılanlarla) olduğunu döndür; objeyi sil. Tutamaçlar ve inspector'ın elle denenmesi geliştiricide (SP7).
 - [ ] **Step 6: Commit** — `feat(spikepath): inspector, sahne tutamaçları, menü ve prefab (SP6)`.
 
 ---

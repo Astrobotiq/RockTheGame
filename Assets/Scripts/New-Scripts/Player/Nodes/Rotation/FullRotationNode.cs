@@ -51,9 +51,19 @@ namespace New_Scripts.Player.Nodes.Rotation
         private Material _materialInstance;
         private bool _isConnected = false;
         private float _currentProgress = 0f;
+        private float _startAngle = 0f;
+        private bool _isClockwise = true;
 
         public float TargetDegrees => targetDegrees;
-        
+
+        public float Progress => _currentProgress;
+
+        /// <summary>Son bağlantıda oyuncunun node'a göre başlangıç açısı (dünya, radyan). Görsel deliklerin başlangıcı için.</summary>
+        public float StartAngle => _startAngle;
+
+        /// <summary>Son bağlantının dönüş yönü (dünyada saat yönü mü).</summary>
+        public bool IsClockwise => _isClockwise;
+
         public bool CanTrigger => !(_hasTriggeredEver && restrictionMode == RotationRestrictionMode.OncePerNode) && !_hasTriggeredThisConnection;
 
         private void Awake()
@@ -86,6 +96,10 @@ namespace New_Scripts.Player.Nodes.Rotation
         {
             _hasTriggeredThisConnection = false;
             _isConnected = true;
+
+            Vector2 toPlayer = playerStartPosition - (Vector2)transform.position;
+            _startAngle = Mathf.Atan2(toPlayer.y, toPlayer.x);
+            _isClockwise = isClockwise;
 
             if (progressRingRenderer != null)
             {

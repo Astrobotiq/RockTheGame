@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yerçekimi v4 - D Rock</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --bg:#E8E1CC; --mut:#4E4A4E; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI", sans-serif; }
+  main { max-width: 992px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font: 700 26px/1.2 Bahnschrift, "Segoe UI", sans-serif; margin: 0 0 4px; }
+  h2 { font: 700 21px/1.2 Bahnschrift, "Segoe UI", sans-serif; margin: 36px 0 6px; border-top: 3px solid var(--ink); padding-top: 12px; }
+  h3 { font: 600 16px/1.2 Bahnschrift, "Segoe UI", sans-serif; margin: 18px 0 6px; }
+  .lead { margin: 0 0 12px; color: var(--mut); }
+  .bar { position: sticky; top: 0; z-index: 5; display:flex; flex-wrap:wrap; gap:8px; padding:10px 0; background:var(--bg); }
+  button { font: 600 14px Bahnschrift, "Segoe UI", sans-serif; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); padding: 6px 12px; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+  canvas { display:block; width:100%; max-width:960px; aspect-ratio: 16/9; background:#F4EEDC; border: 3px solid var(--ink); }
+  .cap { font-size: 14px; margin: 8px 0 0; }
+  .cap p { margin: 3px 0; }
+  .cap b { font-family: Bahnschrift, "Segoe UI", sans-serif; }
+  .hint { font-size: 13px; color: var(--mut); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Yerçekimi node'u + alanı · D: Rock</h1>
+  <p class="lead">İki varyant, ikisi de oyunun "Rock" kimliğinden. Tel, pena, nota ve sıvı ışık yok. Her varyantta node ile alan aynı nesnenin iki ölçeği.</p>
+  <div class="bar">
+    <button id="bFlip">Çevir (Space / A)</button>
+    <button id="bFreeze" aria-pressed="false">Dondur</button>
+    <button id="bCrt" aria-pressed="true">CRT çizgileri</button>
+    <button id="bSlow" aria-pressed="false">Yavaş çekim 0.25×</button>
+  </div>
+  <p class="hint">Çevir: A sahnelerinde kısmi bölgenin yönünü, B sahnelerinde odanın yönünü çevirir (node da aynı anda cevap verir).</p>
+
+  <h2>V1 · B Yüzü (plak)</h2>
+  <p class="lead">Oda dev bir plağın üstünde duruyor. Plağın merkezi yerçekimi tarafında, ekranın dışında; oluklar o merkeze doğru eğilir. Node aynı plağın elde tutulan küçüğü: tur tamamlanınca plak yüz değiştirir, oluklar ters kıvrılır.</p>
+  <h3>Sahne A · kısmi bölge</h3>
+  <canvas id="c1a" width="960" height="540"></canvas>
+  <div class="cap">
+    <p><b>Fikir:</b> Bölgenin içinde geniş, kesik kesik oluk çizgileri var; hepsi aynı yöne kavisli. Kavisin iç tarafı (merkez) yerçekiminin olduğu taraf.</p>
+    <p><b>Nasıl okunur:</b> Yön = çizgilerin şekli. Kubbe (uçlar aşağı sarkık) aşağı, kâse (uçlar yukarı kalkık) yukarı demek; çizgiler yerçekimi tarafında daha koyu. Sınır = olukların bittiği yer: her oluğun ucunda koyu bir boncuk var ve boncuklar aralıklı bir sütun oluşturur. Dolu çizgi değil noktalı sıra olduğu için duvar gibi değil, "çizgiler burada bitiyor, geçilir" gibi okunur. Boncuklar yerçekimi yönünde sırayla hafifçe atar.</p>
+    <p><b>Neden önüne geçmez:</b> Çizgiler ince ve soluk, sadece kesikler çok yavaş kayar (plak dönüyor). Yüksek kontrast yalnızca sınır boncuklarında.</p>
+    <p><b>Risk:</b> Kavis küçük bölgede belirgin, çok geniş bölgede azalır; eğrilik bölge genişliğine göre ayarlanmalı. Uzaktan bakınca çizgi ailesi arka plan konturlarıyla karışabilir, ama onlar kapalı şekil, bunlar uzun açık eğri.</p>
+    <p><b>Shader:</b> Tek quad. Her pikselde <code>v = y - k·(x-cx)²/(2R)</code>, <code>frac(v/aralık)</code> ile çizgi; kesikler eğri boyunca <code>x + zaman</code> ile. Açık kenarda <code>v</code>'nin tam sayı olduğu noktalara boncuk. Parametreler: yön, son çevrilme zamanı, açık kenarlar, renk.</p>
+  </div>
+  <h3>Sahne B · oda kaplayan bölge + node</h3>
+  <canvas id="c1b" width="960" height="540"></canvas>
+  <div class="cap">
+    <p><b>Fikir:</b> Node siyah bir plak. Etiketi ikiye bölünmüş: dolu sarı yarım daire yerçekimi tarafında. Oyuncu etrafında döndükçe plak onunla döner ve çalınan kısım krem bir dilim olarak dolar.</p>
+    <p><b>Nasıl okunur:</b> Uzaktan: koyu, tek renkli disk; gökkuşağı node'undan hemen ayrılır ama yine yuvarlak bir tutunma noktası. İlerleme: dolan dilim (pasta gibi, halka değil). Çevrilme: dilim tamamlanınca plak dikeyde ezilip ters yüzünü gösterir (0.3 sn), sarı yarım daire öbür tarafa geçer. Aynı anda odadaki bütün oluklar aynı eğriyle düzleşip ters kıvrılır ve bir an koyulaşır.</p>
+    <p><b>Neden önüne geçmez:</b> Odaya yayılan şey birkaç soluk eğri. Sakin halde hareket sadece kesiklerin yavaş kayması. Sert an çevrilmenin 0.4 saniyesi.</p>
+    <p><b>Risk:</b> Plak olukları eşmerkezli; gökkuşağı halkalarıyla aynı aile sanılmasın diye tek renk (koyu) ve ince tutuldu. Sarı etiket gökkuşağı node'unun sarı merkezini andırabilir; gerekirse etiket rengi kâğıt + mürekkep yapılabilir (yön bilgisi şekilde, yarım daire).</p>
+    <p><b>Shader:</b> Alan Sahne A'daki ile aynı shader, <code>k</code> çevrilme zamanından eğri ile hesaplanır. Node: tek sprite + küçük shader (dilim açısı, dönüş açısı, ezilme = Y ölçeği).</p>
+  </div>
+
+  <h2>V2 · Bas Vuruşu (amfi düğmesi)</h2>
+  <p class="lead">Alan bir hoparlörün önündeki hava gibi atar: her vuruşta yumuşak bir dalga yerçekimi tarafına hızlanarak düşer ve "yere çarpar". Node bir amfi düğmesi: çevirdikçe kadran çentikleri yanar, tur tamamlanınca düğme tık diye yarım tur atlar.</p>
+  <h3>Sahne A · kısmi bölge</h3>
+  <canvas id="c2a" width="960" height="540"></canvas>
+  <div class="cap">
+    <p><b>Fikir:</b> Bölgede tempoyla (1.5 sn'de bir) yatay, yumuşak bir bant doğar ve yerçekimi yönüne düşer; düşerken hızlanır ve arkasında uzayan bir iz bırakır.</p>
+    <p><b>Nasıl okunur:</b> Yön = hareket. Sabit kayma değil, hızlanma: göz bunu düşme olarak okur. Bant yerçekimi kenarına çarpınca orada ince bir çizgi parlar. Sınır = açık kenardaki kısa yatay yarık dizisi (kesik çizgi, geçilebilir). Bant geçerken yarıklar sırayla sarı yanar; sınır da yönü gösterir.</p>
+    <p><b>Neden önüne geçmez:</b> Aynı anda tek bant var, çok soluk. Göz ucu hareketi yakalar ama içerik taşımaz.</p>
+    <p><b>Risk:</b> Yönde hareket eden bir şey, reddedilen kayan oklara ilke olarak yakın (ok yok, sürekli akış yok, tek tek vuruşlar ve hızlanma var). Yatay bant bir an platform sanılabilir; soluk ve izli tutulmalı.</p>
+    <p><b>Shader:</b> Tek quad. <code>p = (frac(zaman/periyot)·periyot / düşüş)²</code> ile cephe konumu, arkasında <code>p</code> ile uzayan gradyan. Yarıklar açık kenarda <code>frac(y/aralık)</code> ile; cepheye yakınlık rengi seçer.</p>
+  </div>
+  <h3>Sahne B · oda kaplayan bölge + node</h3>
+  <canvas id="c2b" width="960" height="540"></canvas>
+  <div class="cap">
+    <p><b>Fikir:</b> Node dişli kenarlı bir amfi düğmesi. Göstergesi yerçekimini gösterir; etrafında 12 çentikli bir kadran var.</p>
+    <p><b>Nasıl okunur:</b> Uzaktan: dişli, koyu silüet (yuvarlak değil, "çevrilen bir şey"); gösterge çizgisi aşağı ya da yukarı bakar = yön. İlerleme: oyuncu döndükçe gösterge onunla döner, çentikler tek tek sarı yanar (12 adım, CRT'de net). Çevrilme: son çentikte düğme tık diye yarım tur daha atlar ve göstergesi yeni yönde durur; aynı kare odada tek, sert bir dalga yeni yöne hızla düşer (0.3 sn). Sonra normal tempo geri gelir.</p>
+    <p><b>Neden önüne geçmez:</b> Sakin halde alan sadece soluk bir nabız; kadran çentikleri tutunmadan sönük.</p>
+    <p><b>Risk:</b> Sürekli tempo bazı oyunculara yorucu gelebilir; periyot uzatılabilir ya da yalnızca oyuncu bölgeye girince/çevrilmede vurur. Dişli silüet küçük ölçekte yuvarlağa döner; diş sayısı az tutulmalı.</p>
+    <p><b>Shader:</b> Alan Sahne A ile aynı (açık kenar kapalı). Çevrilme dalgası ayrı bir "son çevrilme zamanı" cephesi. Node: düğme sprite'ı döndürülür; kadran ayrı sprite, çentik sayısı shader parametresi.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+"use strict";
+const U = 15, W = 480, H = 270;
+const C = {
+  ink:'#140C1C', paper:'#F1E6C7', bg:'#F4EEDC', orange:'#E9A06B', orangeL:'#DD9160', cream:'#F04FB0',
+  pink:'#FF51DE', pinkD:'#C73FAD', yellow:'#FCAE04', red:'#FC1E00', teal:'#289AA4', dteal:'#04586C',
+  olive:'#888C03', blue:'#597DCE', dblue:'#30346D', mut:'#4E4A4E'
+};
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const easeOutBack = t => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); };
+
+// ---------- global controls ----------
+let frozen = false, slow = false, crt = true;
+const scenes = [];
+function flipAll(){ scenes.forEach(s => s.manualFlip()); }
+const $ = id => document.getElementById(id);
+$('bFlip').onclick = flipAll;
+$('bFreeze').onclick = e => { frozen = !frozen; e.currentTarget.setAttribute('aria-pressed', frozen); };
+$('bCrt').onclick = e => { crt = !crt; e.currentTarget.setAttribute('aria-pressed', crt); };
+$('bSlow').onclick = e => { slow = !slow; e.currentTarget.setAttribute('aria-pressed', slow); };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); flipAll(); } });
+let padPrev = false;
+function pollPad(){
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let a = false;
+  for (const p of pads) if (p && p.buttons[0] && p.buttons[0].pressed) a = true;
+  if (a && !padPrev) flipAll();
+  padPrev = a;
+}
+
+// ---------- background ----------
+function rng(seed){ return () => (seed = (seed*16807) % 2147483647) / 2147483647; }
+function makeBg(seed){
+  const r = rng(seed), shapes = [], dots = [];
+  const cols = ['#EFA49B','#93CFC2','#F2C97C','#E3AED3','#A9B8E6'];
+  for (let i=0;i<11;i++) shapes.push({t:(r()*3)|0, x:r()*W, y:r()*H, s:14+r()*34, a:r()*6.28, c:cols[(r()*5)|0], p:r()*9});
+  for (let i=0;i<18;i++) dots.push({x:r()*W, y:r()*H, s:3+r()*4, c:cols[(r()*5)|0]});
+  return {shapes, dots};
+}
+function drawBg(ctx, bg, time){
+  ctx.fillStyle = C.bg; ctx.fillRect(0,0,W,H);
+  ctx.lineWidth = 1;
+  for (const s of bg.shapes){
+    const j = Math.sin(time*9 + s.p)*0.5;
+    ctx.save(); ctx.translate(s.x + j, s.y - j); ctx.rotate(s.a + Math.sin(time*0.3+s.p)*0.04);
+    ctx.globalAlpha = 0.45; ctx.strokeStyle = s.c; ctx.beginPath();
+    if (s.t===0) ctx.rect(-s.s/2,-s.s/2,s.s,s.s);
+    else if (s.t===1){ ctx.moveTo(0,-s.s/2); ctx.lineTo(s.s/2,s.s/2); ctx.lineTo(-s.s/2,s.s/2); ctx.closePath(); }
+    else ctx.arc(0,0,s.s/2,0,Math.PI*2);
+    ctx.stroke(); ctx.restore();
+  }
+  ctx.globalAlpha = 0.35;
+  for (const d of bg.dots){ ctx.fillStyle = d.c; ctx.fillRect(d.x, d.y, d.s, d.s); }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- world pieces ----------
+function drawBlock(ctx, x, y, w, h, pinkTop){
+  x*=U; y*=U; w*=U; h*=U;
+  ctx.fillStyle = C.orange; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle = C.orangeL; ctx.globalAlpha = 0.55;
+  for (let yy = y+2; yy < y+h; yy += 3) ctx.fillRect(x, yy, w, 1);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.strokeRect(x+0.5,y+0.5,w-1,h-1);
+  if (pinkTop){
+    ctx.fillStyle = C.cream; ctx.fillRect(x, y-1, w, 4);
+    for (let xx = x; xx < x+w; xx += 6){ ctx.beginPath(); ctx.arc(xx+3, y+3, 2.6, 0, Math.PI); ctx.fill(); }
+    ctx.fillStyle = C.ink; ctx.fillRect(x, y-2, w, 1);
+  }
+}
+function drawSpikes(ctx, x0, n, yBase, up){
+  ctx.lineWidth = 1; ctx.strokeStyle = C.ink; ctx.fillStyle = '#FFFFFF';
+  for (let i=0;i<n;i++){
+    const x = x0*U + i*7, y = yBase*U;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x+3.5, up ? y-7 : y+7); ctx.lineTo(x+7, y); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+}
+function drawRainbowNode(ctx, x, y, r){
+  const cols = [C.paper, C.teal, C.olive, C.yellow, C.red, C.paper];
+  x*=U; y*=U;
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x,y,r+1,0,7); ctx.fill();
+  cols.forEach((c,i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x,y,r*(1-i/6.5),0,7); ctx.fill(); });
+  ctx.fillStyle = C.yellow; ctx.beginPath(); ctx.arc(x,y,r*0.12,0,7); ctx.fill();
+}
+function drawPlayer(ctx, p){
+  const x = p.x*U, y = p.y*U;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(p.rot);
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(0,0,8.2,0,7); ctx.fill();
+  ctx.fillStyle = C.pink; ctx.beginPath(); ctx.arc(0,0,7,0,7); ctx.fill();
+  ctx.fillStyle = C.pinkD; ctx.beginPath(); ctx.arc(0,2.5,5,0.1,Math.PI-0.1); ctx.fill();
+  const f = p.face;
+  ctx.fillStyle = '#FFF'; ctx.fillRect(f*1-1,-4,3,4); ctx.fillRect(f*1+3.5,-4,3,4);
+  ctx.fillStyle = C.ink; ctx.fillRect(f*1+0.5+f*0.5,-3,1.5,2.5); ctx.fillRect(f*1+5+f*0.5,-3,1.5,2.5);
+  ctx.restore();
+}
+function drawArms(ctx, p, nx, ny, k){
+  const x = p.x*U, y = p.y*U, tx = nx*U, ty = ny*U;
+  const ex = x + (tx-x)*k, ey = y + (ty-y)*k;
+  const dx = -(ey-y), dy = (ex-x), L = Math.hypot(dx,dy) || 1;
+  ctx.strokeStyle = C.pinkD; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (const o of [-2.5, 2.5]){
+    ctx.beginPath(); ctx.moveTo(x + dx/L*o, y + dy/L*o); ctx.lineTo(ex + dx/L*o*0.3, ey + dy/L*o*0.3); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+}
+
+// ---------- V1: plak / B yüzü ----------
+function zoneK(z, now){
+  const t = (now - z.flipTime) / 0.3;
+  if (t >= 1 || z.prevDir === z.dir) return z.dir;
+  return z.prevDir + (z.dir - z.prevDir) * easeOutBack(clamp(t,0,1));
+}
+function drawZoneV1(ctx, z, now){
+  const x0 = z.x0*U, x1 = z.x1*U, y0 = z.y0*U, y1 = z.y1*U, w = x1-x0, h = y1-y0;
+  const k = zoneK(z, now), tf = now - z.flipTime;
+  const flash = tf < 0.45 ? Math.pow(1 - tf/0.45, 2) : 0;
+  const cx = (x0+x1)/2;
+  const sagEdge = Math.min(3.6*U, h*0.32);
+  const R2 = (w/2)*(w/2) / sagEdge;          // so that (w/2)^2/R2 = sagEdge
+  const gap = 1.45*U;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0,y0,w,h); ctx.clip();
+  ctx.fillStyle = C.dblue; ctx.globalAlpha = 0.045 + flash*0.08; ctx.fillRect(x0,y0,w,h);
+  ctx.lineWidth = 2;
+  ctx.setLineDash([30, 5, 11, 5, 19, 5]);
+  const spin = now * 7 * (z.spinSign || 1);
+  const ends = [];
+  for (let vb = y0 - sagEdge - gap*2; vb < y1 + sagEdge + gap*2; vb += gap){
+    // apex at cx, line: y = vb + k*(x-cx)^2/R2
+    const mid = clamp((vb - y0)/h, 0, 1);
+    const toward = z.dir > 0 ? mid : 1 - mid;    // 1 near gravity edge
+    ctx.globalAlpha = clamp(0.10 + 0.22*toward + flash*0.6, 0, 0.9);
+    ctx.strokeStyle = flash > 0.2 ? C.ink : C.dblue;
+    ctx.lineDashOffset = -spin - vb*0.7;
+    ctx.beginPath();
+    for (let x = x0; x <= x1 + 4; x += 4){
+      const y = vb + k*(x-cx)*(x-cx)/R2;
+      x === x0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    if (z.openLeft){ const ye = vb + k*(x0-cx)*(x0-cx)/R2; if (ye > y0+2 && ye < y1-2) ends.push([ye, toward]); }
+  }
+  ctx.restore();
+  // boundary beads on open edge (outside clip so they sit on the edge)
+  if (z.openLeft){
+    ctx.setLineDash([]);
+    for (const [ye, tw] of ends){
+      const pulse = 0.5 + 0.5*Math.sin(now*2.2 - ye/U*0.6*z.dir);
+      ctx.globalAlpha = 0.75 + 0.25*pulse;
+      ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x0, ye, 2.6 + pulse*0.6, 0, 7); ctx.fill();
+      ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(x0, ye, 1, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+}
+function drawNodeV1(ctx, n, z, now){
+  const x = n.x*U, y = n.y*U, r = 22;
+  const tf = now - n.flipTime, ft = clamp(tf/0.3, 0, 1);
+  const sy = tf < 0.3 ? Math.max(0.06, Math.abs(Math.cos(Math.PI*ft))) : 1;
+  const labelDir = (tf < 0.15) ? n.prevDir : z.dir;
+  const flash = tf < 0.4 ? 1 - tf/0.4 : 0;
+  ctx.save(); ctx.translate(x,y); ctx.scale(1 + (1-sy)*0.15, sy);
+  // outer read-ring: paper + ink so it reads on the bg
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(0,0,r+3.5,0,7); ctx.fill();
+  ctx.fillStyle = flash > 0 ? C.yellow : C.paper; ctx.beginPath(); ctx.arc(0,0,r+2,0,7); ctx.fill();
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill();
+  // played wedge (progress)
+  if (n.progress > 0){
+    ctx.fillStyle = C.paper; ctx.globalAlpha = 0.55;
+    ctx.beginPath(); ctx.moveTo(0,0);
+    const a0 = n.startAngle, a1 = a0 + n.sgn*n.progress*Math.PI*2;
+    ctx.arc(0,0,r-1.5, a0, a1, n.sgn < 0); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  // grooves
+  ctx.strokeStyle = C.mut; ctx.lineWidth = 1.2;
+  for (const f of [0.84, 0.7]){ ctx.beginPath(); ctx.arc(0,0,r*f,0,7); ctx.stroke(); }
+  // rotating glints (show spin)
+  ctx.strokeStyle = C.paper; ctx.lineWidth = 2; ctx.globalAlpha = 0.8;
+  for (const o of [0, Math.PI]){ ctx.beginPath(); ctx.arc(0,0,r*0.77, n.spin+o, n.spin+o+0.55); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // split label: filled half on gravity side
+  const lr = r*0.44;
+  ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(0,0,lr,0,7); ctx.fill();
+  ctx.fillStyle = C.yellow; ctx.beginPath();
+  if (labelDir > 0) ctx.arc(0,0,lr,0,Math.PI); else ctx.arc(0,0,lr,Math.PI,Math.PI*2);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0,0,lr,0,7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-lr,0); ctx.lineTo(lr,0); ctx.stroke();
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(0,0,1.8,0,7); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- V2: bas vuruşu / amfi düğmesi ----------
+const BEAT = 1.5, FALL = 1.1;
+function drawZoneV2(ctx, z, now){
+  const x0 = z.x0*U, x1 = z.x1*U, y0 = z.y0*U, y1 = z.y1*U, w = x1-x0, h = y1-y0;
+  const tf = now - z.flipTime;
+  ctx.save(); ctx.beginPath(); ctx.rect(x0,y0,w,h); ctx.clip();
+  ctx.fillStyle = C.dteal; ctx.globalAlpha = 0.035; ctx.fillRect(x0,y0,w,h);
+  const g = z.dir, anti = g > 0 ? y0 : y1, grav = g > 0 ? y1 : y0;
+  const fronts = [];
+  // regular beat fronts, suppressed shortly after a flip
+  const sup = clamp((tf - 0.35)/0.6, 0, 1);
+  for (let b = Math.floor(now/BEAT) - 1; b <= Math.floor(now/BEAT); b++){
+    const age = now - b*BEAT;
+    if (age < 0 || b*BEAT < z.flipTime + 0.35) continue;
+    fronts.push({age, dur:FALL, amp:1*sup, strong:false});
+  }
+  if (tf >= 0 && tf < 0.3 + 0.35) fronts.push({age:tf, dur:0.3, amp:3.2, strong:true});
+  const hits = [];
+  for (const f of fronts){
+    const p = f.age / f.dur;
+    if (p < 1){
+      const yf = anti + g*p*p*h;
+      const tail = (0.5 + p*p*3.2)*U;
+      const gr = ctx.createLinearGradient(0, yf, 0, yf - g*tail);
+      const a = clamp(0.17*f.amp, 0, 0.75);
+      gr.addColorStop(0, `rgba(4,88,108,${a})`); gr.addColorStop(1, 'rgba(4,88,108,0)');
+      ctx.globalAlpha = 1; ctx.fillStyle = gr;
+      ctx.fillRect(x0, Math.min(yf, yf - g*tail), w, tail);
+      ctx.fillStyle = f.strong ? C.ink : C.dteal; ctx.globalAlpha = clamp(0.28*f.amp, 0, 0.95);
+      ctx.fillRect(x0, yf - (f.strong ? 1.5 : 1), w, f.strong ? 3 : 2);
+      f.y = yf;
+    } else {
+      const ia = (f.age - f.dur) / 0.35;
+      if (ia < 1) hits.push({a: (1-ia)*(f.strong?1:0.45)});
+    }
+  }
+  // gravity edge: settled line + impact flash
+  ctx.globalAlpha = 0.14; ctx.fillStyle = C.dteal;
+  ctx.fillRect(x0, g > 0 ? grav - 0.5*U : grav, w, 0.5*U);
+  for (const ht of hits){ ctx.globalAlpha = ht.a; ctx.fillStyle = C.ink; ctx.fillRect(x0, g > 0 ? grav-3 : grav, w, 3); }
+  ctx.restore();
+  // boundary slots on open edge
+  if (z.openLeft){
+    for (let yy = y0 + 0.4*U; yy < y1 - 0.2*U; yy += 0.8*U){
+      let lit = 0;
+      for (const f of fronts) if (f.y !== undefined) lit = Math.max(lit, 1 - Math.abs(yy - f.y)/(0.9*U));
+      if (lit > 0.15){ ctx.globalAlpha = 1; ctx.fillStyle = C.ink; ctx.fillRect(x0-4, yy-2.5, 8, 5); ctx.fillStyle = C.yellow; ctx.fillRect(x0-3, yy-1.5, 6, 3); }
+      else { ctx.globalAlpha = 0.6; ctx.fillStyle = C.ink; ctx.fillRect(x0-2.5, yy-1, 5, 2); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  return fronts;
+}
+function drawNodeV2(ctx, n, z, now){
+  const x = n.x*U, y = n.y*U, r = 18;
+  const tf = now - n.flipTime;
+  const punch = tf < 0.4 ? 1 + 0.22*Math.exp(-tf*9)*Math.cos(tf*30) : 1;
+  ctx.save(); ctx.translate(x,y);
+  // dial ticks
+  const TICKS = 12, lit = n.connected ? Math.floor(n.progress*TICKS + 1e-6) : 0;
+  const allFlash = tf < 0.35;
+  for (let i=0;i<TICKS;i++){
+    const a = n.tickBase + n.sgn*(i+1)/TICKS*Math.PI*2;
+    const on = allFlash || i < lit;
+    const r0 = r + 5, r1 = r + (on ? 11 : 8);
+    ctx.lineCap = 'round';
+    if (on){ ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(Math.cos(a)*r0, Math.sin(a)*r0); ctx.lineTo(Math.cos(a)*r1, Math.sin(a)*r1); ctx.stroke(); }
+    ctx.strokeStyle = on ? C.yellow : C.ink; ctx.lineWidth = on ? 3 : 2; ctx.globalAlpha = on ? 1 : 0.35;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a)*r0, Math.sin(a)*r0); ctx.lineTo(Math.cos(a)*r1, Math.sin(a)*r1); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.lineCap = 'butt';
+  ctx.scale(punch, punch);
+  ctx.rotate(n.pointer);
+  // knurled skirt (non-round silhouette)
+  const teeth = 10;
+  ctx.fillStyle = C.ink; ctx.beginPath();
+  for (let i=0;i<teeth*2;i++){
+    const a0 = i/(teeth*2)*Math.PI*2, a1 = (i+1)/(teeth*2)*Math.PI*2, rr = (i%2) ? r : r+3.5;
+    ctx.arc(0,0,rr,a0,a1);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C.paper; ctx.beginPath(); ctx.arc(0,0,r-3,0,7); ctx.fill();
+  ctx.fillStyle = C.dblue; ctx.beginPath(); ctx.arc(0,0,r-5,0,7); ctx.fill();
+  // pointer (local +x = pointer angle)
+  ctx.strokeStyle = C.paper; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(2,0); ctx.lineTo(r-6,0); ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(0,0,3,0,7); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- scenes ----------
+const FLOOR = 15, CEIL = 3, GRAV = 70, VMAX = 24, WALK = 5.5;
+class Scene {
+  constructor(id, variant, kind){
+    this.cv = $(id); this.dc = this.cv.getContext('2d');
+    this.off = document.createElement('canvas'); this.off.width = W; this.off.height = H;
+    this.ctx = this.off.getContext('2d');
+    this.variant = variant; this.kind = kind; this.time = 0;
+    this.bg = makeBg(kind === 'A' ? 1234 + variant : 777 + variant*31);
+    this.p = {x:3, y:FLOOR-0.5, vx:0, vy:0, rot:0, face:1, g:1};
+    if (kind === 'A'){
+      this.zone = {x0:16, x1:32, y0:CEIL, y1:FLOOR, dir:-1, prevDir:-1, flipTime:-99, openLeft:true, spinSign:1};
+      this.walkDir = 1; this.pause = 0;
+    } else {
+      this.zone = {x0:0, x1:32, y0:CEIL, y1:FLOOR, dir:1, prevDir:1, flipTime:-99, openLeft:false, spinSign:1};
+      this.node = {x:16, y:9, progress:0, startAngle:0, sgn:1, spin:0, flipTime:-99, prevDir:1, connected:false, pointer:Math.PI/2, tickBase:Math.PI/2, click:null};
+      this.state = 'idle'; this.st = 0; this.p.x = 11; this.cycle = 0;
+    }
+  }
+  gravAt(){
+    const z = this.zone, p = this.p;
+    if (this.kind === 'B') return z.dir;
+    return (p.x >= z.x0 && p.x <= z.x1 && p.y >= z.y0 - 0.5 && p.y <= z.y1 + 0.5) ? z.dir : 1;
+  }
+  flipZone(){
+    const z = this.zone;
+    z.prevDir = z.dir; z.dir = -z.dir; z.flipTime = this.time;
+    if (this.node){
+      const n = this.node; n.prevDir = z.prevDir; n.flipTime = this.time;
+      n.click = {from:n.pointer, to:n.pointer + (n.sgn||1)*Math.PI, t0:this.time};
+    }
+  }
+  manualFlip(){
+    this.flipZone();
+    if (this.kind === 'B'){
+      if (this.state === 'swing') this.flippedThisConn = true;
+      else if (this.state === 'idle' || this.state === 'walk'){ this.state = 'fall'; this.p.vx = 0; }
+    }
+  }
+  physics(dt){
+    const p = this.p;
+    const g = this.gravAt();
+    p.vy = clamp(p.vy + g*GRAV*dt, -VMAX, VMAX);
+    p.y += p.vy*dt;
+    let landed = false;
+    if (p.y > FLOOR - 0.5){ p.y = FLOOR - 0.5; if (p.vy > 0){ p.vy = 0; if (g > 0) landed = true; } }
+    if (p.y < CEIL + 0.5){ p.y = CEIL + 0.5; if (p.vy < 0){ p.vy = 0; if (g < 0) landed = true; } }
+    p.g = g;
+    return landed;
+  }
+  updateRot(dt){
+    const p = this.p, target = p.g > 0 ? 0 : Math.PI;
+    const step = Math.PI/0.15*dt;
+    if (Math.abs(target - p.rot) <= step) p.rot = target; else p.rot += Math.sign(target - p.rot)*step;
+  }
+  update(dt){
+    this.time += dt;
+    const p = this.p;
+    if (this.kind === 'A'){
+      if (this.pause > 0){ this.pause -= dt; }
+      else {
+        p.x += this.walkDir*WALK*dt;
+        if (p.x > 29){ p.x = 29; this.walkDir = -1; this.pause = 0.5; }
+        if (p.x < 3){ p.x = 3; this.walkDir = 1; this.pause = 0.5; }
+      }
+      p.face = this.walkDir * (p.g > 0 ? 1 : -1);
+      this.physics(dt);
+    } else this.updateB(dt);
+    this.updateRot(dt);
+    if (this.node){
+      const n = this.node, z = this.zone;
+      if (this.state !== 'swing') n.spin += dt*0.35;
+      // V2 pointer
+      const rest = z.dir > 0 ? Math.PI/2 : -Math.PI/2;
+      if (n.click){
+        const t = (this.time - n.click.t0)/0.22;
+        if (t >= 1){ n.pointer = n.click.to; n.click = null; }
+        else n.pointer = n.click.from + (n.click.to - n.click.from)*easeOutBack(clamp(t,0,1));
+      } else if (n.connected){
+        n.pointer = n.tickBase + n.sgn*n.progress*Math.PI*2;
+      } else {
+        n.pointer = rest; n.tickBase = rest;
+      }
+    }
+  }
+  updateB(dt){
+    const p = this.p, n = this.node, z = this.zone;
+    this.st += dt;
+    const R = 3.4;
+    if (this.state === 'idle' || this.state === 'walk'){
+      p.g = z.dir;
+      const tx = 11;
+      if (Math.abs(p.x - tx) > 0.05){ const d = Math.sign(tx - p.x); p.x += d*Math.min(WALK*dt, Math.abs(tx-p.x)); p.face = d*(p.g>0?1:-1); this.st = 0; }
+      this.physics(dt);
+      if (this.st > 0.7){
+        this.state = 'hook'; this.st = 0; this.hookFrom = {x:p.x, y:p.y};
+        n.sgn = (this.cycle % 2) ? -1 : 1; this.cycle++;
+      }
+    } else if (this.state === 'hook'){
+      const t = clamp(this.st/0.35, 0, 1);
+      const a0 = Math.atan2(this.hookFrom.y - n.y, this.hookFrom.x - n.x);
+      const tx = n.x + Math.cos(a0)*R, ty = n.y + Math.sin(a0)*R;
+      const e = 1 - Math.pow(1-t, 2);
+      p.x = this.hookFrom.x + (tx - this.hookFrom.x)*e;
+      p.y = this.hookFrom.y + (ty - this.hookFrom.y)*e;
+      if (t >= 1){
+        this.state = 'swing'; this.st = 0; this.ang = a0; this.acc = 0; this.w = 3.4;
+        this.flippedThisConn = false;
+        n.connected = true; n.startAngle = a0; n.progress = 0;
+        n.tickBase = z.dir > 0 ? Math.PI/2 : -Math.PI/2;
+      }
+    } else if (this.state === 'swing'){
+      this.w = Math.min(6.2, this.w + 3*dt);
+      const da = this.w*dt;
+      this.ang += n.sgn*da; this.acc += da;
+      n.progress = clamp(this.acc/(Math.PI*2), 0, 1);
+      n.spin = this.ang;
+      p.x = n.x + Math.cos(this.ang)*R; p.y = n.y + Math.sin(this.ang)*R;
+      p.face = n.sgn;
+      if (this.acc >= Math.PI*2){
+        if (!this.flippedThisConn) this.flipZone();
+        this.flippedThisConn = true;
+        const tx = -Math.sin(this.ang)*n.sgn, ty = Math.cos(this.ang)*n.sgn;
+        p.vx = clamp(tx*this.w*R*0.4, -4, 4); p.vy = ty*this.w*R*0.4;
+        n.connected = false; n.progress = 0;
+        this.state = 'fall'; this.st = 0;
+      }
+    } else if (this.state === 'fall'){
+      p.x = clamp(p.x + p.vx*dt, 1, 31);
+      if (this.physics(dt)){ p.vx = 0; this.state = 'idle'; this.st = 0; }
+    }
+  }
+  draw(){
+    const ctx = this.ctx, t = this.time, z = this.zone, p = this.p;
+    drawBg(ctx, this.bg, t);
+    if (this.variant === 1) drawZoneV1(ctx, z, t); else drawZoneV2(ctx, z, t);
+    // terrain
+    drawBlock(ctx, -1, -1, 34, CEIL+1, false);
+    drawBlock(ctx, -1, FLOOR, 34, 4, true);
+    if (this.kind === 'A'){
+      drawSpikes(ctx, 4.2, 9, CEIL, false);
+      drawSpikes(ctx, 21, 12, FLOOR, true);
+      drawRainbowNode(ctx, 8, 9, 22);
+    } else {
+      drawSpikes(ctx, 2.5, 8, CEIL, false);
+      drawSpikes(ctx, 24, 9, FLOOR, true);
+      drawRainbowNode(ctx, 26.5, 8.6, 17);
+      const n = this.node;
+      if (this.state === 'hook') drawArms(ctx, p, n.x, n.y, clamp(this.st/0.12, 0, 1));
+      if (this.state === 'swing') drawArms(ctx, p, n.x, n.y, 1);
+      if (this.variant === 1) drawNodeV1(ctx, n, z, t); else drawNodeV2(ctx, n, z, t);
+    }
+    drawPlayer(ctx, p);
+    // blit + CRT
+    const d = this.dc;
+    d.imageSmoothingEnabled = true;
+    d.drawImage(this.off, 0, 0, 960, 540);
+    if (crt){
+      d.fillStyle = 'rgba(20,12,28,0.13)';
+      for (let y = 0; y < 540; y += 3) d.fillRect(0, y, 960, 1);
+      const vg = d.createRadialGradient(480,270,260,480,270,600);
+      vg.addColorStop(0,'rgba(20,12,28,0)'); vg.addColorStop(1,'rgba(20,12,28,0.42)');
+      d.fillStyle = vg; d.fillRect(0,0,960,540);
+    }
+  }
+}
+scenes.push(new Scene('c1a',1,'A'), new Scene('c1b',1,'B'), new Scene('c2a',2,'A'), new Scene('c2b',2,'B'));
+
+let last = performance.now();
+function frame(now){
+  let dt = Math.min(0.05, (now - last)/1000); last = now;
+  pollPad();
+  if (frozen) dt = 0; else if (slow) dt *= 0.25;
+  for (const s of scenes){
+    // substeps keep physics stable
+    const n = Math.max(1, Math.ceil(dt/0.008));
+    for (let i=0;i<n;i++) s.update(dt/n);
+    s.draw();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yerçekimi v4 · E Galaxy ilkeleri</title>
+<style>
+:root{--bg:#EDE6D3;--ink:#140C1C;--mut:#4E4A4E;--paper:#F1E6C7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:18px 16px 60px}
+h1{font:700 26px/1.2 Bahnschrift,"Segoe UI",sans-serif;margin:0 0 4px}
+h2{font:700 21px/1.2 Bahnschrift,"Segoe UI",sans-serif;margin:30px 0 4px}
+h3{font:700 16px/1.2 Bahnschrift,"Segoe UI",sans-serif;margin:16px 0 4px}
+.lead{color:var(--mut);margin:0 0 10px;max-width:960px}
+.ctrl{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:3px solid var(--ink)}
+button{font:600 14px Bahnschrift,"Segoe UI",sans-serif;padding:7px 14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--paper)}
+#pad{font:12px Consolas,monospace;color:var(--mut)}
+.panel{margin:14px 0 26px}
+.cap{font:700 15px Bahnschrift,"Segoe UI",sans-serif;margin:0 0 6px}
+canvas{display:block;width:100%;max-width:960px;aspect-ratio:16/9;border:2px solid var(--ink);background:#F4EEDC}
+ul{margin:8px 0 0;padding-left:20px;max-width:960px}
+li{margin:3px 0}
+details{max-width:960px;margin:8px 0}
+summary{cursor:pointer;font:700 15px Bahnschrift,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<main>
+<h1>Yerçekimi v4 · E: Galaxy ilkeleri</h1>
+<p class="lead">Super Mario Galaxy'nin yerçekimini nasıl okuttuğundan çıkardığım ilkelerle, bu oyuna özgün iki tasarım. Galaxy'den hiçbir görsel (ok panosu, yıldız, renk kodu, karakter) alınmadı; yalnızca okutma yöntemi alındı.</p>
+
+<details open>
+<summary>Galaxy yerçekimini nasıl okutuyor (analiz)</summary>
+<ul>
+  <li><b>1. Yerçekimini işaretle değil, ona uyan şeylerle gösterir.</b> Gezegene doğru süzülen parıltılar, yere düşen toplanabilirler, kendi yörüngesine çekilen tozlar. Oyuncu "ok"u okumaz, düşen şeyi görür. Düşme hareketi (hızlanarak bir tarafa gitmek) çevresel görüşte renkten çok daha hızlı yakalanır.</li>
+  <li><b>2. Alan bir çizgi değil, bir hacimdir.</b> Etkinin olduğu yer hafif, ışıklı, saydam bir "hava" gibi doldurulur; kenarı sert bir duvar değil, ışığın en parlak olduğu yumuşak bir zardır. İçinden geçilebileceği sorulmaz bile.</li>
+  <li><b>3. Yön değişimi büyük, kısa, ritimli bir olaydır.</b> Çevrilme anında her şey aynı anda tepki verir (ses, ışık, parçacıklar, dünya), sonra sakinleşir. Arada sürekli bağıran bir şey yoktur.</li>
+  <li><b>4. Tetikleyici ile alan aynı dili konuşur.</b> Anahtar, alanın kendi parçacığından/ışığından yapılmıştır; ona dokunduğunda çıkan efekt alana yayılan efektin aynısıdır. Sebep → sonuç tek bir hareket gibi okunur.</li>
+  <li><b>5. Renk + hareket + şekil üçlüsü birlikte çalışır.</b> Renk tek başına yükü taşımaz; hareketin yönü ve şeklin asimetrisi aynı bilgiyi tekrar eder.</li>
+  <li><b>6. Büyülü ama dünyaya ait.</b> Göstergeler tabela değil, ışık ve tozdur: dünyanın fiziğinin görünür hale gelmiş halidir.</li>
+  <li><b>7. Karanlık zemin avantajı (bizde yok).</b> Galaxy'nin parıltıları çoğu zaman uzay karanlığında, yani koyu zemin üstünde açık ışık olarak okunur. Kırık beyaz zeminde açık parıltı kaybolur. Bu yüzden iki varyant iki farklı çözüm kullanıyor: V1 parıltıya kendi hafif "gece"sini (lila hacim) taşıyor; V2 parıltıyı tersine çeviriyor (koyu pul, açık kenar parlaması).</li>
+</ul>
+<h3>Bilerek almadıklarım</h3>
+<ul>
+  <li>Duvardaki ok panoları ve onların renk kodlaması (bizde zaten reddedilen yer tutucunun aynısı).</li>
+  <li>Beş köşeli yıldız, yıldız parçası şekilleri, uzay/mor gece arka planı, Galaxy'ye özgü anahtar ve fırlatıcı nesneleri, karakterler, logolar.</li>
+  <li>Kameranın dönmesi (bizim oyunda kamera dönmez) ve küresel gezegen yerçekimi (bizde yalnızca aşağı/yukarı).</li>
+</ul>
+</details>
+
+<div class="ctrl">
+  <button id="bFlip">Çevir (Space / A)</button>
+  <button id="bFreeze">Dondur</button>
+  <button id="bCrt" class="on">CRT çizgileri</button>
+  <button id="bSlow">Yavaş çekim 0.25×</button>
+  <span id="pad">gamepad yok</span>
+</div>
+
+<h2>V1 · Yıldız tozu akıntısı</h2>
+<p class="lead">Alan, içinden kuyruklu toz tanelerinin yerçekimine doğru süzüldüğü hafif lila bir ışık hacmi. Sınırı ışıklı, dalgalı bir zar. Node, aynı hacmin küçük bir penceresi; tur döndükçe içine toz toplar.</p>
+<div class="panel">
+  <p class="cap">V1 · Sahne A: kısmi bölge (sağ taraf yukarı)</p>
+  <canvas id="c1A" width="960" height="540"></canvas>
+  <ul>
+    <li><b>Fikir:</b> yerçekimi tarafına doğru akan, başı yerçekimine bakan kısa kuyruklu toz taneleri; hepsi hafif lila bir hacmin içinde.</li>
+    <li><b>Nasıl okunur:</b> yön, tanelerin hareketinden ve şeklinden (koyu baş önde, açık kuyruk arkada) ve yerçekimi yüzeyinde koyulaşan ışık havuzundan. Sınır, hacmin açık kenarındaki dalgalı mavi zar; ortasında beyaz bir ışık çizgisi, zar boyunca yerçekimi yönüne kayan birkaç ışık boncuğu. Oyuncu zardan geçerken zar onun hizasında içeri doğru kabarır.</li>
+    <li><b>Neden önüne geçmez:</b> taneler 9 birim²'de bir, 0.38–0.56 birim/sn, opak orta tonda. Hacim çok açık lila; tam kontrast yalnızca zarda. Tanelerin başı 7 px (≈0.47 birim), CRT'de nokta olmaz.</li>
+    <li><b>Risk:</b> sıcak krem ile soğuk lila arasındaki geçiş griye yaklaşabilir; havuz kısa ve açık tutuldu, ama oyunda bakılmalı. Tane silüeti uzaktan "damla" (asit) sanılabilir; kuyruk başın 2 katından uzun ve renk lila/lacivert, yeşil değil.</li>
+    <li><b>Shader:</b> tek quad. Hacim düz renk (alfa ~0.85). Havuz <code>smoothstep</code> ile yerçekimi kenarından. Taneler hücre başına bir SDF (daire + üçgen kuyruk), konum <code>fract(tohum + signedTime·hız)</code>; <code>signedTime</code> yön değişince geriye akar, taneler sıçramaz. Zar: açık kenar maskesinde <code>sin(y, zaman)</code> ile kaydırılmış bant + oyuncu konumu parametresiyle Gauss kabarma.</li>
+  </ul>
+</div>
+<div class="panel">
+  <p class="cap">V1 · Sahne B: oda kaplayan bölge + node</p>
+  <canvas id="c1B" width="960" height="540"></canvas>
+  <ul>
+    <li><b>Fikir:</b> node, alanın küçük bir penceresi: kalın mürekkep halkanın içinde aynı lila hacim, aynı havuz ve büyük bir toz tanesi (başı yerçekimine bakar).</li>
+    <li><b>Nasıl okunur:</b> o anki yön = odadaki tanelerin akışı + havuzun hangi yüzeyde olduğu + node içindeki tanenin baktığı yön (üçü aynı). İlerleme: oyuncu her 45° geçtiğinde node'un içine yeni bir toz tanesi girer ve halkanın içinde döner; içerisi giderek kalabalıklaşır (yay, pasta, yüzde yok). Tur bitince içerideki toz büyük tanenin başına çöker, tane 180° döner, node şişer ve node'dan dışarı doğru bir <b>ışık zarı</b> (sınırla aynı zar) odayı süpürür: zarın geçtiği yerde havuz karşı yüzeye geçer, taneler döner ve bir an koyulaşır.</li>
+    <li><b>Neden önüne geçmez:</b> oda modunda hacim dolgusu yok, yalnızca yerçekimi yüzeyinde kısa bir havuz ve seyrek taneler. Aşağı ve yukarı hal birebir ayna (havuz zeminde ya da tavanda), yani "aşağı" hali "alan yok" gibi görünmez. Yüksek kontrast yalnızca zarın geçtiği ~0.3 sn.</li>
+    <li><b>Risk:</b> node silüeti hâlâ yuvarlak; gökkuşağı node'undan ayrımı iç dolgunun tek renkli lila olmasına ve içindeki taneye dayanıyor. Uzaktan bakınca yeterli mi, oyunda bakılmalı.</li>
+    <li><b>Shader:</b> alan Sahne A ile aynı quad (açık kenar yok); çevrilme zarı <code>abs(distance(p, nodePos) − (t−flipTime)·60)</code> bandı, zarın içi yeni yön, dışı eski yön. Node tek quad: halka, iç havuz, büyük tane (açı parametresi), içerideki taneler <code>count = floor(prog·8)</code> ile.</li>
+  </ul>
+</div>
+
+<h2>V2 · Pul çeşmesi</h2>
+<p class="lead">Hacim yok. Yerçekimi yüzeyinden küçük koyu pullar kısaca fırlar, havada asılı kalır, hızlanarak geri düşer ve yüzeye konarken küçük bir halka çizer. Sınır, yerçekimi yönüne şelale gibi akan bir pul sütunu. Node, içinde aynı pulun büyüğünü taşıyan bir halka.</p>
+<div class="panel">
+  <p class="cap">V2 · Sahne A: kısmi bölge (sağ taraf yukarı)</p>
+  <canvas id="c2A" width="960" height="540"></canvas>
+  <ul>
+    <li><b>Fikir:</b> yerçekimini, ona uyan şeylerle göstermek: pullar hep aynı yüzeye "düşer" ve oraya konar.</li>
+    <li><b>Nasıl okunur:</b> yön, pulların uzun ve hızlanan düşüşünden, arkalarındaki iki iz noktasından ve konma halkasının hangi yüzeyde çıktığından. Fırlama kısa (0.5 sn), küçük ve açık tonlu; göz düşüşü görür. Sınır: bölgenin açık kenarında, öbür taraftaki yöne doğru hızlanarak akan koyu pul sütunu; hareket eden parçacıklar olduğu için duvar sanılmaz, yönü girmeden önce söyler.</li>
+    <li><b>Neden önüne geçmez:</b> pullar 10 birim²'de bir, yerçekimi yüzeyinden en fazla 6 birim yükseliyor (çeşme yüzeye yakın kalır, karşı yarı boş), tepede neredeyse duruyor, yalnızca yüzeye yakın hızlanıyor. Dolgu yok, oda kâğıt rengi kalıyor.</li>
+    <li><b>Risk:</b> en hızlı pul ~1.6 birim/sn, eleştirideki 0.5 birim/sn hedefini yüzeye yakın kısa anlarda aşıyor. Fırlama anı yerçekimine karşı hareket ettiği için bir an ters sinyal verebilir. Sınır sütunu "kayan ok" ile aynı bilgi kanalını kullanıyor (yönlü akış); farkı: ok şekli yok, sabit hızlı bant değil hızlanan düşüş, yalnızca kenarda, seyrek ve takla atan pullar. Teal, yeşile yakın görülürse asitle karışabilir; koyu teal seçildi.</li>
+    <li><b>Shader:</b> tek quad, hücre başına bir pul. Pulun konumu kapalı formül: <code>τ = fract(tohum + zaman/periyot)</code>, fırlama <code>easeOut</code>, düşüş <code>½·g·τ²</code>; pulun dönmesi genişliği <code>|cos(spin)|</code> ile ölçekler. Konma halkası τ'nin son %5'inde elips SDF. Sınır sütunu açık kenar maskesinde <code>fract(y/aralık − zaman·hız)²</code>.</li>
+  </ul>
+</div>
+<div class="panel">
+  <p class="cap">V2 · Sahne B: oda kaplayan bölge + node</p>
+  <canvas id="c2B" width="960" height="540"></canvas>
+  <ul>
+    <li><b>Fikir:</b> node bir "pul yuvası": kalın halkanın içinde büyük bir pul yerçekimi tarafında oturur, tıpkı odadaki pulların konduğu gibi.</li>
+    <li><b>Nasıl okunur:</b> o anki yön = büyük pulun oturduğu taraf + odadaki pulların düştüğü yüzey. İlerleme: oyuncu her 45° geçtiğinde büyük puldan küçük bir pul kopar ve halkanın iç kenarına, oyuncunun o an geçtiği yere yapışır (halkaya bitişik, dışarı taşmaz). Tur bitince büyük pul halkanın içinden karşı tarafa <b>düşer</b>, küçük pullar halkadan dışarı saçılır ve node'dan yayılan dalga odadaki her pulu yakalar: pul bir an koyulaşır, itilir ve yeni yüzeye doğru düşmeye başlar. Yerde bekleyen pullar da kalkıp karşıya düşer; çevrilmeden sonraki 1.4 sn pullar hızlı (en fazla 11 birim/sn) düşer ki eski yarıda oyalanıp ters yönü anlatmasınlar. Oda, yerçekimi değişimini kendi fiziğiyle gösterir.</li>
+    <li><b>Neden önüne geçmez:</b> dinlenmede yalnızca seyrek pullar; çevrilme olayı pulların kendisi, ekstra flaş yok, dalga halkası 0.35 sn ince bir çizgi.</li>
+    <li><b>Risk:</b> halka + içinde koyu nokta, uzaktan bir göze benzeyebilir (aşağı bakan göz). Çevrilmeden sonraki ~1 sn'de bütün pullar oyuncuyla birlikte karşıya düşüyor; yağmur gibi kalabalık bir an, dikkat dağıtabilir (oyunda bakılmalı).</li>
+    <li><b>Shader:</b> alan Sahne A'nın quad'ı; çevrilmede her hücrenin pulu, dalga ona vardığı an (<code>distance(hücre,nodePos)/60</code>) <code>flipTime</code>'dan itibaren yeni g ve itme hızıyla kapalı formülde devam eder. Node tek quad: halka, büyük pul (konum = flipTime'dan beri düşüş eğrisi), küçük pullar <code>prog</code> ile açılan 7 maske.</li>
+  </ul>
+</div>
+
+<h2>Beyaz üstünde parıltı (dürüst değerlendirme)</h2>
+<ul>
+  <li>Açık renkli parıltı kırık beyaz üstünde kaybolur. Galaxy'nin parıltısı karanlık zemin üstünde çalışıyor; bunu taşıyamayız.</li>
+  <li><b>V1'in çözümü:</b> tanelerin başı opak lacivert (değer kontrastı), beyaz yalnızca bir "ışık noktası" olarak lacivert başın ya da mavi zarın üstünde kullanılıyor. Kısmi bölgede lila hacim, beyaz ışığa kendi zeminini veriyor. Oda modunda hacim yok, okumayı lacivert başlar taşıyor.</li>
+  <li><b>V2'nin çözümü:</b> parıltıyı tersine çevirmek: pul koyu, parlama pulun kendi yüzeyinde (dönerken açık yüze dönen kısım). Kâğıt üstünde koyu pul her zaman okunur; "büyü" hissini hareketin kendisi taşır.</li>
+  <li>İki varyantta da sinyal renkleri opak; yarı saydam sarı ya da pembe yok. Pembe yalnızca oyuncu.</li>
+</ul>
+</main>
+
+<script>
+"use strict";
+const W=480,H=270,U=15;
+const C={ink:'#140C1C',paper:'#F1E6C7',bg:'#F4EEDC',ground:'#E9A06B',groundLine:'#D88B57',cream:'#F04FB0',creamDark:'#C93A92',
+  pink:'#FF51DE',yellow:'#FCAE04',red:'#FC1E00',teal:'#289AA4',dteal:'#04586C',olive:'#888C03',dblue:'#30346D',blue:'#597DCE',white:'#FFFDF6'};
+const _hx={};
+function rgb(h){if(_hx[h])return _hx[h];const m=h[0]==='#'?[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]:h.match(/\d+/g).slice(0,3).map(Number);return (_hx[h]=m);}
+function mixArr(a,b,t){const A=rgb(a),B=rgb(b);t=t<0?0:t>1?1:t;return [0,1,2].map(i=>Math.round(A[i]+(B[i]-A[i])*t));}
+function mix(a,b,t){return 'rgb('+mixArr(a,b,t).join(',')+')';}
+function rgba(arr,al){return 'rgba('+arr.join(',')+','+al+')';}
+const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+const fract=x=>x-Math.floor(x);
+const smooth=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
+const hash=n=>fract(Math.sin(n*127.1+311.7)*43758.5453);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const easeOutBack=t=>{const c=1.7;t=clamp(t,0,1)-1;return 1+(c+1)*t*t*t+c*t*t;};
+const easeOut=t=>{t=clamp(t,0,1);return 1-(1-t)*(1-t);};
+const PI=Math.PI;
+
+/* ---------- arka plan + oda (güncel oyun görünüşü) ---------- */
+const PAST=['#F2A7A0','#9ED3C6','#F5D68A','#C9B3E6','#F4B6C2'];
+const SHAPES=[];
+for(let i=0;i<13;i++)SHAPES.push({t:i%3,x:hash(i*3.3)*W,y:40+hash(i*5.7)*190,s:16+hash(i*1.9)*34,r:hash(i*8.1)*6,c:PAST[i%5]});
+const SPRINK=[];
+for(let i=0;i<18;i++)SPRINK.push({x:hash(i*9.1+2)*W,y:48+hash(i*4.4+1)*175,c:PAST[(i+2)%5]});
+function drawBG(c,now){
+  c.fillStyle=C.bg;c.fillRect(0,0,W,H);c.lineWidth=1;
+  for(let i=0;i<SHAPES.length;i++){
+    const s=SHAPES[i],j=Math.sin(now*9+i)*0.35;
+    c.save();c.translate(s.x+j,s.y-j);c.rotate(s.r+Math.sin(now*0.25+i)*0.04);
+    c.strokeStyle=mix(C.bg,s.c,0.55);c.beginPath();
+    if(s.t===0)c.rect(-s.s/2,-s.s/2,s.s,s.s);
+    else if(s.t===1){c.moveTo(0,-s.s/2);c.lineTo(s.s/2,s.s/2);c.lineTo(-s.s/2,s.s/2);c.closePath();}
+    else c.arc(0,0,s.s/2,0,PI*2);
+    c.stroke();c.restore();
+  }
+  for(const p of SPRINK){c.fillStyle=mix(C.bg,p.c,0.45);c.fillRect(p.x|0,p.y|0,4,4);}
+}
+function band(c,y,h,isFloor){
+  c.fillStyle=C.ground;c.fillRect(0,y,W,h);
+  c.fillStyle=mix(C.ground,C.groundLine,0.6);
+  for(let yy=y+2;yy<y+h;yy+=3)c.fillRect(0,yy,W,1);
+  if(isFloor){
+    c.fillStyle=C.cream;c.fillRect(0,y,W,4);
+    for(let x=0;x<W;x+=6){c.beginPath();c.arc(x+3,y+4,2.2+((x/6)%3===0?0.8:0),0,PI);c.fill();}
+    c.fillStyle=C.creamDark;c.fillRect(0,y+3,W,1);
+    c.fillStyle=C.ink;c.fillRect(0,y,W,1);
+  } else {c.fillStyle=C.ink;c.fillRect(0,y+h-1,W,1);}
+}
+function spikes(c,x0,n,ySurf,up){
+  c.lineWidth=1;c.strokeStyle=C.ink;c.fillStyle=C.paper;
+  for(let i=0;i<n;i++){const x=x0+i*7;c.beginPath();
+    if(up){c.moveTo(x,ySurf);c.lineTo(x+3,ySurf-6);c.lineTo(x+6,ySurf);}else{c.moveTo(x,ySurf);c.lineTo(x+3,ySurf+6);c.lineTo(x+6,ySurf);}
+    c.closePath();c.fill();c.stroke();}
+}
+function rainbowNode(c,x,y,r){
+  const cols=[C.paper,C.teal,C.paper,C.teal,C.olive,C.yellow,C.red,C.paper,C.yellow];
+  for(let i=0;i<cols.length;i++){c.fillStyle=cols[i];c.beginPath();c.arc(x,y,r*(1-i/cols.length),0,PI*2);c.fill();}
+}
+function drawRoom(c){band(c,0,3*U,false);band(c,15*U,3*U,true);spikes(c,14,6,15*U,true);spikes(c,29.4*U,4,3*U,false);}
+
+/* ---------- oyuncu ---------- */
+function drawArms(c,px,py,ex,ey,k){
+  if(k<=0)return;
+  const dx=ex-px,dy=ey-py,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  for(const s of [-1,1]){
+    const ax=px+nx*2.5*s,ay=py+ny*2.5*s,bx=lerp(ax,ex+nx*3*s,k),by=lerp(ay,ey+ny*3*s,k);
+    c.lineCap='round';c.strokeStyle=C.ink;c.lineWidth=3;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+    c.strokeStyle=C.pink;c.lineWidth=1.4;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+  }
+}
+function drawPlayer(c,x,y,ang,face,idleArms){
+  c.save();c.translate(x,y);c.rotate(ang);
+  if(idleArms){c.strokeStyle=C.ink;c.lineWidth=2.4;c.lineCap='round';
+    for(const s of [-1,1]){c.beginPath();c.moveTo(5*s,2);c.lineTo(7*s,7);c.stroke();}}
+  c.fillStyle=C.pink;c.strokeStyle=C.ink;c.lineWidth=1.2;c.beginPath();c.arc(0,0,7,0,PI*2);c.fill();c.stroke();
+  const f=Math.cos(ang)>0?face:-face;
+  for(const s of [-1,1]){c.fillStyle='#fff';c.beginPath();c.arc(f*2+s*2.6,-2,1.9,0,PI*2);c.fill();
+    c.fillStyle=C.ink;c.beginPath();c.arc(f*2.8+s*2.6,-2,1,0,PI*2);c.fill();}
+  c.restore();
+}
+
+/* ======================================================================
+   V1 · Yıldız tozu akıntısı
+   ====================================================================== */
+const V1={
+  vol:'#E6E2F6', pool:'#B4B6EE',
+  tail:mix(C.bg,C.blue,0.30), tail2:mix(C.bg,C.blue,0.45), head:mix(C.bg,C.dblue,0.55),
+  memb:mix(C.bg,C.blue,0.82)
+};
+function cometV1(c,x,y,a,s,flash){
+  // a: kuyruğun yönü (radyan). baş (x,y)'de, kuyruk a yönünde.
+  const L=15*s,r=3.5*s*(1+0.25*flash),ca=Math.cos(a),sa=Math.sin(a),nx=-sa,ny=ca;
+  c.fillStyle=flash>0?mix(V1.tail,C.blue,flash):V1.tail;
+  c.beginPath();c.moveTo(x+nx*r*0.9,y+ny*r*0.9);c.lineTo(x+ca*L,y+sa*L);c.lineTo(x-nx*r*0.9,y-ny*r*0.9);c.closePath();c.fill();
+  c.fillStyle=flash>0?mix(V1.tail2,C.dblue,flash):V1.tail2;
+  c.beginPath();c.arc(x+ca*L*0.33,y+sa*L*0.33,r*0.7,0,PI*2);c.fill();
+  c.fillStyle=flash>0?mix(V1.head,C.dblue,flash):V1.head;
+  c.beginPath();c.arc(x,y,r,0,PI*2);c.fill();
+  c.fillStyle=C.white;c.beginPath();c.arc(x-ca*r*0.3,y-sa*r*0.3,Math.max(1,r*0.36),0,PI*2);c.fill();
+}
+const tailAng=g=>g>0?-PI/2:PI/2; // aşağı yerçekiminde kuyruk yukarı
+function poolV1(c,z,gx,boost){
+  const px=z.x*U,py=z.y*U,pw=z.w*U,ph=z.h*U,ys=gx>0?py+ph:py,L=5.5*U,ye=ys-gx*L;
+  const col=mixArr(V1.pool,C.blue,0.55*boost);
+  const gr=c.createLinearGradient(0,ys,0,ye);
+  gr.addColorStop(0,rgba(col,0.95));gr.addColorStop(0.45,rgba(col,0.45));gr.addColorStop(1,rgba(col,0));
+  c.fillStyle=gr;c.fillRect(px,Math.min(ys,ye),pw,L);
+}
+class V1Field{
+  constructor(z,o){
+    this.z=z;this.o=o;this.S=0;this.cs=[];
+    const n=Math.round(z.w*z.h/(o.left?9:11));
+    for(let i=0;i<n;i++)this.cs.push({x:hash(i*1.7+.3),ph:hash(i*3.9+.7),v:.38+.18*hash(i*6.3+.1),s:.85+.3*hash(i*8.8+.2),r:hash(i*2.2+5)<.5?1:-1});
+  }
+  step(dt,now,g,flipT){const kick=flipT>-50?1+2.5*Math.exp(-Math.max(0,now-flipT)*5):1;this.S+=g*dt*kick;}
+  membPts(now,pl){
+    const z=this.z,px=z.x*U,py=z.y*U,ph=z.h*U,pts=[];
+    const prox=pl?Math.exp(-Math.pow((pl.x*U-px)/(1.3*U),2)):0;
+    for(let yy=py;yy<=py+ph+0.1;yy+=3){
+      const bump=pl?7*prox*Math.exp(-Math.pow(yy-pl.y*U,2)/(2*13*13)):0;
+      pts.push([px+1.8*Math.sin(yy*0.08+now*1.0)+bump,yy]);
+    }
+    return pts;
+  }
+  draw(c,now,g,flipT,src,pl){
+    const z=this.z,px=z.x*U,py=z.y*U,pw=z.w*U,ph=z.h*U,room=!this.o.left;
+    const ft=flipT>-50?now-flipT:99, waveR=ft*60*U, waving=room&&src&&ft<1.2;
+    c.save();c.beginPath();c.rect(px,py,pw,ph);c.clip();
+    let mp=null;
+    if(!room){
+      mp=this.membPts(now,pl);
+      c.save();c.globalAlpha=0.86;c.fillStyle=V1.vol;c.beginPath();c.moveTo(mp[0][0],mp[0][1]);
+      for(const p of mp)c.lineTo(p[0],p[1]);
+      c.lineTo(px+pw,py+ph);c.lineTo(px+pw,py);c.closePath();c.fill();c.restore();
+      poolV1(c,z,g,0);
+    }else{
+      const boostNew=ft<0.6?Math.max(0,1-ft/0.6):0;
+      if(waving){
+        poolV1(c,z,-g,0);
+        c.save();c.beginPath();c.arc(src.x*U,src.y*U,Math.max(0.1,waveR),0,PI*2);c.clip();
+        drawBG(c,now);poolV1(c,z,g,boostNew);c.restore();
+      }else poolV1(c,z,g,0);
+    }
+    // taneler
+    const spanU=z.h-1.2;
+    for(let i=0;i<this.cs.length;i++){
+      const k=this.cs[i];
+      const u=fract(k.ph+this.S*k.v/spanU);
+      const y=py+0.6*U+u*spanU*U, x=px+k.x*pw+Math.sin(now*0.3+i)*1.2;
+      if(!room&&x<px+8)continue;
+      const env=smooth(0,0.08,u)*(1-smooth(0.92,1,u));
+      if(env<0.08)continue;
+      let a=tailAng(g),flash=0;
+      if(room&&src&&ft<1.2){
+        const tk=ft-Math.hypot(x/U-src.x,y/U-src.y)/60;
+        if(tk<0)a=tailAng(-g);
+        else if(tk<0.25)a=tailAng(-g)+k.r*PI*easeOutBack(tk/0.25);
+        if(tk>=0&&tk<0.3)flash=1-tk/0.3;
+      }
+      cometV1(c,x,y,a,k.s*(0.4+0.6*env),flash);
+    }
+    // zar (kısmi bölgede sınır)
+    if(!room){
+      c.lineJoin='round';
+      c.strokeStyle=V1.memb;c.lineWidth=6;c.beginPath();mp.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();
+      c.strokeStyle=C.white;c.lineWidth=2;c.beginPath();mp.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();
+      // zar boyunca yerçekimine kayan ışık boncukları
+      for(let b=0;b<4;b++){
+        const uu=fract(now*0.045+b/4),t=g<0?1-uu:uu,idx=Math.round(t*(mp.length-1)),p=mp[idx];
+        const e=smooth(0,0.1,uu)*(1-smooth(0.85,1,uu));
+        c.fillStyle=C.dblue;c.beginPath();c.arc(p[0],p[1],3.6*e+0.01,0,PI*2);c.fill();
+        c.fillStyle=C.white;c.beginPath();c.arc(p[0],p[1],1.6*e+0.01,0,PI*2);c.fill();
+      }
+    }
+    // çevrilme zarı: sınırla aynı zar odayı süpürür
+    if(waving&&ft<0.5){
+      const fade=ft<0.22?1:1-(ft-0.22)/0.28;
+      c.strokeStyle=mix(C.bg,C.dblue,fade);c.lineWidth=6;c.beginPath();c.arc(src.x*U,src.y*U,waveR,0,PI*2);c.stroke();
+      c.strokeStyle=mix(C.bg,C.white,fade);c.lineWidth=2;c.beginPath();c.arc(src.x*U,src.y*U,waveR,0,PI*2);c.stroke();
+    }
+    c.restore();
+  }
+  node(c,x,y,g,prog,rot,flipT,now,lastProg,flipRot){
+    const R=19,dt=now-flipT,has=flipT>-50&&dt>=0;
+    const pop=has?1+0.2*Math.exp(-dt*12)*Math.min(1,dt*40):1;
+    c.save();c.translate(x,y);c.scale(pop,pop);
+    c.save();c.beginPath();c.arc(0,0,R,0,PI*2);c.clip();
+    c.fillStyle=V1.vol;c.fillRect(-R,-R,2*R,2*R);
+    const gp=(has&&dt<0.22)?-g:g; // havuz devrilmenin sonunda geçer
+    const gr=c.createLinearGradient(0,gp*R,0,-gp*R*0.25);
+    gr.addColorStop(0,rgba(mixArr(V1.pool,C.blue,has&&dt<0.5?0.6*(1-dt/0.5):0),1));gr.addColorStop(1,rgba(rgb(V1.vol),1));
+    c.fillStyle=gr;c.fillRect(-R,-R,2*R,2*R);
+    // toplanan toz
+    const n=Math.min(7,Math.floor(prog*8+1e-6));
+    const radii=[12,8,14,10,13,9,11];
+    const ta=(has&&dt<0.25)?tailAng(-g)+flipRot*PI*easeOutBack(dt/0.25):tailAng(g);
+    const hx=-Math.cos(ta)*7,hy=-Math.sin(ta)*7;
+    if(has&&dt<0.18){
+      const e=easeOut(dt/0.15),m=Math.min(7,Math.floor(lastProg*8+1e-6));
+      for(let k=0;k<m;k++){const an=(flipT)*(1.7+0.25*k)*flipRot+k*2.1;
+        const ox=Math.cos(an)*radii[k],oy=Math.sin(an)*radii[k];
+        c.fillStyle=V1.head;c.beginPath();c.arc(lerp(ox,hx,e),lerp(oy,hy,e),2.6*(1-e)+0.01,0,PI*2);c.fill();}
+    }else{
+      for(let k=0;k<n;k++){
+        const s=easeOutBack(clamp((prog-(k+1)/8)/0.04,0,1));if(s<=0)continue;
+        const an=now*(1.7+0.25*k)*rot+k*2.1,ox=Math.cos(an)*radii[k],oy=Math.sin(an)*radii[k];
+        c.fillStyle=V1.head;c.beginPath();c.arc(ox,oy,2.6*s,0,PI*2);c.fill();
+        c.fillStyle=C.white;c.beginPath();c.arc(ox,oy,1*s,0,PI*2);c.fill();
+      }
+    }
+    // büyük tane: başı yerçekimine bakar
+    c.fillStyle=mix(C.bg,C.blue,0.5);
+    const L=20,r=5.5,ca=Math.cos(ta),sa=Math.sin(ta);
+    c.beginPath();c.moveTo(hx-sa*r*0.9,hy+ca*r*0.9);c.lineTo(hx+ca*L,hy+sa*L);c.lineTo(hx+sa*r*0.9,hy-ca*r*0.9);c.closePath();c.fill();
+    c.fillStyle=C.dblue;c.beginPath();c.arc(hx,hy,r,0,PI*2);c.fill();
+    c.fillStyle=C.white;c.beginPath();c.arc(hx-ca*2,hy-sa*2,2,0,PI*2);c.fill();
+    c.restore();
+    c.strokeStyle=C.ink;c.lineWidth=4;c.beginPath();c.arc(0,0,R,0,PI*2);c.stroke();
+    c.restore();
+  }
+}
+
+/* ======================================================================
+   V2 · Pul çeşmesi
+   ====================================================================== */
+const V2={rest:mix(C.bg,C.teal,0.85), pop:mix(C.bg,C.teal,0.45), tr1:mix(C.bg,C.teal,0.42), tr2:mix(C.bg,C.teal,0.24), deep:C.dteal};
+function flake(c,x,y,r,spin,tone,sq){
+  const cw=Math.abs(Math.cos(spin)),w=r*Math.max(0.3,cw),h=r*(sq||1);
+  c.fillStyle=tone;c.beginPath();c.moveTo(x,y-h);c.lineTo(x+w,y);c.lineTo(x,y+h);c.lineTo(x-w,y);c.closePath();c.fill();
+  // dönerken ışığa dönen yüz
+  const gl=0.5+0.5*Math.sin(spin*2);
+  c.fillStyle=mix(tone,C.white,0.25+0.6*gl);
+  c.beginPath();c.moveTo(x,y-h);c.lineTo(x+w*0.55,y-h*0.2);c.lineTo(x,y);c.closePath();c.fill();
+}
+let RNG=12345;function rnd(){RNG=(RNG*16807)%2147483647;return RNG/2147483647;}
+class V2Field{
+  constructor(z,o){
+    this.z=z;this.o=o;this.ps=[];this.init=false;this.spurt=[];
+    this.n=Math.round(z.w*z.h/(o.left?10:13));
+  }
+  surf(g){return g>0?this.z.y+this.z.h-0.35:this.z.y+0.35;}
+  far(g){return this.surf(-g);}
+  start(g){
+    for(let i=0;i<this.n;i++){
+      const p={x:this.z.x+0.8+rnd()*(this.z.w-1.6),y:0,vy:0,g:g,st:'fly',t:0,spin:rnd()*6,sv:(rnd()<.5?-1:1)*(1+rnd()*1.5),s:.85+.3*rnd(),fl:-99};
+      if(this.o.left&&p.x<this.z.x+1.6)p.x+=1.2;
+      p.y=this.surf(g)-g*rnd()*6;p.vy=g*rnd()*0.6;
+      if(rnd()<0.25){p.st='wait';p.t=rnd()*3;}
+      this.ps.push(p);
+    }
+    this.init=true;
+  }
+  step(dt,now,g,flipT,src){
+    if(!this.init)this.start(g);
+    const GS=0.35,TERM=1.6,boost=(flipT>-50&&now-flipT<1.4)?1:0;
+    for(const p of this.ps){
+      if(p.g!==g){
+        const tk=(flipT<-50||!src)?99:now-flipT-Math.hypot(p.x-src.x,p.y-src.y)/60;
+        if(tk>=0){p.g=g;p.fl=now;if(p.st==='wait'||p.st==='land'){p.y=this.surf(-g);p.vy=0;}p.st='fly';p.vy=g*3;}
+      }
+      p.spin+=p.sv*dt;
+      if(p.st==='wait'){p.t-=dt;if(p.t<=0){p.st='pop';p.t=0;p.y0=this.surf(p.g);p.h=1.5+rnd()*4.5;}}
+      else if(p.st==='pop'){p.t+=dt;const k=p.t/0.5;p.y=p.y0-p.g*p.h*easeOut(k);if(k>=1){p.st='fly';p.vy=0;}}
+      else if(p.st==='fly'){
+        p.vy+=p.g*(boost?14:GS)*dt;
+        const term=boost?11:TERM;
+        if(p.vy*p.g>term)p.vy-=p.g*(p.vy*p.g-term)*dt*1.5;
+        p.y+=p.vy*dt;
+        const s=this.surf(p.g),f=this.far(p.g);
+        if((p.g>0&&p.y>=s)||(p.g<0&&p.y<=s)){p.y=s;p.st='land';p.t=0;}
+        if((p.g>0&&p.y<f)||(p.g<0&&p.y>f)){p.y=f;p.vy=0;}
+      }else if(p.st==='land'){p.t+=dt;if(p.t>0.4){p.st='wait';p.t=0.4+rnd()*3.2;}}
+    }
+  }
+  draw(c,now,g,flipT,src){
+    const z=this.z,px=z.x*U,py=z.y*U,pw=z.w*U,ph=z.h*U,room=!this.o.left,ft=flipT>-50?now-flipT:99;
+    c.save();c.beginPath();c.rect(px,py,pw,ph);c.clip();
+    for(const p of this.ps){
+      const x=p.x*U,y=p.y*U,r=3.6*p.s;
+      const fl=now-p.fl<0.3?1-(now-p.fl)/0.3:0;
+      if(p.st==='pop'){const k=clamp(p.t/0.5,0,1);flake(c,x,y,r*(0.45+0.4*k),p.spin,V2.pop);}
+      else if(p.st==='fly'){
+        // iki iz noktası: hareketin geldiği yön
+        const v=p.vy*U;
+        if(Math.abs(p.vy)>0.25){
+          c.fillStyle=V2.tr2;c.beginPath();c.arc(x,y-v*0.34,1.6,0,PI*2);c.fill();
+          c.fillStyle=V2.tr1;c.beginPath();c.arc(x,y-v*0.18,2.1,0,PI*2);c.fill();
+        }
+        flake(c,x,y,r*(1+0.35*fl),p.spin,fl>0?mix(V2.rest,V2.deep,fl):V2.rest);
+      }else if(p.st==='land'){
+        const k=clamp(p.t/0.4,0,1);
+        c.strokeStyle=mix(V2.rest,C.bg,k);c.lineWidth=2*(1-k)+0.6;
+        c.beginPath();c.ellipse(x,y+p.g*2,4+11*k,1.4+2.2*k,0,0,PI*2);c.stroke();
+        flake(c,x,y+p.g*1.5*k,r*(1-k*0.6),0,mix(V2.rest,C.bg,k*0.8),0.45);
+      }
+    }
+    // sınır: yerçekimine doğru hızlanarak akan pul sütunu
+    if(!room){
+      const x=px+6,top=py+0.4*U,bot=py+ph-0.4*U,n=9;
+      for(let k=0;k<n;k++){
+        const u=fract(now*0.07+k/n),q=u*u;
+        const y=g<0?bot-(bot-top)*q:top+(bot-top)*q;
+        const e=smooth(0,0.08,u)*(1-smooth(0.93,1,u));
+        const vel=2*u*0.07*(bot-top)*(g<0?-1:1);
+        c.fillStyle=mix(C.bg,C.dteal,0.35);c.beginPath();c.arc(x,y-vel*0.18,2*e,0,PI*2);c.fill();
+        flake(c,x,y,5*e+0.01,now*1.8+k,C.dteal);
+        if(u>0.93){const k2=(u-0.93)/0.07;c.strokeStyle=mix(C.dteal,C.bg,k2);c.lineWidth=1.5;c.beginPath();c.ellipse(x+3,g<0?top-2:bot+2,3+8*k2,1.2+1.5*k2,0,0,PI*2);c.stroke();}
+      }
+    }
+    if(room&&src&&ft<0.35){
+      const R=ft*60*U,f=1-ft/0.35;
+      c.strokeStyle=mix(C.bg,C.dteal,f);c.lineWidth=3;c.beginPath();c.arc(src.x*U,src.y*U,R,0,PI*2);c.stroke();
+    }
+    c.restore();
+  }
+  node(c,x,y,g,prog,rot,flipT,now,lastProg,flipRot){
+    const R=19,dt=now-flipT,has=flipT>-50&&dt>=0,off=R-9.5;
+    const pop=has?1+0.18*Math.exp(-dt*12)*Math.min(1,dt*40):1;
+    c.save();c.translate(x,y);c.scale(pop,pop);
+    c.fillStyle=C.paper;c.beginPath();c.arc(0,0,R,0,PI*2);c.fill();
+    // büyük pul: yerçekimi tarafında oturur; çevrilmede halkanın içinden karşıya düşer
+    let bx=0,by=g*off,sq=1;
+    if(has&&dt<0.28){const k=dt/0.28;by=lerp(-g*off,g*off,k*k);bx=flipRot*5*Math.sin(PI*k);}
+    else if(has&&dt<0.4){sq=1-0.3*Math.sin(PI*(dt-0.28)/0.12);}
+    const gA=g>0?PI/2:-PI/2;
+    // küçük pullar: halkanın iç kenarına yapışır
+    if(has&&dt<0.4){
+      const m=Math.min(7,Math.floor(lastProg*8+1e-6)),oldA=-gA,e=dt/0.4;
+      for(let k=0;k<m;k++){const a=oldA+flipRot*(k+1)*PI/4,rr=(R-5)+e*40;
+        flake(c,Math.cos(a)*rr,Math.sin(a)*rr,3.4*(1-e)+0.01,now*3+k,V2.rest);}
+    }else{
+      for(let k=0;k<7;k++){
+        const s=clamp((prog-(k+1)/8)/0.06,0,1);if(s<=0)continue;
+        const a=gA+rot*(k+1)*PI/4,tx=Math.cos(a)*(R-5),ty=Math.sin(a)*(R-5),e=easeOut(s);
+        flake(c,lerp(bx,tx,e),lerp(by,ty,e),3.4,a,V2.rest);
+      }
+    }
+    flake(c,bx,by,8,0.35+0.25*Math.sin(now*1.3),C.dteal,sq);
+    c.strokeStyle=C.ink;c.lineWidth=4.5;c.beginPath();c.arc(0,0,R,0,PI*2);c.stroke();
+    c.restore();
+  }
+}
+
+/* ---------- simülasyonlar (oyuncu hareketi) ---------- */
+const G=45,NODE={x:16,y:9,R:3.2};
+function approach(a,b,d){return Math.abs(b-a)<=d?b:a+Math.sign(b-a)*d;}
+function makeField(v,z,o){return v===1?new V1Field(z,o):new V2Field(z,o);}
+class SimA{
+  constructor(v){this.v=v;this.x=6;this.y=14.5;this.vy=0;this.dir=1;this.vis=0;
+    this.f=makeField(v,{x:17,y:3,w:15,h:12},{left:true});}
+  step(dt,now){
+    const g=(this.x+0.5>17)?-1:1;
+    this.vy=clamp(this.vy+g*G*dt,-22,22);this.y+=this.vy*dt;
+    let gr=false;
+    if(this.y>14.5){this.y=14.5;this.vy=0;gr=g>0;}
+    if(this.y<3.5){this.y=3.5;this.vy=0;gr=g<0;}
+    if(gr){if(g<0&&this.x>27)this.dir=-1;if(g>0&&this.x<4.2)this.dir=1;}
+    this.x+=this.dir*5*dt;
+    this.vis=approach(this.vis,g>0?0:PI,dt*PI/0.15);
+    this.f.step(dt,now,-1,-99,null);
+  }
+  draw(c,now){
+    drawBG(c,now);
+    this.f.draw(c,now,-1,-99,null,{x:this.x,y:this.y});
+    drawRoom(c);rainbowNode(c,8.5*U,8*U,1.5*U);
+    drawPlayer(c,this.x*U,this.y*U,this.vis,this.dir,true);
+  }
+  flip(){}
+}
+class SimB{
+  constructor(v){this.v=v;this.g=1;this.ph='rest';this.pt=0.3;this.x=11;this.y=14.5;this.vx=0;this.vy=0;this.prog=0;this.rot=1;this.flipT=-99;this.vis=0;this.arm=0;this.face=1;
+    this.f=makeField(v,{x:0,y:3,w:32,h:12},{});}
+  surf(g){return g>0?14.5:3.5;}
+  step(dt,now){
+    this.pt+=dt;const g=this.g;
+    if(this.ph==='rest'){
+      this.y=this.surf(g);const d=NODE.x-this.x;if(Math.abs(d)>0.05){this.face=Math.sign(d);this.x+=Math.sign(d)*Math.min(Math.abs(d),4*dt);}
+      this.arm=0;
+      if(this.pt>1.3){this.ph='jump';this.pt=0;this.jx=this.x;this.jy=this.y;}
+    }else if(this.ph==='jump'){
+      const k=Math.min(1,this.pt/0.45),sy=NODE.y+g*NODE.R;
+      this.x=lerp(this.jx,NODE.x,k);this.y=lerp(this.jy,sy,1-(1-k)*(1-k));
+      this.arm=clamp((k-0.15)/0.5,0,1);
+      if(k>=1){this.ph='orbit';this.pt=0;}
+    }else if(this.ph==='orbit'){
+      const k=Math.min(1,this.pt/2.8);const p=(k*k+k)/2;this.prog=p;
+      const a=Math.atan2(g,0)+this.rot*p*2*PI;
+      this.x=NODE.x+Math.cos(a)*NODE.R;this.y=NODE.y+Math.sin(a)*NODE.R;this.arm=1;
+      if(k>=1)this.flip(now);
+    }else if(this.ph==='fall'){
+      this.vy=clamp(this.vy+g*G*dt,-22,22);this.vx*=(1-dt*0.8);
+      this.x+=this.vx*dt;this.y+=this.vy*dt;this.arm=Math.max(0,this.arm-dt*7);
+      if((g>0&&this.y>=14.5)||(g<0&&this.y<=3.5)){this.y=this.surf(g);this.vy=0;this.ph='rest';this.pt=0;this.rot=-this.rot;}
+    }
+    this.vis=approach(this.vis,this.g>0?0:PI,dt*PI/0.15);
+    this.f.step(dt,now,this.g,this.flipT,NODE);
+  }
+  flip(now){
+    const hooked=this.ph==='orbit'||this.ph==='jump';
+    this.lastProg=hooked?this.prog:0;this.flipRot=this.rot;
+    this.g=-this.g;this.flipT=now;this.prog=0;
+    this.vx=hooked?(this.g*this.rot*6):0;this.vy=0;this.ph='fall';this.pt=0;
+  }
+  draw(c,now){
+    drawBG(c,now);
+    this.f.draw(c,now,this.g,this.flipT,NODE,null);
+    drawRoom(c);rainbowNode(c,26.5*U,9*U,1.6*U);
+    const px=this.x*U,py=this.y*U;
+    drawArms(c,px,py,NODE.x*U,NODE.y*U,this.arm);
+    this.f.node(c,NODE.x*U,NODE.y*U,this.g,this.prog,this.rot,this.flipT,now,this.lastProg||0,this.flipRot||1);
+    drawPlayer(c,px,py,this.vis,this.face,this.arm<0.5);
+  }
+}
+
+/* ---------- paneller ve döngü ---------- */
+const panels=[['c1A',SimA,1],['c1B',SimB,1],['c2A',SimA,2],['c2B',SimB,2]].map(([id,S,v])=>{
+  const cv=document.getElementById(id),ctx=cv.getContext('2d'),off=document.createElement('canvas');
+  off.width=W;off.height=H;return {cv,ctx,off,oc:off.getContext('2d'),sim:new S(v)};
+});
+let simT=0,last=performance.now(),frozen=false,slow=false,crt=true,padPrev=false;
+const $=id=>document.getElementById(id);
+function doFlip(){panels.forEach(p=>p.sim.flip(simT));}
+$('bFlip').onclick=doFlip;
+$('bFreeze').onclick=e=>{frozen=!frozen;e.target.classList.toggle('on',frozen);};
+$('bCrt').onclick=e=>{crt=!crt;e.target.classList.toggle('on',crt);};
+$('bSlow').onclick=e=>{slow=!slow;e.target.classList.toggle('on',slow);};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)doFlip();}});
+function pollPad(){
+  const pads=navigator.getGamepads?navigator.getGamepads():[];let any=false,a=false;
+  for(const p of pads){if(!p)continue;any=true;if(p.buttons[0]&&p.buttons[0].pressed)a=true;}
+  if(a&&!padPrev)doFlip();padPrev=a;$('pad').textContent=any?'gamepad bağlı (A = çevir)':'gamepad yok';
+}
+function crtOverlay(ctx){
+  ctx.fillStyle='rgba(20,12,28,0.13)';
+  for(let y=0;y<540;y+=3)ctx.fillRect(0,y,960,1);
+  const g=ctx.createRadialGradient(480,270,240,480,270,600);
+  g.addColorStop(0,'rgba(20,12,28,0)');g.addColorStop(1,'rgba(20,12,28,0.45)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
+}
+function advance(dt){const steps=Math.max(1,Math.ceil(dt/0.008));
+  for(let s=0;s<steps;s++){simT+=dt/steps;for(const p of panels)p.sim.step(dt/steps,simT);}}
+function render(){
+  for(const p of panels){
+    p.oc.setTransform(1,0,0,1,0,0);p.sim.draw(p.oc,simT);
+    p.ctx.imageSmoothingEnabled=true;p.ctx.drawImage(p.off,0,0,960,540);
+    if(crt)crtOverlay(p.ctx);
+  }
+}
+function frame(ts){
+  const real=Math.min(0.05,(ts-last)/1000);last=ts;
+  pollPad();
+  if(!frozen)advance(real*(slow?0.25:1));
+  render();
+  requestAnimationFrame(frame);
+}
+// doğrulama için: sekme arka plandayken saati elle ilerletmek
+window.__step=(sec)=>{let t=sec;while(t>0){const d=Math.min(0.05,t);advance(d);t-=d;}render();return simT;};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

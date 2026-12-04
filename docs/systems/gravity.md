@@ -1,6 +1,6 @@
 # Yerçekimi alanları: bölge, node, ters hareket
 
-*GDD §6.2 "Yerçekimi". Son kod doğrulaması: 2026-11-26 (GF1–GF8 ve sallanırken stick kilidi: derleme, EditMode ve PlayMode testleri; test odasında Play Mode turu 25 Kasım; gamepad denemesi yapılmadı).*
+*GDD §6.2 "Yerçekimi". Son kod doğrulaması: 2026-12-04 (G görseli GG1–GG4: derleme, EditMode ve PlayMode testleri, Play Mode ekran görüntüleri; gamepad denemesi yapılmadı. Yerçekimi kuralları için son tam tur 2026-11-26).*
 
 ## Tasarım niyeti
 
@@ -40,7 +40,7 @@ Bazı yerlerde yerçekimi ters döner ve karakter tavanda yürür. Yalnızca yuk
 - `Player/Visual` kökü (`PlayerGravityVisual`): gövde, gözler ve toz efektleri onun altında. `GravityChanged`'de hareket yönüne doğru ~`GravityFlipVisualDuration` içinde 0↔180° takla; yarıda yön dönerse geldiği yoldan geri döner. Rigidbody'li obje dönmez.
 - 180° X'i de aynaladığı için `flipX` ters yerçekiminde terslenir; `PlayerController.FacingDirection` bunu hesaba katar.
 - Gözler, serbest kollar (sarkma, zeminde sürünme, duvar) ve animatörün `VerticalVelocity` parametresi aynalanır.
-- `GravityArrowsVisual` + `Shader/GravityArrows`: bölge boyutunda quad, yerçekimi yönünde kayan oklar (mavi aşağı, kırmızı yukarı). **Yer tutucu.**
+- Bölge ve node görseli G (aşağıda "Görsel"): bölge renk alanı + üçgenler, node diski; çevrilme node'dan yayılan dalgayla olur.
 
 ## Bölge ve node nasıl kurulur
 
@@ -64,6 +64,16 @@ Bazı yerlerde yerçekimi ters döner ve karakter tavanda yürür. Yalnızca yuk
 
 F ve G ölçümü (25 Kasım, stick girdisi yok, tek kanca): ikisinde de oyuncu durmadan tam tur atar ve hızlanır (F ~28, G ~37 birim/sn; `MaxSwingSpeed` yalnızca stick katkısını sınırlar). G'de beklenen: sınır motor gibi iter. F'deki hız artışının nedeni incelenmedi. Yön, oyuncu kutusu bölgeye değince döndüğü için bölge kenarları node hizasından yarım birim kaydırıldı.
 
+## Görsel
+
+Onaylı tasarım G (F + D): [`docs/ui-research/yercekimi-v4/g-f-arti-d.html`](../ui-research/yercekimi-v4/g-f-arti-d.html) (üçgen çıkıntı, daire delik, disk bölgenin çerçeve renginde; mavi aşağı, kırmızı yukarı). Plan: [`../superpowers/plans/2026-12-04-gravity-visual-g.md`](../superpowers/plans/2026-12-04-gravity-visual-g.md). A/B/C/D/F prototipleri ve yer tutucu oklar silindi (tasarım kaydı HTML'lerde).
+
+- **Bölge:** `GravityZoneVisual` + `Shader/Gravity/GravityZone.shader` + `Material/Gravity/Mat_GravityZone.mat`, `GravityZone.prefab` üzerinde. Dolgu, 4×4 hücreli kayan üçgenler (yerçekimi yönünde 0.4 birim/sn), çerçeve bandı. Node çevirince (`GravityZone.Flipped`) çevrilme dalgası 60 birim/sn yayılır: dalga gelene kadar eski, sonra yeni dolgu rengi (keskin cephe, 0.8 sn'de sönen çerçeve renginde ince halka); her üçgen kendi zamanında düzleşip ters yönde aşarak açılır (0.3 sn, `easeOutBack`) ve kısa bir koyu mürekkep nabzı atar. Ölüm sıfırlaması animasyonsuzdur.
+- **Bölge alanları:** `waveOrigin` (dalganın çıktığı node; bölgeyi son çeviren node `GravityZone.LastFlipSource` her zaman önce gelir, `waveOrigin` yalnızca kaynak yokken kullanılır; atanmışsa nokta dalgası, boşsa ilk işaretli `boundaryEdges` kenarından çizgi dalgası, hiçbiri yoksa bölge merkezi), `boundaryEdges` (sol, sağ, alt, üst; 1 = sınır bandı), `clearAround` (en fazla 4 obje, çevresinde üçgenler silinir; `waveOrigin` otomatik ilk daire) ve `clearRadius` (2.4). Birden çok node aynı bölgeyi çeviriyorsa dalga yalnızca `waveOrigin`'dekinden çıkar.
+- **Node:** `GravityNodeVisual` (görsel çocukta `ShaderVisual`) + `Shader/Gravity/GravityNode.shader` + `Mat_GravityNode.mat`, `Node-GravityFlip.prefab` üzerinde. Disk bölgenin çerçeve rengindedir, yerçekimi tarafında üçgen çıkıntı taşır. Oyuncu döndükçe kenara yakın 8 daire delik açılır (delik rengi bölgenin dolgu rengi); tur bitip bölge çevrilince disk tur yönünde yarım tur "tık" atar, delikler 0.22 sn açık kalıp kapanır. Başlangıç açısı ve yön `FullRotationNode.StartAngle` / `IsClockwise`'tan gelir. Prefabdaki gizli `ProgressDriver` çocuğu `progressRingRenderer`'a bağlıdır; yoksa `FullRotationNode.Progress` hep 0 kalır. Node'un `zone` alanı (görsel çocukta ve `GravityFlipRotationEffect`'te) odada atanır.
+- Materyalde `_DiscUseInk` (node diskini siyaha alır) ve renk paleti (`_DownEdge`, `_UpEdge`, ...) ayarlanabilir; renk kararları kullanıcınındır.
+- Bilinen: gerçek kancalı turla ve gamepad ile denenmedi (Play Mode'da `FullRotationNode` API'si sürülerek bakıldı); seviye arka plan shader'ı üzerinde okunurluk ve bordo disk / diken karışması GG5'te bakılacak.
+
 ## Tunable'lar
 
 | Alan | Değer | Anlamı |
@@ -73,7 +83,7 @@ F ve G ölçümü (25 Kasım, stick girdisi yok, tek kanca): ikisinde de oyuncu 
 
 ## Kod
 
-- `Gravity/`: `GravityDirection`, `GravityZone`, `GravityZoneSelection`, `GravityZoneTracker`, `GravityDirectionEventChannelSO`, `GravityArrowsVisual`
+- `Gravity/`: `GravityDirection`, `GravityZone`, `GravityZoneSelection`, `GravityZoneTracker`, `GravityDirectionEventChannelSO`, `GravityFlipState`, `GravityZoneVisual`, `GravityNodeVisual`
 - `Player/Nodes/Rotation/GravityFlipRotationEffect.cs`
 - `Player/Visual/PlayerGravityVisual.cs`, `GravityFlipVisualMath.cs`
 - `PlayerController` (`GravitySign`, `CheckLedge`, `FacingDirection`), `KinematicPhysicsHandler`, `States/`

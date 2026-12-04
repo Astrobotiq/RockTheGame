@@ -31,12 +31,17 @@ MonoBehaviour:
   AirOverspeedReduce: 20
   MomentumDecay: 5
   WallSpeedRetentionTime: 0.06
-  DashDistance: 7
-  DashDuration: 0.16
+  DashDistance: 5
+  DashDuration: 0.14
   DashImpactMultiplier: 0.5
-  DashEndMomentumMultiplier: 0.28
+  DashEndMomentumMultiplier: 0.34
   DashMaterialSpeedMultiplier: 0.5
   SlingshotSwapMinSpeed: 20
+  HyperEnabled: 1
+  HyperSpeedX: 36
+  HyperJumpYMultiplier: 0.5
+  HyperRefillDelay: 0.08
+  HyperMinAxis: 0.3
   MovingNodeLaunchMultiplier: 1
   MovingNodeCarryDecayTime: 0.6
   MovingNodeInertia: 0.6

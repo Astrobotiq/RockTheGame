@@ -84,7 +84,7 @@ Node'ların ve blokların etrafına, istenen açıda ve merkezden istenen uzakl�
 
 **Hedefe otur (Claude'un kararı).** Tek seferlik düğme; hedef sonradan değişirse yeniden basılır (sürekli takip yok, sürpriz yeniden boyutlanma olmasın). Boy: hedefte `CircleCollider2D` varsa onun gerçek yarıçapı (ölçekle), yoksa `bounds`. `fitGap`, hedefin kenarından **öldürme alanının hedefe bakan kenarına** kadar ölçülür; böylece yön ne olursa olsun hedefle tehlike arasında en az o kadar güvenli boşluk kalır. Yalnız mevcut şeklin boyunu değiştirir (yay/oval'de yarıçap, kutuda `halfSize`), şekli değiştirmez.
 
-Başlangıç değerleri (önizlemedeki): diken boyu 0.6, aralık 0.45, gövde 0.24, incelme 1.2. Oyun hissi geliştiricinin kararı; gamepad testinde ayarlanır.
+Başlangıç değerleri: diken boyu 1.0, aralık 0.6, gövde 0.16, incelme 1.2 (2026-12-03, oyun ölçeğinde ortho 12 çekimden sonra; önizlemedeki 0.6 / 0.45 / 0.24 oyunda kalın bant ve dalgalı diş gibi okundu). Oyun hissi geliştiricinin kararı; gamepad testinde ayarlanır.
 
 ### 5.4 Görsel (shader)
 
@@ -94,7 +94,7 @@ Başlangıç değerleri (önizlemedeki): diken boyu 0.6, aralık 0.45, gövde 0.
 - Kenarlar `fwidth` ile yumuşatılır. Kontur ≥ 2 CRT pikseli (oyun kamerasında ≈ 0.07 birim) olmalı; CRT 480×360'a indiriyor (`hazards.md`).
 - Stil: `_Style` float (0 Yumuşak, 1 Kuvars), MPB ile örnek başına. Shader içinde dal (uniform), materyal kopyası yok.
 - Renkler **materyalde** (oyun genelinde tutarlı tehlike rengi): `_Light`, `_Mid`, `_Dark`, `_Ink`. Başlangıç: önizlemedeki "Mor kristal" (benim önerim; renk kararı henüz verilmedi, §8).
-- Hareket: Kuvars'ta yol boyunca kayan parıltı, ikisinde de hafif nefes (önizlemedeki değerler). `_Time` kullanılabilir (yalnız süs; sıfırlamaya gerek yok).
+- Hareket: Kuvars'ta yol boyunca kayan parıltı, dikenlerde nefes yok (2026-12-04'te iki stilden de kaldırıldı) (önizlemedeki değerler). `_Time` kullanılabilir (yalnız süs; sıfırlamaya gerek yok).
 - Sorting: `Platform` katmanı, order 1 (mevcut diken Tilemap'i ile aynı), node halkalarının (`Background`, -2) önünde.
 
 ### 5.5 Öldürme alanı
@@ -106,7 +106,7 @@ Başlangıç değerleri (önizlemedeki): diken boyu 0.6, aralık 0.45, gövde 0.
   - Dışa / içe: gövde yüzeyinden o tarafa bant; ofset ve yarıçap bu bandı kaplayacak şekilde (gövdenin diğer yüzü dahil).
 - `edgeRadius` uçlarda yuvarlak taşma yapar: collider noktaları her uçtan `edgeRadius + endInset` kadar **kısaltılır**, böylece incelen uçlar öldürmez.
 - **Cömert bant (karar 5):** bant dikenlerin dış hattına göre değil, **dolu dip kısmına** göre boyutlanır. Diken uçları ve dikenler arası boşluklar öldürmez; oyuncu uçları sıyırabilir. Bu bilinçli bir bağışlama (Celeste de hitbox'ı görselden küçük tutar).
-- `killFraction` **stil başına** (Kuvars kümeleri daha seyrek; Claude'un kararı). Başlangıç: Yumuşak 0.35 (iki katmanın kaynaştığı bölge), Kuvars 0.2 (kümeler arasında yalnız gövde göründüğü için gövdeye yakın). Kesin değer gamepad testinde. `endInset` (0.4) ile birlikte ortak ayarlar SO'sunda: `SpikePathSettingsSO` (`New-Scripts/Death/SO/`). Doğrulama için Scene view'da öldürme alanı gizmo'su.
+- `killFraction` **stil başına** (Kuvars kümeleri daha seyrek; Claude'un kararı). Başlangıç: Yumuşak 0.55, Kuvars 0.25 (2026-12-03; ilk değer 0.35 / 0.2 idi. Mockup %55 gösteriyordu ve diken 1.0 / gövde 0.16 ile bant görselin ≈%26–40ını kaplıyordu. Kuvars 0.45 açık uçlarda ve kümeler arasında görselin dışını öldürdüğü için 0.25). Kesin değer gamepad testinde. `endInset` (0.45; 2026-12-03, ilk 0.4) ile birlikte ortak ayarlar SO'sunda: `SpikePathSettingsSO` (`New-Scripts/Death/SO/`). Doğrulama için Scene view'da öldürme alanı gizmo'su.
 - Taşıyan obje hareket ediyorsa (hareketli node'un child'ı) Rigidbody2D gerekip gerekmediğini uygulayıcı mevcut hareketli tehlikelere bakarak seçer (`MovingDeath`).
 
 ### 5.6 Editör

@@ -13,6 +13,7 @@ namespace New_Scripts.Player.States
     /// | WallJump, ClimbJump | tam kural; boost'lu yüzeyde H3                                 | W5    |
     /// | SwingRelease, SlingshotLaunch, LaunchPad | yükselirken 3×, düşerken 1.5×, tuştan bağımsız | H2, L5 |
     /// | SpiralRelease     | SwingRelease kuralı; AirBrakeHoldTime boyunca havada fren yok    | SP5, SP8 |
+    /// | Hyper             | Jump(false) ile aynı tam kural, IsHyper                          | HY       |
     /// | Jump(boosted)     | yükselirken 1.5×, tuştan bağımsız                                | H3    |
     /// | Fall, WallDrop    | sabit 1×                                                         | H4    |
     ///
@@ -35,13 +36,16 @@ namespace New_Scripts.Player.States
         public readonly bool VariableJump;
         /// <summary>Bu süre (sn) boyunca havadaki fren (AirDrag, AirOverspeedReduce) uygulanmaz; yalnızca spiral çıkışı verir (SP8).</summary>
         public readonly float AirBrakeHoldTime;
+        /// <summary>Hyper uçuşu: yere inişte yatay hız koşu hızına çekilir. Yalnızca <see cref="Hyper"/> verir.</summary>
+        public readonly bool IsHyper;
 
         /// <summary>Boost'lu yüzeyden zıplamada yükseliş çarpanı 3× yerine 1.5× (H3).</summary>
         private const float BoostedEndEarlyMultiplier = 0.5f;
 
         private AirEntry(bool isJumping, bool bypassJumpGravity = false, float endEarlyGravityMultiplier = 1f,
             float grappleLockout = 0f, float wallClimbLockout = 0f, float coyote = 0f, float horizontalLockout = 0f,
-            Vector2 carriedVelocity = default, bool variableJump = false, float carriedDecayTime = 0f, float airBrakeHoldTime = 0f)
+            Vector2 carriedVelocity = default, bool variableJump = false, float carriedDecayTime = 0f, float airBrakeHoldTime = 0f,
+            bool isHyper = false)
         {
             IsJumping = isJumping;
             BypassJumpGravity = bypassJumpGravity;
@@ -54,6 +58,7 @@ namespace New_Scripts.Player.States
             VariableJump = variableJump;
             CarriedDecayTime = carriedDecayTime;
             AirBrakeHoldTime = airBrakeHoldTime;
+            IsHyper = isHyper;
         }
 
         private static AirEntry JumpRule(bool boostedSurface, float wallClimbLockout = 0f, float horizontalLockout = 0f,
@@ -65,6 +70,9 @@ namespace New_Scripts.Player.States
 
         /// <summary>Yerden zıplama. Boost'lu yüzeyde (JumpBoostMultiplier &gt; 0) yükseliş tuştan bağımsız ve yumuşak (H3).</summary>
         public static AirEntry Jump(bool boostedSurface) => JumpRule(boostedSurface);
+
+        /// <summary>Hyper / wavedash: yerden zıplamayla aynı kural, ayrıca <see cref="IsHyper"/>.</summary>
+        public static AirEntry Hyper() => new AirEntry(true, variableJump: true, isHyper: true);
 
         /// <summary>Kenardan yürüyerek düşme: tam kural, coyote açık (zıplanırsa coyote zıplaması olur).</summary>
         public static AirEntry WalkOff(float coyote) => new AirEntry(true, coyote: coyote);

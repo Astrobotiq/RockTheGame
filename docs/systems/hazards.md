@@ -1,6 +1,6 @@
 # Tehlikeler
 
-*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-11-30 (asit çekimi ve köprü; 2026-11-18: asit temas tepkisi).*
+*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-12-04 (diken yolu Hedefe otur; 2026-12-03: diken yolu; 2026-11-30: asit çekimi ve köprü; 2026-11-18: asit temas tepkisi).*
 
 ## Tasarım niyeti
 
@@ -18,6 +18,7 @@ Bütün tehlikeler aynı tek bileşene dayanır: **trigger** bir collider üzeri
 | Tür | Prefab | Kurulum | Hareket |
 |---|---|---|---|
 | **Diken** | `RoomNew.prefab` içindeki `Spike` Tilemap'i | Tilemap + trigger `CompositeCollider2D` + `DeathZone`, her odada bir tane | Sabit; odaya boyanır |
+| **Diken yolu** | `Death/SpikePath.prefab` ya da `GameObject > RockTheGame > Diken Yolu` | `SpikePath` + `DeathZone` + üretilen `EdgeCollider2D`'ler | Kendisi hareket etmez; hareketli objenin child'ı olursa onunla gider |
 | **Asit** | `Death/Acid.prefab` | `AcidHazard` + `DeathZone` | Sabit |
 | **Akan asit** | `Death/FlowingAcid.prefab` (`FX_AcidFog` varyantı) | `AcidHazard` + `DeathZone` + sis efekti | Sabit; akış görsel |
 | **Hareketli ölümcül nesne** | `Death/MovingDeath.prefab` | `PlatformController` + `TransformPingPongStrategy` + `DeathZone` | İki nokta arası sabit hızla gidip gelir |
@@ -26,6 +27,34 @@ Bütün tehlikeler aynı tek bileşene dayanır: **trigger** bir collider üzeri
 | **Sınırdan sınıra akan ölümcül nesneler** | `Death/WrappingDeathManager Variant.prefab` | `WrappingPlatformManager` + `PlatformController`'lar + `DeathZone` | Tek yönde akar, uçtan başa sarar |
 
 Hareketli tehlikeler platformlarla aynı sürücü/strateji altyapısını kullanır. Hareket, zamanlama ve sıfırlama kuralları için bkz. [`platforms.md`](platforms.md). Kendi ekseni etrafında yerinde dönen bir "testere" tipi yok; "dönen" olan, bir yörüngede dolaşan nesne.
+
+### Diken yolu (`SpikePath`, 3 Aralık 2026)
+
+Node ve blokların etrafına yay, yuvarlatılmış kutu ya da çizgi boyunca, shader ile çizilen dikenler. Mesh ve öldürme alanı değerlerden otomatik üretilir; elle collider çizilmez. Tasarım: [`../superpowers/specs/2026-11-29-spike-path-design.md`](../superpowers/specs/2026-11-29-spike-path-design.md). Çekimler `docs/ui-research/spike-arc/shots/`.
+
+**Kurulum.** Hedefi (ör. bir node) seçip `GameObject > RockTheGame > Diken Yolu`: katman `Death`, sorting `Platform`/1, `M_SpikePath`, `SpikePathSettings`, `DeathZone` hazır gelir; hedefte collider ya da renderer varsa yay ona oturtulur. Transform ölçeği 1 olmalı; boy yarıçapla ayarlanır.
+
+| Şekil | Boy | Görünür aralık |
+|---|---|---|
+| Yay/oval | `radii` | derece (0° sağ, 90° yukarı, saat yönünün tersi); boş = kapalı halka |
+| Yuvarlak kutu | `halfSize`, `cornerRadius` | derece; boş = kapalı çerçeve |
+| Çizgi | `lineLength` | soldan birim; ters girilen aralık çevrilir, taşan kırpılır |
+
+**Yön:** iki yana, dışa, içe. **Stil:** Yumuşak ya da Kuvars kümesi (inspector'ın üstündeki iki düğme). Renkler `M_SpikePath` materyalinde. Kuvars'ta ışık her yerde **ekranın sol üstünden** gelir (shader mesh'in UV2 teğetini dünya uzayına çevirir).
+
+**Varsayılanlar:** diken boyu 1.0, aralık 0.6, gövde 0.16, uç incelmesi 1.2, kontur 0.14 (oyun kamerasında ≈2 CRT pikseli).
+
+**Cömert öldürme bandı.** Yalnız gövde ve dikenlerin dibi öldürür; uçlar ve aralardaki boşluklar öldürmez. Bandın yarı kalınlığı `gövde/2 + diken boyu × killFraction`: Yumuşak 0.55, Kuvars 0.25. Açık uçlarda collider band yarıçapı + `endInset` (0.45) kadar kısalır; bilinen istisna: küçük yarıçapta iç dikenler kısalınca Kuvars bandı açık uçlarda konturun en fazla 0.016 birim dışına çıkar (≈0.24 CRT pikseli, kabul edildi; sayısal ölçüm, Play Mode denemesi değil). bundan kısa bir aralık görünür ama öldürmez. Değerler `New-Scripts/Death/SO/SpikePathSettings.asset`. Ayar atanmamışsa collider üretilmez (Play Mode'da uyarı).
+
+**Küçük yarıçap.** Merkeze bakan taraftaki dikenler, şerit yarıçapın 0.9'unu geçmeyecek kadar kısalır ve öldürme bandı o tarafta onunla daralır. İnspector uyarır: bu yarıçapta iki yana/içe diken iç tarafı doldurur; "Dışa" yönü ya da daha büyük yarıçap kullan. Varsayılan ölçülerle bir node'a oturtulan yay (r=1.43) bu uyarıyı verir.
+
+**Editör.** Sahnede boy tutamaçları ve her görünür aralığın iki ucu sürüklenir. Obje seçiliyken öldürme alanı objedeki gerçek `EdgeCollider2D`'lerden okunup kırmızı çizilir (fizikteki kapsül zinciri; Edit ve Play Mode, **Gizmos** düğmesi açık olmalı). "Hedefe otur" tek seferliktir: önce hedefin sınır kutusundan boy tahmin edilir, sonra boy oranı korunarak şekil ölçeklenir ve öldürme alanı ile hedefin gerçek collider'ları arasındaki en kısa mesafe `fitGap` olana dek ikiye bölmeyle aranır (`SpikePathMath.SolveIncreasing`). Bu yüzden köşeli, dönük ve başka bir diken yolu (renderer'ı verilir, collider'ları kullanılır) hedefte de tutar; hedefte collider yoksa sınır kutusu tahmini kalır. Dikdörtgen hedefte en yakın nokta köşe olduğu için kenarlarda boşluk `fitGap`'ten büyük kalır. Çizgide kapalıdır. `DeathZone` son collider'ın silinmesine izin vermediği için, hiç geçerli aralık kalmazsa o collider kapatılır. Inspector ve tutamaçlar elle henüz denenmedi.
+
+**Hareketli ebeveyn.** Hareketli node'un child'ı olduğunda kendi `Rigidbody2D`'si gerekmez: collider ebeveynin kinematic gövdesine bağlanır, onunla taşınır ve öldürür (Play Mode, 3 Aralık 2026).
+
+**Test odası:** `RoomNew-MovingNodeTest`: `Node-Static` etrafında Yumuşak yay, `Node-Moving-Carry` node'unda Kuvars halka, zeminde Kuvars çizgi, boşlukta iki boşluklu Yumuşak kutu (odada ayrı bir blok yok). Tavana yakın `HedefeOtur-Ornekleri` grubu "Hedefe otur"u yan yana gösterir: aynı node'da boşluk 0 / 0.5 / 1.5, Dışa ile İki yana, Kuvars, dikdörtgen blokta kutu ve geniş blokta oval yay. Oval, hedefin yalnız genişlik ve yüksekliğine oturur; dikdörtgen hedefin köşelerinde boşluk neredeyse sıfıra iner. `HedefeOtur-Zorlu` grubu sınırları gösterir: iç içe üç halkalı "kale" (her halka bir öncekinin renderer'ına oturtuldu), 45° dönük blok ve ince uzun sütun. Her örneğin altında istenen ve ölçülen boşluk yazar. İlk ölçümde (2026-12-04) sınır kutusu tahmini köşeli hedefte 0.30, ovalde –0.08, diken yolu hedefte 3.15/2.71, dönük blokta 1.00 vermişti; düzeltmeden sonra hepsi istenen değerde (fizik mesafesiyle ±0.001, bağımsız geometrik ölçümle ±0.02). Okunurluk ve his gamepad ile henüz denenmedi.
+
+**Kod:** `Death/SpikePath/` (`SpikePath`, `SpikePathMath`, `SpikePathMeshBuilder`, `SpikePathTypes`, `SpikePathSettingsSO`), `Editor/SpikePathEditor.cs`, `Assets/Shader/SpikePath.shader`, `Assets/Material/Hazard/M_SpikePath.mat`; testler `SpikePathMathTests`, `SpikePathComponentTests`.
 
 ### `AcidHazard`
 
@@ -106,5 +135,5 @@ Hareketli tehlikeler `PlatformController` / `WrappingPlatformManager` üzerinden
 1. **Hit-stop sırasında hareketli tehlikeler durur (16 Kasım 2026).** Dash başlangıcında ve slingshot fırlatışında oyuncu `HitStopDuration` (0.2 sn) donarken `PlatformController` / `TriggeredPlatformController` / `WrappingPlatformManager` de yerinde bekler, yani "hareketli tuzak + dash" kombinasyonunda tuzak kaymaz ([`movement-core.md`](movement-core.md)). Gamepad ile denenmedi; asit parçacıkları ve animasyonlar durmaz, bu görsel olarak yadırganırsa ayrıca bakılmalı.
 2. **Okunurluk (oyun içi kamerayla, 6 Kasım 2026).** Oda 9'da dikenler gümüş ve koyu çerçeveli, mavi zeminde net okunuyor. En zayıf yer, node arkasındaki pembe ve lila halkaların üstündeki sıralar; çerçeve sayesinde yine seçiliyor. Oda 16'da kamera çok uzak (ortho 22) ve zemindeki dikenler ince bir noktalı çizgi gibi duruyor. Aynı odada beyaz ezici bloklar node'ların önünden geçerken node'u tamamen örtüyor. O zamanki beyaz kare ve daireler 15 Kasım 2026'da asit + çekirdek görünüşüne geçti (aşağıda "Hareketli tehlikelerin görünüşü").
 3. **Rastgele hızlı wrapping** `minSpeed ≠ maxSpeed` ise ölümden ölüme farklı davranır. Ölümcül varyantta deterministik tutulmalı.
-4. **Asit ve diken görsel olarak farklı katmanlarda yaşıyor.** Diken bir Tilemap (oda prefab'ının parçası), asit ayrı prefab. Diken eklemek boyamakla, asit eklemek prefab koymakla yapılıyor.
+4. **Asit ve diken görsel olarak farklı katmanlarda yaşıyor.** Diken bir Tilemap (oda prefab'ının parçası), asit ayrı prefab. Diken eklemek boyamakla, asit eklemek prefab koymakla yapılıyor. Diken yolu (yukarıda) prefab tabanlı ikinci diken yolu; Tilemap dikenleri değiştirilmedi.
 5. **GDD §6.2 tehlike listesi dikeni saymıyor**, ama her oda prefab'ında bir diken Tilemap'i var ve §8.1 dikenleri oda 9 ve 22'de gösteriyor.

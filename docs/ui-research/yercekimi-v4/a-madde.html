@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yerçekimi v4 · Madde ve Ağırlık</title>
+<style>
+:root{--bg:#EDE6D3;--ink:#140C1C;--mut:#4E4A4E;--paper:#F1E6C7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:18px 16px 60px}
+h1{font:700 26px/1.2 Bahnschrift,"Segoe UI",sans-serif;margin:0 0 4px}
+h2{font:700 21px/1.2 Bahnschrift,"Segoe UI",sans-serif;margin:34px 0 4px}
+.lead{color:var(--mut);margin:0 0 10px}
+.ctrl{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:3px solid var(--ink)}
+button{font:600 14px Bahnschrift,"Segoe UI",sans-serif;padding:7px 14px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--paper)}
+#pad{font:12px Consolas,monospace;color:var(--mut)}
+.panel{margin:14px 0 26px}
+.cap{font:700 15px Bahnschrift,"Segoe UI",sans-serif;margin:0 0 6px}
+canvas{display:block;width:100%;max-width:960px;aspect-ratio:16/9;border:2px solid var(--ink);background:#F4EEDC}
+ul{margin:8px 0 0;padding-left:20px;max-width:960px}
+li{margin:3px 0}
+b{font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Yerçekimi v4 · Madde ve Ağırlık</h1>
+<p class="lead">Yön, ağırlığı olan bir maddenin nereye çöktüğüyle anlatılır. Node maddenin kabıdır: tur döndükçe madde içinde yer değiştirir, tur bitince ters ağır kalır ve dünya devrilir.</p>
+<div class="ctrl">
+  <button id="bFlip">Çevir (Space / A)</button>
+  <button id="bFreeze">Dondur</button>
+  <button id="bCrt" class="on">CRT çizgileri</button>
+  <button id="bSlow">Yavaş çekim 0.25×</button>
+  <span id="pad">gamepad yok</span>
+</div>
+
+<h2>V1 · Tortu ve kum saati (somut)</h2>
+<div class="panel">
+  <p class="cap">Sahne A: kısmi bölge (sağ taraf yukarı)</p>
+  <canvas id="v1a" width="960" height="540"></canvas>
+  <ul>
+    <li><b>Fikir:</b> bölgenin içinde çok seyrek kum taneleri yerçekimi yönüne süzülür ve o yöndeki yüzeyde ince bir kum yığını birikir.</li>
+    <li><b>Nasıl okunur:</b> taneler yalnızca bölgede ve yukarı gider; tavanın altında kum yığını var, yani “burada ağırlık yukarı çöker”. Açık sol kenarda taneler düşmeden askıda durup yerinde titrer: iki yerçekiminin dengelendiği kesikli bir çizgi. Yığın da sınıra yaklaşırken şev yapıp incelir. Çizgi kesikli olduğu için duvar sanılmaz.</li>
+    <li><b>Neden önüne geçmez:</b> taneler 2 px, kâğıda çok yakın renkte, saniyede yaklaşık 1 birim. Yığın 0.2–0.4 birim yüksekliğinde. Yalnızca sınırdaki askıda taneler koyu.</li>
+    <li><b>Risk:</b> yığın tam zemin/tavan çizgisinin önünde; basılabilir bir çıkıntı sanılabilir. Sınırdaki tane sütunu arka plandaki pastel serpintilerin arasında zayıf kalabilir.</li>
+    <li><b>Shader:</b> tek quad. Taneler hash'lenmiş sütunlar: <code>y = fract(tohum + signedTime·hız)</code> (signedTime = yönle işaretli zaman, çevrilmede süreklilik bozulmaz). Yığın, yerçekimi kenarı boyunca sinüs toplamı yükseklik; açık kenarda <code>smoothstep</code> ile şev. Sınır sütunu açık kenar maskesinden.</li>
+  </ul>
+</div>
+<div class="panel">
+  <p class="cap">Sahne B: oda kaplayan bölge + node</p>
+  <canvas id="v1b" width="960" height="540"></canvas>
+  <ul>
+    <li><b>Fikir:</b> node bir halka içinde kum saati. Dolu hazne yerçekimi tarafında durur.</li>
+    <li><b>Nasıl okunur:</b> yön = kumun biriktiği yüzey ve tanelerin gidişi. Oyuncu döndükçe kum boğazdan karşı hazneye, yerçekimine karşı pompalanır; ilerleme = karşı haznenin dolması. Tur bitince ağır hazne ters tarafta kalır ve dünya devrilir: eski yığın kopup karşı yüzeye yağar (yaklaşık 0.4 sn, tek yüksek kontrastlı an), aynı anda node'dan da birkaç tane yeni yöne dökülür. Yeni yığın 1.5 sn içinde birikir.</li>
+    <li><b>Neden önüne geçmez:</b> sürekli hareket yalnızca soluk tanelerden ibaret; koyu renk yalnızca node'un içinde ve çevrilme anında.</li>
+    <li><b>Risk:</b> kum saati “süre / zamanlayıcı” diye okunabilir. 20 px'lik node'da boğazdan akan taneler CRT'de seçilmeyebilir. Çevrilmede yağan taneler oyuncunun düşüşüyle aynı yöne gider, üst üste binebilir. Cam kavanozla (toplanabilir) karışmaması için hazne camsız, düz çizildi.</li>
+    <li><b>Shader:</b> node için küçük bir sprite + shader: iki üçgen hazne, <code>prog</code> ile iki doluluk, yön ile ayna. Çevrilme yağmuru alan shader'ında <code>t − flipTime &lt; 0.5</code> iken uzayan çizgi tanelerle yapılır, ek obje yok.</li>
+  </ul>
+</div>
+
+<h2>V2 · Safra (geometrik)</h2>
+<div class="panel">
+  <p class="cap">Sahne A: kısmi bölge (sağ taraf yukarı)</p>
+  <canvas id="v2a" width="960" height="540"></canvas>
+  <ul>
+    <li><b>Fikir:</b> ağırlığı bir yarısında toplanmış dolu yarım daireler (safra taşları). Kubbeleri hep yerçekimine bakar; yerçekimine doğru yavaşça batarken büyür ve koyulaşır.</li>
+    <li><b>Nasıl okunur:</b> bölgede yarım daireler yukarı batar, kubbeler yukarıda, tavana yaklaştıkça büyüyorlar: ağır taraf yukarıda. Açık sol kenarda yerinde hafifçe yüzen, opak bir yarım daire dizisi duruyor; kesikli olduğu için geçilebilir okunur, kubbeleri de içerideki yönü söyler.</li>
+    <li><b>Neden önüne geçmez:</b> seyrek (yaklaşık 8 birim²'ye bir), yavaş, kâğıda yakın soluk lacivert. Yön tek tek şekilden çok boyut ve koyuluk gradyanından okunur. Yalnızca sınır dizisi opak.</li>
+    <li><b>Risk:</b> arka planın geometrik şekilleriyle karışabilir (onlar ince kontur ve sabit, bunlar dolu ve batıyor; yine de oyunda bakılmalı). Küçük yarım daireler CRT'de nokta gibi görünebilir; okumayı gradyan taşımalı.</li>
+    <li><b>Shader:</b> hücre başına tek yarım daire: <code>length(p−c) &lt; r &amp;&amp; dot(p−c, yön) &gt; 0</code>. Boyut ve koyuluk = yerçekimi kenarına uzaklık. Batma signedTime ile, devrilme hücre açısının <code>t − flipTime</code> ile döndürülmesi.</li>
+  </ul>
+</div>
+<div class="panel">
+  <p class="cap">Sahne B: oda kaplayan bölge + node</p>
+  <canvas id="v2b" width="960" height="540"></canvas>
+  <ul>
+    <li><b>Fikir:</b> node, içinde lacivert bir safra yarımı taşıyan kalın halka. Safra yerçekimi tarafında, alandaki taşlarla aynı şekil.</li>
+    <li><b>Nasıl okunur:</b> oyuncu döndükçe safra da aynı yöne, yarım hızla döner: yanda yarı yol, tepede tam. Tur bitince safra tepede kalır, node ters ağır olur ve devrilir: halka şişip oturur, safra sallanıp durur; aynı anda alandaki bütün yarım daireler 180° takla atar, bir an koyulaşır ve hızla karşı yöne batar. Sonra eski sakin hızına döner.</li>
+    <li><b>Neden önüne geçmez:</b> devrilme yaklaşık 0.35 sn; geri kalan zamanda alan soluk ve yavaş. Node normal node'dan şekil olarak ayrılıyor (eşmerkezli halka değil, tek yarım dolgu).</li>
+    <li><b>Risk:</b> node bir pasta grafiği / ay evresi gibi “arayüz” okunabilir. Yarım hızla dönen safra, oyuncunun kolundan kopuk hissettirebilir. Koyu lacivert, mavi tonlu başka öğelerle karışabilir.</li>
+    <li><b>Shader:</b> node tek quad: halka + <code>dot(uv, açı(φ)) &gt; 0</code> yarım dolgu, <code>φ = yön + prog·π·dönüşYönü</code>, devrilme sonrası sönümlü sallantı. Alan aynı tek quad, parametreler: yön, signedTime, flipTime, açık kenar maskesi, renk.</li>
+  </ul>
+</div>
+</main>
+
+<script>
+"use strict";
+const W=480,H=270,U=15;
+const C={ink:'#140C1C',paper:'#F1E6C7',bg:'#F4EEDC',ground:'#E9A06B',groundLine:'#D88B57',cream:'#F04FB0',creamDark:'#C93A92',
+  pink:'#FF51DE',pinkDark:'#C73FAD',yellow:'#FCAE04',red:'#FC1E00',teal:'#289AA4',dteal:'#04586C',olive:'#888C03',
+  blue:'#597DCE',dblue:'#30346D',plum:'#442434',glass:'#FAF7CD'};
+const _hx={};
+function rgb(h){return _hx[h]||(_hx[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);}
+function mix(a,b,t){const A=rgb(a),B=rgb(b);t=t<0?0:t>1?1:t;return 'rgb('+Math.round(A[0]+(B[0]-A[0])*t)+','+Math.round(A[1]+(B[1]-A[1])*t)+','+Math.round(A[2]+(B[2]-A[2])*t)+')';}
+const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+const fract=x=>x-Math.floor(x);
+const smooth=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
+const hash=n=>fract(Math.sin(n*127.1+311.7)*43758.5453);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const easeOutBack=t=>{const c=1.7;t=clamp(t,0,1)-1;return 1+(c+1)*t*t*t+c*t*t;};
+const PI=Math.PI;
+
+/* ---------- arka plan: soluk titrek kontur şekiller ---------- */
+const PAST=['#F2A7A0','#9ED3C6','#F5D68A','#C9B3E6','#F4B6C2'];
+const SHAPES=[];
+for(let i=0;i<13;i++)SHAPES.push({t:i%3,x:hash(i*3.3)*W,y:40+hash(i*5.7)*190,s:16+hash(i*1.9)*34,r:hash(i*8.1)*6,c:PAST[i%5]});
+const SPRINK=[];
+for(let i=0;i<18;i++)SPRINK.push({x:hash(i*9.1+2)*W,y:48+hash(i*4.4+1)*175,c:PAST[(i+2)%5]});
+
+function drawBG(c,now){
+  c.fillStyle=C.bg;c.fillRect(0,0,W,H);
+  c.lineWidth=1;
+  for(let i=0;i<SHAPES.length;i++){
+    const s=SHAPES[i],j=Math.sin(now*9+i)*0.35;
+    c.save();c.translate(s.x+j,s.y-j);c.rotate(s.r+Math.sin(now*0.25+i)*0.04);
+    c.strokeStyle=mix(C.bg,s.c,0.55);c.beginPath();
+    if(s.t===0)c.rect(-s.s/2,-s.s/2,s.s,s.s);
+    else if(s.t===1){c.moveTo(0,-s.s/2);c.lineTo(s.s/2,s.s/2);c.lineTo(-s.s/2,s.s/2);c.closePath();}
+    else c.arc(0,0,s.s/2,0,PI*2);
+    c.stroke();c.restore();
+  }
+  for(const p of SPRINK){c.fillStyle=mix(C.bg,p.c,0.45);c.fillRect(p.x|0,p.y|0,4,4);}
+}
+function band(c,y,h,isFloor){
+  c.fillStyle=C.ground;c.fillRect(0,y,W,h);
+  c.fillStyle=mix(C.ground,C.groundLine,0.6);
+  for(let yy=y+2;yy<y+h;yy+=3)c.fillRect(0,yy,W,1);
+  c.fillStyle=C.ink;
+  if(isFloor){
+    c.fillStyle=C.cream;c.fillRect(0,y,W,4);
+    for(let x=0;x<W;x+=6){c.beginPath();c.arc(x+3,y+4,2.2+((x/6)%3===0?0.8:0),0,PI);c.fill();}
+    c.fillStyle=C.creamDark;c.fillRect(0,y+3,W,1);
+    c.fillStyle=C.ink;c.fillRect(0,y,W,1);
+  } else c.fillRect(0,y+h-1,W,1);
+}
+function spikes(c,x0,n,ySurf,up){
+  c.lineWidth=1;c.strokeStyle=C.ink;c.fillStyle=C.paper;
+  for(let i=0;i<n;i++){const x=x0+i*7;c.beginPath();
+    if(up){c.moveTo(x,ySurf);c.lineTo(x+3,ySurf-6);c.lineTo(x+6,ySurf);}else{c.moveTo(x,ySurf);c.lineTo(x+3,ySurf+6);c.lineTo(x+6,ySurf);}
+    c.closePath();c.fill();c.stroke();}
+}
+function rainbowNode(c,x,y,r){
+  const cols=[C.paper,C.teal,C.paper,C.teal,C.olive,C.yellow,C.red,C.paper,C.yellow];
+  for(let i=0;i<cols.length;i++){c.fillStyle=cols[i];c.beginPath();c.arc(x,y,r*(1-i/cols.length),0,PI*2);c.fill();}
+}
+function drawRoom(c,now){band(c,0,3*U,false);band(c,15*U,3*U,true);spikes(c,14,6,15*U,true);spikes(c,29.4*U,4,3*U,false);}
+
+/* ---------- oyuncu ---------- */
+function drawArms(c,px,py,ex,ey,k){
+  if(k<=0)return;
+  const dx=ex-px,dy=ey-py,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  for(const s of [-1,1]){
+    const ax=px+nx*2.5*s,ay=py+ny*2.5*s,bx=lerp(ax,ex+nx*3*s,k),by=lerp(ay,ey+ny*3*s,k);
+    c.lineCap='round';c.strokeStyle=C.ink;c.lineWidth=3;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+    c.strokeStyle=C.pink;c.lineWidth=1.4;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+  }
+}
+function drawPlayer(c,x,y,ang,face,idleArms){
+  c.save();c.translate(x,y);c.rotate(ang);
+  if(idleArms){c.strokeStyle=C.ink;c.lineWidth=2.4;c.lineCap='round';
+    for(const s of [-1,1]){c.beginPath();c.moveTo(5*s,2);c.lineTo(7*s,7);c.stroke();}}
+  c.fillStyle=C.pink;c.strokeStyle=C.ink;c.lineWidth=1.2;c.beginPath();c.arc(0,0,7,0,PI*2);c.fill();c.stroke();
+  const f=Math.cos(ang)>0?face:-face;
+  for(const s of [-1,1]){c.fillStyle='#fff';c.beginPath();c.arc(f*2+s*2.6,-2,1.9,0,PI*2);c.fill();
+    c.fillStyle=C.ink;c.beginPath();c.arc(f*2.8+s*2.6,-2,1,0,PI*2);c.fill();}
+  c.restore();
+}
+
+/* ---------- simülasyonlar ---------- */
+const G=45, NODE={x:16,y:9,R:3.2};
+class SimA{ // kısmi bölge: x>17 yukarı
+  constructor(){this.x=6;this.y=14.5;this.vy=0;this.dir=1;this.g=1;this.vis=0;this.S=0;}
+  step(dt){
+    this.S-=dt;
+    const g=(this.x+0.5>17)?-1:1;this.g=g;
+    this.vy=clamp(this.vy+g*G*dt,-22,22);this.y+=this.vy*dt;
+    let gr=false;
+    if(this.y>14.5){this.y=14.5;this.vy=0;gr=g>0;}
+    if(this.y<3.5){this.y=3.5;this.vy=0;gr=g<0;}
+    if(gr){if(g<0&&this.x>27)this.dir=-1;if(g>0&&this.x<4.2)this.dir=1;}
+    this.x+=this.dir*5*dt;
+    this.vis=approach(this.vis,g>0?0:PI,dt*PI/0.15);
+  }
+  draw(c,v,now){
+    drawBG(c,now);v.field(c,{x:17,y:3,w:15,h:12},-1,this.S,now,-99,{left:true});
+    drawRoom(c,now);rainbowNode(c,8.5*U,8*U,1.5*U);
+    drawPlayer(c,this.x*U,this.y*U,this.vis,this.dir,true);
+  }
+  flip(){}
+}
+function approach(a,b,d){return Math.abs(b-a)<=d?b:a+Math.sign(b-a)*d;}
+class SimB{ // oda kaplayan bölge + node
+  constructor(){this.g=1;this.ph='rest';this.pt=0.3;this.x=11;this.y=14.5;this.vx=0;this.vy=0;this.prog=0;this.rot=1;this.flipT=-99;this.S=0;this.vis=0;this.arm=0;this.face=1;}
+  surf(g){return g>0?14.5:3.5;}
+  step(dt,now){
+    const kick=this.flipT>-50?1+5*Math.exp(-(now-this.flipT)*7):1;
+    this.S+=this.g*dt*kick;this.pt+=dt;
+    const g=this.g;
+    if(this.ph==='rest'){
+      this.y=this.surf(g);const d=NODE.x-this.x;if(Math.abs(d)>0.05){this.face=Math.sign(d);this.x+=Math.sign(d)*Math.min(Math.abs(d),4*dt);}
+      this.arm=0;
+      if(this.pt>1.1){this.ph='jump';this.pt=0;this.jx=this.x;this.jy=this.y;}
+    }else if(this.ph==='jump'){
+      const k=Math.min(1,this.pt/0.45),sy=NODE.y+g*NODE.R;
+      this.x=lerp(this.jx,NODE.x,k);this.y=lerp(this.jy,sy,1-(1-k)*(1-k));
+      this.arm=clamp((k-0.15)/0.5,0,1);
+      if(k>=1){this.ph='orbit';this.pt=0;}
+    }else if(this.ph==='orbit'){
+      const k=Math.min(1,this.pt/2.6);const p=(k*k+k)/2;this.prog=p;
+      const a=Math.atan2(g,0)+this.rot*p*2*PI;
+      this.x=NODE.x+Math.cos(a)*NODE.R;this.y=NODE.y+Math.sin(a)*NODE.R;this.arm=1;
+      if(k>=1)this.flip(now);
+    }else if(this.ph==='fall'){
+      this.vy=clamp(this.vy+g*G*dt,-22,22);this.vx*=(1-dt*0.8);
+      this.x+=this.vx*dt;this.y+=this.vy*dt;this.arm=Math.max(0,this.arm-dt*7);
+      if((g>0&&this.y>=14.5)||(g<0&&this.y<=3.5)){this.y=this.surf(g);this.vy=0;this.ph='rest';this.pt=0;this.rot=-this.rot;}
+    }
+    this.vis=approach(this.vis,this.g>0?0:PI,dt*PI/0.15);
+  }
+  flip(now){
+    const wasHooked=this.ph==='orbit'||this.ph==='jump';
+    this.g=-this.g;this.flipT=now;this.prog=0;
+    this.vx=wasHooked?(this.g*this.rot*6):0; // eski yöne göre teğet: -gEski*rot
+    this.vy=0;this.ph='fall';this.pt=0;
+  }
+  draw(c,v,now){
+    drawBG(c,now);v.field(c,{x:0,y:3,w:32,h:12},this.g,this.S,now,this.flipT,{});
+    drawRoom(c,now);rainbowNode(c,26.5*U,9*U,1.6*U);
+    const px=this.x*U,py=this.y*U;
+    drawArms(c,px,py,NODE.x*U,NODE.y*U,this.arm);
+    v.node(c,NODE.x*U,NODE.y*U,this.g,this.prog,this.rot,this.flipT,now,this.ph==='orbit');
+    drawPlayer(c,px,py,this.vis,this.face,this.arm<0.5);
+  }
+}
+
+/* ---------- V1: tortu ve kum saati ---------- */
+const V1={
+  field(c,z,g,S,now,flipT,open){
+    const px=z.x*U,py=z.y*U,pw=z.w*U,ph=z.h*U,dt=now-flipT,has=flipT>-50;
+    const settled=has?smooth(0,0.4,dt):1;
+    c.save();c.beginPath();c.rect(px,py,pw,ph);c.clip();
+    // süzülen taneler
+    const n=Math.round(z.w*z.h/4.5),flash=has&&dt<0.6?1-dt/0.6:0,streak=has&&dt<0.5?(1-dt/0.5):0;
+    for(let i=0;i<n;i++){
+      const hx=hash(i+0.13),hp=hash(i*2.7+0.5),hv=hash(i*5.1+0.9);
+      const v=0.45+0.6*hv,f=fract(hp+S*v/z.h);
+      const aN=g>0?f:1-f,along=lerp(1-aN,aN,settled);
+      const a=smooth(0,0.2,along)*(1-smooth(0.8,0.97,along));
+      if(a<=0.01)continue;
+      const x=Math.round(px+hx*pw+Math.sin(now*0.6+i*1.7)*1.2),y=Math.round(py+f*ph);
+      c.fillStyle=mix(C.bg,C.plum,(0.24+0.45*flash)*a);
+      const L=Math.round(2+10*streak);
+      c.fillRect(x,g>0?y-L+2:y,2,L);
+    }
+    // yığın
+    const heap=(side,amt)=>{
+      if(amt<=0.01)return;
+      const ys=side>0?py+ph:py;
+      c.beginPath();c.moveTo(px,ys);
+      for(let x=0;x<=pw;x+=2){
+        const wx=px+x;let h=amt*(3.6+1.6*Math.sin(wx*0.07+now*0.05)+1.1*Math.sin(wx*0.19+1.3));
+        if(open.left)h*=smooth(0,26,x);if(open.right)h*=smooth(0,26,pw-x);
+        c.lineTo(wx,ys-side*h);
+      }
+      c.lineTo(px+pw,ys);c.closePath();
+      c.fillStyle=mix(C.bg,C.plum,0.17);c.fill();
+      c.strokeStyle=mix(C.bg,C.plum,0.3);c.lineWidth=1;c.stroke();
+      c.fillStyle=mix(C.bg,C.plum,0.32);
+      for(let k=0;k<pw/9;k++){const x=hash(k*3.7+side)*pw;let h=amt*(3.6+1.6*Math.sin((px+x)*0.07+now*0.05));
+        if(open.left)h*=smooth(0,26,x);if(h<2)continue;c.fillRect(Math.round(px+x),Math.round(ys-side*h*hash(k+9)*0.8)-(side>0?1:0),1,1);}
+    };
+    heap(g,has?smooth(0.25,1.8,dt):1);
+    if(has)heap(-g,1-smooth(0,0.3,dt));
+    // çevrilme: eski yığın kopup karşıya yağar
+    if(has&&dt<0.7){
+      const from=g>0?py:py+ph,to=g>0?py+ph:py;
+      for(let k=0;k<70;k++){
+        const x=px+hash(k*1.31+4)*pw,del=hash(k*2.9+7)*0.15,q=clamp((dt-del)/0.38,0,1);
+        if(q<=0||q>=1)continue;
+        const y=lerp(from,to,q*q),L=4+8*q;
+        c.fillStyle=mix(C.bg,C.plum,0.75*(1-q*0.5));
+        c.fillRect(Math.round(x),Math.round(g>0?y-L:y),2,Math.round(L));
+      }
+    }
+    // açık kenar: askıda taneler
+    if(open.left){
+      for(let k=0;k<16;k++){const y=py+(k+0.5)*ph/16+Math.sin(now*1.3+k*1.7)*1.5,x=px+1+Math.round(Math.sin(now*2.1+k*2.3)*0.8);
+        c.fillStyle=mix(C.bg,C.plum,0.62);c.fillRect(Math.round(x),Math.round(y),2,2);}
+    }
+    c.restore();
+  },
+  node(c,x,y,g,prog,rot,flipT,now,orbit){
+    const dt=now-flipT,has=flipT>-50&&dt>=0,R=20;
+    const pop=has?1+0.16*Math.exp(-dt*12)*Math.min(1,dt*40):1;
+    c.save();c.translate(x,y);c.scale(pop,pop);
+    c.fillStyle=C.paper;c.beginPath();c.arc(0,0,R,0,PI*2);c.fill();
+    const hw=11,hh=14;
+    const glass=()=>{c.beginPath();c.moveTo(-hw,-hh);c.lineTo(hw,-hh);c.lineTo(1.5,-1);c.lineTo(1.5,1);c.lineTo(hw,hh);c.lineTo(-hw,hh);c.lineTo(-1.5,1);c.lineTo(-1.5,-1);c.closePath();};
+    glass();c.fillStyle=C.glass;c.fill();
+    const lobe=(s,f)=>{if(f<=0.001)return;f=Math.min(1,f)*0.84;const d=hh*(1-Math.sqrt(1-f)),w2=hw*(1-d/hh);
+      c.beginPath();c.moveTo(-hw,s*hh);c.lineTo(hw,s*hh);c.lineTo(w2,s*(hh-d));c.lineTo(-w2,s*(hh-d));c.closePath();c.fillStyle=C.plum;c.fill();};
+    lobe(g,1-prog);lobe(-g,prog);
+    if(orbit&&prog>0.01&&prog<0.99){c.fillStyle=C.plum;for(let j=0;j<3;j++){const q=fract(now*2.4+j/3);c.fillRect(-1,Math.round(g*6*(1-2*q))-1,2,2);}}
+    glass();c.strokeStyle=C.ink;c.lineWidth=2;c.lineJoin='round';c.stroke();
+    c.beginPath();c.arc(0,0,R,0,PI*2);c.lineWidth=has?3+2*Math.exp(-dt*8):3;c.stroke();
+    c.restore();
+    if(has&&dt<0.7){for(let j=0;j<8;j++){const ox=(hash(j*4.1)-0.5)*26,sp=0.7+0.6*hash(j*2.2+3),q=dt*sp;
+      const yy=y+g*(R-4+q*45+q*q*160),a=1-dt/0.7;c.fillStyle=mix(C.bg,C.plum,0.9*a);c.fillRect(Math.round(x+ox),Math.round(yy),2,3);}}
+  }
+};
+
+/* ---------- V2: safra ---------- */
+const V2={
+  field(c,z,g,S,now,flipT,open){
+    const px=z.x*U,py=z.y*U,pw=z.w*U,ph=z.h*U,dt=now-flipT,has=flipT>-50;
+    const settled=has?smooth(0,0.45,dt):1,flash=has&&dt<0.5?1-dt/0.5:0;
+    c.save();c.beginPath();c.rect(px,py,pw,ph);c.clip();
+    const n=Math.round(z.w*z.h/8),thN=g>0?0:PI;
+    for(let i=0;i<n;i++){
+      const hx=hash(i*1.7+0.3),hp=hash(i*3.9+0.7),hv=hash(i*6.3+0.1),hs=hash(i*8.8+0.2),hr=hash(i*2.2+5);
+      const v=0.3+0.45*hv,f=fract(hp+S*v/z.h);
+      const aN=g>0?f:1-f,along=lerp(1-aN,aN,settled);
+      const fade=smooth(0,0.12,along)*(1-smooth(0.9,1,along));
+      if(fade<=0.01)continue;
+      const r=(1.4+3.8*along*along)*(0.75+0.5*hs);
+      let th=thN;
+      if(has&&dt<0.35)th=thN-(hr<0.5?1:-1)*PI*(1-easeOutBack(dt/0.35));
+      const x=px+hx*pw+Math.sin(now*0.4+i)*1,y=py+f*ph;
+      c.fillStyle=mix(C.bg,C.dblue,(0.1+0.24*along+0.55*flash)*fade);
+      c.beginPath();c.arc(x,y,r,th,th+PI);c.closePath();c.fill();
+    }
+    if(open.left){
+      for(let k=0;k<11;k++){const y=py+(k+0.5)*ph/11+Math.sin(now*1.1+k*0.9)*1.2,x=px+5;
+        c.fillStyle=C.dblue;c.beginPath();c.arc(x,y,3.6,thN,thN+PI);c.closePath();c.fill();}
+    }
+    c.restore();
+  },
+  node(c,x,y,g,prog,rot,flipT,now){
+    const dt=now-flipT,has=flipT>-50&&dt>=0,R=20;
+    const pop=has?1+0.18*Math.exp(-dt*12)*Math.min(1,dt*40):1;
+    let phi=(g>0?PI/2:-PI/2)+rot*prog*PI;
+    if(has)phi+=-rot*0.5*Math.exp(-dt*6)*Math.sin(dt*26);
+    c.save();c.translate(x,y);c.scale(pop,pop);
+    c.fillStyle=C.paper;c.beginPath();c.arc(0,0,R,0,PI*2);c.fill();
+    c.fillStyle=C.dblue;c.beginPath();c.arc(0,0,R-2.5,phi-PI/2,phi+PI/2);c.closePath();c.fill();
+    c.strokeStyle=C.ink;c.lineWidth=3.5;c.beginPath();c.arc(0,0,R,0,PI*2);c.stroke();
+    c.restore();
+    if(has&&dt<0.35){c.strokeStyle=mix(C.bg,C.dblue,1-dt/0.35);c.lineWidth=3*(1-dt/0.35)+0.5;c.beginPath();c.arc(x,y,R+3+dt*40,0,PI*2);c.stroke();}
+  }
+};
+
+/* ---------- paneller ve döngü ---------- */
+const panels=[['v1a',V1,SimA],['v1b',V1,SimB],['v2a',V2,SimA],['v2b',V2,SimB]].map(([id,v,S])=>{
+  const cv=document.getElementById(id),ctx=cv.getContext('2d'),off=document.createElement('canvas');
+  off.width=W;off.height=H;return {cv,ctx,off,oc:off.getContext('2d'),v,sim:new S()};
+});
+let simT=0,last=performance.now(),frozen=false,slow=false,crt=true,padPrev=false;
+const $=id=>document.getElementById(id);
+function doFlip(){panels.forEach(p=>p.sim.flip(simT));}
+$('bFlip').onclick=doFlip;
+$('bFreeze').onclick=e=>{frozen=!frozen;e.target.classList.toggle('on',frozen);};
+$('bCrt').onclick=e=>{crt=!crt;e.target.classList.toggle('on',crt);};
+$('bSlow').onclick=e=>{slow=!slow;e.target.classList.toggle('on',slow);};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)doFlip();}});
+function pollPad(){
+  const pads=navigator.getGamepads?navigator.getGamepads():[];let any=false,a=false;
+  for(const p of pads){if(!p)continue;any=true;if(p.buttons[0]&&p.buttons[0].pressed)a=true;}
+  if(a&&!padPrev)doFlip();padPrev=a;$('pad').textContent=any?'gamepad bağlı (A = çevir)':'gamepad yok';
+}
+function crtOverlay(ctx){
+  ctx.fillStyle='rgba(20,12,28,0.13)';
+  for(let y=0;y<540;y+=3)ctx.fillRect(0,y,960,1);
+  const g=ctx.createRadialGradient(480,270,240,480,270,600);
+  g.addColorStop(0,'rgba(20,12,28,0)');g.addColorStop(1,'rgba(20,12,28,0.45)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
+}
+function frame(ts){
+  const real=Math.min(0.05,(ts-last)/1000);last=ts;
+  pollPad();
+  if(!frozen){const dt=real*(slow?0.25:1),steps=Math.max(1,Math.ceil(dt/0.008));
+    for(let s=0;s<steps;s++){simT+=dt/steps;for(const p of panels)p.sim.step(dt/steps,simT);}}
+  for(const p of panels){
+    p.oc.setTransform(1,0,0,1,0,0);p.sim.draw(p.oc,p.v,simT);
+    p.ctx.imageSmoothingEnabled=true;p.ctx.drawImage(p.off,0,0,960,540);
+    if(crt)crtOverlay(p.ctx);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

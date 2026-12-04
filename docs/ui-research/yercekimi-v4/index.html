@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yerçekimi node + alan · v4</title>
+<style>
+  body { margin: 0; background: #F4EEDC; color: #140C1C; font: 15px/1.5 "Segoe UI", sans-serif; }
+  header { padding: 24px 32px 8px; }
+  h1 { font: 700 28px "Bahnschrift", sans-serif; margin: 0 0 6px; }
+  p { max-width: 70ch; margin: 4px 0; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 32px 16px; }
+  nav button { font: 600 14px "Bahnschrift", sans-serif; border: 3px solid #140C1C; background: #F1E6C7; padding: 8px 14px; cursor: pointer; }
+  nav button.on { background: #140C1C; color: #F1E6C7; }
+  .round { font-weight: 400; opacity: .7; }
+  iframe { display: block; width: 100%; height: calc(100vh - 170px); border: 0; border-top: 3px solid #140C1C; background: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Yerçekimi node'u + alanı · v4</h1>
+  <p>Dört yön, iki tur. Önce revizyonlara (r2) bak; ilk tur karşılaştırma için duruyor. Eleştiriler: <code>CRITIQUE-1.md</code>, <code>CRITIQUE-2.md</code>.</p>
+</header>
+<nav id="nav"></nav>
+<iframe id="view" title="Tasarım"></iframe>
+<script>
+const pages = [
+  ["F · Basit (renk alanı + üçgen)", "f-basit.html"],
+  ["A · Madde (Safra) r2", "a-madde-r2.html"],
+  ["B · Sınır (Tarak + eksantrik) r2", "b-sinir-r2.html"],
+  ["C · Işık (Düşen gölge) r2", "c-isik-r2.html"],
+  ["D · Rock (B Yüzü) r2", "d-rock-r2.html"],
+  ["A · ilk tur", "a-madde.html"],
+  ["B · ilk tur", "b-sinir.html"],
+  ["C · ilk tur", "c-isik.html"],
+  ["D · ilk tur", "d-rock.html"],
+];
+const nav = document.getElementById("nav"), view = document.getElementById("view");
+pages.forEach(([label, file], i) => {
+  const b = document.createElement("button");
+  b.innerHTML = label.replace("ilk tur", '<span class="round">ilk tur</span>');
+  b.onclick = () => { view.src = file; [...nav.children].forEach(x => x.classList.remove("on")); b.classList.add("on"); };
+  nav.appendChild(b);
+  if (i === 0) b.click();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_GravityZone
+  m_Shader: {fileID: 4800000, guid: 80a9e3896e2b83249a1f26b9d26770e8, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Direction: 1
+    - _FillAlpha: 1
+    - _FlipTime: -1000
+    - _PrevDirection: 1
+    - _TriSpeed: 0.4
+    - _TriStrength: 0.35
+    - _WaveOriginMode: 0
+    - _WaveSpeed: 60
+    m_Colors:
+    - _BoundaryEdges: {r: 1, g: 1, b: 0, a: 0}
+    - _Clear0: {r: 0, g: 0, b: 0, a: 0}
+    - _Clear1: {r: 0, g: 0, b: 0, a: 0}
+    - _Clear2: {r: 0, g: 0, b: 0, a: 0}
+    - _Clear3: {r: 0, g: 0, b: 0, a: 0}
+    - _DownEdge: {r: 0.1882, g: 0.2039, b: 0.4275, a: 1}
+    - _DownFill: {r: 0.8627, g: 0.902, b: 0.949, a: 1}
+    - _DownTri: {r: 0.349, g: 0.4902, b: 0.8078, a: 1}
+    - _UpEdge: {r: 0.5412, g: 0.1647, b: 0.1333, a: 1}
+    - _UpFill: {r: 0.9647, g: 0.8627, b: 0.8275, a: 1}
+    - _UpTri: {r: 0.9098, g: 0.3412, b: 0.2902, a: 1}
+    - _WaveDir: {r: 1, g: 0, b: 0, a: 0}
+    - _WaveOrigin: {r: 0, g: 0, b: 0, a: 0}
+    - _ZoneSize: {r: 24, g: 18, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

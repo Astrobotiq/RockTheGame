@@ -2,6 +2,7 @@ using New_Scripts.Death;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace New_Scripts.Editor
 {
@@ -16,7 +17,10 @@ namespace New_Scripts.Editor
         private const string SettingsPath = "Assets/Scripts/New-Scripts/Death/SO/SpikePathSettings.asset";
 
         private static readonly string[] StyleNames = { "Yumuşak", "Kuvars" };
-        private static readonly Color KillColor = new Color(0.9f, 0.1f, 0.1f, 0.25f);
+        private static readonly Color KillFillColor = new Color(0.95f, 0.1f, 0.1f, 0.4f);
+        private static readonly Color KillLineColor = new Color(0.6f, 0f, 0f, 1f);
+        private const float KillLineWidth = 3f;
+        private const int CapSegments = 16;
         private static readonly Color SizeHandleColor = Color.white;
         private static readonly Color RangeHandleColor = Color.yellow;
 
@@ -144,34 +148,76 @@ namespace New_Scripts.Editor
             SpikePath path = Path;
             using (new Handles.DrawingScope(path.transform.localToWorldMatrix))
             {
-                if (Event.current.type == EventType.Repaint) DrawKillBand(path);
                 DrawSizeHandles(path);
                 DrawRangeHandles(path);
             }
         }
 
-        private static void DrawKillBand(SpikePath path)
+        // Gizmo olarak çizilir: obje seçiliyken Scene view'da ve Gizmos açık Game view'da, Edit ve Play Mode'da.
+        // Alan yeniden hesaplanmaz, objedeki gerçek collider'lardan okunur: fizikte öldüren kapsül zinciri.
+        [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
+        private static void DrawKillArea(SpikePath path, GizmoType gizmoType)
         {
-            if (path.settings == null) return;
+            if (Event.current.type != EventType.Repaint) return;
 
-            Vector2 band = path.CurrentKillBand;
-            Handles.color = KillColor;
-            foreach (SubPath sub in path.SubPaths)
+            using (new Handles.DrawingScope(Matrix4x4.identity))
             {
-                var points = SpikePathMath.OffsetAndTrim(sub, band.x, band.y + path.settings.endInset);
-                for (int i = 1; i < points.Count; i++)
+                CompareFunction previousTest = Handles.zTest;
+                Handles.zTest = CompareFunction.Always;
+                foreach (EdgeCollider2D edge in path.GetComponents<EdgeCollider2D>())
                 {
-                    Vector2 along = (points[i] - points[i - 1]).normalized;
-                    Vector3 side = new Vector2(-along.y, along.x) * band.y;
-                    Vector3 a = points[i - 1];
-                    Vector3 b = points[i];
-                    Handles.DrawAAConvexPolygon(a + side, b + side, b - side, a - side);
+                    if (edge.enabled) DrawCapsuleChain(edge);
                 }
-
-                if (sub.Closed || points.Count < 2) continue;
-                Handles.DrawSolidDisc(points[0], Vector3.forward, band.y);
-                Handles.DrawSolidDisc(points[points.Count - 1], Vector3.forward, band.y);
+                Handles.zTest = previousTest;
             }
+        }
+
+        private static void DrawCapsuleChain(EdgeCollider2D edge)
+        {
+            Vector2[] local = edge.points;
+            int count = local.Length;
+            if (count < 2) return;
+
+            var points = new Vector3[count];
+            for (int i = 0; i < count; i++) points[i] = edge.transform.TransformPoint(local[i] + edge.offset);
+
+            // edgeRadius transform ölçeğinden etkilenmez.
+            float radius = edge.edgeRadius;
+            bool closed = (points[0] - points[count - 1]).sqrMagnitude < 1e-6f;
+            var left = new Vector3[count];
+            var right = new Vector3[count];
+            for (int i = 0; i < count; i++)
+            {
+                int previous = i > 0 ? i - 1 : closed ? count - 2 : 0;
+                int next = i < count - 1 ? i + 1 : closed ? 1 : count - 1;
+                Vector3 tangent = (points[next] - points[previous]).normalized;
+                Vector3 side = new Vector3(-tangent.y, tangent.x) * radius;
+                left[i] = points[i] + side;
+                right[i] = points[i] - side;
+            }
+
+            Handles.color = KillFillColor;
+            for (int i = 1; i < count; i++) Handles.DrawAAConvexPolygon(left[i - 1], left[i], right[i], right[i - 1]);
+
+            Handles.color = KillLineColor;
+            Handles.DrawAAPolyLine(KillLineWidth, left);
+            Handles.DrawAAPolyLine(KillLineWidth, right);
+
+            if (closed) return;
+            // Uç yarım daireleri: yolun dışına doğru, bir kenardan ötekine.
+            DrawCap(points[count - 1], right[count - 1] - points[count - 1]);
+            DrawCap(points[0], left[0] - points[0]);
+        }
+
+        private static void DrawCap(Vector3 center, Vector3 from)
+        {
+            var arc = new Vector3[CapSegments + 1];
+            for (int i = 0; i <= CapSegments; i++) arc[i] = center + Quaternion.Euler(0f, 0f, 180f * i / CapSegments) * from;
+
+            Handles.color = KillFillColor;
+            Handles.DrawSolidArc(center, Vector3.forward, from, 180f, from.magnitude);
+            Handles.color = KillLineColor;
+            Handles.DrawAAPolyLine(KillLineWidth, arc);
         }
 
         private static void DrawSizeHandles(SpikePath path)

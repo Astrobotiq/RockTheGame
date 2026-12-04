@@ -48,7 +48,7 @@ Node ve blokların etrafına yay, yuvarlatılmış kutu ya da çizgi boyunca, sh
 
 **Küçük yarıçap.** Merkeze bakan taraftaki dikenler, şerit yarıçapın 0.9'unu geçmeyecek kadar kısalır ve öldürme bandı o tarafta onunla daralır. İnspector uyarır: bu yarıçapta iki yana/içe diken iç tarafı doldurur; "Dışa" yönü ya da daha büyük yarıçap kullan. Varsayılan ölçülerle bir node'a oturtulan yay (r=1.43) bu uyarıyı verir.
 
-**Editör.** Sahnede boy tutamaçları ve her görünür aralığın iki ucu sürüklenir; öldürme bandı kırmızı çizilir. "Hedefe otur" tek seferliktir: öldürme alanı hedeften en az `fitGap` uzakta kalır; çizgide kapalıdır. `DeathZone` son collider'ın silinmesine izin vermediği için, hiç geçerli aralık kalmazsa o collider kapatılır. Inspector ve tutamaçlar elle henüz denenmedi.
+**Editör.** Sahnede boy tutamaçları ve her görünür aralığın iki ucu sürüklenir. Obje seçiliyken öldürme alanı objedeki gerçek `EdgeCollider2D`'lerden okunup kırmızı çizilir (fizikteki kapsül zinciri; Edit ve Play Mode, **Gizmos** düğmesi açık olmalı). "Hedefe otur" tek seferliktir: öldürme alanı hedeften en az `fitGap` uzakta kalır; çizgide kapalıdır. `DeathZone` son collider'ın silinmesine izin vermediği için, hiç geçerli aralık kalmazsa o collider kapatılır. Inspector ve tutamaçlar elle henüz denenmedi.
 
 **Hareketli ebeveyn.** Hareketli node'un child'ı olduğunda kendi `Rigidbody2D`'si gerekmez: collider ebeveynin kinematic gövdesine bağlanır, onunla taşınır ve öldürür (Play Mode, 3 Aralık 2026).
 

@@ -129,7 +129,6 @@ Shader "RockTheGame/SpikePath"
                     float id = closed ? i - count * floor((i + 0.5) / count) : i;
                     float hj = hash(id * 1.7 + side * 13.0 + layer * 31.0);
                     float h = height * (layer > 0.5 ? 0.55 + 0.25 * hj : 0.85 + 0.30 * hj);
-                    h *= 1.0 + 0.06 * sin(_Time.y * 2.2 + id * 1.3 + side); // nefes
                     h *= taper(closed ? 1e3 : min(sc, L - sc), _Taper);
                     if (h < 0.02) continue;
 
@@ -166,8 +165,7 @@ Shader "RockTheGame/SpikePath"
                         float hj = hash(id * 3.1 + fj * 7.7 + side * 11.0);
                         float sc = cc + fj * W * 0.26 + (hj - 0.5) * W * 0.08;
                         float phi = radians(-fj * 24.0 + (hj - 0.5) * 14.0); // yanlar dışa yatar
-                        float h = height * (j == 1 ? 1.15 + 0.25 * hj : 0.65 + 0.30 * hj) * tp;
-                        h *= 1.0 + 0.04 * sin(_Time.y * 2.0 + id + fj);
+                        float h = height * (j == 1 ? 1.15 + 0.25 * hj : 0.65 + 0.30 * hj) * tp; // sert madde: nefes yok
                         if (h < 0.03) continue;
 
                         float hw = W * (j == 1 ? 0.13 : 0.10);

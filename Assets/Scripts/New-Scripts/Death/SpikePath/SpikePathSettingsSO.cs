@@ -7,13 +7,13 @@ namespace New_Scripts.Death
     public class SpikePathSettingsSO : ScriptableObject
     {
         [Tooltip("Yumuşak stilde öldürme bandının diken boyuna oranı.")]
-        [Range(0f, 1f)] public float softKillFraction = 0.35f;
+        [Range(0f, 1f)] public float softKillFraction = 0.55f;
 
         [Tooltip("Kuvars stilde öldürme bandının diken boyuna oranı (kümeler seyrek, gövdeye yakın).")]
-        [Range(0f, 1f)] public float quartzKillFraction = 0.2f;
+        [Range(0f, 1f)] public float quartzKillFraction = 0.25f;
 
         [Tooltip("Collider'ın her açık uçtan, bant yarıçapına ek olarak kısaltıldığı pay (birim).")]
-        [Min(0f)] public float endInset = 0.4f;
+        [Min(0f)] public float endInset = 0.45f;
 
         public float KillFraction(SpikeStyle style)
         {

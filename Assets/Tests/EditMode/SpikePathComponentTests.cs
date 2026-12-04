@@ -15,6 +15,9 @@ namespace RockTheGame.Tests
         public void SetUp()
         {
             settings = ScriptableObject.CreateInstance<SpikePathSettingsSO>();
+            settings.softKillFraction = 0.35f;
+            settings.quartzKillFraction = 0.2f;
+            settings.endInset = 0.4f;
             sp = new GameObject("SpikePathTest").AddComponent<SpikePath>();
             sp.settings = settings;
             // Beklenen sayılar bu ölçülere göre; bileşenin varsayılanlarından bağımsız.

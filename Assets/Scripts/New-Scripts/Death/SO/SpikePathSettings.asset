@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 57b1779b2de5c614b85008ada20c2624, type: 3}
   m_Name: SpikePathSettings
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Death.SpikePathSettingsSO
-  softKillFraction: 0.35
-  quartzKillFraction: 0.2
-  endInset: 0.4
+  softKillFraction: 0.55
+  quartzKillFraction: 0.25
+  endInset: 0.45

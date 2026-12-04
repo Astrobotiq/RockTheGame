@@ -44,7 +44,7 @@ Node ve blokların etrafına yay, yuvarlatılmış kutu ya da çizgi boyunca, sh
 
 **Varsayılanlar:** diken boyu 1.0, aralık 0.6, gövde 0.16, uç incelmesi 1.2, kontur 0.14 (oyun kamerasında ≈2 CRT pikseli).
 
-**Cömert öldürme bandı.** Yalnız gövde ve dikenlerin dibi öldürür; uçlar ve aralardaki boşluklar öldürmez. Bandın yarı kalınlığı `gövde/2 + diken boyu × killFraction`: Yumuşak 0.35, Kuvars 0.2. Açık uçlarda collider band yarıçapı + `endInset` (0.4) kadar kısalır; bundan kısa bir aralık görünür ama öldürmez. Değerler `New-Scripts/Death/SO/SpikePathSettings.asset`. Ayar atanmamışsa collider üretilmez (Play Mode'da uyarı).
+**Cömert öldürme bandı.** Yalnız gövde ve dikenlerin dibi öldürür; uçlar ve aralardaki boşluklar öldürmez. Bandın yarı kalınlığı `gövde/2 + diken boyu × killFraction`: Yumuşak 0.55, Kuvars 0.25. Açık uçlarda collider band yarıçapı + `endInset` (0.45) kadar kısalır; bilinen istisna: küçük yarıçapta iç dikenler kısalınca Kuvars bandı açık uçlarda konturun en fazla 0.016 birim dışına çıkar (≈0.24 CRT pikseli, kabul edildi; sayısal ölçüm, Play Mode denemesi değil). bundan kısa bir aralık görünür ama öldürmez. Değerler `New-Scripts/Death/SO/SpikePathSettings.asset`. Ayar atanmamışsa collider üretilmez (Play Mode'da uyarı).
 
 **Küçük yarıçap.** Merkeze bakan taraftaki dikenler, şerit yarıçapın 0.9'unu geçmeyecek kadar kısalır ve öldürme bandı o tarafta onunla daralır. İnspector uyarır: bu yarıçapta iki yana/içe diken iç tarafı doldurur; "Dışa" yönü ya da daha büyük yarıçap kullan. Varsayılan ölçülerle bir node'a oturtulan yay (r=1.43) bu uyarıyı verir.
 

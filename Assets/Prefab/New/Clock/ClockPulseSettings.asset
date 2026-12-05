@@ -21,3 +21,17 @@ MonoBehaviour:
   edgeColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
   inkColor: {r: 0.078431375, g: 0.047058824, b: 0.10980392, a: 1}
   fallbackRange: 10
+  tickSilentDistance: 30
+  takPitch: 0.92
+  dialPulseScale: 1.08
+  dialPulseDuration: 0.18
+  bodyRecoil: 0.03
+  bodyStiffness: 400
+  bodyDamping: 22
+  edgeFlashDuration: 0.06
+  edgeFlashMix: 0.4
+  grabSwingMultiplier: 1.6
+  grabSwingRise: 0.12
+  grabSwingDuration: 1.2
+  grabTickVolume: 1.41
+  grabTickPitch: 1.12

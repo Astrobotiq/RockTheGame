@@ -15,6 +15,7 @@ Shader "Sprites/Custom/ClockRangePulse"
         _Color ("Pirinç", Color) = (0.988, 0.682, 0.016, 1)
         _GlowColor ("Sınır parıltısı", Color) = (1, 0.878, 0.541, 1)
         _InkColor ("Mürekkep", Color) = (0.078, 0.047, 0.110, 1)
+        _Flash ("Sınır parlaması: beyaza karışım (0-1)", Range(0, 1)) = 0
 
         _RoomClipRect ("Room Clip Rect (world minX,minY,maxX,maxY)", Vector) = (-100000,-100000,100000,100000)
         _RoomClipSoftness ("Room Clip Softness (world)", Float) = 0.25
@@ -36,7 +37,7 @@ Shader "Sprites/Custom/ClockRangePulse"
             #include "UnityCG.cginc"
             #include "RoomClip.cginc"
 
-            float _Progress, _Fade, _Radius, _Width, _EdgeWidthMul, _InkWidth;
+            float _Progress, _Fade, _Radius, _Width, _EdgeWidthMul, _InkWidth, _Flash;
             fixed4 _Color, _GlowColor, _InkColor;
 
             struct v2f
@@ -71,6 +72,7 @@ Shader "Sprites/Custom/ClockRangePulse"
                 float line_ = saturate((halfWidth + _InkWidth - fromLine) / aa + 0.5);
 
                 fixed4 ring = lerp(_Color, _GlowColor, atEdge);
+                ring.rgb = lerp(ring.rgb, 1.0, saturate(_Flash));
                 fixed4 col = lerp(_InkColor, ring, brass);
                 col.a *= line_ * (1.0 - saturate(_Fade)) * RoomClipMask(i.world);
                 return col;

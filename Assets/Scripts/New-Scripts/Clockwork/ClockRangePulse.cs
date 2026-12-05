@@ -20,6 +20,7 @@ namespace New_Scripts.Clockwork
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int GlowColorId = Shader.PropertyToID("_GlowColor");
         private static readonly int InkColorId = Shader.PropertyToID("_InkColor");
+        private static readonly int FlashId = Shader.PropertyToID("_Flash");
 
         // Quad'ın menzil dışında bıraktığı pay (dünya): halkanın dış yarısı ve konturu kırpılmasın.
         private const float QuadPad = 1f;
@@ -122,6 +123,8 @@ namespace New_Scripts.Clockwork
             _block.SetColor(ColorId, settings.color);
             _block.SetColor(GlowColorId, settings.edgeColor);
             _block.SetColor(InkColorId, settings.inkColor);
+            bool flashing = ClockPulseMath.IsEdgeFlash(_ages[slot], settings.spreadDuration, settings.edgeFlashDuration);
+            _block.SetFloat(FlashId, flashing ? settings.edgeFlashMix : 0f);
             target.SetPropertyBlock(_block);
             target.enabled = true;
             return true;

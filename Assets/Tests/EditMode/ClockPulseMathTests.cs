@@ -30,6 +30,53 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void ABumpRisesFromRestToOneAndReturns()
+        {
+            float highest = 0f, highestAt = 0f;
+            for (int i = 0; i <= 100; i++)
+            {
+                float value = ClockPulseMath.Bump(i / 100f);
+                Assert.GreaterOrEqual(value, -0.001f);
+                if (value > highest) { highest = value; highestAt = i / 100f; }
+            }
+
+            Assert.AreEqual(0f, ClockPulseMath.Bump(0f), 0.001f);
+            Assert.AreEqual(0f, ClockPulseMath.Bump(1f), 0.001f);
+            Assert.AreEqual(1f, highest, 0.02f);
+            Assert.Less(highestAt, 0.5f, "hızlı çıkar, yavaş iner");
+        }
+
+        [TestCase(0.84f, false)]
+        [TestCase(0.85f, true)]
+        [TestCase(0.9f, true)]
+        [TestCase(0.92f, false)]
+        public void TheEdgeFlashesBrieflyWhenTheWaveReachesTheRange(float age, bool flashing)
+        {
+            Assert.AreEqual(flashing, ClockPulseMath.IsEdgeFlash(age, 0.85f, 0.06f));
+        }
+
+        [TestCase(0f, 1f)]
+        [TestCase(0.1f, 1.6f)]
+        [TestCase(1.2f, 1f)]
+        [TestCase(5f, 1f)]
+        [TestCase(-1f, 1f)]
+        public void AGrabSwellsTheSwingThenSettlesBack(float age, float factor)
+        {
+            Assert.AreEqual(factor, ClockPulseMath.SwingBoost(age, 0.1f, 1.2f, 1.6f), 0.001f);
+        }
+
+        [Test]
+        public void TheSwellShrinksSteadilyWhileSettling()
+        {
+            float early = ClockPulseMath.SwingBoost(0.3f, 0.1f, 1.2f, 1.6f);
+            float late = ClockPulseMath.SwingBoost(0.9f, 0.1f, 1.2f, 1.6f);
+
+            Assert.Less(early, 1.6f);
+            Assert.Less(late, early);
+            Assert.Greater(late, 1f);
+        }
+
+        [Test]
         public void ANewWaveTakesAFreeSlotFirst()
         {
             Assert.AreEqual(1, ClockPulseMath.PickSlot(new[] { 0.3f, -1f, -1f }));

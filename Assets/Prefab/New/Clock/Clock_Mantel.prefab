@@ -415,6 +415,7 @@ GameObject:
   - component: {fileID: 8111833072333492942}
   - component: {fileID: 8772105027475468967}
   - component: {fileID: 9043353794231113900}
+  - component: {fileID: 8086650144560151555}
   m_Layer: 0
   m_Name: Clock_Mantel
   m_TagString: Untagged
@@ -490,6 +491,22 @@ MonoBehaviour:
   node: {fileID: 4380523497784451159}
   tickCue: {fileID: 11400000, guid: fccc394fa4b95d74eaf54a3cafafc31b, type: 2}
   sfxChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
+--- !u!114 &8086650144560151555
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4077048748811530048}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64fded545106ffd4397fb7fe78a1b774, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockJuice
+  settings: {fileID: 11400000, guid: 48c6be6556120c54a98749059098952c, type: 2}
+  pendulum: {fileID: 6005708963195256326}
+  dialRing: {fileID: 7447429303919968863}
+  body: {fileID: 7218344801335241331}
 --- !u!1 &5509049132119396725
 GameObject:
   m_ObjectHideFlags: 0

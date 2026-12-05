@@ -23,16 +23,44 @@ namespace New_Scripts.Clockwork
 
         private Quaternion _baseRotation;
         private float _lastTime;
+        private float _swellAge = -1f;
+        private float _swellRise;
+        private float _swellDuration;
+        private float _swellMultiplier = 1f;
+
+        /// <summary>O an genliğe uygulanan çarpan (<see cref="Swell"/>); sallanma yokken 1.</summary>
+        public float SwingScale { get; private set; } = 1f;
+
+        /// <summary>Genliği bir an büyütür ve sönerek normale döndürür; ritim (tik anları) değişmez.</summary>
+        public void Swell(float multiplier, float rise, float duration)
+        {
+            _swellMultiplier = multiplier;
+            _swellRise = rise;
+            _swellDuration = duration;
+            _swellAge = 0f;
+        }
 
         private void Awake() => _baseRotation = transform.localRotation;
 
         // Oda uyurken biriken uçlar uyanışta tik sayılmaz.
-        private void OnEnable() => _lastTime = Time.time;
+        private void OnEnable()
+        {
+            _lastTime = Time.time;
+            _swellAge = -1f;
+            SwingScale = 1f;
+        }
 
         private void Update()
         {
             float time = Time.time;
-            float angle = amplitude * Mathf.Sin(2f * Mathf.PI * (time / period + phase));
+            if (_swellAge >= 0f)
+            {
+                _swellAge += Time.deltaTime;
+                SwingScale = ClockPulseMath.SwingBoost(_swellAge, _swellRise, _swellDuration, _swellMultiplier);
+                if (_swellAge >= _swellDuration) _swellAge = -1f;
+            }
+
+            float angle = amplitude * SwingScale * Mathf.Sin(2f * Mathf.PI * (time / period + phase));
             transform.localRotation = _baseRotation * Quaternion.Euler(0f, 0f, angle);
 
             int ticks = ClockPendulumMath.CountTicks(_lastTime, time, period, phase, out int direction);

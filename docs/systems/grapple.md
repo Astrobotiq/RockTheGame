@@ -163,6 +163,17 @@ Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birle
 - **Sıralama:** `RangePulse` kendi `SortingGroup`'u ile (`sortAtRoot`, Background -30) saatin grubundan (Background -40) ayrıdır: dalga saat gövdelerinin üstünde, platformların ve oyuncunun altındadır. Quad'lar `RoomClippedRenderer` ile odanın dışına taşmaz.
 - Hit-stop'ta dalga donar; oda uyuyunca dalgalar silinir.
 - **Tik sesi:** `ClockTickAudio` her tikte saatin cue'sunu (`Assets/Audio/SO/Clocks/Clock-Tick-*`, SFX grubu, düzey 0.35) SFX kanalından 2B çalar; "tak" perdesi ×0.92. Düzey oyuncunun node'a uzaklığıyla: menzil (10) içinde tam, 30 birimde ve ötesinde hiç çalmaz (`ClockPulseMath.TickVolume`). Titreşim yok. Klipler uzun kayıtlardan kesilmiş tek tiklerdir (`Tick_*_One.wav`, bkz. [`../ses-kunyesi-saatler.md`](../ses-kunyesi-saatler.md)).
+- **His katmanı (`ClockJuice`, saat kökünde; değerler `ClockPulseSettings.asset`'te):**
+
+  | | Ne | Ne zaman | Değer |
+  |---|---|---|---|
+  | J1 | Kadran halkası nabzı | her tik | ölçek ×1.08, 0.18 sn (`ClockPulseMath.Bump`, `FairyJuiceMath.PopScale` eğrisi) |
+  | J2 | `Visual` geri tepmesi | her tik | 0.03 birim aşağı, yay sertlik 400 / sönüm 22 |
+  | J3 | Dalga menzile varınca parlama | yayılma bitince | 0.06 sn, halka rengi beyaza %40 (`_Flash`) |
+  | J4 | Tutunma vurgusu | kanca node'a tutununca (`IGrabReactive`) | sarkaç genliği ×1.6 (0.12 sn'de çıkar, 1.2 sn'de söner; `ClockPendulum.Swell`), bir tik ×1.41 ses ve ×1.12 perde, tik beklemeden bir dalga |
+  | J5 | Bırakınca nabız | kol node'u bırakınca | J1 ile aynı |
+
+  Kamera sarsıntısı, hitstop ve titreşim yok. Mantel/Alarm'da görünen sarkaç olmadığı için J4'ün genlik kısmı görünmez.
 - **Test düzeni:** `RoomNew-ClockTest` (oda 106, `TestRooms.unity`), 8 saat.
 
 ## Tunable'lar (`PlayerStats.asset`)
@@ -224,4 +235,4 @@ Sahnedeki `NodeDetector`: `detectionRadius` 10, `minimumDotProduct` 0.5.
 
 ## Testler
 
-`ArmShapeMathTests`, `FullRotationTrackerTests`, `SpiralDriveMathTests`, `SpiralReverseCounterTests`, `SwingRulesTests`, `SlingshotRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`. Kurallar: [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md).
+`ArmShapeMathTests`, `ClockPendulumMathTests`, `ClockPulseMathTests`, `FullRotationTrackerTests`, `SpiralDriveMathTests`, `SpiralReverseCounterTests`, `SwingRulesTests`, `SlingshotRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`. Kurallar: [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md).

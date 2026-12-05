@@ -1,6 +1,6 @@
 # Kanca ailesi: swing, dual swing, slingshot, dönen node, spiral node
 
-*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-11-29 (halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
+*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-12-05 (saat node'u: kadran halkası ve menzil dalgası; 2026-11-29: halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
 
 ## Tasarım niyeti
 
@@ -152,6 +152,17 @@ Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birle
   - Dış halkalar zaten saydama söndüğünden, az örtüşen çiftlerde (20 birim civarı) birleşme çok hafiftir.
   - Dönen node'un ilerleme halkası yanındaki daha büyük bir halkaya bağlanırsa, büyüğün sahiplendiği bölgede ilerleme görünmez (bugün hiçbir odada komşusu yok).
   - Üç ve daha fazla halkanın kesiştiği noktada küçük bir süreksizlik olabilir (smooth-min sıraya bağlı).
+
+### Saat node'u (yalnızca görsel ve ses)
+
+`Assets/Prefab/New/Clock/` altındaki 8 saatin kanca node'u saatin kadranındadır. Collider (yarıçap 0.5), `Grapple` katmanı ve `NodeDetector` kuralları öteki node'larla aynıdır. Plan: [`../saat-node-dalga-plani.md`](../saat-node-dalga-plani.md).
+
+- **Kadran halkası:** `Node/Circle-BG` ölçeği 3.66 (kadran yarıçapı 1.5 birim); renk dizisi kadranı doldurur, Roma rakamları üstünde durur. Kalıcı menzil halkası yoktur.
+- **Tik:** `ClockPendulum.Ticked` sarkaç her uca vardığında (+1 sağ, -1 sol) gelir; uç sayımı `ClockPendulumMath.CountTicks`. Mantel ve Alarm'ın görünen sarkacı yok: boş `Ticker` objesinde `amplitude` 0, `period` 2 (1 sn'de bir tik).
+- **Menzil dalgası:** `ClockRangePulse` (saat kökünde) her tikte `RangePulse/Wave0–2` havuzundan bir quad'ı node merkezinden yayar; çalışma anında obje üretilmez, hepsi doluysa en yaşlısı yeniden başlar. Menzil `NodeDetector.DetectionRadius`'tan okunur. `ClockRangePulse.shader` (stil A): mürekkep konturlu pirinç halka, ease-out cubic, menzilde ×1.4 kalınlık ve `#FFE08A`, sonra söner. Ayarlar `Clock/ClockPulseSettings.asset` (0.85 sn yayılma + 0.25 sn sönme, 0.3 birim).
+- **Sıralama:** `RangePulse` kendi `SortingGroup`'u ile (`sortAtRoot`, Background -30) saatin grubundan (Background -40) ayrıdır: dalga saat gövdelerinin üstünde, platformların ve oyuncunun altındadır. Quad'lar `RoomClippedRenderer` ile odanın dışına taşmaz.
+- Hit-stop'ta dalga donar; oda uyuyunca dalgalar silinir.
+- **Test düzeni:** `RoomNew-ClockTest` (oda 106, `TestRooms.unity`), 8 saat.
 
 ## Tunable'lar (`PlayerStats.asset`)
 

@@ -19,6 +19,16 @@ namespace RockTheGame.Tests
             Assert.AreEqual(fade, f, 0.001f);
         }
 
+        [TestCase(0f, 1f)]
+        [TestCase(10f, 1f)]
+        [TestCase(20f, 0.5f)]
+        [TestCase(30f, 0f)]
+        [TestCase(80f, 0f)]
+        public void TickVolumeIsFullInsideTheRangeAndFadesOutWithDistance(float distance, float volume)
+        {
+            Assert.AreEqual(volume, ClockPulseMath.TickVolume(distance, 10f, 30f), 0.001f);
+        }
+
         [Test]
         public void ANewWaveTakesAFreeSlotFirst()
         {

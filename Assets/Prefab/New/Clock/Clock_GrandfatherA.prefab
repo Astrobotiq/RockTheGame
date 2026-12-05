@@ -331,6 +331,7 @@ GameObject:
   - component: {fileID: 3019132893757844526}
   - component: {fileID: 9111899896133559605}
   - component: {fileID: 1673134989102309788}
+  - component: {fileID: 4072054493095079314}
   m_Layer: 0
   m_Name: Clock_GrandfatherA
   m_TagString: Untagged
@@ -388,6 +389,23 @@ MonoBehaviour:
   - {fileID: 4965928085501720306}
   - {fileID: 3127860521524527716}
   - {fileID: 6753485688890434653}
+--- !u!114 &4072054493095079314
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3442985215195032533}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e3f825c663ee4a43a0fac4b1ca165bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockTickAudio
+  settings: {fileID: 11400000, guid: 48c6be6556120c54a98749059098952c, type: 2}
+  pendulum: {fileID: 106024296227748931}
+  node: {fileID: 5404713369954904254}
+  tickCue: {fileID: 11400000, guid: 2ddc2503f6ec62f4abcb0b0764106a39, type: 2}
+  sfxChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
 --- !u!1 &3637764139510442145
 GameObject:
   m_ObjectHideFlags: 0

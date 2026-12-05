@@ -162,6 +162,7 @@ Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birle
 - **Menzil dalgası:** `ClockRangePulse` (saat kökünde) her tikte `RangePulse/Wave0–2` havuzundan bir quad'ı node merkezinden yayar; çalışma anında obje üretilmez, hepsi doluysa en yaşlısı yeniden başlar. Menzil `NodeDetector.DetectionRadius`'tan okunur. `ClockRangePulse.shader` (stil A): mürekkep konturlu pirinç halka, ease-out cubic, menzilde ×1.4 kalınlık ve `#FFE08A`, sonra söner. Ayarlar `Clock/ClockPulseSettings.asset` (0.85 sn yayılma + 0.25 sn sönme, 0.3 birim).
 - **Sıralama:** `RangePulse` kendi `SortingGroup`'u ile (`sortAtRoot`, Background -30) saatin grubundan (Background -40) ayrıdır: dalga saat gövdelerinin üstünde, platformların ve oyuncunun altındadır. Quad'lar `RoomClippedRenderer` ile odanın dışına taşmaz.
 - Hit-stop'ta dalga donar; oda uyuyunca dalgalar silinir.
+- **Tik sesi:** `ClockTickAudio` her tikte saatin cue'sunu (`Assets/Audio/SO/Clocks/Clock-Tick-*`, SFX grubu, düzey 0.35) SFX kanalından 2B çalar; "tak" perdesi ×0.92. Düzey oyuncunun node'a uzaklığıyla: menzil (10) içinde tam, 30 birimde ve ötesinde hiç çalmaz (`ClockPulseMath.TickVolume`). Titreşim yok. Klipler uzun kayıtlardan kesilmiş tek tiklerdir (`Tick_*_One.wav`, bkz. [`../ses-kunyesi-saatler.md`](../ses-kunyesi-saatler.md)).
 - **Test düzeni:** `RoomNew-ClockTest` (oda 106, `TestRooms.unity`), 8 saat.
 
 ## Tunable'lar (`PlayerStats.asset`)

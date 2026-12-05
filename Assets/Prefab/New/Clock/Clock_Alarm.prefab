@@ -102,6 +102,7 @@ GameObject:
   - component: {fileID: 1054804787930633684}
   - component: {fileID: 8883189411798929258}
   - component: {fileID: 6681093334542827842}
+  - component: {fileID: 4241222379296902011}
   m_Layer: 0
   m_Name: Clock_Alarm
   m_TagString: Untagged
@@ -160,6 +161,23 @@ MonoBehaviour:
   - {fileID: 7553785423061042725}
   - {fileID: 8436914596339104945}
   - {fileID: 8917381792782917684}
+--- !u!114 &4241222379296902011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1196564428570712716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e3f825c663ee4a43a0fac4b1ca165bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockTickAudio
+  settings: {fileID: 11400000, guid: 48c6be6556120c54a98749059098952c, type: 2}
+  pendulum: {fileID: 6488468477800362851}
+  node: {fileID: 1812530595559757659}
+  tickCue: {fileID: 11400000, guid: 986238f6bb290b24eba282ddf8583dd5, type: 2}
+  sfxChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
 --- !u!1 &2361324236999759195
 GameObject:
   m_ObjectHideFlags: 0

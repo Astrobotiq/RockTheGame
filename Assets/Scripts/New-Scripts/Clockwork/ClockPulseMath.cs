@@ -16,6 +16,10 @@ namespace New_Scripts.Clockwork
             return age < duration + hold;
         }
 
+        /// <summary>Tik sesinin mesafeye göre düzeyi: <paramref name="fullWithin"/> içinde 1, <paramref name="silentAt"/>'ta 0, arada doğrusal.</summary>
+        public static float TickVolume(float distance, float fullWithin, float silentAt) =>
+            Mathf.InverseLerp(Mathf.Max(silentAt, fullWithin + 1e-3f), fullWithin, distance);
+
         /// <summary>Yeni dalganın yuvası: boş (yaşı negatif) ilk yuva, hepsi doluysa en yaşlısı.</summary>
         public static int PickSlot(float[] ages)
         {

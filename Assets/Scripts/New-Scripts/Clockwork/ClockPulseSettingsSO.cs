@@ -22,5 +22,11 @@ namespace New_Scripts.Clockwork
         public Color inkColor = new Color32(0x14, 0x0C, 0x1C, 0xFF);
         [Tooltip("NodeDetector bulunamazsa kullanılan menzil.")]
         [Min(0.1f)] public float fallbackRange = 10f;
+
+        [Header("Tik sesi")]
+        [Tooltip("Oyuncu bu uzaklıktan ötede tiki duymaz; menzil içinde tam ses (dünya birimi).")]
+        [Min(0.1f)] public float tickSilentDistance = 30f;
+        [Tooltip("Sol uçtaki 'tak'ın perdesi; sağ uçtaki 'tik' 1.")]
+        [Range(0.5f, 1.5f)] public float takPitch = 0.92f;
     }
 }

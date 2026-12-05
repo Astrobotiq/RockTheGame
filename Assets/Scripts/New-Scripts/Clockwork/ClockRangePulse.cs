@@ -38,6 +38,12 @@ namespace New_Scripts.Clockwork
         /// <summary>O an görünen dalga sayısı.</summary>
         public int ActiveWaves { get; private set; }
 
+        /// <summary>Dalganın durduğu yarıçap: oyuncunun kanca menzili (dünya birimi).</summary>
+        public float Range => _range;
+
+        /// <summary>Menzili okunan oyuncu; sahnede yoksa null.</summary>
+        public Transform Player { get; private set; }
+
         private void Awake()
         {
             _ages = new float[waves.Length];
@@ -49,7 +55,11 @@ namespace New_Scripts.Clockwork
         private void Start()
         {
             NodeDetector detector = FindFirstObjectByType<NodeDetector>();
-            if (detector != null) _range = detector.DetectionRadius;
+            if (detector != null)
+            {
+                _range = detector.DetectionRadius;
+                Player = detector.transform;
+            }
             else Debug.LogWarning($"{name}: NodeDetector yok, dalga yedek menzili kullanıyor ({_range}).", this);
         }
 

@@ -4,6 +4,8 @@
 
 Dosyalar: `Assets/Audio/SFX/Clocks/`. Seçim etiket, puan, indirme sayısı ve süreye göre yapıldı; hiçbiri dinlenmedi. Son eleme kulakla yapılmalı.
 
+**Tek tikler (`Tick_*_One.wav`):** oyunda saat tikinde çalınanlar bunlardır; aynı adlı uzun kayıttan tek bir vuruş kesilip tepe düzeyi eşitlenmiş, mono WAV yapılmıştır. Lisans ve yazar kaynak satırdakiyle aynıdır. Saat → kaynak: Wall `WallClock`, GrandfatherA `GrandfatherLoop`, GrandfatherB `OldSequence`, GothicWood ve GothicStone (perde 0.8) `SlowedTabletop`, Cuckoo `PocketWatch`, Mantel ve Alarm (perde 1.25) `FastTimer`.
+
 **Lisanslar:** CC0 için künye gerekmez. **CC-BY** olanlar oyunun jeneriğinde yazar adıyla anılmalı (ör. "Alarm clock ringing by joedeshon, freesound.org, CC BY"). NC (ticari olmayan) lisanslı hiçbir ses alınmadı.
 
 | Dosya | Rol | Süre | Lisans | Yazar | Freesound |

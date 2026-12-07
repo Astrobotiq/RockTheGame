@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using New_Scripts.Multiplayer.Messages;
+using UnityEngine;
 
 namespace New_Scripts.Multiplayer.Session
 {
@@ -12,6 +13,7 @@ namespace New_Scripts.Multiplayer.Session
     public sealed class RaceSession
     {
         private readonly HashSet<int> _capturedRooms = new HashSet<int>();
+        private int _lastTrapId;
 
         public RaceMode Mode { get; }
         public int LocalRoomId { get; private set; }
@@ -46,6 +48,11 @@ namespace New_Scripts.Multiplayer.Session
         public event Action<int> OpponentFlagCountChanged;
         /// <summary>Rakip yarışı bitirdi; argüman rakibin süresi.</summary>
         public event Action<float> OpponentFinishedRace;
+
+        /// <summary>Rakip bu oyuncunun dünyasına dash tuzağı kurdu.</summary>
+        public event Action<DashTrapMessage> TrapReceived;
+        /// <summary>Yolladığımız tuzak rakibi öldürdü; argüman tuzak kimliği.</summary>
+        public event Action<int> OpponentSprungTrap;
 
         public RaceSession(RaceMode mode, int startRoomId = RaceRules.FirstRoomId)
         {
@@ -97,6 +104,18 @@ namespace New_Scripts.Multiplayer.Session
 
         private int Rank(int roomId) => RaceRules.ProgressRank(roomId, NeighborRoomsOf?.Invoke(roomId));
 
+        /// <summary>Bir tuzak hakkı harcayıp yollanacak mesajı üretir; hak yoksa boş.</summary>
+        public IReadOnlyList<IRaceMessage> CreateDashTrap(int roomId, Vector2 start, Vector2 end)
+        {
+            if (LocalFinished || LocalTrapCharges <= 0) return Array.Empty<IRaceMessage>();
+
+            LocalTrapCharges--;
+            return new IRaceMessage[]
+            {
+                new DashTrapMessage { TrapId = ++_lastTrapId, RoomId = roomId, Start = start, End = end }
+            };
+        }
+
         public IReadOnlyList<IRaceMessage> OnLocalFinished(float elapsedSeconds)
         {
             if (LocalFinished) return Array.Empty<IRaceMessage>();
@@ -141,6 +160,12 @@ namespace New_Scripts.Multiplayer.Session
                     OpponentEarnedTrap = false;
                     // Hedefi alıcı belirler: gecikme sırasında oda değişmiş olabilir, gönderenin TargetRoomId'si yalnız bilgi.
                     if (TryGetPenaltyTarget(out _)) PenaltyReceived?.Invoke();
+                    break;
+                case DashTrapMessage trap:
+                    if (Mode == RaceMode.Race && !LocalFinished) TrapReceived?.Invoke(trap);
+                    break;
+                case TrapSprungMessage sprung:
+                    OpponentSprungTrap?.Invoke(sprung.TrapId);
                     break;
                 case ProgressSyncMessage sync:
                     SetOpponentRoom(sync.RoomId);

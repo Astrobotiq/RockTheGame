@@ -78,6 +78,17 @@ namespace New_Scripts.Multiplayer.Messages
                 case DeathMessage death:
                     WritePose(writer, death.Killer);
                     break;
+                case DashTrapMessage trap:
+                    writer.Write(trap.TrapId);
+                    writer.Write(trap.RoomId);
+                    writer.Write(trap.Start.x);
+                    writer.Write(trap.Start.y);
+                    writer.Write(trap.End.x);
+                    writer.Write(trap.End.y);
+                    break;
+                case TrapSprungMessage sprung:
+                    writer.Write(sprung.TrapId);
+                    break;
                 default:
                     throw new ArgumentException($"Bilinmeyen mesaj tipi: {message.GetType().Name}", nameof(message));
             }
@@ -148,6 +159,18 @@ namespace New_Scripts.Multiplayer.Messages
                         break;
                     case RaceMessageType.Leave:
                         message = new LeaveMessage();
+                        break;
+                    case RaceMessageType.DashTrap:
+                        message = new DashTrapMessage
+                        {
+                            TrapId = reader.ReadInt32(),
+                            RoomId = reader.ReadInt32(),
+                            Start = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
+                            End = new Vector2(reader.ReadSingle(), reader.ReadSingle())
+                        };
+                        break;
+                    case RaceMessageType.TrapSprung:
+                        message = new TrapSprungMessage { TrapId = reader.ReadInt32() };
                         break;
                     default:
                         return false;

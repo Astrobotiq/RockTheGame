@@ -11,6 +11,7 @@ using New_Scripts.Multiplayer.Penalty;
 using New_Scripts.Multiplayer.Save;
 using New_Scripts.Multiplayer.Session;
 using New_Scripts.Multiplayer.Transport;
+using New_Scripts.Multiplayer.Trap;
 using New_Scripts.Player;
 using New_Scripts.Player.Visual;
 using UnityEngine;
@@ -48,6 +49,7 @@ namespace New_Scripts.Multiplayer
         private readonly List<RaceFlag> _flags = new List<RaceFlag>();
         private PenaltyHandler _penalty;
         private RaceHud _hud;
+        private DashTrapRecorder _trapRecorder;
         private readonly Dictionary<int, Room> _rooms = new Dictionary<int, Room>();
 
         // persistentDataPath kurucuda okunamaz (Unity); ilk kullanımda kurulur.
@@ -500,6 +502,10 @@ namespace New_Scripts.Multiplayer
             SetUpFlags();
             SetUpFinish();
 
+            if (Session.Mode == RaceMode.Race)
+                _trapRecorder = DashTrapRecorder.Create(_player, Session, RoomById,
+                    () => _penalty != null && _penalty.IsInBubble, Send);
+
             _hud = RaceHud.Create(this);
 
             // Geri sayım boyunca oyuncu donuk; ceza da bu sırada bekler (PenaltyHandler.IsPlayerBusy).
@@ -507,6 +513,8 @@ namespace New_Scripts.Multiplayer
 
             if (_resumeRoomId > 0) PlaceAtResumeRoomAsync(_resumeRoomId).Forget();
         }
+
+        private Room RoomById(int roomId) => _rooms.TryGetValue(roomId, out Room room) ? room : null;
 
         private IEnumerable<int> NeighborIdsOf(int roomId) =>
             _rooms.TryGetValue(roomId, out Room room) && room != null && room.NeighborRooms != null
@@ -640,6 +648,8 @@ namespace New_Scripts.Multiplayer
             DestroyOwned(_outline);
             DestroyOwned(_broadcaster);
             DestroyOwned(_hud);
+            DestroyOwned(_trapRecorder);
+            _trapRecorder = null;
             DestroyOwned(_finishLine);
             _finishLine = null;
             foreach (var flag in _flags) DestroyOwned(flag);
@@ -671,6 +681,8 @@ namespace New_Scripts.Multiplayer
                 case RoomEnteredMessage r: return $"RoomEntered {r.RoomId}";
                 case FlagCapturedMessage f: return $"FlagCaptured oda {f.RoomId}, sayaç {f.NewCount}";
                 case PenaltyMessage p: return $"Penalty → {p.TargetRoomId}";
+                case DashTrapMessage t: return $"DashTrap {t.TrapId} oda {t.RoomId}, {t.Start} → {t.End}";
+                case TrapSprungMessage s: return $"TrapSprung {s.TrapId}";
                 case ProgressSyncMessage s: return $"ProgressSync oda {s.RoomId}, sayaç {s.FlagCount}";
                 case FinishedMessage f: return $"Finished {f.ElapsedSeconds:0.0} sn";
                 default: return message.Type.ToString();

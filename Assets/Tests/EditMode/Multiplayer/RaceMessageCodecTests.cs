@@ -223,9 +223,9 @@ namespace RockTheGame.Tests.Multiplayer
         }
 
         [Test]
-        public void ProtocolVersion_IsSix_AfterBubbleBit()
+        public void ProtocolVersion_IsSeven_AfterDashTrap()
         {
-            Assert.AreEqual(6, New_Scripts.Multiplayer.RaceProtocol.Version);
+            Assert.AreEqual(7, New_Scripts.Multiplayer.RaceProtocol.Version);
         }
 
         [Test]

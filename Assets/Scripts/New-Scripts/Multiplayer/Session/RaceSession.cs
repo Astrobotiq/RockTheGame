@@ -18,6 +18,18 @@ namespace New_Scripts.Multiplayer.Session
         public int LocalFlagCount { get; private set; }
         public IReadOnlyCollection<int> LocalCapturedRoomIds => _capturedRooms;
         public bool LocalFinished { get; private set; }
+        /// <summary>Harcanmamış dash tuzağı hakkı (öndeyken alınan her 3. bayrak bir hak; birikir).</summary>
+        public int LocalTrapCharges { get; private set; }
+        /// <summary>Yerel oyuncunun son 3. bayrağı ceza yerine tuzak hakkı verdi (HUD ceza bandını göstermez).</summary>
+        public bool LocalEarnedTrap { get; private set; }
+        /// <summary>Rakibin son 3. bayrağıyla ceza gelmedi, yani tuzak hakkı aldı.</summary>
+        public bool OpponentEarnedTrap { get; private set; }
+
+        /// <summary>
+        /// Oda kimliğinden komşu kimlikleri (iki taraf aynı sahneyi oynar, rakibinki de buradan okunur).
+        /// Boşsa her oda ana yolda sayılır.
+        /// </summary>
+        public Func<int, IEnumerable<int>> NeighborRoomsOf { get; set; }
 
         /// <summary>0 = henüz bilinmiyor.</summary>
         public int OpponentRoomId { get; private set; }
@@ -70,13 +82,20 @@ namespace New_Scripts.Multiplayer.Session
             if (LocalFlagCount >= RaceRules.FlagsPerPenalty)
             {
                 LocalFlagCount = 0;
-                // Ceza her zaman yollanır; boşa gidip gitmediğine alıcı karar verir (ilk odadaysa işlemez).
+                LocalEarnedTrap = IsLocalAhead();
+                if (LocalEarnedTrap) LocalTrapCharges++;
+                // Önde değilse ceza her zaman yollanır; boşa gidip gitmediğine alıcı karar verir (ilk odadaysa işlemez).
                 // Burada bilinen oda eski olabilir (RoomEntered yolda); TargetRoomId yalnız bilgi.
-                sent.Add(new PenaltyMessage { TargetRoomId = Math.Max(0, OpponentRoomId - 1) });
+                else sent.Add(new PenaltyMessage { TargetRoomId = Math.Max(0, OpponentRoomId - 1) });
             }
 
             return sent;
         }
+
+        /// <summary>Karar 3. bayrak anında verilir; rakibin odası bilinmiyorsa önde sayılmaz.</summary>
+        private bool IsLocalAhead() => OpponentRoomId > 0 && Rank(LocalRoomId) > Rank(OpponentRoomId);
+
+        private int Rank(int roomId) => RaceRules.ProgressRank(roomId, NeighborRoomsOf?.Invoke(roomId));
 
         public IReadOnlyList<IRaceMessage> OnLocalFinished(float elapsedSeconds)
         {
@@ -111,9 +130,15 @@ namespace New_Scripts.Multiplayer.Session
                 case FlagCapturedMessage flag:
                     // Gönderen 3. bayrakta kendi sayacını sıfırladı; buradaki kopya da sıfırlanır (HUD önce 3'ü görür).
                     SetOpponentFlagCount(flag.NewCount);
-                    if (flag.NewCount >= RaceRules.FlagsPerPenalty) SetOpponentFlagCount(0);
+                    if (flag.NewCount >= RaceRules.FlagsPerPenalty)
+                    {
+                        SetOpponentFlagCount(0);
+                        // Ceza geliyorsa hemen ardından gelir (güvenilir, sıralı) ve bunu geri alır.
+                        OpponentEarnedTrap = true;
+                    }
                     break;
                 case PenaltyMessage _:
+                    OpponentEarnedTrap = false;
                     // Hedefi alıcı belirler: gecikme sırasında oda değişmiş olabilir, gönderenin TargetRoomId'si yalnız bilgi.
                     if (TryGetPenaltyTarget(out _)) PenaltyReceived?.Invoke();
                     break;

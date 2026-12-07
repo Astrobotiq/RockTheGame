@@ -48,6 +48,7 @@ namespace New_Scripts.Multiplayer
         private readonly List<RaceFlag> _flags = new List<RaceFlag>();
         private PenaltyHandler _penalty;
         private RaceHud _hud;
+        private readonly Dictionary<int, Room> _rooms = new Dictionary<int, Room>();
 
         // persistentDataPath kurucuda okunamaz (Unity); ilk kullanımda kurulur.
         private RaceSaveStore _storeInstance;
@@ -486,6 +487,11 @@ namespace New_Scripts.Multiplayer
             _outline = GhostOutlineView.Create(_broadcaster.Surfaces, GhostOutlineSettingsSO.Load());
             DontDestroyOnLoad(_outline.gameObject);
 
+            _rooms.Clear();
+            foreach (var room in FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                _rooms[room.RoomId] = room;
+            Session.NeighborRoomsOf = NeighborIdsOf;
+
             _penalty = PenaltyHandler.Create(Session, _player);
             Session.PenaltyReceived += _penalty.Enqueue;
             // Rakip, ceza balonundaki oyuncuyu hayaletinde balonla görsün (snapshot InBubble biti).
@@ -501,6 +507,11 @@ namespace New_Scripts.Multiplayer
 
             if (_resumeRoomId > 0) PlaceAtResumeRoomAsync(_resumeRoomId).Forget();
         }
+
+        private IEnumerable<int> NeighborIdsOf(int roomId) =>
+            _rooms.TryGetValue(roomId, out Room room) && room != null && room.NeighborRooms != null
+                ? room.NeighborRooms.Where(n => n != null).Select(n => n.RoomId)
+                : null;
 
         /// <summary>
         /// Kayıtlı yarışa devam: LevelBootstrapper.Start oyuncuyu başlangıç odasına koyduktan sonra kayıttaki odanın

@@ -548,11 +548,31 @@ namespace New_Scripts.Multiplayer
         {
             _trapRecorder = DashTrapRecorder.Create(_player, Session, RoomById,
                 () => _penalty != null && _penalty.IsInBubble, Send);
+            _trapRecorder.TrapPlaced += OnTrapPlaced;
+            Session.OpponentSprungTrap += OnOpponentSprungTrap;
 
             // Tuzak rakibin renginde: 1. oyuncu (host) mavi, 2. oyuncu kırmızı (sonuç ekranı ve pist şeridiyle aynı).
             var theme = UiThemeSO.Load();
             _trapField = DashTrapField.Create(Session, _player.GetComponent<PlayerHealth>(), RoomById,
                 Flow.IsHost ? theme.Red : theme.Blue, Send);
+        }
+
+        private static void OnTrapPlaced(Vector2 start, Vector2 end)
+        {
+            var settings = DashTrapSettingsSO.Load();
+            if (settings != null) DashTrapMarker.Create(settings, GhostOutlineSettingsSO.Load(), start, end);
+        }
+
+        private void OnOpponentSprungTrap(int trapId)
+        {
+            if (_hud != null) _hud.ShowTrapSprung();
+
+            var settings = DashTrapSettingsSO.Load();
+            if (settings == null) return;
+            if (settings.sprungCue != null && settings.sfxPlayChannel != null)
+                settings.sfxPlayChannel.RaisePlayEvent(settings.sprungCue);
+            if (settings.vibration != null && settings.vibration.SprungProfile.duration > 0f && HapticManager.Instance != null)
+                HapticManager.Instance.Vibrate(settings.vibration.SprungProfile);
         }
 
         private void SetUpFlags()
@@ -655,6 +675,7 @@ namespace New_Scripts.Multiplayer
             }
 
             if (_penalty != null && Session != null) Session.PenaltyReceived -= _penalty.Enqueue;
+            if (Session != null) Session.OpponentSprungTrap -= OnOpponentSprungTrap;
             DestroyOwned(_penalty);
             DestroyOwned(_ghost);
             DestroyOwned(_outline);

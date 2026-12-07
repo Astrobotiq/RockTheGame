@@ -1,6 +1,6 @@
 # Çok oyunculu
 
-*GDD §9. Durum: **tasarım onaylandı; MP 1–9 kodda** (mesajlar, `RaceSession` kuralları, Unity Transport ve Steam taşıyıcıları, lobi ve Steam daveti, rakip hayaleti, bayraklar, ceza, geri sayım, HUD, kayıt, devam etme, kopma, bitiş ve sonuç). **Steam bağlantısı iki bilgisayarda henüz denenmedi** (MP 0). Son kod doğrulaması: 2026-11-24 (balon cezası BB1–BB2, BB4–BB6: iris yerine balonla taşınma, shader'lı balon, ses/titreşim, rakibin görmesi, protokol v6; önceki: yarış kaydı sistemi kapatıldı, ceza sonrası açık başlayan kapılar; 2026-11-23 hayalet platform/tehlike konturu, snapshot taşıyıcı/node ve Death mesajı, protokol v4; ceza sonrası oda sıfırlama; önceki: 2026-11-14 Steam ilk deneme, kayıt ayrımı, linger, lobi bekleme ve varış animasyonu).*
+*GDD §9. Durum: **tasarım onaylandı; MP 1–9 kodda** (mesajlar, `RaceSession` kuralları, Unity Transport ve Steam taşıyıcıları, lobi ve Steam daveti, rakip hayaleti, bayraklar, ceza, geri sayım, HUD, kayıt, devam etme, kopma, bitiş ve sonuç). **Steam bağlantısı iki bilgisayarda henüz denenmedi** (MP 0). Son kod doğrulaması: 2026-12-07 (dash tuzağı DT1–DT4: protokol v7; PlayMode ve iki pencere denemesi bekliyor; önceki: 2026-11-24 balon cezası BB1–BB2, BB4–BB6: iris yerine balonla taşınma, shader'lı balon, ses/titreşim, rakibin görmesi, protokol v6; önceki: yarış kaydı sistemi kapatıldı, ceza sonrası açık başlayan kapılar; 2026-11-23 hayalet platform/tehlike konturu, snapshot taşıyıcı/node ve Death mesajı, protokol v4; ceza sonrası oda sıfırlama; önceki: 2026-11-14 Steam ilk deneme, kayıt ayrımı, linger, lobi bekleme ve varış animasyonu).*
 
 ## Tasarım niyeti
 
@@ -16,9 +16,9 @@
 | Modlar | **Yarış** ve **birlikte** ilk sürümden itibaren var, lobide seçilir. Altyapı aynı; birlikte modunda bayrak ve ceza kapalı. |
 | Yarışın uzunluğu | Oyunun tamamı (60 oda). |
 | Bayrak | Her odanın sonunda bir bayrak. Her oyuncu her odanın bayrağını **bir kez** alabilir (yoksa geri gönderilen oyuncu aynı bayrağı tekrar toplar). |
-| Ceza | **Otomatik.** 3. bayrakta rakip bir önceki odanın (`RoomId - 1`) başlangıç checkpoint'ine gider, sayaç 0'a döner. Rakip oda 1'deyse ceza boşa gider. |
+| Ceza | **Otomatik.** 3. bayrakta sayaç 0'a döner. Gönderen **aynı odada ya da gerideyse** rakip bir önceki odanın başlangıç checkpoint'ine gider (rakip oda 1'deyse boşa gider). Gönderen **öndeyse** ceza yok, bir **dash tuzağı hakkı** kazanır (aşağıda "Dash tuzağı"). |
 | Bağlantı koparsa | Yarış kaydedilir, aynı iki kişi sonra kaldıkları yerden devam eder. |
-| Ceza hedefi | **Alıcı belirler.** Gönderen 3. bayrakta cezayı her zaman yollar (bildiği oda eski olabilir); `PenaltyMessage.TargetRoomId` yalnız bilgi. Alıcı cezayı **uyguladığı an** kendi odasının bir öncesine gider (`RaceSession.TryGetPenaltyTarget`); ceza oda geçişi ya da respawn sırasında bekletilirse hedef o sırada değişmiş olabilir. İlk odadaki, birlikte modundaki ya da bitirmiş oyuncuya ceza işlemez. Rakibin bayrak sayacı da 3'te alıcıda 0'a döner. |
+| Ceza hedefi | **Alıcı belirler.** Gönderen önde değilse cezayı her zaman yollar (bildiği oda eski olabilir); `PenaltyMessage.TargetRoomId` yalnız bilgi. Alıcı cezayı **uyguladığı an** kendi odasının bir öncesine gider (`RaceSession.TryGetPenaltyTarget`); ceza oda geçişi ya da respawn sırasında bekletilirse hedef o sırada değişmiş olabilir. İlk odadaki, birlikte modundaki ya da bitirmiş oyuncuya ceza işlemez. Rakibin bayrak sayacı da 3'te alıcıda 0'a döner. |
 | Rakibin odası | Yalnız güvenilir mesajlardan (`RoomEntered`, `ProgressSync`); `Snapshot.RoomId` kullanılmaz, çünkü iki kanal birbirine göre sıralı değil. |
 | Platform | Steam. Geliştirme ve testte Steam'in ücretsiz test uygulaması (Spacewar, AppID 480); kendi AppID'si (100 $) mağaza sayfası / dış test zamanı alınır. |
 | Ağ çözümü | Kendi ince arayüzümüz (`IRaceTransport`) + değiştirilebilir taşıyıcılar. Netcode for GameObjects ve Unity Relay/Lobby kullanılmaz. |
@@ -66,7 +66,7 @@ Kod `Assets/Scripts/New-Scripts/Multiplayer/` altında. Taşıyıcılar ayrı as
 ### Kod (yazılanlar)
 
 - `Assets/Scripts/New-Scripts/Multiplayer/RockTheGame.Multiplayer.asmdef` — `references: []`, `autoReferenced: false`
-- `Multiplayer/RaceProtocol.cs` — `Version = 4`, `MaxPlayerNameLength = 32`
+- `Multiplayer/RaceProtocol.cs` — `Version = 7`, `MaxPlayerNameLength = 32`
 - `Multiplayer/Messages/RaceMessages.cs`, `RaceMessageCodec.cs` — 8 mesaj; `Snapshot` 45 bayt (iki kanca noktası doluyken), taşıyıcı ve iki node doluysa 93 bayt
 - `Multiplayer/Transport/IRaceTransport.cs`, `InMemoryTransport.cs`
 - `Multiplayer/Transport/UnityTransportAdapter.cs` — `com.unity.transport` 2.7.4; `UnityTransportSettings.Default`: port 7777, kopma 5000 ms, heartbeat 500 ms. Her pakete 1 baytlık tür öneki ekler (veri / "kabul edildin"); istemci host'un kabulünü görene kadar `Connecting` kalır, bu sırada kapanırsa `Rejected` olur (host dolu).
@@ -125,6 +125,8 @@ Rol elle seçilmez: Multiplayer Play Mode'un `CurrentPlayer.IsMainEditor` değer
 | `ProgressSync` | Bağlanınca / yeniden bağlanınca | Güvenilir | Oda, sayaç, alınmış bayraklar, süre |
 | `Finished` | Son oda bitince | Güvenilir | Süre |
 | `Death` | Hareketli bir tehlike öldürünce | Güvenilir | Öldüren tehlikenin kimliği + ölüm anındaki konum/dönüş (v4, MPG2). Sabit ya da bilinmeyen öldürende yollanmaz. `PlayerHealth.LastKiller` (`DeathZone` yazar) okunur |
+| `DashTrap` | Tuzak hakkı varken dash bitince | Güvenilir | Tuzak kimliği (gönderende artan), oda ID, başlangıç, bitiş (protokol v7, DT2) |
+| `TrapSprung` | Tuzak alıcıyı öldürünce | Güvenilir | Tuzak kimliği (v7) |
 | `Ready` | Sahne yüklenince | Güvenilir | Yok (protokol v2, MP 7); iki taraf görünce 3 sn geri sayım |
 | `Leave` | Pause menüsünden Quit | Güvenilir | Yok (protokol v5, MPP2). Alıcı 30 sn kopma beklemeden lobiye döner; kendiliğinden kopmadan (ağ, çökme) ayrılır. Yerel bitirdiyse yok sayılır (`pause.md` "Çok oyunculu") |
 
@@ -173,6 +175,16 @@ Ayarlar `Resources/Multiplayer/PenaltyBubbleSettings` (`PenaltyBubbleSettingsSO`
 **Rakip balonu görür (BB6, protokol v6).** `SnapshotMessage.InBubble` ikinci bayrak baytının (yüzey bitleri) boş bitindedir, paket büyümez. `PenaltyHandler.IsInBubble` → `LocalPlayerBroadcaster.InBubbleSource` → snapshot. Balonda hız sıçraması (uzun odada 100 b/sn'yi geçer) `Teleported` sayılmaz, hayalet yumuşakça süzülür. Alıcıda `GhostPose.InBubble`; `GhostView` rakip görünürken çevresine soluk (%60) aynı balonu çizer, bit kapanınca patlatır, hayalet gizlenirse (başka oda) hemen kaldırır. Hayaletin kendisi yatmaz (poz gönderilmiyor).
 
 Ceza, oyuncu ölüyken, duraklatılmışken ya da oda geçişinin ortasındayken o bitene kadar bekletilir; balondayken gelen ikinci ceza kuyrukta kalır, patlamadan sonra yeni balon bir önceki odaya gider.
+
+## Dash tuzağı
+
+Tasarım ve gerekçe: [`../multiplayer-dash-tuzagi-plani.md`](../multiplayer-dash-tuzagi-plani.md). Kod `Multiplayer/Trap/`, yalnız yarış modunda kurulur.
+
+- **Önde mi:** `RaceRules.ProgressRank` (ana yolda `RoomId`, yan oda asıldığı odayla aynı: 22 = 11). Oda komşuları `RaceSession.NeighborRoomsOf` ile sahneden. Rakibin odası bilinmiyorsa önde sayılmaz. Haklar birikir (`LocalTrapCharges`), kayda girmez.
+- **Kayıt (gönderen):** `DashTrapRecorder` (PlayerController'dan sonraki FixedUpdate) + `DashTrapTracker`. Çizgi dash'in başladığı odaya kırpılır; 0,5 birimden kısaysa, dash ölümle ya da ceza balonuyla kesildiyse hak harcanmaz.
+- **Tuzak (alıcı):** `DashTrapField` + `DashTrap`: `SpikePath.prefab` çizgi şeklinde, hedef odanın `Room.DynamicContent`'i altında, rakibin renginde (host mavi, istemci kırmızı). Diken yolu collider'ı uçlardan kısaldığı için kısa çizgi ortasından uzatılır (~2 birim). Alıcının o anki odasındaysa 0,6 sn'de büyür ve büyürken öldürmez. Yalnız öldürdüğünde kaybolur (`PlayerHealth.LastKiller`); başka ölüm, ceza ve oda sıfırlaması dokunmaz.
+- **Geri bildirim (gönderen):** pist şeridinde flamaların sağında diken işareti ("x2"), tuzak bırakılınca ~1,5 sn soluk kesik kontur (`DashTrapMarker`), `TrapSprung` gelince "rival hit your trap" bandı, ses (yer tutucu: balon patlaması) ve titreşim. Tuzak hakkı veren 3. bayrakta ceza bandı çıkmaz.
+- **Ayarlar:** `Resources/Multiplayer/DashTrapSettings` ve `DashTrapVibrationSettings`. Değerler başlangıçtır; his testi DT5.
 
 ## Kayıt ve bağlantı kopması
 

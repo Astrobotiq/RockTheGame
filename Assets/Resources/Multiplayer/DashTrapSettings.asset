@@ -16,3 +16,10 @@ MonoBehaviour:
   spikeHeight: 1
   growSeconds: 0.6
   breakSeconds: 0.35
+  markerHoldSeconds: 1
+  markerFadeSeconds: 0.5
+  markerAlpha: 0.55
+  markerHalfWidth: 0.6
+  sfxPlayChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
+  sprungCue: {fileID: 11400000, guid: 7ad8113c342cdab4fb707675c361cf8e, type: 2}
+  vibration: {fileID: 11400000, guid: d6463dcd413d1b24dba269893b7476cb, type: 2}

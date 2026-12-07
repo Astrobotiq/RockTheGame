@@ -21,6 +21,11 @@ namespace New_Scripts.Multiplayer.Hud
         public bool ShowFlags;
         /// <summary>Yarış sürüyor: rakibin alacağı sıradaki flama nabız atar.</summary>
         public bool Racing;
+        /// <summary>Yerel oyuncunun dash tuzağı hakkı; 0 ise işaret yok.</summary>
+        public int TrapCharges;
+        /// <summary>Yerelin / rakibin son 3. bayrağı tuzak hakkı verdi: ceza bandı gösterilmez.</summary>
+        public bool LocalEarnedTrap;
+        public bool RivalEarnedTrap;
     }
 
     /// <summary>
@@ -32,6 +37,8 @@ namespace New_Scripts.Multiplayer.Hud
     /// <item>Hareket (<see cref="UiSpring"/>, unscaled zaman): işaretçiler yaylanarak kayar, pencere yumuşakça kayar, bölünme zikzakla açılır,
     /// bayrak alınca flama ölçek+dönüşle oturur, 3/3'te 0.45 sn sonra Ink/Yellow şeritli ceza bandı gelir ve ceza alan işaretçi sarsılır.</item>
     /// <item>Rakibin alacağı sıradaki boş flama nabız atar (yerelde yok).</item>
+    /// <item>Dash tuzağı hakkı: yerel flamaların sağında diken işareti (2+ ise "xN"); büyükten çakılarak gelir, harcanınca
+    /// bir kez şişip çekilir, dururken nefes alır.</item>
     /// </list>
     /// Kodla kurulan overlay canvas (CRT dışı, <see cref="UiPixelScale"/>); <see cref="RaceHud"/> sürer. Değerler başlangıç önerisi, gamepad ile ayarlanır.
     /// </summary>
@@ -112,9 +119,14 @@ namespace New_Scripts.Multiplayer.Hud
         private readonly Segment[] _segments = new Segment[2];
         private readonly Marker _local = new Marker();
         private readonly Marker _rival = new Marker();
+        private readonly UiPolygon[] _trapFills = new UiPolygon[3];
         private readonly UiSpring _split = new UiSpring(160f, 20f);
         private readonly UiSpring _entrance = new UiSpring(240f, 22f);
         private readonly UiSpring _band = new UiSpring(300f, 22f);
+        private readonly UiSpring _trapMark = new UiSpring(320f, 16f);
+        private RectTransform _trapRoot;
+        private TMP_Text _trapCount;
+        private int _trapCharges;
 
         private UiThemeSO _theme;
         private GameObject _root;
@@ -142,6 +154,8 @@ namespace New_Scripts.Multiplayer.Hud
         public RectTransform RivalMarkerRect => _rival.Rect;
         public bool RivalFlagFilled(int index) => _rival.Flags[index].Filled;
         public bool LocalFlagFilled(int index) => _local.Flags[index].Filled;
+        public bool TrapMarkShown => _trapCharges > 0;
+        public string TrapCountString => _trapCount != null ? _trapCount.text : "";
 
         public static RaceTrackView Create()
         {
@@ -170,6 +184,8 @@ namespace New_Scripts.Multiplayer.Hud
                 _entrance.Target = 0f;
                 _hasLayout = false;
                 _local.LastActual = _rival.LastActual = -1;
+                _trapCharges = 0;
+                _trapMark.Value = _trapMark.Target = _trapMark.Velocity = 0f;
             }
 
             _state = state;
@@ -184,6 +200,15 @@ namespace New_Scripts.Multiplayer.Hud
             _rival.Rect.gameObject.SetActive(rivalKnown);
             SetFlagsActive(_local, state.ShowFlags);
             SetFlagsActive(_rival, state.ShowFlags && rivalKnown);
+            SyncTrapMark(state.ShowFlags ? state.TrapCharges : 0);
+        }
+
+        /// <summary>Gönderdiğimiz tuzak rakibi öldürdü: bant ve rakip işaretçisinde sarsıntı.</summary>
+        public void ShowTrapSprung()
+        {
+            if (!_visible) return;
+            _rival.ShakeLeft = shakeSeconds;
+            ShowBand("rival hit your trap");
         }
 
         public void Hide()
@@ -218,6 +243,8 @@ namespace New_Scripts.Multiplayer.Hud
 
             StepMarker(_local, dt, LocalY, true);
             StepMarker(_rival, dt, RivalY, false);
+
+            StepTrapMark(dt);
 
             _band.Target = _time < _bandUntil ? 1f : 0f;
             _band.Step(dt);
@@ -348,7 +375,9 @@ namespace New_Scripts.Multiplayer.Hud
             {
                 m.ResetAt = -1f;
                 m.Shown = m.LastActual;
-                if (m.ResetIsPenalty && m.ResetApplies) StartPenalty(isLocal);
+                // Ceza mı tuzak mı: rakibinki ancak bekleme bitince kesinleşir (Penalty mesajı bayraktan sonra gelir).
+                bool earnedTrap = isLocal ? _state.LocalEarnedTrap : _state.RivalEarnedTrap;
+                if (m.ResetIsPenalty && m.ResetApplies && !earnedTrap) StartPenalty(isLocal);
             }
 
             float pulse = 0f;
@@ -429,8 +458,57 @@ namespace New_Scripts.Multiplayer.Hud
             var victim = takerIsLocal ? _rival : _local;
             victim.ShakeLeft = shakeSeconds;
             int victimRoom = takerIsLocal ? _state.RivalRoom : _state.LocalRoom;
-            _bandText.text = $"{(takerIsLocal ? "rival" : "you")} << room {Mathf.Max(1, victimRoom - 1):00}";
+            ShowBand($"{(takerIsLocal ? "rival" : "you")} << room {Mathf.Max(1, victimRoom - 1):00}");
+        }
+
+        private void ShowBand(string text)
+        {
+            _bandText.text = text;
             _bandUntil = _time + bandSeconds;
+        }
+
+        // ---- dash tuzağı işareti ----
+
+        private void SyncTrapMark(int charges)
+        {
+            if (charges == _trapCharges) return;
+            // Kazanırken de harcarken de bir kez şişer; son hak harcanınca yay sıfıra çeker.
+            _trapMark.Value = flagPopScale;
+            _trapMark.Velocity = 0f;
+            _trapMark.Target = charges > 0 ? 1f : 0f;
+            _trapCharges = charges;
+            if (charges > 0) _trapCount.text = charges > 1 ? $"x{charges}" : "";
+        }
+
+        private void StepTrapMark(float dt)
+        {
+            _trapMark.Step(dt);
+            float v = Mathf.Max(0f, _trapMark.Value);
+            bool show = _trapCharges > 0 || v > 0.05f;
+            if (_trapRoot.gameObject.activeSelf != show) _trapRoot.gameObject.SetActive(show);
+            if (!show) return;
+
+            float breath = 1f + breathAmount * Mathf.Sin(_time * Mathf.PI * 2f / breathSeconds);
+            float rot = flagPopScale > 1f ? flagPopDegrees * (_trapMark.Value - _trapMark.Target) / (flagPopScale - 1f) : 0f;
+            _trapRoot.localScale = new Vector3(v * breath, v * breath, 1f);
+            _trapRoot.localRotation = Quaternion.Euler(0f, 0f, rot);
+        }
+
+        private void BuildTrapMark()
+        {
+            // Yerel flamaların (son flama ~25. sanat pikselinde biter) sağında üç diken.
+            _trapRoot = NewTopLeft("Trap Mark", _local.Rect, 0f, 0f);
+            _trapRoot.anchoredPosition = new Vector2(32f * Unit, 0f);
+            for (int i = 0; i < 3; i++)
+            {
+                float x = (i - 1) * 3.5f;
+                var spike = new[] { new Vector2(x - 2f, 3f), new Vector2(x, -4f), new Vector2(x + 2f, 3f) };
+                AddShape(_trapRoot, "Outline " + i, spike, _theme.Ink, _border);
+                _trapFills[i] = AddShape(_trapRoot, "Fill " + i, spike, _theme.Red, 0f);
+            }
+
+            _trapCount = AddText("Count", _trapRoot, 5f, _theme.Ink, TextAlignmentOptions.Left, new Vector2(12f, 0f), new Vector2(12f, 8f));
+            _trapRoot.gameObject.SetActive(false);
         }
 
         // ---- arayüz ----
@@ -495,6 +573,7 @@ namespace New_Scripts.Multiplayer.Hud
             _rival.Rect = NewTopLeft("Rival", _stripRoot, 0f, 0f);
             BuildMarker(_local, true);
             BuildMarker(_rival, false);
+            BuildTrapMark();
 
             BuildBand();
         }
@@ -565,6 +644,8 @@ namespace New_Scripts.Multiplayer.Hud
             _localIsHost = localIsHost;
             Paint(_local, localIsHost);
             Paint(_rival, !localIsHost);
+            // Dikenler rakibin dünyasında yerel oyuncunun renginde görünür.
+            foreach (var fill in _trapFills) fill.color = localIsHost ? _theme.Blue : _theme.Red;
         }
 
         private void Paint(Marker m, bool isHost)

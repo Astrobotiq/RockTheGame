@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using New_Scripts.Death;
 using New_Scripts.LevelChange;
+using New_Scripts.Multiplayer.Hud;
 using New_Scripts.Multiplayer.Messages;
 using New_Scripts.Multiplayer.Penalty;
 using New_Scripts.Multiplayer.Session;
@@ -182,6 +183,46 @@ namespace RockTheGame.Tests.PlayMode
             Assert.Less(Vector2.Distance(start, trap.Start), 0.2f, "başlangıç dash'in başladığı nokta");
             Assert.That(trap.End.y - trap.Start.y, Is.InRange(_player.Stats.DashDistance * 0.8f, _player.Stats.DashDistance * 1.1f));
             Assert.AreEqual(0, _session.LocalTrapCharges);
+        }
+
+        [UnityTest]
+        public IEnumerator Track_TrapShowsSpikeMarkAndNoPenaltyBand()
+        {
+            var track = RaceTrackView.Create();
+            try
+            {
+                var state = new RaceTrackState
+                    { TotalRooms = 21, LocalRoom = 8, RivalRoom = 5, LocalFlags = 2, ShowFlags = true, LocalIsHost = true };
+                track.Present(state);
+                Assert.IsFalse(track.TrapMarkShown);
+
+                state.LocalFlags = 0;
+                state.LocalEarnedTrap = true;
+                state.TrapCharges = 1;
+                float end = Time.unscaledTime + 0.8f; // ceza bekleyişi 0,45 sn
+                while (Time.unscaledTime < end)
+                {
+                    track.Present(state);
+                    yield return null;
+                }
+
+                Assert.IsFalse(track.BandShown, "tuzakta ceza bandı olmamalı");
+                Assert.IsTrue(track.TrapMarkShown);
+                Assert.AreEqual("", track.TrapCountString);
+
+                state.TrapCharges = 2;
+                track.Present(state);
+                Assert.AreEqual("x2", track.TrapCountString);
+
+                state.TrapCharges = 0;
+                track.Present(state);
+                Assert.IsFalse(track.TrapMarkShown);
+
+                track.ShowTrapSprung();
+                yield return null;
+                Assert.IsTrue(track.BandShown);
+            }
+            finally { Object.Destroy(track.gameObject); }
         }
     }
 }

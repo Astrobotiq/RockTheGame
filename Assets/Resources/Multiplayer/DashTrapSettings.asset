@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: DashTrapSettings
   m_EditorClassIdentifier: RockTheGame.Multiplayer::New_Scripts.Multiplayer.Trap.DashTrapSettingsSO
   prefab: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
-  spikeHeight: 0.6
+  spikeHeight: 0.4
   growSeconds: 0.6
   breakSeconds: 0.35
   markerHoldSeconds: 1

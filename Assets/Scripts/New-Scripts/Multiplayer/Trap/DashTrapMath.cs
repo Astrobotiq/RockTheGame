@@ -6,7 +6,7 @@ namespace New_Scripts.Multiplayer.Trap
     public static class DashTrapMath
     {
         /// <summary>Kırpıldıktan sonra bundan kısa kalan çizgi tuzak sayılmaz, hak harcanmaz.</summary>
-        public const float MinLength = 0.5f;
+        public const float MinLength = 2f;
 
         /// <summary>Çizgiyi dash'in başladığı odaya kırpar (Liang–Barsky); oda dışında ya da kısaysa false.</summary>
         public static bool TryClip(Vector2 start, Vector2 end, Rect room, out Vector2 a, out Vector2 b)

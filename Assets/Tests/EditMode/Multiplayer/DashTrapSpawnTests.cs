@@ -29,7 +29,7 @@ namespace RockTheGame.Tests.Multiplayer
             Assert.IsNotNull(settings.prefab.GetComponent<DeathZone>());
         }
 
-        [TestCase(0.5f)]
+        [TestCase(2f)]
         [TestCase(5f)]
         public void Spawn_AnyAcceptedLength_HasAKillCollider(float dashLength)
         {

@@ -73,8 +73,8 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void Clip_LeavingRoom_StopsAtBorder()
         {
-            Assert.IsTrue(DashTrapMath.TryClip(new Vector2(18f, 5f), new Vector2(23f, 5f), Room, out var a, out var b));
-            Assert.AreEqual(18f, a.x, 1e-4f);
+            Assert.IsTrue(DashTrapMath.TryClip(new Vector2(17f, 5f), new Vector2(22f, 5f), Room, out var a, out var b));
+            Assert.AreEqual(17f, a.x, 1e-4f);
             Assert.AreEqual(20f, b.x, 1e-4f);
         }
 
@@ -87,10 +87,10 @@ namespace RockTheGame.Tests.Multiplayer
         }
 
         [Test]
-        public void Clip_ShorterThanHalfUnit_IsNoTrap()
+        public void Clip_ShorterThanTwoUnits_IsNoTrap()
         {
-            Assert.IsFalse(DashTrapMath.TryClip(new Vector2(2f, 2f), new Vector2(2.4f, 2f), Room, out _, out _));
-            Assert.IsFalse(DashTrapMath.TryClip(new Vector2(19.8f, 5f), new Vector2(25f, 5f), Room, out _, out _), "kırpınca kısa");
+            Assert.IsFalse(DashTrapMath.TryClip(new Vector2(2f, 2f), new Vector2(3.9f, 2f), Room, out _, out _));
+            Assert.IsFalse(DashTrapMath.TryClip(new Vector2(18.5f, 5f), new Vector2(23.5f, 5f), Room, out _, out _), "kırpınca kısa");
             Assert.IsFalse(DashTrapMath.TryClip(new Vector2(30f, 5f), new Vector2(35f, 5f), Room, out _, out _), "oda dışında");
         }
 

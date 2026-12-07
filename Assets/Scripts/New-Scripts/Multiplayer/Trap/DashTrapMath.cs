@@ -26,6 +26,18 @@ namespace New_Scripts.Multiplayer.Trap
             return Vector2.Distance(a, b) >= MinLength;
         }
 
+        /// <summary>
+        /// Çizginin diken yoluna dönüşen hâli: SpikePath çizgisi kendi merkezine göre kurulur, bu yüzden merkez,
+        /// açı (derece) ve boy. <paramref name="minLength"/> altındaki çizgi ortasından iki yana uzatılır.
+        /// </summary>
+        public static void Place(Vector2 start, Vector2 end, float minLength, out Vector2 center, out float angle, out float length)
+        {
+            Vector2 delta = end - start;
+            center = (start + end) * 0.5f;
+            angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
+            length = Mathf.Max(delta.magnitude, minLength);
+        }
+
         // p * t <= q koşulunu sağlayan t aralığına daraltır.
         private static bool Clip(float p, float q, ref float from, ref float to)
         {

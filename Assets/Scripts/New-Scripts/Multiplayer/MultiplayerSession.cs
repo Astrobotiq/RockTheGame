@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
+using New_Scripts.Death;
 using New_Scripts.LevelChange;
 using New_Scripts.Multiplayer.Flags;
 using New_Scripts.Multiplayer.Ghost;
@@ -14,6 +15,7 @@ using New_Scripts.Multiplayer.Transport;
 using New_Scripts.Multiplayer.Trap;
 using New_Scripts.Player;
 using New_Scripts.Player.Visual;
+using New_Scripts.UI.Theme;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -50,6 +52,7 @@ namespace New_Scripts.Multiplayer
         private PenaltyHandler _penalty;
         private RaceHud _hud;
         private DashTrapRecorder _trapRecorder;
+        private DashTrapField _trapField;
         private readonly Dictionary<int, Room> _rooms = new Dictionary<int, Room>();
 
         // persistentDataPath kurucuda okunamaz (Unity); ilk kullanımda kurulur.
@@ -502,9 +505,7 @@ namespace New_Scripts.Multiplayer
             SetUpFlags();
             SetUpFinish();
 
-            if (Session.Mode == RaceMode.Race)
-                _trapRecorder = DashTrapRecorder.Create(_player, Session, RoomById,
-                    () => _penalty != null && _penalty.IsInBubble, Send);
+            if (Session.Mode == RaceMode.Race) SetUpDashTraps();
 
             _hud = RaceHud.Create(this);
 
@@ -541,6 +542,17 @@ namespace New_Scripts.Multiplayer
             }
             RoomPlacement.PlaceAt(_player, room, FindFirstObjectByType<RoomManager>());
             Debug.Log($"[MP] Kayıttan devam: oda {roomId}");
+        }
+
+        private void SetUpDashTraps()
+        {
+            _trapRecorder = DashTrapRecorder.Create(_player, Session, RoomById,
+                () => _penalty != null && _penalty.IsInBubble, Send);
+
+            // Tuzak rakibin renginde: 1. oyuncu (host) mavi, 2. oyuncu kırmızı (sonuç ekranı ve pist şeridiyle aynı).
+            var theme = UiThemeSO.Load();
+            _trapField = DashTrapField.Create(Session, _player.GetComponent<PlayerHealth>(), RoomById,
+                Flow.IsHost ? theme.Red : theme.Blue, Send);
         }
 
         private void SetUpFlags()
@@ -649,7 +661,9 @@ namespace New_Scripts.Multiplayer
             DestroyOwned(_broadcaster);
             DestroyOwned(_hud);
             DestroyOwned(_trapRecorder);
+            DestroyOwned(_trapField);
             _trapRecorder = null;
+            _trapField = null;
             DestroyOwned(_finishLine);
             _finishLine = null;
             foreach (var flag in _flags) DestroyOwned(flag);

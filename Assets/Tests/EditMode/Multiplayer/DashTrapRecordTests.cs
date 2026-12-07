@@ -138,6 +138,18 @@ namespace RockTheGame.Tests.Multiplayer
         }
 
         [Test]
+        public void Tracker_ChargeEarnedMidDash_AppliesToTheNextDash()
+        {
+            var tracker = new DashTrapTracker();
+            var dash = new object();
+            tracker.Step(dash, Vector2.zero, 1, false, out _, armed: false);
+
+            // 3. bayrak dash'in ortasında alındı.
+            Assert.IsFalse(tracker.Step(dash, new Vector2(2f, 0f), 1, false, out _, armed: true));
+            Assert.IsFalse(tracker.Step(null, new Vector2(5f, 0f), 1, false, out _, armed: true));
+        }
+
+        [Test]
         public void CreateDashTrap_SpendsOneCharge_WithIncreasingIds()
         {
             var session = SessionWithCharge();

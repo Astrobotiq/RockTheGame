@@ -47,9 +47,8 @@ namespace New_Scripts.Multiplayer.Trap
             if (_player == null || _session == null) return;
 
             bool interrupted = !_player.gameObject.activeInHierarchy || (_isTeleporting != null && _isTeleporting());
-            // Hak yokken başlayan dash hiç izlenmez.
-            object dash = _session.LocalTrapCharges > 0 ? _player.CurrentState as DashState : null;
-            if (!_tracker.Step(dash, _player.PlayerRigidbody.position, _session.LocalRoomId, interrupted, out var record)) return;
+            if (!_tracker.Step(_player.CurrentState as DashState, _player.PlayerRigidbody.position, _session.LocalRoomId,
+                    interrupted, out var record, armed: _session.LocalTrapCharges > 0)) return;
 
             if (Vector2.Distance(record.Start, record.End) > _player.Stats.DashDistance * MaxLengthFactor) return;
 

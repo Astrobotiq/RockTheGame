@@ -20,8 +20,9 @@ namespace New_Scripts.Multiplayer.Trap
 
         /// <param name="dash">O anki dash durumu nesnesi; dash yoksa null. Her dash yeni bir nesnedir.</param>
         /// <param name="interrupted">Konum artık dash'e ait değil (ölüm, ceza balonu): süren kayıt atılır.</param>
+        /// <param name="armed">Tuzak hakkı var. Yalnız dash başlarken bakılır: dash ortasında kazanılan hak sonrakine kalır.</param>
         /// <returns>Bu adımda bir dash bittiyse true.</returns>
-        public bool Step(object dash, Vector2 position, int roomId, bool interrupted, out DashRecord record)
+        public bool Step(object dash, Vector2 position, int roomId, bool interrupted, out DashRecord record, bool armed = true)
         {
             record = default;
             if (interrupted)
@@ -42,7 +43,7 @@ namespace New_Scripts.Multiplayer.Trap
             }
 
             _seen = dash;
-            _tracking = dash != null;
+            _tracking = armed && dash != null;
             if (_tracking) _current = new DashRecord { RoomId = roomId, Start = position };
             return completed;
         }

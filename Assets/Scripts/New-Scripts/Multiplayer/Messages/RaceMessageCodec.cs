@@ -24,6 +24,10 @@ namespace New_Scripts.Multiplayer.Messages
 
         private const byte LeftAnchorBit = 1 << 0;
         private const byte RightAnchorBit = 1 << 1;
+        // Kanca baytının boş bitleri (v8): paket büyümez.
+        private const byte GravityFlippedBit = 1 << 2;
+        private const byte DashExhaustedBit = 1 << 3;
+        private const byte SlingshotExhaustedBit = 1 << 4;
 
         private const byte CarrierBit = 1 << 0;
         private const byte LeftNodeBit = 1 << 1;
@@ -225,6 +229,9 @@ namespace New_Scripts.Multiplayer.Messages
             byte anchors = 0;
             if (s.LeftAnchor.HasValue) anchors |= LeftAnchorBit;
             if (s.RightAnchor.HasValue) anchors |= RightAnchorBit;
+            if (s.GravityFlipped) anchors |= GravityFlippedBit;
+            if (s.DashExhausted) anchors |= DashExhaustedBit;
+            if (s.SlingshotExhausted) anchors |= SlingshotExhaustedBit;
             writer.Write(anchors);
             if (s.LeftAnchor.HasValue) { writer.Write(s.LeftAnchor.Value.x); writer.Write(s.LeftAnchor.Value.y); }
             if (s.RightAnchor.HasValue) { writer.Write(s.RightAnchor.Value.x); writer.Write(s.RightAnchor.Value.y); }
@@ -274,6 +281,9 @@ namespace New_Scripts.Multiplayer.Messages
             s.DashCount = reader.ReadByte();
 
             byte anchors = reader.ReadByte();
+            s.GravityFlipped = (anchors & GravityFlippedBit) != 0;
+            s.DashExhausted = (anchors & DashExhaustedBit) != 0;
+            s.SlingshotExhausted = (anchors & SlingshotExhaustedBit) != 0;
             if ((anchors & LeftAnchorBit) != 0) s.LeftAnchor = new Vector2(reader.ReadSingle(), reader.ReadSingle());
             if ((anchors & RightAnchorBit) != 0) s.RightAnchor = new Vector2(reader.ReadSingle(), reader.ReadSingle());
 

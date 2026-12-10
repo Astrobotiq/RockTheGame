@@ -17,6 +17,16 @@ namespace New_Scripts.Clockwork
             return age < duration + hold;
         }
 
+        /// <summary>İnen saatin (<see cref="ClockDrop"/>) <paramref name="time"/> saniyedeki iniş mesafesi: sabit hız, <paramref name="duration"/>'da <paramref name="distance"/>'ta durur.</summary>
+        public static float DropOffset(float time, float duration, float distance) =>
+            distance * Mathf.Clamp01(time / Mathf.Max(duration, 1e-4f));
+
+        /// <summary>
+        /// Dibe varmış saatte <paramref name="bottomTick"/>. tik (1'den sayılır) dalga atar mı: her <paramref name="every"/>.
+        /// tikte bir; <paramref name="every"/> 0 ya da altındaysa hiç (eski sessiz dip).
+        /// </summary>
+        public static bool BottomTickEmits(int bottomTick, int every) => every > 0 && bottomTick > 0 && bottomTick % every == 0;
+
         /// <summary>Tik sesinin mesafeye göre düzeyi: <paramref name="fullWithin"/> içinde 1, <paramref name="silentAt"/>'ta 0, arada doğrusal.</summary>
         public static float TickVolume(float distance, float fullWithin, float silentAt) =>
             Mathf.InverseLerp(Mathf.Max(silentAt, fullWithin + 1e-3f), fullWithin, distance);

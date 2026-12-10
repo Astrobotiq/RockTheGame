@@ -68,5 +68,31 @@ namespace RockTheGame.Tests
             Assert.That(FlowerCycleMath.Evaluate(0.5f, Tm).Hint01, Is.EqualTo(0f));
             Assert.That(FlowerCycleMath.Evaluate(1.8f - 0.2f, Tm).Hint01, Is.EqualTo(0.5f).Within(0.01f));
         }
+
+        private static float Preview(float t) => FlowerCycleMath.PreviewOpen(FlowerCycleMath.Evaluate(t, Tm), Tm, 0.6f);
+
+        [Test]
+        public void PreviewOpen_FollowsPhases()
+        {
+            float openingStart = Tm.closed, warningStart = Tm.closed + Tm.opening + Tm.open, snapStart = warningStart + Tm.warning;
+            Assert.That(Preview(0.5f), Is.EqualTo(0f));
+            Assert.That(Preview(openingStart + 0.001f), Is.EqualTo(0f).Within(0.02f));
+            Assert.That(Preview(openingStart + Tm.opening - 0.001f), Is.EqualTo(1f).Within(0.02f));
+            Assert.That(Preview(3.0f), Is.EqualTo(1f));
+            Assert.That(Preview(snapStart - 0.001f), Is.EqualTo(0.6f).Within(0.02f));
+            Assert.That(Preview(snapStart + Tm.snap - 0.001f), Is.EqualTo(0f).Within(0.02f));
+        }
+
+        [Test]
+        public void PreviewOpen_RisesDuringOpening()
+        {
+            float prev = -1f;
+            for (int i = 0; i <= 10; i++)
+            {
+                float v = Preview(Tm.closed + Tm.opening * i / 10f * 0.999f);
+                Assert.That(v, Is.GreaterThanOrEqualTo(prev));
+                prev = v;
+            }
+        }
     }
 }

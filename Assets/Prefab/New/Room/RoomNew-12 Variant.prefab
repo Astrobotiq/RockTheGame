@@ -56,6 +56,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: MovingLauncPad
       objectReference: {fileID: 0}
+    - target: {fileID: 8854726405167741057, guid: b9d2abfd23ff61b49be1d205bbdd09e1, type: 3}
+      propertyPath: pad
+      value: 
+      objectReference: {fileID: 2263412983549633316}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -66,6 +70,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2102296759818032836, guid: b9d2abfd23ff61b49be1d205bbdd09e1, type: 3}
   m_PrefabInstance: {fileID: 645741643623055500}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2263412983549633316 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1702185318527001512, guid: b9d2abfd23ff61b49be1d205bbdd09e1, type: 3}
+  m_PrefabInstance: {fileID: 645741643623055500}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12bdb6aa418e7c24e99ad2e1bd8223f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Platform.LaunchPad
 --- !u!1001 &2740166445873211163
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -39208,6 +39223,14 @@ PrefabInstance:
       propertyPath: m_Offset.y
       value: 9.486801
       objectReference: {fileID: 0}
+    - target: {fileID: 6109716673034739877, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6109716673034739877, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 14.17
+      objectReference: {fileID: 0}
     - target: {fileID: 8616602463059177921, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: m_LocalPosition.x
       value: 7.7
@@ -39233,6 +39256,7 @@ PrefabInstance:
     - {fileID: 8932399630558973706, guid: c94ae89842712794f982969789550b43, type: 3}
     - {fileID: 9066260917699666742, guid: c94ae89842712794f982969789550b43, type: 3}
     - {fileID: 8563006525743161701, guid: c94ae89842712794f982969789550b43, type: 3}
+    - {fileID: 3388056039873115895, guid: c94ae89842712794f982969789550b43, type: 3}
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 5748724697517625441, guid: c94ae89842712794f982969789550b43, type: 3}
       insertIndex: -1
@@ -39367,13 +39391,73 @@ PrefabInstance:
       propertyPath: m_Name
       value: WrappingLaunchPadManager
       objectReference: {fileID: 0}
+    - target: {fileID: 4367078099411103863, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
+      propertyPath: pad
+      value: 
+      objectReference: {fileID: 6792255656958796986}
+    - target: {fileID: 4608798686890227315, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
+      propertyPath: pad
+      value: 
+      objectReference: {fileID: 4594699894837076695}
+    - target: {fileID: 5189776370592769046, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
+      propertyPath: pad
+      value: 
+      objectReference: {fileID: 2396642184307406854}
+    - target: {fileID: 5482131710515969934, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
+      propertyPath: pad
+      value: 
+      objectReference: {fileID: 4793832830688133868}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
+--- !u!114 &2396642184307406854 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8289926483454859678, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
+  m_PrefabInstance: {fileID: 5929315913700860312}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12bdb6aa418e7c24e99ad2e1bd8223f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Platform.LaunchPad
+--- !u!114 &4594699894837076695 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7893277828957602639, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
+  m_PrefabInstance: {fileID: 5929315913700860312}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12bdb6aa418e7c24e99ad2e1bd8223f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Platform.LaunchPad
+--- !u!114 &4793832830688133868 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1210963516902630260, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
+  m_PrefabInstance: {fileID: 5929315913700860312}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12bdb6aa418e7c24e99ad2e1bd8223f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Platform.LaunchPad
 --- !u!4 &6569323100402148214 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 676601957632770798, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
   m_PrefabInstance: {fileID: 5929315913700860312}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &6792255656958796986 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 868026913147274530, guid: b29d7362ccd3ea0489ad2805929648f9, type: 3}
+  m_PrefabInstance: {fileID: 5929315913700860312}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12bdb6aa418e7c24e99ad2e1bd8223f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Platform.LaunchPad

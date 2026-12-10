@@ -223,9 +223,28 @@ namespace RockTheGame.Tests.Multiplayer
         }
 
         [Test]
-        public void ProtocolVersion_IsSeven_AfterDashTrap()
+        public void ProtocolVersion_IsEight_AfterGhostGravityAndCharges()
         {
-            Assert.AreEqual(7, New_Scripts.Multiplayer.RaceProtocol.Version);
+            Assert.AreEqual(8, New_Scripts.Multiplayer.RaceProtocol.Version);
+        }
+
+        [Test]
+        public void Snapshot_GravityAndCharges_RoundTrip_WithoutGrowing()
+        {
+            var plain = new SnapshotMessage { Sequence = 3, LeftAnchor = new Vector2(1f, 2f) };
+            var full = new SnapshotMessage
+            {
+                Sequence = 3, LeftAnchor = new Vector2(1f, 2f), GravityFlipped = true, DashExhausted = true, SlingshotExhausted = true
+            };
+
+            var result = RoundTrip<SnapshotMessage>(full);
+
+            Assert.IsTrue(result.GravityFlipped && result.DashExhausted && result.SlingshotExhausted);
+            Assert.AreEqual(new Vector2(1f, 2f), result.LeftAnchor);
+            Assert.IsNull(result.RightAnchor);
+            Assert.IsFalse(RoundTrip<SnapshotMessage>(plain).GravityFlipped);
+            Assert.AreEqual(RaceMessageCodec.Encode(plain).Length, RaceMessageCodec.Encode(full).Length,
+                "bitler kanca baytının boş bitlerinde");
         }
 
         [Test]

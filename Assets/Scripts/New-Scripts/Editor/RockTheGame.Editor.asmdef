@@ -3,6 +3,7 @@
     "rootNamespace": "New_Scripts",
     "references": [
         "RockTheGame.Runtime",
+        "RockTheGame.SelfRace",
         "UniTask",
         "Unity.TextMeshPro",
         "Unity.Cinemachine",

@@ -1,6 +1,6 @@
 # Platformlar
 
-*GDD §6.2 "Platformlar". Son kod doğrulaması: 2026-11-30 (tek yönlü platform tentesi; önceki: 2026-11-29 takas bloğunda dash direnci; nota enstrümanları vibrafon ve arp; önceki: 2026-11-21 launch pad nota bağlantısı ve sıvı ışık görseli; önceki: 2026-11-17 hareketli node bırakışı aynı aktarım yolunu kullanıyor).*
+*GDD §6.2 "Platformlar". Son kod doğrulaması: 2026-12-06 (bloklu kırılan platform prefab'ı; önceki: 2026-11-30 tek yönlü platform tentesi; önceki: 2026-11-29 takas bloğunda dash direnci; nota enstrümanları vibrafon ve arp; önceki: 2026-11-21 launch pad nota bağlantısı ve sıvı ışık görseli; önceki: 2026-11-17 hareketli node bırakışı aynı aktarım yolunu kullanıyor).*
 
 ## Tasarım niyeti
 
@@ -46,7 +46,7 @@ Oyuncu üstüne basana kadar `t = 0`'da bekler, basınca stratejinin **bir tam t
 | Tetik | Collider kutusuyla oyuncu çakışması | Herhangi bir bloğun kutusuyla çakışma |
 | Kırılma | `breakDelay` (0.5 sn) boyunca görsel titrer + sürekli titreşim, sonra **tamamı** birden yok olur | Basılan bloktan başlayıp her iki yana `propagationDelay` (0.08 sn) aralıklarla **dalga** hâlinde. Her blok kendi sprite karelerini oynatır, bitince collider'ı kapanır. Titreme yok. |
 | Yeniden oluşma | `respawnTime` (3 sn), son 0.4 sn'de reform VFX | Aynı |
-| Kullanım | Hiçbir odada kullanılmıyor (2026-11-12'de bloklu sisteme geçildi; `BreakablePlatform.prefab` boşta) | Yedi oda prefab'ında (3, 4×2, 9, 10, 11×2, 15, 20) + `NewScene`'deki şablon |
+| Kullanım | Hiçbir odada kullanılmıyor (2026-11-12'de bloklu sisteme geçildi; `BreakablePlatform.prefab` boşta) | Yedi oda prefab'ında (3, 4×2, 9, 10, 11×2, 15, 20), hepsi `SegmentedBreakablePlatform.prefab` kopyası (2026-12-06'ya kadar odada elle kuruluydu). Hiçbir sahnede odadan bağımsız kopya yok (`NewScene`'deki şablon 2026-11-16'da kaldırıldı). Prefab bloksuz: bloklar her kopyada kopyanın kendi child'ı, blok sayısı kopyada override; yeni platform için prefabı sürükle, `blockCount` gir, "Blokları Oluştur"a bas |
 | Editör aracı | — | `SegmentedBreakablePlatformEditor`, blok üretme ve test |
 
 GDD §6.2'deki "basılan yerden başlayarak dalga hâlinde kırılır" tarifi **yalnızca bloklu sistem** için doğru. Odalardaki kırılan platformların hepsi artık bloklu sistemde; basit sistem yalnızca kodda ve boşta duran prefab'ında kaldı. CLAUDE.md yeni işler için bloklu sistemi öneriyor.

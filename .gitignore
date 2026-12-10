@@ -79,3 +79,11 @@ crashlytics-build.properties
 
 # Obsidian workspace state (per-machine)
 docs/.obsidian/workspace.json
+
+# docs altındaki task ekran görüntüleri, render ve videolar repoya girmez (oyunda kullanılan görseller Assets/ altında)
+/docs/**/*.png
+/docs/**/*.jpg
+/docs/**/*.gif
+/docs/**/*.mp4
+/docs/**/*.blend
+/docs/**/*.blend1

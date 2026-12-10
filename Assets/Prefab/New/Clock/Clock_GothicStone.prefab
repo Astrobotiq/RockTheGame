@@ -914,6 +914,7 @@ GameObject:
   - component: {fileID: 1431455177776076737}
   - component: {fileID: 4309437495483975971}
   - component: {fileID: 3189952315153792388}
+  - component: {fileID: 3624749563907047744}
   m_Layer: 0
   m_Name: Clock_GothicStone
   m_TagString: Untagged
@@ -1004,6 +1005,22 @@ MonoBehaviour:
   pendulum: {fileID: 8107177925784366083}
   dialRing: {fileID: 5899307425401337404}
   body: {fileID: 4972386698419244919}
+--- !u!114 &3624749563907047744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8850547447236774612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a739e3f8772cc14e9883577a8c5d0da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockAcidSink
+  settings: {fileID: 11400000, guid: 45014d0d608918f438b90a63cabb5231, type: 2}
+  visual: {fileID: 4972386698419244919}
+  node: {fileID: 2277341860149435227}
+  acid: {fileID: 0}
 --- !u!1001 &3705800329832359087
 PrefabInstance:
   m_ObjectHideFlags: 0

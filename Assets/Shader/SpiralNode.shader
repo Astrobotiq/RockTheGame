@@ -10,7 +10,7 @@ Shader "UI/SpiralNode"
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _PaperColor ("Paper (zemin)", Color) = (0.9333, 0.9176, 0.7804, 1)
-        _LineColor ("Line (çizgi + nokta)", Color) = (1, 0.3176, 0.0157, 1)
+        _LineColor ("Line (çizgi + nokta)", Color) = (0.1373, 0.2627, 0.7843, 1)
 
         _Angle ("Angle (radians, script)", Float) = 0
         _Direction ("Direction (+1 CCW, -1 CW)", Float) = 1

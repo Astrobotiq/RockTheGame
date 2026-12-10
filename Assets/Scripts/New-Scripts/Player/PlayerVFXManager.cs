@@ -30,6 +30,9 @@ namespace New_Scripts.Player
         public float GhostDuration => ghostDuration;
         public Color GhostColor => ghostColor;
         public TrailRenderer MovementTrail => movementTrail;
+        public ParticleSystem RunDust => runDust;
+        public ParticleSystem JumpDust => jumpDust;
+        public ParticleSystem LandDust => landDust;
 
         // Obje Havuzlama listesi.
         private List<GhostAfterimage> ghostPool = new List<GhostAfterimage>();

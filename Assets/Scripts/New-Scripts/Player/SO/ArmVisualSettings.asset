@@ -35,6 +35,7 @@ MonoBehaviour:
   <OutlineColor>k__BackingField: {r: 0.16862746, g: 0.078431375, b: 0.0627451, a: 1}
   <OutlineExtra>k__BackingField: 0.083
   <OpenHand>k__BackingField: {fileID: 21300000, guid: 8af00a10871a1d94793ad128f0a0ef22, type: 3}
+  <OpenHandPalm>k__BackingField: {fileID: 21300000, guid: c17456f594750504f874ded2070ac4a7, type: 3}
   <ClosedHand>k__BackingField: {fileID: 21300000, guid: 927217d8f5bbbdb4b96ae1175bda4139, type: 3}
   <WallGripHand>k__BackingField: {fileID: 21300000, guid: 701ee209734f43e99b8c620440b0bd2a, type: 3}
   <GrabPunch>k__BackingField: 7

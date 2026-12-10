@@ -32,6 +32,8 @@ namespace RockTheGame.Tests
             JarIntact = true,
             JarInDashReach = true,
             NodeReachable = true,
+            NodeDistance = 8f,
+            JarRise = 4f,
             VelocityAlongGravity = velocityAlongGravity,
             UnscaledDt = Dt
         };
@@ -290,6 +292,78 @@ namespace RockTheGame.Tests
             var far = Apex();
             far.JarInDashReach = false;
             _flow.Tick(far);
+            Assert.AreEqual(DashJarTutorialStep.Waiting, _flow.Step);
+            Assert.AreEqual(1f, _flow.TargetTimeScale);
+        }
+
+        [Test]
+        public void DoesNotStartFallingOrAboveJar()
+        {
+            _flow.Tick(Apex());
+            Assert.AreEqual(DashJarTutorialStep.Waiting, _flow.Step, "Düşerken");
+            var above = Ready();
+            above.JarRise = -1f;
+            _flow.Tick(above);
+            Assert.AreEqual(DashJarTutorialStep.Waiting, _flow.Step, "Kavanoz aşağıda");
+        }
+
+        [Test]
+        public void FastRiseFreezesBelowJar()
+        {
+            _flow.Tick(Ready(30f));
+            var near = Ready(25f);
+            near.JarRise = _settings.AimStandoff - 0.1f;
+            _flow.Tick(near);
+            Assert.AreEqual(DashJarTutorialStep.Aim, _flow.Step, "Rampa bitmeden de durmalı: kavanozu geçmesin");
+            Assert.AreEqual(0f, _flow.TargetTimeScale);
+        }
+
+        [Test]
+        public void ClimbsUntilNodeComfortable()
+        {
+            ToDashing();
+            var far = AfterBreak();
+            far.VelocityAlongGravity = 4f;
+            far.NodeReachable = false;
+            far.NodeDistance = 11f;
+            Run(far, 0.2f);
+            Assert.AreEqual(DashJarTutorialStep.Climbing, _flow.Step);
+            Assert.AreEqual(1f, _flow.TargetTimeScale, "Yükselirken zaman akar");
+            Assert.IsFalse(_flow.IsControllingTime);
+
+            var edge = far;
+            edge.NodeReachable = true;
+            edge.NodeDistance = 9.8f;
+            _flow.Tick(edge);
+            Assert.AreEqual(DashJarTutorialStep.Climbing, _flow.Step, "Menzil sınırında henüz durmaz");
+
+            edge.NodeDistance = 9.4f;
+            _flow.Tick(edge);
+            Assert.AreEqual(DashJarTutorialStep.Refilled, _flow.Step);
+        }
+
+        [Test]
+        public void ClimbFreezesAtApexWhenOnlyBarelyInReach()
+        {
+            ToDashing();
+            var rising = AfterBreak();
+            rising.VelocityAlongGravity = 4f;
+            rising.NodeDistance = 9.8f;
+            _flow.Tick(rising);
+            var apex = rising;
+            apex.VelocityAlongGravity = 0f;
+            _flow.Tick(apex);
+            Assert.AreEqual(DashJarTutorialStep.Refilled, _flow.Step);
+        }
+
+        [Test]
+        public void ClimbThatNeverReachesCanReplay()
+        {
+            ToDashing();
+            var miss = AfterBreak();
+            miss.NodeReachable = false;
+            miss.NodeDistance = 12f;
+            _flow.Tick(miss);
             Assert.AreEqual(DashJarTutorialStep.Waiting, _flow.Step);
             Assert.AreEqual(1f, _flow.TargetTimeScale);
         }

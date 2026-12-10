@@ -1,0 +1,4 @@
+İnen saatin asite batış sesleri (docs/saat-asit-batis-plani.md A1, A2, A3).
+Hepsi sentez, kaynak kayıt yok: tools/audio/generate_clock_acid_sfx.py (numpy, sabit tohum 23).
+Yeniden üretmek için: python tools/audio/generate_clock_acid_sfx.py
+Acid_SizzleLoop kesintisiz döngü: gürültü FFT ile dairesel süzülür, olaylar dairesel yerleşir, dalgalanma tam turla biter.

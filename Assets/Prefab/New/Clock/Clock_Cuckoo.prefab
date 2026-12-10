@@ -245,6 +245,7 @@ GameObject:
   - component: {fileID: 6848565564055312838}
   - component: {fileID: 4891003487966177433}
   - component: {fileID: 2769595768619832959}
+  - component: {fileID: 7567783709843149756}
   m_Layer: 0
   m_Name: Clock_Cuckoo
   m_TagString: Untagged
@@ -335,6 +336,22 @@ MonoBehaviour:
   pendulum: {fileID: 3809753350072840202}
   dialRing: {fileID: 7295014517821406147}
   body: {fileID: 8104492187786748673}
+--- !u!114 &7567783709843149756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2557985597148202238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a739e3f8772cc14e9883577a8c5d0da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockAcidSink
+  settings: {fileID: 11400000, guid: 45014d0d608918f438b90a63cabb5231, type: 2}
+  visual: {fileID: 8104492187786748673}
+  node: {fileID: 3453767217586701447}
+  acid: {fileID: 0}
 --- !u!1 &2797800265371214949
 GameObject:
   m_ObjectHideFlags: 0

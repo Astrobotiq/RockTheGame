@@ -1,6 +1,6 @@
 # Yerçekimi alanları: bölge, node, ters hareket
 
-*GDD §6.2 "Yerçekimi". Son kod doğrulaması: 2026-12-04 (G görseli GG1–GG4: derleme, EditMode ve PlayMode testleri, Play Mode ekran görüntüleri; gamepad denemesi yapılmadı. Yerçekimi kuralları için son tam tur 2026-11-26).*
+*GDD §6.2 "Yerçekimi". Son kod doğrulaması: 2026-12-05 (takla sprite'ı GRS1: derleme, `GravityFlipVisualMathTests` 6/6, `GravityRulesTests` 46/46, Play Mode çekimi; gamepad denemesi yapılmadı). Önceki: 2026-12-04 (G görseli GG1–GG4: derleme, EditMode ve PlayMode testleri, Play Mode ekran görüntüleri; gamepad denemesi yapılmadı. Yerçekimi kuralları için son tam tur 2026-11-26).*
 
 ## Tasarım niyeti
 
@@ -40,6 +40,7 @@ Bazı yerlerde yerçekimi ters döner ve karakter tavanda yürür. Yalnızca yuk
 - `Player/Visual` kökü (`PlayerGravityVisual`): gövde, gözler ve toz efektleri onun altında. `GravityChanged`'de hareket yönüne doğru ~`GravityFlipVisualDuration` içinde 0↔180° takla; yarıda yön dönerse geldiği yoldan geri döner. Rigidbody'li obje dönmez.
 - 180° X'i de aynaladığı için `flipX` ters yerçekiminde terslenir; `PlayerController.FacingDirection` bunu hesaba katar.
 - Gözler, serbest kollar (sarkma, zeminde sürünme, duvar) ve animatörün `VerticalVelocity` parametresi aynalanır.
+- Takla süresince (`PlayerGravityVisual.IsFlipping`) animatör `GravityFlip` state'inde arkadan görünen tek kare sprite'ı (`Sprites/Candy/GravityFlip.png`) gösterir, gözler gizlenir (`forceRenderingOff`; kırpma etkilenmez). Dash/swing Any State geçişleri bu sürede kapalıdır; bitince dash sürüyorsa dash pozuna, değilse yer/hava/salınım animasyonuna dönülür. Multiplayer hayaleti bu sprite'ı göstermez.
 - Bölge ve node görseli G (aşağıda "Görsel"): bölge renk alanı + üçgenler, node diski; çevrilme node'dan yayılan dalgayla olur.
 
 ## Bölge ve node nasıl kurulur

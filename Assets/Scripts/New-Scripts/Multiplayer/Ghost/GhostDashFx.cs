@@ -10,6 +10,10 @@ namespace New_Scripts.Multiplayer.Ghost
         public float Duration = 0.5f;
         public Color Color = new Color(0.5f, 0.5f, 1f, 0.5f);
         public TrailRenderer Trail;
+        /// <summary>Koşma, zıplama ve iniş tozu (HG5); hayalet görsel kökünün altına kopyalanır.</summary>
+        public ParticleSystem RunDust;
+        public ParticleSystem JumpDust;
+        public ParticleSystem LandDust;
     }
 
     /// <summary>

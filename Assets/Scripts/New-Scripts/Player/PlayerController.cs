@@ -128,6 +128,18 @@ namespace New_Scripts.Player
         private Vector2 _leftSimulatedVelocity;
         private Vector2 _rightSimulatedVelocity;
 
+        private float? _leftRopeLength;
+        private float? _rightRopeLength;
+
+        /// <summary>Çift kancada kolun ip boyu, başka durumlarda null. Yalnızca görsel okur.</summary>
+        public float? ArmRopeLength(ActiveArm arm) => arm == ActiveArm.Left ? _leftRopeLength : _rightRopeLength;
+
+        internal void SetArmRopeLengths(float? left, float? right)
+        {
+            _leftRopeLength = left;
+            _rightRopeLength = right;
+        }
+
         public bool HasDashCharge { get; private set; } = true;
         public bool CanSlingshot { get; private set; } = true;
         public bool CanWallClimb { get; private set; } = true;
@@ -164,6 +176,12 @@ namespace New_Scripts.Player
 
         /// <summary>Spiral motoru çalışırken sprite'ın baktığı yön: +1 sağ (CCW), −1 sol (CW), 0 = kilit yok.</summary>
         public int SpiralFacingSign { get; set; }
+
+        /// <summary>Spiral motoru çalışırken kameranın çerçevelediği çapa; null = motor çalışmıyor (docs/spiral-kamera-plani.md).</summary>
+        public Vector2? SpiralCameraAnchor { get; set; }
+
+        /// <summary>Spiral motoru çalışırken ip uzunluğu (dönüş dairesinin yarıçapı); kamera için.</summary>
+        public float SpiralCameraRadius { get; set; }
 
         // Yönü bölgelerden türetir; sahneye elle eklenmesi gerekmesin diye Awake'te kurulur.
         private GravityZoneTracker _gravityTracker;
@@ -519,6 +537,7 @@ namespace New_Scripts.Player
             }
             // Spiraldeyken ölünce SwingingState ancak OnEndRespawn'da çıkar; geçiş boyunca yön kilidi ve döngü sesi sürmesin.
             SpiralFacingSign = 0;
+            SpiralCameraAnchor = null;
             if (Audio != null) Audio.StopSpiralLoop();
         }
         

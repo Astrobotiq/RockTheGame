@@ -27,11 +27,15 @@ namespace New_Scripts.Player.Visual
         private static readonly int IsWallClimbingHash = Animator.StringToHash("IsWallClimbing");
         private static readonly int IsWallSlidingHash = Animator.StringToHash("IsWallSliding");
         private static readonly int DashTriggerHash = Animator.StringToHash("DashTrigger");
+        private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
 
+        private PlayerGravityVisual _gravityVisual;
         private bool _wasDashing;
 
         private void Awake()
         {
+            _gravityVisual = GetComponentInParent<PlayerGravityVisual>();
+
             // Eğer inspector üzerinden atanmamışlarsa otomatik olarak bulmaya çalış
             if (playerController == null)
             {
@@ -92,12 +96,18 @@ namespace New_Scripts.Player.Visual
             {
                 animator.SetTrigger(DashTriggerHash);
             }
+            // Takla sırasında tüketilemeyen tetik, dash bittikten sonra oynamasın.
+            else if (!isDashing && _wasDashing)
+            {
+                animator.ResetTrigger(DashTriggerHash);
+            }
             _wasDashing = isDashing;
 
             animator.SetBool(IsSwingingHash, currentState is SwingingState || currentState is DualSwingingState);
             animator.SetBool(IsDashingHash, isDashing);
             animator.SetBool(IsWallClimbingHash, currentState is WallClimbingState);
             animator.SetBool(IsWallSlidingHash, currentState is WallSlidingState);
+            animator.SetBool(IsGravityFlippingHash, _gravityVisual != null && _gravityVisual.IsFlipping);
         }
 
         /// <summary>

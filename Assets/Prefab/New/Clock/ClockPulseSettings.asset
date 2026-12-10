@@ -21,6 +21,9 @@ MonoBehaviour:
   edgeColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
   inkColor: {r: 0.078431375, g: 0.047058824, b: 0.10980392, a: 1}
   fallbackRange: 10
+  minSafeRadius: 0.3
+  playerHalfHeightFallback: 0.5
+  bottomTickEvery: 2
   tickSilentDistance: 30
   takPitch: 0.92
   dialPulseScale: 1.08
@@ -35,3 +38,6 @@ MonoBehaviour:
   grabSwingDuration: 1.2
   grabTickVolume: 1.41
   grabTickPitch: 1.12
+  ringSwingMultiplier: 2
+  ringSwingRise: 0.1
+  ringSwingDuration: 1.5

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Diken gövdesi önizleme</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#16161a; color:#f4efe2; font:13px/1.4 system-ui, sans-serif; padding:10px; }
+  header { display:flex; flex-wrap:wrap; gap:18px; align-items:center; margin-bottom:8px; }
+  label { display:flex; gap:6px; align-items:center; }
+  output { width:34px; font-variant-numeric:tabular-nums; }
+  #grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  figure { margin:0; }
+  figcaption { font-weight:700; padding:2px 0 4px; }
+  canvas { width:100%; aspect-ratio:16/10; display:block; image-rendering:pixelated; border:2px solid #000; }
+</style>
+</head>
+<body>
+<header>
+  <label>Gövde kalınlığı <input id="core" type="range" min="0.2" max="1.8" step="0.02" value="0.62"><output></output></label>
+  <label>Diken boyu <input id="height" type="range" min="0" max="1.5" step="0.05" value="1"><output></output></label>
+  <label><input id="game" type="checkbox" checked> Oyun çözünürlüğü (15 piksel/birim)</label>
+</header>
+<div id="grid"></div>
+
+<script>
+const PANELS = ['Şimdiki (düz gövde)', 'A · Kristal omurga', 'B · Burgulu halat', 'C · Işıklı damar'];
+
+const VS = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+// Dikenler Assets/Shader/SpikePath.shader'daki Kuvars stilinin taşınmışı; yalnız gövde değişiyor.
+const FS = `
+precision highp float;
+uniform vec2 uRes;
+uniform float uPx, uTime, uCore, uH;
+uniform int uMode;
+const float PI = 3.14159265;
+const vec3 cLight = vec3(0.72,0.74,1.00), cMid = vec3(0.38,0.40,0.95), cDark = vec3(0.20,0.16,0.55), cInk = vec3(0.07,0.05,0.18);
+const float R = 8.0, SPACING = 0.5, TAPER = 1.2, OUTLINE = 0.14;
+
+float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
+float sdTri(vec2 p, vec2 q){
+  p.x = abs(p.x);
+  vec2 a = p - q*clamp(dot(p,q)/dot(q,q), 0.0, 1.0);
+  vec2 b = p - q*vec2(clamp(p.x/q.x, 0.0, 1.0), 1.0);
+  float s = -sign(q.y);
+  vec2 d = min(vec2(dot(a,a), s*(p.x*q.y - p.y*q.x)), vec2(dot(b,b), s*(p.y - q.y)));
+  return -sqrt(d.x)*sign(d.y);
+}
+float smin(float a, float b, float k){ float h = clamp(0.5+0.5*(b-a)/k, 0.0, 1.0); return mix(b,a,h) - k*h*(1.0-h); }
+float taper(float e, float len){ return smoothstep(0.0, len, e); }
+
+void quartzSide(float s, float n, float L, float side, inout float d, inout float face, inout float tipF){
+  float count = max(1.0, floor(L/(SPACING*2.4) + 0.5));
+  float W = L/count;
+  float base = uCore*0.5;
+  float y = n*side - base;
+  float ci = floor(s/W);
+  for (int k = -1; k <= 1; k++){
+    float i = ci + float(k);
+    float cc = (i + 0.5)*W;
+    float tp = taper(min(cc, L - cc), TAPER);
+    for (int j = 0; j < 3; j++){
+      float fj = float(j) - 1.0;
+      float hj = hash(i*3.1 + fj*7.7 + side*11.0);
+      float sc = cc + fj*W*0.26 + (hj - 0.5)*W*0.08;
+      float phi = radians(-fj*24.0 + (hj - 0.5)*14.0);
+      float h = uH*(j == 1 ? 1.15 + 0.25*hj : 0.65 + 0.30*hj)*tp;
+      if (h < 0.03) continue;
+      float hw = W*(j == 1 ? 0.13 : 0.10);
+      vec2 lp = vec2(s - sc, y + base*0.6);
+      float c = cos(phi), sn = sin(phi);
+      lp = vec2(c*lp.x + sn*lp.y, -sn*lp.x + c*lp.y);
+      float hb = h*0.72;
+      vec2 bq = abs(lp - vec2(0.0, hb*0.5)) - vec2(hw, hb*0.5);
+      float dBox = length(max(bq, 0.0)) + min(max(bq.x, bq.y), 0.0);
+      float dTip = sdTri(vec2(lp.x, h - lp.y), vec2(hw, h - hb));
+      float di = min(dBox, dTip);
+      if (di < d){ d = di; face = lp.x/hw; tipF = step(hb, lp.y); }
+    }
+  }
+}
+
+vec3 background(vec2 p){
+  float r = length(p - vec2(0.0, 0.8));
+  if (r < 2.2) return vec3(1.00,0.27,0.05);
+  if (r < 3.3) return vec3(1.00,0.70,0.02);
+  if (r < 4.4) return vec3(0.57,0.55,0.03);
+  if (r < 5.8) return vec3(0.07,0.58,0.57);
+  if (r < 6.8) return vec3(0.98,0.92,0.69);
+  if (r < 8.4) return vec3(0.03,0.27,0.34);
+  if (r < 9.8) return vec3(0.52,0.08,0.08);
+  return vec3(0.12,0.18,0.29);
+}
+
+// lit: n'nin hangi işareti ekranda sol üstten gelen ışığa bakıyor.
+vec3 core(float s, float n, float L, float r, float lit){
+  float v = clamp(n/r, -1.0, 1.0) * lit;      // +1 = aydınlık kenar
+  float aa = 0.75/uPx;
+
+  if (uMode == 1) {
+    // A: yol boyunca dizili uzun kristaller, her biri üç yüzlü
+    float count = max(1.0, floor(L/max(r*2.7, 0.7) + 0.5));
+    float w = L/count;
+    float id = floor(s/w);
+    float x = s - (id + 0.5)*w;
+    float gem = max(abs(n) - r*0.80, (abs(x) + abs(n)*0.75 - w*0.47) * 0.8);
+    vec3 face = v > 0.22 ? cLight : (v > -0.30 ? cMid : mix(cDark, cMid, 0.35));
+    if (abs(x) > w*0.47 - r*0.62) face = mix(face, x*lit > 0.0 ? cDark : cLight, 0.35);
+    float blink = pow(0.5 + 0.5*sin(uTime*2.2 - id*0.55), 8.0);
+    face = mix(face, vec3(1.0), 0.55*blink);
+    vec3 col = mix(cInk, cDark, 0.35);
+    col = mix(col, cInk, 1.0 - smoothstep(0.09 - aa, 0.09 + aa, gem));
+    return mix(col, face, 1.0 - smoothstep(-aa, aa, gem));
+  }
+  if (uMode == 2) {
+    // B: silindir üstünde sarılı kalın kollar, yavaşça döner
+    float pitch = L/max(1.0, floor(L/max(r*2.2, 0.75) + 0.5));
+    float u = asin(clamp(n/r, -0.999, 0.999)) / PI;     // yüzeyde sarım açısı
+    float ph = fract((s - uTime*0.35)/pitch + u*1.15);
+    float across = abs(ph - 0.5)*2.0;                   // 0 = kolun sırtı, 1 = oluk
+    float shade = v*0.55 + 0.45*sqrt(max(0.0, 1.0 - v*v)) - across*across*0.55;
+    vec3 col = shade > 0.42 ? cLight : (shade > 0.02 ? cMid : cDark);
+    float groove = (1.0 - across)*pitch*0.5;
+    return mix(cInk, col, smoothstep(0.07 - aa, 0.07 + aa, groove));
+  }
+  if (uMode == 3) {
+    // C: cam tüp, ortasında akan ışık topakları
+    float tube = v*0.6 + 0.4*sqrt(max(0.0, 1.0 - v*v));
+    vec3 col = tube > 0.45 ? cMid : (tube > -0.05 ? mix(cDark, cMid, 0.45) : cDark);
+    float gap = L/max(1.0, floor(L/2.2 + 0.5));
+    float x = (fract((s - uTime*1.6)/gap) - 0.5)*gap;
+    float vein = abs(n + sin(s*2.4 - uTime*3.0)*r*0.12) - r*(0.16 + 0.30*exp(-x*x*3.5));
+    col = mix(col, cLight, (1.0 - smoothstep(0.0, r*0.35, vein))*0.55);
+    col = mix(col, mix(cLight, vec3(1.0), 0.65), 1.0 - smoothstep(-aa, aa, vein));
+    float glass = abs(v - 0.70) - 0.07;                 // üstte cam yansıması
+    return mix(col, cLight, (1.0 - smoothstep(-aa, aa, glass))*0.85);
+  }
+  return cDark;
+}
+
+void main(){
+  vec2 p = (gl_FragCoord.xy - uRes*vec2(0.5, 0.5))/uPx + vec2(0.0, -4.4);   // yay merkezi (0,0)
+  float rad = length(p);
+  float ang = atan(p.y, p.x);
+  float a0 = radians(-158.0), a1 = radians(-22.0);
+  float L = R*(a1 - a0);
+  float s = R*(ang - a0);
+  float n = rad - R;
+  float edge = min(s, L - s);
+
+  float body = abs(n) - uCore*0.5 + (1.0 - taper(edge, TAPER*0.6))*uCore;
+  if (edge < 0.0) body = 1e3;
+  float dq = 1e3, face = 0.0, tipF = 0.0;
+  quartzSide(s, n, L, 1.0, dq, face, tipF);
+  quartzSide(s, n, L, -1.0, dq, face, tipF);
+  float d = min(body, dq);
+  if (ang < a0 - 0.2 || ang > a1 + 0.2) d = 1e3;
+
+  float aa = 0.75/uPx;
+  float cover = 1.0 - smoothstep(OUTLINE - aa, OUTLINE + aa, d);
+  float inner = 1.0 - smoothstep(-aa, aa, d);
+
+  vec2 tng = vec2(-sin(ang), cos(ang));
+  float lightSide = sign(dot(tng, normalize(vec2(-1.0, 1.0))) + 1e-4);
+  float f = -face*lightSide;
+  vec3 col;
+  if (tipF < 0.5) {
+    col = f < -0.33 ? cLight : (f < 0.33 ? cMid : cDark);
+    if (abs(abs(f) - 0.33) < 0.07) col = mix(col, cInk, 0.3);
+  } else col = f < 0.0 ? mix(cLight, vec3(1.0), 0.35) : cMid;
+  float sweep = exp(-pow((fract(s/L - uTime*0.12) - 0.5)*9.0, 2.0));
+  col = mix(col, vec3(1.0), 0.3*sweep);
+  if (body < 0.0) col = cDark;
+
+  if (uMode > 0) {
+    // Gövde dikenlerin üstüne ayrı bir parça olarak biner; ince bir mürekkep çizgisiyle ayrılır.
+    float r = uCore*0.5*taper(edge, TAPER*0.9);
+    if (r > 0.04) {
+      vec2 T = vec2(-sin(ang), cos(ang));
+      vec2 N = vec2(cos(ang), sin(ang));
+      float lit = dot(N, normalize(vec2(-0.35, 1.0))) >= 0.0 ? 1.0 : -1.0;
+      float seam = abs(n) - r;
+      col = mix(col, cInk, 1.0 - smoothstep(0.08 - aa, 0.08 + aa, seam));
+      col = mix(col, core(s, n, L, r, lit), 1.0 - smoothstep(-aa, aa, seam));
+    }
+  }
+
+  vec3 outc = mix(cInk, col, inner);
+  gl_FragColor = vec4(mix(background(p), outc, cover), 1.0);
+}`;
+
+const ui = { core:document.getElementById('core'), height:document.getElementById('height'), game:document.getElementById('game') };
+
+const views = PANELS.map((name, mode) => {
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<figcaption>${name}</figcaption><canvas></canvas>`;
+  document.getElementById('grid').appendChild(fig);
+  const canvas = fig.querySelector('canvas');
+  const gl = canvas.getContext('webgl', { antialias:false, preserveDrawingBuffer:true });
+  const prog = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh));
+    gl.attachShader(prog, sh);
+  }
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const u = n => gl.getUniformLocation(prog, n);
+  return { canvas, gl, mode, u:{ res:u('uRes'), px:u('uPx'), time:u('uTime'), core:u('uCore'), h:u('uH'), mode:u('uMode') } };
+});
+
+const UNITS_WIDE = 18;
+function frame(ms) {
+  for (const el of [ui.core, ui.height]) el.nextElementSibling.value = (+el.value).toFixed(2);
+  for (const v of views) {
+    const w = ui.game.checked ? UNITS_WIDE*15 : Math.round(v.canvas.clientWidth*devicePixelRatio);
+    const h = Math.round(w*10/16);
+    if (v.canvas.width !== w || v.canvas.height !== h) { v.canvas.width = w; v.canvas.height = h; }
+    const gl = v.gl;
+    gl.viewport(0, 0, w, h);
+    gl.uniform2f(v.u.res, w, h);
+    gl.uniform1f(v.u.px, w/UNITS_WIDE);
+    gl.uniform1f(v.u.time, ms/1000);
+    gl.uniform1f(v.u.core, +ui.core.value);
+    gl.uniform1f(v.u.h, +ui.height.value);
+    gl.uniform1i(v.u.mode, v.mode);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

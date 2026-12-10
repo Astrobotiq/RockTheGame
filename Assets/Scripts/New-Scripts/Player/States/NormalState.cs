@@ -190,15 +190,32 @@ namespace New_Scripts.Player.States
 
         private void FixedUpdateGround()
         {
-            float targetVelocityX = _context.Input.LeftStick.x * _stats.MoveSpeed;
+            float targetVelocityX = IsEditorArmPosing ? 0f : _context.Input.LeftStick.x * _stats.MoveSpeed;
             _context.Velocity = new Vector2(targetVelocityX, _context.Velocity.y);
         }
 
         private void HandleGroundArmRouting()
         {
             // Sol stik yürümek içindir; sol kol yerdeyken nişan almaz, zeminde sürünür.
-            _context.LeftArm.UpdateArmRotation(Vector2.zero);
+            _context.LeftArm.UpdateArmRotation(IsEditorArmPosing ? _context.Input.LeftStick : Vector2.zero);
             _context.RightArm.UpdateArmRotation(_context.Input.RightStick);
+        }
+
+        /// <summary>
+        /// Yalnızca editörde, tanıtım/gösterim için: yerde LB basılıyken ve sola tutunulacak duvar yokken
+        /// sol stik yürütmez, sol kolu oynatır. Build'de her zaman false.
+        /// </summary>
+        private bool IsEditorArmPosing
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return _context.Input.IsLeftBumperHeld
+                       && !(_context.CanWallClimb && _context.CanGrabWall(-1));
+#else
+                return false;
+#endif
+            }
         }
 
         private void CheckGroundGrappleInput()

@@ -483,10 +483,9 @@ namespace New_Scripts.Multiplayer
             _broadcaster = LocalPlayerBroadcaster.Create(_player, Session, Transport);
             DontDestroyOnLoad(_broadcaster.gameObject);
 
-            var rope = _player.transform.Find("LeftRope");
             _ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
-                rope != null ? rope.GetComponent<LineRenderer>() : null, GhostEyeSourceFactory.From(_player),
-                GhostEyeSourceFactory.ArmsFrom(_player), GhostEyeSourceFactory.DashFrom(_player));
+                GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player),
+                GhostEyeSourceFactory.DashFrom(_player), gravityFlipSeconds: _player.Stats.GravityFlipVisualDuration);
             DontDestroyOnLoad(_ghost.gameObject);
 
             _outline = GhostOutlineView.Create(_broadcaster.Surfaces, GhostOutlineSettingsSO.Load());

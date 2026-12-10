@@ -24,6 +24,15 @@ namespace New_Scripts.Death
         private static readonly int AcidAttractId = Shader.PropertyToID("_AcidAttract");
         private static readonly int FlashTimeId = Shader.PropertyToID("_FlashTime");
         private static readonly int ImpactFpsId = Shader.PropertyToID("_ImpactFPS");
+        private static readonly int AcidSinkId = Shader.PropertyToID("_AcidSink");
+        private static readonly int AcidSinkParamsId = Shader.PropertyToID("_AcidSinkParams");
+        private static readonly int WaveFrequencyId = Shader.PropertyToID("_WaveFrequency");
+        private static readonly int WaveAmplitudeId = Shader.PropertyToID("_WaveAmplitude");
+        private static readonly int WaveSpeedId = Shader.PropertyToID("_WaveSpeed");
+        private static readonly int FpsId = Shader.PropertyToID("_FPS");
+
+        /// <summary>Aynı anda yüzeyde tepkisi süren batan cisim (saat) sayısı; shader'daki _AcidSink dizisinin boyu.</summary>
+        public const int MaxSinks = 8;
 
         private const float DefaultImpactDuration = 0.6f;
         private const float PixelsPerUnit = 16f;
@@ -55,6 +64,12 @@ namespace New_Scripts.Death
         private AcidBridgeState _bridgeState;
         private AcidAttractor _bridgeTarget;
 
+        // Batan cisimler (ClockAcidSink): (x px, yarı genişlik px, güç 0..1, kubbe px). Yaşa bağlı değil, sahibi her kare yazar.
+        private readonly Vector4[] _sinks = new Vector4[MaxSinks];
+        private readonly bool[] _sinkUsed = new bool[MaxSinks];
+        private Vector4 _sinkParams;   // (çukur px, dudak px, köpük px, kaynama yarıçapı px)
+        private bool _sinkDirty;
+
         /// <summary>Doğrulama için: köprü açık mı, boyun kalınlığı (birim) ve en yakın çekim gücü.</summary>
         public bool BridgeOpen => _bridgeState.IsOpen;
         public float BridgeNeck => _bridgeState.Neck;
@@ -75,6 +90,8 @@ namespace New_Scripts.Death
             _deathZone.Killed += OnKilled;
             if (LevelResetManager.Instance != null) LevelResetManager.Instance.Register(this);
             ClearAttraction();
+            System.Array.Clear(_sinks, 0, MaxSinks);
+            System.Array.Clear(_sinkUsed, 0, MaxSinks);
             ClearImpact();
             // Oda uyanınca donmuş damla kalmasın
             if (_fx != null) _fx.Clear();
@@ -192,6 +209,137 @@ namespace New_Scripts.Death
         {
             UpdateAttraction();
             UpdateImpact();
+            if (_sinkDirty) WriteImpact();
+        }
+
+        // --- Batan cisimler (docs/saat-asit-batis-plani.md) ---
+
+        private SpriteRenderer Renderer => _renderer != null ? _renderer : GetComponent<SpriteRenderer>();
+
+        /// <summary>Yüzeyin dalgasız dünya yüksekliği. Editörde de çalışır.</summary>
+        public float SurfaceWorldY
+        {
+            get
+            {
+                Rect rect = SpriteLocalRect();
+                return transform.TransformPoint(new Vector3(0f, rect.yMin + AcidLevel() * rect.height, 0f)).y;
+            }
+        }
+
+        /// <summary>Asidin dünyada kapladığı yatay aralık (sprite dikdörtgeni).</summary>
+        public Vector2 WorldXRange
+        {
+            get
+            {
+                Rect rect = SpriteLocalRect();
+                float a = transform.TransformPoint(new Vector3(rect.xMin, 0f, 0f)).x;
+                float b = transform.TransformPoint(new Vector3(rect.xMax, 0f, 0f)).x;
+                return new Vector2(Mathf.Min(a, b), Mathf.Max(a, b));
+            }
+        }
+
+        /// <summary>
+        /// Shader'ın yüzey dalgasını başka bir shader'da (saatin aşınması) aynen yeniden kurmak için:
+        /// <paramref name="grid"/> = (ızgara başlangıcı dünya x, x pikseli/birim, y pikseli/birim, 0),
+        /// <paramref name="wave"/> = (_WaveFrequency, _WaveAmplitude, _WaveSpeed, _FPS).
+        /// </summary>
+        public void GetSurfaceWave(out Vector4 grid, out Vector4 wave)
+        {
+            Rect rect = SpriteLocalRect();
+            Vector2 pixelScale = _hazard != null ? _hazard.PixelScale : GetComponent<AcidHazard>().PixelScale;
+            Vector3 min = transform.TransformPoint(rect.min);
+            Vector3 max = transform.TransformPoint(rect.max);
+            grid = new Vector4(min.x, pixelScale.x / Mathf.Max(max.x - min.x, 1e-4f), pixelScale.y / Mathf.Max(max.y - min.y, 1e-4f), 0f);
+            Material m = Renderer.sharedMaterial;
+            wave = m == null ? Vector4.zero : new Vector4(
+                m.HasProperty(WaveFrequencyId) ? m.GetFloat(WaveFrequencyId) : 32f,
+                m.HasProperty(WaveAmplitudeId) ? m.GetFloat(WaveAmplitudeId) : 0f,
+                m.HasProperty(WaveSpeedId) ? m.GetFloat(WaveSpeedId) : 0f,
+                m.HasProperty(FpsId) ? m.GetFloat(FpsId) : 8f);
+        }
+
+        /// <summary>
+        /// Oyuncudan bağımsız bir sıçrama (batan saat): mevcut çukur + dalga + damla tacı. Daha güçlü bir darbe
+        /// (oyuncunun ölümü) sürüyorsa onu ezmez, yalnızca damla atar. Damlalar silinmez.
+        /// </summary>
+        public void Splash(Vector2 worldPoint, float strength)
+        {
+            Vector2 local = transform.InverseTransformPoint(worldPoint);
+            if (_impact.w > strength && AcidImpactMath.ImpactLive(_impact.z, _duration, _impact.w))
+            {
+                Rect rect = SpriteLocalRect();
+                Vector2 pixel = AcidImpactMath.SurfaceContact(AcidImpactMath.LocalToPixel(local, rect, _hazard.PixelScale),
+                    AcidLevel(), _hazard.PixelScale.y, hasSurface);
+                Vector2 contactLocal = AcidImpactMath.PixelToLocal(pixel, rect, _hazard.PixelScale);
+                EmitDroplets(transform.TransformPoint(contactLocal), contactLocal, strength, Vector2.zero);
+                return;
+            }
+            TriggerImpact(local, strength, 0f, Vector2.zero);
+        }
+
+        /// <summary>Boş bir batma yuvası; hepsi doluysa -1 (o cisim yüzeyde tepki göstermez).</summary>
+        public int AcquireSink()
+        {
+            for (int i = 0; i < MaxSinks; i++)
+            {
+                if (_sinkUsed[i]) continue;
+                _sinkUsed[i] = true;
+                _sinks[i] = Vector4.zero;
+                return i;
+            }
+            return -1;
+        }
+
+        public void ReleaseSink(int slot)
+        {
+            if (slot < 0 || slot >= MaxSinks) return;
+            _sinkUsed[slot] = false;
+            _sinks[slot] = Vector4.zero;
+            _sinkDirty = true;
+        }
+
+        /// <summary>
+        /// Batan cismin yüzeydeki tepkisi: <paramref name="worldX"/> merkezli, <paramref name="halfWidth"/> (dünya) genişlikte
+        /// çukur, menisküs, köpük ve kaynama; <paramref name="strength"/> 0..1; <paramref name="domePx"/> > 0 iken ortada kubbe.
+        /// </summary>
+        public void SetSink(int slot, float worldX, float halfWidth, float strength, float domePx)
+        {
+            if (slot < 0 || slot >= MaxSinks) return;
+            Rect rect = SpriteLocalRect();
+            Vector2 pixelScale = _hazard.PixelScale;
+            float localX = transform.InverseTransformPoint(new Vector3(worldX, 0f, 0f)).x;
+            float px = AcidImpactMath.LocalToPixel(new Vector2(localX, 0f), rect, pixelScale).x;
+            float widthPx = halfWidth / Mathf.Max(Mathf.Abs(transform.lossyScale.x), 1e-4f) * pixelScale.x / Mathf.Max(rect.width, 1e-4f);
+            var sink = new Vector4(px, widthPx, Mathf.Clamp01(strength), domePx);
+            if (sink == _sinks[slot]) return;
+            _sinks[slot] = sink;
+            _sinkDirty = true;
+        }
+
+        /// <summary>Batan cisim tepkisinin görünüşü (piksel): çukur, dudak, köpük, kaynama yarıçapı. Son yazan kazanır.</summary>
+        public void SetSinkLook(float dipPx, float lipPx, float foamPx, float boilRadiusPx)
+        {
+            var look = new Vector4(dipPx, lipPx, foamPx, boilRadiusPx);
+            if (look == _sinkParams) return;
+            _sinkParams = look;
+            _sinkDirty = true;
+        }
+
+        /// <summary>Damla sistemine tek bir parçacık (fokurdama, glup için). Renk ve ömür verilmezse sistemin kendi değerleri.</summary>
+        public void EmitDroplet(Vector3 position, Vector3 velocity, float sizePx, Color color, float lifetime)
+        {
+            if (impactFxPrefab == null) return;
+            if (_fx == null) _fx = Instantiate(impactFxPrefab, transform);
+            var emit = new ParticleSystem.EmitParams
+            {
+                position = position,
+                velocity = velocity,
+                startSize = sizePx / (settings != null ? settings.pixelsPerUnit : PixelsPerUnit),
+                startColor = color,
+                startLifetime = lifetime,
+                applyShapeToPosition = false
+            };
+            _fx.Emit(emit, 1);
         }
 
         private void UpdateImpact()
@@ -389,19 +537,23 @@ namespace New_Scripts.Death
             _renderer.GetPropertyBlock(_block);
             _block.SetVector(AcidImpactId, _impact);
             _block.SetVector(AcidAttractId, _attract);
+            _block.SetVectorArray(AcidSinkId, _sinks);
+            _block.SetVector(AcidSinkParamsId, _sinkParams);
             _renderer.SetPropertyBlock(_block);
+            _sinkDirty = false;
         }
 
         private Rect SpriteLocalRect()
         {
-            if (_renderer.sprite == null) return new Rect(-0.5f, -0.5f, 1f, 1f);
-            Bounds b = _renderer.sprite.bounds;
+            SpriteRenderer r = Renderer;
+            if (r.sprite == null) return new Rect(-0.5f, -0.5f, 1f, 1f);
+            Bounds b = r.sprite.bounds;
             return new Rect(b.min.x, b.min.y, b.size.x, b.size.y);
         }
 
         private float AcidLevel()
         {
-            Material m = _renderer.sharedMaterial;
+            Material m = Renderer.sharedMaterial;
             return m != null && m.HasProperty(AcidLevelId) ? m.GetFloat(AcidLevelId) : 1f;
         }
 

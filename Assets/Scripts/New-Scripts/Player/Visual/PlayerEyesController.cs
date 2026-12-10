@@ -93,6 +93,12 @@ namespace New_Scripts.Player.Visual
         public float MaxPupilOffset => maxPupilOffset;
         public float PupilSmoothSpeed => pupilSmoothSpeed;
         public bool FlipParentTransform => flipParentTransform;
+        public Sprite NormalPupilSprite => normalPupilSprite;
+        public IReadOnlyList<Sprite> BlinkFrames => blinkFrames;
+        public bool PingPongBlink => pingPongBlink;
+        public float BlinkFrameRate => blinkFrameRate;
+        public float MinBlinkDelay => minBlinkDelay;
+        public float MaxBlinkDelay => maxBlinkDelay;
 
         private void Awake()
         {
@@ -177,6 +183,19 @@ namespace New_Scripts.Player.Visual
         private void LateUpdate()
         {
             HandleFlipping();
+            SetEyesHidden(gravityVisual != null && gravityVisual.IsFlipping);
+        }
+
+        // Takla sprite'ı arkadan görünüm, yüz yok. forceRenderingOff: göz kırpmanın yönettiği enabled'a dokunmaz.
+        private void SetEyesHidden(bool hidden)
+        {
+            foreach (var eye in eyes)
+            {
+                if (eye == null) continue;
+                if (eye.eyeBgRenderer != null) eye.eyeBgRenderer.forceRenderingOff = hidden;
+                if (eye.pupilRenderer != null) eye.pupilRenderer.forceRenderingOff = hidden;
+                if (eye.blinkRenderer != null) eye.blinkRenderer.forceRenderingOff = hidden;
+            }
         }
 
         /// <summary>

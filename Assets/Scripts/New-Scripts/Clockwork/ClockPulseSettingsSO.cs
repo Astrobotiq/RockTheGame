@@ -23,6 +23,15 @@ namespace New_Scripts.Clockwork
         [Tooltip("NodeDetector bulunamazsa kullanılan menzil.")]
         [Min(0.1f)] public float fallbackRange = 10f;
 
+        [Header("Güvenli alan (docs/saat-guvenli-alan-plani.md)")]
+        [Tooltip("Güvenli yarıçap bunun altındaysa yeni dalga atılmaz (dünya birimi).")]
+        [Min(0f)] public float minSafeRadius = 0.3f;
+        [Tooltip("Oyuncunun yarı boyu okunamazsa kullanılan değer (dünya birimi).")]
+        [Min(0f)] public float playerHalfHeightFallback = 0.5f;
+
+        [Tooltip("Dibe varmış saatte her kaçıncı tikte dalga atılır (0 = hiç). Yalnız güvenli yarıçap minSafeRadius üstündeyse.")]
+        [Min(0)] public int bottomTickEvery = 2;
+
         [Header("Tik sesi")]
         [Tooltip("Oyuncu bu uzaklıktan ötede tiki duymaz; menzil içinde tam ses (dünya birimi).")]
         [Min(0.1f)] public float tickSilentDistance = 30f;
@@ -53,5 +62,11 @@ namespace New_Scripts.Clockwork
         [Tooltip("Tutunma tikinin ses çarpanı (1.41 = +3 dB).")]
         [Range(0f, 3f)] public float grabTickVolume = 1.41f;
         [Range(0.5f, 2f)] public float grabTickPitch = 1.12f;
+
+        [Header("İnen saat dibe varıp çalınca (ClockDrop)")]
+        [Tooltip("Sarkaç genliği çarpanı (1 = kapalı).")]
+        [Range(1f, 3f)] public float ringSwingMultiplier = 2f;
+        [Min(0f)] public float ringSwingRise = 0.1f;
+        [Min(0.1f)] public float ringSwingDuration = 1.5f;
     }
 }

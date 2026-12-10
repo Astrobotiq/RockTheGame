@@ -32,8 +32,24 @@ namespace New_Scripts.LevelChange
             SetupLevel();
         }
 
+        /// <summary>
+        /// Editördeki Seviye Başlatıcı penceresinin seçtiği oda kimliği (SessionState, sahne kaydedilmez).
+        /// Play'e bir kez uygulanır, sonra silinir.
+        /// </summary>
+        public const string EditorStartRoomKey = "RockTheGame.LevelLauncher.StartRoomId";
+
         private void SetupLevel()
         {
+#if UNITY_EDITOR
+            int overrideId = UnityEditor.SessionState.GetInt(EditorStartRoomKey, int.MinValue);
+            if (overrideId != int.MinValue)
+            {
+                UnityEditor.SessionState.EraseInt(EditorStartRoomKey);
+                Room overrideRoom = roomManager.FindRoomById(overrideId);
+                if (overrideRoom != null) startingRoom = overrideRoom;
+                else Debug.LogWarning($"Bootstrapper: {overrideId} kimlikli oda RoomManager listesinde yok, varsayılan oda kullanılıyor.");
+            }
+#endif
             if (startingRoom == null)
             {
                 Debug.LogError("Bootstrapper: Starting Room atanmamış!");

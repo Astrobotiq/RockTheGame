@@ -41,8 +41,49 @@ namespace New_Scripts.Player.Visual
         /// <summary>Dış çizginin kolun toplam genişliğine eklediği pay (dünya birimi, 2 piksel ≈ 0.083).</summary>
         [field: SerializeField] public float OutlineExtra { get; private set; } = 0.083f;
 
+        [Header("Gerilim (tutunan kol)")]
+        /// <summary>İpteki yük g'nin bu katına varınca kol dümdüz.</summary>
+        [field: SerializeField] public float TensionReference { get; private set; } = 2.5f;
+        [field: SerializeField] public float SagPerLength { get; private set; } = 0.13f;
+        [field: SerializeField] public float SagMax { get; private set; } = 0.95f;
+        [field: SerializeField] public float SagStiffness { get; private set; } = 180f;
+        [field: SerializeField] public float SagDamping { get; private set; } = 9f;
+
+        [Header("Sürüklenme yayı")]
+        [field: SerializeField] public float BowPerSpeed { get; private set; } = 0.05f;
+        [field: SerializeField] public float BowMax { get; private set; } = 0.6f;
+        /// <summary>Bundan uzun kolda yay boyla ters orantılı küçülür.</summary>
+        [field: SerializeField] public float BowRefLength { get; private set; } = 4f;
+        [field: SerializeField] public float DragBowStiffness { get; private set; } = 120f;
+        [field: SerializeField] public float DragBowDamping { get; private set; } = 9f;
+
+        [Header("Gevşek kol (çift kanca)")]
+        [field: SerializeField] public float SlackSag { get; private set; } = 0.55f;
+        [field: SerializeField] public float SlackLoosePerLength { get; private set; } = 0.05f;
+        /// <summary>Gevşek kol sarkmasının sert tavanı.</summary>
+        [field: SerializeField] public float SlackSagMax { get; private set; } = 1.8f;
+        /// <summary>Gevşeklik bunu aşıp <see cref="SnapFireSlack"/> altına inince "gerildi" sayılır.</summary>
+        [field: SerializeField] public float SnapArmSlack { get; private set; } = 0.15f;
+        [field: SerializeField] public float SnapFireSlack { get; private set; } = 0.02f;
+
+        [Header("Olaylar")]
+        [field: SerializeField] public float GrabWhipAmplitude { get; private set; } = 0.38f;
+        [field: SerializeField] public float ReleaseWhipAmplitude { get; private set; } = 0.3f;
+        [field: SerializeField] public float SnapWhipAmplitude { get; private set; } = 0.26f;
+        [field: SerializeField] public float WhipDecay { get; private set; } = 0.13f;
+        /// <summary>Dalga tepesinin kolu boydan boya geçme süresi.</summary>
+        [field: SerializeField] public float WhipTravel { get; private set; } = 0.22f;
+        [field: SerializeField] public float WaveLife { get; private set; } = 0.35f;
+        [field: SerializeField] public float WhipCycles { get; private set; } = 3f;
+        [field: SerializeField] public float WhipWidth { get; private set; } = 0.22f;
+        [field: SerializeField] public float BulgeAmount { get; private set; } = 0.24f;
+        [field: SerializeField] public float BulgeTravel { get; private set; } = 0.16f;
+        [field: SerializeField] public float BulgeLength { get; private set; } = 0.09f;
+
         [Header("El")]
         [field: SerializeField] public Sprite OpenHand { get; private set; }
+        /// <summary>Açık elin avuç içi: el yukarı bakarken gösterilir (OpenHand elin dışıdır).</summary>
+        [field: SerializeField] public Sprite OpenHandPalm { get; private set; }
         [field: SerializeField] public Sprite ClosedHand { get; private set; }
         /// <summary>Duvara tutunan el: parmaklar yandan duvara kıvrılır (tırmanırken tutma anı).</summary>
         [field: SerializeField] public Sprite WallGripHand { get; private set; }

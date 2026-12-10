@@ -416,6 +416,7 @@ GameObject:
   - component: {fileID: 8772105027475468967}
   - component: {fileID: 9043353794231113900}
   - component: {fileID: 8086650144560151555}
+  - component: {fileID: 3666127082737562634}
   m_Layer: 0
   m_Name: Clock_Mantel
   m_TagString: Untagged
@@ -507,6 +508,22 @@ MonoBehaviour:
   pendulum: {fileID: 6005708963195256326}
   dialRing: {fileID: 7447429303919968863}
   body: {fileID: 7218344801335241331}
+--- !u!114 &3666127082737562634
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4077048748811530048}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a739e3f8772cc14e9883577a8c5d0da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockAcidSink
+  settings: {fileID: 11400000, guid: 45014d0d608918f438b90a63cabb5231, type: 2}
+  visual: {fileID: 7218344801335241331}
+  node: {fileID: 4380523497784451159}
+  acid: {fileID: 0}
 --- !u!1 &5509049132119396725
 GameObject:
   m_ObjectHideFlags: 0

@@ -31,6 +31,7 @@ Shader "Sprites/Custom/PixelArtAcid"
         [Header(Impact Reaction)]
         [HideInInspector] _AcidImpact ("Impact (x px, y px, age, strength)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _AcidAttract ("Attract (x px, strength, height px, width px)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _AcidSinkParams ("Sink look (dip px, lip px, foam px, boil radius px)", Vector) = (0, 0, 0, 0)
         _ImpactFPS ("Impact FPS", Float) = 12.0
         _ImpactDuration ("Impact Duration (s)", Float) = 0.6
         _CraterDepth ("Crater Depth (Pixels)", Float) = 3.0
@@ -166,7 +167,8 @@ Shader "Sprites/Custom/PixelArtAcid"
                 float baseAcidHeight = _AcidLevel * pixelScale.y;
                 // Temas tepkisi: çukur + yayılan dalga. Tepe payı dalga tepesini quad içinde tutar (çukur kırpılmaz).
                 float headroom = max(pixelScale.y * (1.0 - _AcidLevel) - _WaveAmplitude - 1.0, 0.0);
-                float impactOffset = AcidCrater(pixelCoords.x) + AcidRipple(pixelCoords.x) + AcidAttractBulge(pixelCoords.x);
+                float impactOffset = AcidCrater(pixelCoords.x) + AcidRipple(pixelCoords.x) + AcidAttractBulge(pixelCoords.x)
+                                   + AcidSinkOffset(pixelCoords.x);
                 float surfaceHeight = baseAcidHeight + wave + min(impactOffset, headroom);
 
                 // 5. Sample the sprite texture
@@ -182,7 +184,7 @@ Shader "Sprites/Custom/PixelArtAcid"
                 fixed4 finalColor = _AcidColor;
 
                 // 6. Foam (Surface line in pixel coordinates)
-                float foamLimit = surfaceHeight - _FoamThickness;
+                float foamLimit = surfaceHeight - _FoamThickness - AcidSinkFoam(pixelCoords.x);
                 
                 float flash = AcidFlash(pixelCoords);
 
@@ -204,7 +206,8 @@ Shader "Sprites/Custom/PixelArtAcid"
                     float h = hash(bubbleCell);
                     
                     // Temas çevresinde kaynama: eşik düşer, daha çok kabarcık
-                    if (h > lerp(_BubbleThreshold, _BoilThreshold, AcidBoil(pixelCoords)))
+                    float boil = max(AcidBoil(pixelCoords), AcidSinkBoil(pixelCoords.x, surfaceHeight - pixelCoords.y));
+                    if (h > lerp(_BubbleThreshold, _BoilThreshold, boil))
                     {
                         // Draw a pixelated circle inside the bubble grid cell
                         float2 cellFrac = frac(bubbleGridUV);

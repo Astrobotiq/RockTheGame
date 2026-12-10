@@ -25,6 +25,7 @@ namespace New_Scripts.Clockwork
 
         private ClockRangePulse _pulse;
         private ClockTickAudio _tickAudio;
+        private ClockDrop _drop;
         private Vector3 _ringBaseScale;
         private Vector3 _bodyBasePosition;
         private float _bumpAge = -1f;
@@ -35,6 +36,7 @@ namespace New_Scripts.Clockwork
         {
             _pulse = GetComponent<ClockRangePulse>();
             _tickAudio = GetComponent<ClockTickAudio>();
+            _drop = GetComponent<ClockDrop>();
             _ringBaseScale = dialRing.localScale;
             _bodyBasePosition = body.localPosition;
         }
@@ -64,6 +66,7 @@ namespace New_Scripts.Clockwork
             pendulum.Swell(settings.grabSwingMultiplier, settings.grabSwingRise, settings.grabSwingDuration);
             _tickAudio.Play(settings.grabTickVolume, settings.grabTickPitch);
             _pulse.Emit();
+            if (_drop != null) _drop.Ring();
         }
 
         public void OnReleased(ActiveArm arm)

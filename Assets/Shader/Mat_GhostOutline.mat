@@ -25,8 +25,8 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Duty: 0.6086956
-    - _Period: 0.51111114
+    - _Duty: 0.6086957
+    - _Period: 0.2725926
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

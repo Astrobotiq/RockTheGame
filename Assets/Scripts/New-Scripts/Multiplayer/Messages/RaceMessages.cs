@@ -69,6 +69,12 @@ namespace New_Scripts.Multiplayer.Messages
         public bool IsHidden;
         /// <summary>Gönderen ceza balonunda taşınıyor (protokol v6): alıcı hayaletin çevresine balon çizer, hız sıçraması ışınlanma sayılmaz.</summary>
         public bool InBubble;
+        /// <summary>Ters yerçekimi (protokol v8, HG4).</summary>
+        public bool GravityFlipped;
+        /// <summary>Dash hakkı bitti, taç gri (v8).</summary>
+        public bool DashExhausted;
+        /// <summary>Sapan hakkı bitti, eller "hak yok" renginde (v8).</summary>
+        public bool SlingshotExhausted;
         public Vector2? LeftAnchor;
         public Vector2? RightAnchor;
         /// <summary>Gönderenin üstünde durduğu ya da tutunduğu hareketli yüzey (kimlik + gönderenin dünyasındaki poz), yoksa null.</summary>

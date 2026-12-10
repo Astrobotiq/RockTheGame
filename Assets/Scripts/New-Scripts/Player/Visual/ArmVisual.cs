@@ -19,8 +19,85 @@ namespace New_Scripts.Player.Visual
         [SerializeField] private Transform hand;
         [SerializeField] private ArmVisualSettingsSO settings;
 
-        /// <summary>Bu kolun ait olduğu oyuncu.</summary>
+        /// <summary>Bu kolun ait olduğu oyuncu; hayalet kolunda null.</summary>
         public PlayerController Owner => player;
+
+        public ActiveArm Side => arm;
+        public SpriteRenderer HandRenderer => _handRenderer;
+
+        // Hayalet kolunda çizgi ve kontur rengi bununla çarpılır.
+        private Color _tint = Color.white;
+
+        /// <summary>
+        /// Oyuncusuz kol (HG3, hayalet): <paramref name="source"/>'un çizgi, kontur, el ve ayarlarının kopyası. Kendi
+        /// LateUpdate'inde çizmez; sahibi her kare <see cref="DrawPose"/> çağırır. Hesap oyuncu koluyla aynı koddur.
+        /// </summary>
+        public static ArmVisual CreateDetached(ArmVisual source, Transform parent, Vector2 shoulder, Color tint,
+            int sortingOrderOffset)
+        {
+            var go = new GameObject(source.name);
+            go.SetActive(false); // AddComponent'te Awake boş alanlarla çalışmasın
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(shoulder.x, shoulder.y, source.transform.position.z);
+
+            var view = go.AddComponent<ArmVisual>();
+            view.arm = source.arm;
+            view.settings = source.settings;
+            view._tint = tint;
+            view.line = CopyLine(source.line, go, sortingOrderOffset);
+            var outlineGo = new GameObject(source.outlineLine.name);
+            outlineGo.transform.SetParent(go.transform, false);
+            view.outlineLine = CopyLine(source.outlineLine, outlineGo, sortingOrderOffset);
+
+            var srcHand = source.hand.GetComponent<SpriteRenderer>();
+            var handGo = new GameObject(source.hand.name);
+            handGo.transform.SetParent(go.transform, false);
+            handGo.transform.localPosition = new Vector3(0f, 0f, source.hand.localPosition.z);
+            var hand = handGo.AddComponent<SpriteRenderer>();
+            hand.sprite = srcHand.sprite;
+            hand.sharedMaterial = srcHand.sharedMaterial;
+            hand.sortingLayerID = srcHand.sortingLayerID;
+            hand.sortingOrder = srcHand.sortingOrder - sortingOrderOffset;
+            hand.color = srcHand.color * tint;
+            view.hand = handGo.transform;
+
+            view.Init();
+            go.SetActive(true);
+            return view;
+        }
+
+        private static LineRenderer CopyLine(LineRenderer source, GameObject target, int sortingOrderOffset)
+        {
+            var copy = target.AddComponent<LineRenderer>();
+            copy.sharedMaterial = source.sharedMaterial;
+            copy.alignment = source.alignment;
+            copy.textureMode = source.textureMode;
+            copy.numCapVertices = source.numCapVertices;
+            copy.numCornerVertices = source.numCornerVertices;
+            copy.sortingLayerID = source.sortingLayerID;
+            copy.sortingOrder = source.sortingOrder - sortingOrderOffset;
+            return copy;
+        }
+
+        /// <summary>Çizgi, kontur ve el görünürlüğü (hayalet gizlenince).</summary>
+        public void SetShown(bool shown)
+        {
+            line.enabled = shown;
+            outlineLine.enabled = shown;
+            _handRenderer.enabled = shown;
+        }
+
+        /// <summary>Bir kareyi verilen pozla çizer (hayalet kolu).</summary>
+        public void DrawPose(in ArmPose pose, float dt) => Draw(pose, dt);
+
+        /// <summary>Işınlanmada el omuza oturur, dalgalar silinir.</summary>
+        public void Snap(Vector2 shoulder)
+        {
+            SnapTo(shoulder);
+            _wasActive = false;
+            _prevAnchor = null;
+            _prevNode = null;
+        }
 
         /// <summary>Eli anlık büyütür (0.7 = 1.7 kat), yay geri döndürür.</summary>
         public void Punch(float amount)
@@ -30,7 +107,20 @@ namespace New_Scripts.Player.Visual
             _punch.Velocity = 0f;
         }
 
-        private UiSpring _handX, _handY, _midX, _midY, _punch;
+        private enum WaveKind { Grab, Release, Snap }
+
+        private struct Wave
+        {
+            public bool Active;
+            public WaveKind Kind;
+            public float Age;
+        }
+
+        private UiSpring _handX, _handY, _midX, _midY, _punch, _sag, _drag;
+        private readonly Wave[] _waves = new Wave[3];
+        private bool _slackArmed;
+        private AnimationCurve _width, _outlineWidth, _bulgeWidth, _bulgeOutlineWidth;
+        private bool _bulging;
         private SpriteRenderer _handRenderer;
         private Collider2D _playerCollider;
         private Vector2 _handPos;
@@ -38,14 +128,25 @@ namespace New_Scripts.Player.Visual
         private float _elapsed;
         private bool _wasActive;
         private bool _wasOnWall;
+        private bool _handUp;
         private float _wallPhase;
         private float _prevBodyY;
         private Transform _prevNode;
         private Vector2? _prevAnchor;
         private Vector3[] _points;
 
+        private bool _initialized;
+
         private void Awake()
         {
+            if (settings != null) Init();
+        }
+
+        // Hayalet kolu EditMode'da da kurulur (Awake orada çalışmaz); kurulum bir kez yapılır.
+        private void Init()
+        {
+            if (_initialized) return;
+            _initialized = true;
             _handX = new UiSpring(settings.HandStiffness, settings.HandDamping);
             _handY = new UiSpring(settings.HandStiffness, settings.HandDamping);
             _midX = new UiSpring(settings.BowStiffness, settings.BowDamping);
@@ -54,25 +155,33 @@ namespace New_Scripts.Player.Visual
             line.useWorldSpace = true;
             line.positionCount = settings.Resolution;
             line.widthMultiplier = 1f;
-            line.widthCurve = new AnimationCurve(
+            _width = new AnimationCurve(
                 new Keyframe(0f, settings.ShoulderWidth), new Keyframe(1f, settings.HandWidth));
-            line.startColor = line.endColor = settings.ArmColor;
+            line.widthCurve = _width;
+            line.startColor = line.endColor = settings.ArmColor * _tint;
             _points = new Vector3[settings.Resolution];
 
             outlineLine.useWorldSpace = true;
             outlineLine.positionCount = settings.Resolution;
             outlineLine.widthMultiplier = 1f;
-            outlineLine.widthCurve = new AnimationCurve(
+            _outlineWidth = new AnimationCurve(
                 new Keyframe(0f, settings.ShoulderWidth + settings.OutlineExtra),
                 new Keyframe(1f, settings.HandWidth + settings.OutlineExtra));
-            outlineLine.startColor = outlineLine.endColor = settings.OutlineColor;
+            outlineLine.widthCurve = _outlineWidth;
+            // Yumru için sabit sayıda anahtar; her kare yerinde güncellenir (GC yok).
+            var keys = new Keyframe[settings.Resolution];
+            for (int i = 0; i < keys.Length; i++) keys[i] = new Keyframe(i / (float)(keys.Length - 1), 0f);
+            _bulgeWidth = new AnimationCurve(keys);
+            _bulgeOutlineWidth = new AnimationCurve(keys);
+            _sag = new UiSpring(settings.SagStiffness, settings.SagDamping);
+            _drag = new UiSpring(settings.DragBowStiffness, settings.DragBowDamping);
+            outlineLine.startColor = outlineLine.endColor = settings.OutlineColor * _tint;
 
             _punch = new UiSpring(settings.PunchStiffness, settings.PunchDamping);
             _handRenderer = hand.GetComponent<SpriteRenderer>();
-            _playerCollider = player.GetComponent<Collider2D>();
+            if (player != null) _playerCollider = player.GetComponent<Collider2D>();
 
-            Vector2 shoulder = armController.transform.position;
-            SnapTo(shoulder);
+            SnapTo(armController != null ? armController.transform.position : transform.position);
         }
 
         private void SnapTo(Vector2 p)
@@ -82,19 +191,168 @@ namespace New_Scripts.Player.Visual
             _handY.Value = _handY.Target = p.y; _handY.Velocity = 0f;
             _midX.Value = _midX.Target = p.x; _midX.Velocity = 0f;
             _midY.Value = _midY.Target = p.y; _midY.Velocity = 0f;
+            for (int i = 0; i < _waves.Length; i++) _waves[i].Active = false;
+        }
+
+        private static void Rest(UiSpring spring)
+        {
+            spring.Value = spring.Target = spring.Velocity = 0f;
+        }
+
+        /// <summary>Boş yuva yoksa en eski dalganın yerine yazar.</summary>
+        private void AddWave(WaveKind kind)
+        {
+            int slot = 0;
+            for (int i = 0; i < _waves.Length; i++)
+            {
+                if (!_waves[i].Active) { slot = i; break; }
+                if (_waves[i].Age > _waves[slot].Age) slot = i;
+            }
+            _waves[slot] = new Wave { Active = true, Kind = kind };
+        }
+
+        private void AgeWaves(float dt)
+        {
+            for (int i = 0; i < _waves.Length; i++)
+            {
+                if (!_waves[i].Active) continue;
+                _waves[i].Age += dt;
+                if (_waves[i].Age >= settings.WaveLife) _waves[i].Active = false;
+            }
+        }
+
+        private float WhipAt(float s)
+        {
+            float sum = 0f;
+            foreach (Wave w in _waves)
+            {
+                if (!w.Active) continue;
+                float amplitude = w.Kind == WaveKind.Grab ? settings.GrabWhipAmplitude
+                    : w.Kind == WaveKind.Release ? settings.ReleaseWhipAmplitude : settings.SnapWhipAmplitude;
+                sum += ArmShapeMath.WhipOffset(s, w.Age, w.Kind == WaveKind.Release, amplitude, settings.WhipDecay,
+                    settings.WhipTravel, settings.WaveLife, settings.WhipCycles, settings.WhipWidth);
+            }
+            return sum;
+        }
+
+        /// <summary>Tutunmada omuzdan ele, bırakmada elden omuza yumru; gerilmede yok.</summary>
+        private void UpdateWidth()
+        {
+            bool any = false;
+            foreach (Wave w in _waves)
+                any |= w.Active && w.Kind != WaveKind.Snap;
+
+            if (!any)
+            {
+                if (!_bulging) return;
+                _bulging = false;
+                line.widthCurve = _width;
+                outlineLine.widthCurve = _outlineWidth;
+                return;
+            }
+
+            _bulging = true;
+            int n = _bulgeWidth.length;
+            for (int i = 0; i < n; i++)
+            {
+                float s = i / (float)(n - 1);
+                float extra = 0f;
+                foreach (Wave w in _waves)
+                {
+                    if (!w.Active || w.Kind == WaveKind.Snap) continue;
+                    extra += ArmShapeMath.BulgeWidth(s, w.Age, w.Kind == WaveKind.Release, settings.BulgeAmount,
+                        settings.BulgeTravel, settings.WaveLife, settings.BulgeLength);
+                }
+                _bulgeWidth.MoveKey(i, new Keyframe(s, _width.Evaluate(s) + extra));
+                _bulgeOutlineWidth.MoveKey(i, new Keyframe(s, _outlineWidth.Evaluate(s) + extra));
+            }
+            line.widthCurve = _bulgeWidth;
+            outlineLine.widthCurve = _bulgeOutlineWidth;
+        }
+
+        /// <summary>Tutunan kolun sarkma ve sürüklenme yaylarını bu karenin yüküne göre ilerletir.</summary>
+        private void StepAttachedShape(in ArmPose pose, Vector2 normal, float length, float dt)
+        {
+            float gravityAlong = ArmShapeMath.GravityAlong(normal, pose.GravitySign);
+            Vector2 anchor = pose.Anchor.Value;
+            float sag = 0f;
+
+            if (pose.Hold == ArmHold.Swing)
+            {
+                float tension = ArmShapeMath.SwingTension01(pose.BodyPosition, anchor, pose.Velocity,
+                    pose.TensionGravity, pose.GravitySign, settings.TensionReference);
+                sag = ArmShapeMath.SagTarget(tension, length, gravityAlong, settings.SagPerLength, settings.SagMax);
+            }
+
+            if (pose.Hold == ArmHold.Dual && pose.RopeLength > 0f)
+            {
+                float distance = Vector2.Distance(pose.BodyPosition, anchor);
+                float slack = ArmShapeMath.Slack(pose.RopeLength, distance);
+                float tension = ArmShapeMath.DualTension01(pose.RopeLength, distance, pose.SpringStiffness,
+                    pose.TensionGravity, settings.TensionReference);
+                sag = ArmShapeMath.SlackSagTarget(slack, tension, length, gravityAlong,
+                    settings.SlackSag, settings.SlackLoosePerLength, settings.SlackSagMax);
+                if (ArmShapeMath.SlackSnapped(ref _slackArmed, slack, settings.SnapArmSlack, settings.SnapFireSlack))
+                    AddWave(WaveKind.Snap);
+            }
+            else
+            {
+                _slackArmed = false;
+            }
+
+            _sag.Target = sag;
+            _drag.Target = ArmShapeMath.DragBowTarget(pose.Velocity, normal, length,
+                settings.BowPerSpeed, settings.BowMax, settings.BowRefLength);
+            _sag.Step(dt);
+            _drag.Step(dt);
         }
 
         private void LateUpdate()
         {
-            float dt = Time.deltaTime;
+            if (player != null) Draw(ReadPose(), Time.deltaTime);
+        }
+
+        /// <summary>Oyuncudan okunan tek yer; çizim bundan sonrasında yalnızca pozu bilir.</summary>
+        private ArmPose ReadPose()
+        {
+            bool left = arm == ActiveArm.Left;
+            ArmHold hold = player.CurrentState is SwingingState ? ArmHold.Swing
+                : player.CurrentState is DualSwingingState ? ArmHold.Dual : ArmHold.Taut;
             float gravity = player.GravitySign;
-            Vector2 shoulder = armController.transform.position;
-            Vector2? anchor = arm == ActiveArm.Left ? player.LeftAnchor : player.RightAnchor;
-            Transform node = arm == ActiveArm.Left ? player.LeftAnchorNode : player.RightAnchorNode;
+            float bodyY = player.transform.position.y;
+            Bounds bounds = _playerCollider.bounds;
+            return new ArmPose
+            {
+                Shoulder = armController.transform.position,
+                BodyPosition = player.transform.position,
+                GroundY = gravity > 0f ? bounds.min.y : 2f * bodyY - bounds.max.y,
+                Anchor = left ? player.LeftAnchor : player.RightAnchor,
+                AnchorNode = left ? player.LeftAnchorNode : player.RightAnchorNode,
+                AimDirection = armController.AimDirection,
+                Velocity = player.Velocity,
+                IsGrounded = player.IsGrounded,
+                WallDirection = player.PhysicsHandler.ClingingWallDirection,
+                IsClimbing = player.CurrentState is WallClimbingState,
+                GravitySign = gravity,
+                Hold = hold,
+                // Tek kanca Gravity ile, çift kanca SwingGravity ile sallanır.
+                TensionGravity = hold == ArmHold.Dual ? player.Stats.SwingGravity : Mathf.Abs(player.Stats.Gravity),
+                RopeLength = player.ArmRopeLength(arm) ?? 0f,
+                SpringStiffness = player.Stats.DualSpringStiffness,
+            };
+        }
+
+        private void Draw(in ArmPose pose, float dt)
+        {
+            float gravity = pose.GravitySign;
+            Vector2 shoulder = pose.Shoulder;
+            Vector2? anchor = pose.Anchor;
+            Transform node = pose.AnchorNode;
             float progress = 1f;
             bool dragging = false;
             bool onWall = false;
             bool wallGrip = false;
+            AgeWaves(dt);
 
             if (anchor.HasValue)
             {
@@ -103,6 +361,10 @@ namespace New_Scripts.Player.Visual
                     _extendStart = _handPos;
                     _elapsed = 0f;
                     _punch.Kick(settings.GrabPunch);
+                    AddWave(WaveKind.Grab);
+                    Rest(_sag);
+                    Rest(_drag);
+                    _slackArmed = false;
                 }
                 _elapsed += dt;
                 progress = ArmShapeMath.ExtendProgress(_elapsed, settings.ExtendDuration);
@@ -113,24 +375,30 @@ namespace New_Scripts.Player.Visual
             }
             else
             {
+                // Dalga snap'ten önce eklenir: ışınlanmada (respawn) SnapTo temizler.
+                if (_wasActive) AddWave(WaveKind.Release);
+                Rest(_sag);
+                Rest(_drag);
+                _slackArmed = false;
+
                 if (ArmShapeMath.ShouldSnap(_handPos, shoulder, settings.IdleReach))
                     SnapTo(shoulder);
 
                 // Serbest elin hedefi yerçekimi uzayında (aşağı = yerçekimi) hesaplanır, sonda dünyaya aynalanır.
                 // Omuz gövde merkezinin yüksekliğinde olduğu için kendisi aynalanmaz.
-                Vector2 aim = armController.AimDirection;
-                Vector2 velocity = player.Velocity;
+                Vector2 aim = pose.AimDirection;
+                Vector2 velocity = pose.Velocity;
                 aim.y *= gravity;
                 velocity.y *= gravity;
                 Vector2 target = ArmShapeMath.IdleHandTarget(shoulder, aim, velocity, settings.IdleReach, settings.DroopTrail);
                 float side = arm == ActiveArm.Left ? -1f : 1f;
-                int wallDir = player.PhysicsHandler.ClingingWallDirection;
-                float bodyY = player.transform.position.y;
-                dragging = armController.AimDirection.sqrMagnitude < 0.01f && player.IsGrounded;
+                int wallDir = pose.WallDirection;
+                float bodyY = pose.BodyPosition.y;
+                dragging = pose.AimDirection.sqrMagnitude < 0.01f && pose.IsGrounded;
                 if (wallDir != 0)
                 {
                     // Duvarda eller duvara yapışır: tırmanırken dönüşümlü tutunur, kayarken düz basar.
-                    bool climbing = player.CurrentState is WallClimbingState;
+                    bool climbing = pose.IsClimbing;
                     if (!_wasOnWall) _wallPhase = arm == ActiveArm.Right ? 0.5f : 0f;
                     if (climbing)
                         _wallPhase = ArmShapeMath.WallPhaseStep(_wallPhase, (bodyY - _prevBodyY) * gravity,
@@ -140,18 +408,16 @@ namespace New_Scripts.Player.Visual
                         : settings.WallSlideHandY;
                     wallGrip = climbing && ArmShapeMath.IsWallGrip(_wallPhase);
                     onWall = true;
-                    target = new Vector2(player.transform.position.x + wallDir * settings.WallHandX, bodyY + rel);
+                    target = new Vector2(pose.BodyPosition.x + wallDir * settings.WallHandX, bodyY + rel);
                 }
                 else if (dragging)
                 {
                     // Yerdeyken kol zeminde sürünür, hızın gerisinde kalır.
-                    Bounds bounds = _playerCollider.bounds;
-                    float groundY = gravity > 0f ? bounds.min.y : 2f * bodyY - bounds.max.y;
-                    target = ArmShapeMath.GroundDragTarget(shoulder, side, groundY,
-                        settings.GroundHandHeight, settings.IdleSpread, player.Velocity.x,
+                    target = ArmShapeMath.GroundDragTarget(shoulder, side, pose.GroundY,
+                        settings.GroundHandHeight, settings.IdleSpread, pose.Velocity.x,
                         settings.GroundTrail, settings.IdleReach);
                 }
-                else if (armController.AimDirection.sqrMagnitude < 0.01f)
+                else if (pose.AimDirection.sqrMagnitude < 0.01f)
                 {
                     // Eller zemine gömülmesin: yana açık, omuzdan en fazla IdleDrop kadar aşağıda.
                     target.x += side * settings.IdleSpread;
@@ -164,7 +430,7 @@ namespace New_Scripts.Player.Visual
             }
 
             _wasOnWall = onWall;
-            _prevBodyY = player.transform.position.y;
+            _prevBodyY = pose.BodyPosition.y;
             _wasActive = anchor.HasValue;
             _prevNode = node;
             _prevAnchor = anchor;
@@ -184,13 +450,32 @@ namespace New_Scripts.Player.Visual
                 _midY.Value = Mathf.Lerp(_midY.Value, midTarget.y, progress);
             }
 
+            // Serbest kol Bezier; tutunan kol düz çizgi + dik kayma. Uzanırken birinden ötekine geçer.
+            if (anchor.HasValue) StepAttachedShape(pose, perp, len, dt);
+            float offset = _sag.Value + _drag.Value;
+
             var mid = new Vector2(_midX.Value, _midY.Value);
             int n = _points.Length;
             for (int i = 0; i < n; i++)
             {
-                Vector2 p = ArmShapeMath.Bezier(shoulder, mid, _handPos, i / (float)(n - 1));
+                float s = i / (float)(n - 1);
+                Vector2 p = ArmShapeMath.Bezier(shoulder, mid, _handPos, s);
+                if (anchor.HasValue)
+                {
+                    Vector2 attached = Vector2.Lerp(shoulder, _handPos, s) + perp * (offset * ArmShapeMath.Envelope(s));
+                    p = Vector2.Lerp(p, attached, progress);
+                }
+                p += perp * WhipAt(s);
                 _points[i] = new Vector3(p.x, p.y, 0f);
             }
+            if (anchor.HasValue && progress >= 1f)
+            {
+                // Bırakınca serbest kol buradaki sarkmadan devam etsin (Bezier ortası kontrol kaymasının yarısıdır).
+                Vector2 control = (shoulder + _handPos) * 0.5f + perp * (2f * offset);
+                _midX.Value = control.x; _midX.Velocity = 0f;
+                _midY.Value = control.y; _midY.Velocity = 0f;
+            }
+            UpdateWidth();
             line.SetPositions(_points);
             outlineLine.SetPositions(_points);
 
@@ -200,12 +485,23 @@ namespace New_Scripts.Player.Visual
             // Yerde sürünen el düz yatar ve gövdeden dışarı bakar.
             Vector2 handDir = dragging ? new Vector2(Mathf.Sign(_handPos.x - shoulder.x), 0f) : dir;
             // Duvardaki el parmakları yukarı bakar; flipY ile avuç duvara döner.
-            if (onWall) handDir = new Vector2(player.PhysicsHandler.ClingingWallDirection * 0.001f, gravity);
-            if (handDir.sqrMagnitude > 1e-8f) hand.right = handDir;
+            if (onWall) handDir = new Vector2(pose.WallDirection * 0.001f, gravity);
+            // Tutunan elde yön kolun son parçasından; avuç/ayna kararı kirişten (dalga eldiveni çevirmesin).
+            Vector2 look = anchor.HasValue ? (Vector2)(_points[n - 1] - _points[n - 2]) : handDir;
+            if (look.sqrMagnitude > 1e-8f) hand.right = look;
+            // El yukarı mı aşağı mı bakıyor (yerçekimine göre, yatay civarında önceki hâl kalır).
+            // Havadaki açık el yukarıdayken avuç içi, aşağıdayken dışı; duvarda ve yerde dışı.
+            _handUp = ArmShapeMath.ShowPalm(_handUp, handDir.normalized.y * gravity);
+            bool palm = !onWall && !dragging && _handUp;
+            Sprite open = palm && settings.OpenHandPalm != null ? settings.OpenHandPalm : settings.OpenHand;
             _handRenderer.sprite = anchor.HasValue ? settings.ClosedHand
-                : wallGrip ? settings.WallGripHand : settings.OpenHand;
-            // Sola bakarken el baş aşağı görünmesin.
-            _handRenderer.flipY = handDir.x < 0f ^ gravity < 0f;
+                : wallGrip ? settings.WallGripHand : open;
+            // Başparmak hep gövdeye (içeri) bakar: sol kol yukarıdayken aynalı, aşağıdayken değil; sağ kol tersi.
+            // Değişim yatayda, avuç içi/dışı değişimiyle aynı anda olur; el tepeden/dipten geçerken sıçramaz.
+            // Yerde el düz yatar, başparmak yukarıda. Duvarda iki el aynı duvarda olduğundan flip duvar yönünden gelir (avuç duvara döner).
+            bool left = arm == ActiveArm.Left;
+            bool flip = onWall ? handDir.x < 0f : dragging ? left : left ^ !_handUp;
+            _handRenderer.flipY = flip ^ gravity < 0f;
         }
     }
 }

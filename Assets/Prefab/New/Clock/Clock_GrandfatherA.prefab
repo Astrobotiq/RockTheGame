@@ -333,6 +333,7 @@ GameObject:
   - component: {fileID: 1673134989102309788}
   - component: {fileID: 4072054493095079314}
   - component: {fileID: 4081571510810032402}
+  - component: {fileID: 7719830783740564807}
   m_Layer: 0
   m_Name: Clock_GrandfatherA
   m_TagString: Untagged
@@ -423,6 +424,22 @@ MonoBehaviour:
   pendulum: {fileID: 106024296227748931}
   dialRing: {fileID: 7237131380480334018}
   body: {fileID: 4470795700820751353}
+--- !u!114 &7719830783740564807
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3442985215195032533}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a739e3f8772cc14e9883577a8c5d0da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockAcidSink
+  settings: {fileID: 11400000, guid: 45014d0d608918f438b90a63cabb5231, type: 2}
+  visual: {fileID: 4470795700820751353}
+  node: {fileID: 5404713369954904254}
+  acid: {fileID: 0}
 --- !u!1 &3637764139510442145
 GameObject:
   m_ObjectHideFlags: 0

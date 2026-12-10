@@ -147,7 +147,10 @@ namespace New_Scripts.Multiplayer.Ghost
                 RightNode = ReadNode(_player.RightAnchorNode),
                 // PlayerHealth ölünce oyuncu nesnesini kapatır, RespawnManager yeni yerde açar.
                 IsHidden = !_player.gameObject.activeInHierarchy,
-                InBubble = InBubbleSource != null && InBubbleSource()
+                InBubble = InBubbleSource != null && InBubbleSource(),
+                GravityFlipped = _player.GravitySign < 0,
+                DashExhausted = _player.ColorController != null && _player.ColorController.DashExhaustedShown,
+                SlingshotExhausted = _player.ColorController != null && _player.ColorController.SlingshotExhaustedShown
             };
         }
 

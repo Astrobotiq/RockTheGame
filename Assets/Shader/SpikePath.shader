@@ -64,6 +64,7 @@ Shader "RockTheGame/SpikePath"
                 float2 coords : TEXCOORD0;
                 float2 info   : TEXCOORD1;
                 float2 tangent : TEXCOORD2; // dünya uzayı teğeti
+                float2 world  : TEXCOORD3;  // dünya konumu (normalin hangi yanda olduğu için)
             };
 
             fixed4 _Light, _Mid, _Dark, _Ink;
@@ -76,6 +77,7 @@ Shader "RockTheGame/SpikePath"
                 o.coords = v.coords;
                 o.info = v.info;
                 o.tangent = mul((float3x3)unity_ObjectToWorld, float3(v.tangent, 0.0)).xy;
+                o.world = mul(unity_ObjectToWorld, v.vertex).xy;
                 return o;
             }
 
@@ -187,6 +189,36 @@ Shader "RockTheGame/SpikePath"
                 }
             }
 
+            // Kuvars'ın kalın gövdesi: yol boyunca dizili üç tonlu kristaller, sırayla parlar.
+            // n: omurga eksenine göre, r: omurganın yarı kalınlığı, hand: normal teğetin +90°'sinde ise +1.
+            float3 crystalSpine(float s, float n, float L, bool closed, float r, float2 tangent, float2 dTds, float hand, float aa)
+            {
+                float count = max(1.0, floor(L / max(r * 2.7, 0.7) + 0.5));
+                float w = L / count;
+                float id = floor(s / w);
+                float x = s - (id + 0.5) * w;
+
+                // Işık kristalin ortasındaki teğete göre seçilir, yoksa yüz renkleri kristalin içinde yer değiştirir.
+                float2 t = normalize(tangent - dTds * x);
+                float2 normal = float2(-t.y, t.x) * hand;
+                float v = clamp(n / r, -1.0, 1.0) * (dot(normal, float2(-0.33, 0.94)) >= 0.0 ? 1.0 : -1.0); // +: aydınlık yan
+
+                float halfLength = w * 0.47;
+                float gem = max(abs(n) - r * 0.8, (abs(x) + abs(n) * 0.75 - halfLength) * 0.8);
+
+                float3 face = v > 0.22 ? _Light.rgb : (v > -0.30 ? _Mid.rgb : lerp(_Dark.rgb, _Mid.rgb, 0.35));
+                if (abs(x) > halfLength - r * 0.62)                 // sivri uç yüzleri
+                    face = lerp(face, x * dot(t, float2(-1.0, 1.0)) > 0.0 ? _Light.rgb : _Dark.rgb, 0.35);
+
+                // Halkada dalga sayısı tam olmalı, yoksa dikişte parıltı atlar.
+                float phase = closed ? UNITY_TWO_PI * max(1.0, floor(count * 0.55 / UNITY_TWO_PI + 0.5)) / count : 0.55;
+                face = lerp(face, 1.0, 0.55 * pow(0.5 + 0.5 * sin(_Time.y * 2.2 - id * phase), 8.0));
+
+                float3 col = lerp(_Ink.rgb, _Dark.rgb, 0.35);       // kristallerin arası
+                col = lerp(col, _Ink.rgb, 1.0 - smoothstep(0.09 - aa, 0.09 + aa, gem));
+                return lerp(col, face, 1.0 - smoothstep(-aa, aa, gem));
+            }
+
             fixed4 frag(v2f IN) : SV_Target
             {
                 float s = IN.coords.x;
@@ -255,6 +287,28 @@ Shader "RockTheGame/SpikePath"
                     float sweep = exp(-pow((frac(s / max(L, 1e-3) - _Time.y * 0.12) - 0.5) * 9.0, 2.0));
                     col = lerp(col, 1.0, 0.3 * sweep);
                     if (body < 0.0) col = _Dark.rgb;
+
+                    // İnce gövde düz kalır; kalınında düz alan yerine kristal omurga.
+                    if (_Core > 0.28)
+                    {
+                        // Tek yönlüde gövde yarım şerittir: omurga onun ortasında.
+                        bool oneSided = _Dir > 0.5;
+                        float axis = oneSided ? (_Dir < 1.5 ? 0.25 : -0.25) * _Core : 0.0;
+                        float r = _Core * (oneSided ? 0.25 : 0.5) * taper(edge, _Taper * 0.9);
+                        if (r > 0.04)
+                        {
+                            float2 dx = float2(ddx(s), ddy(s));
+                            float2 dTds = (ddx(IN.tangent) * dx.x + ddy(IN.tangent) * dx.y) / max(dot(dx, dx), 1e-8);
+                            // (s, n) ile dünya türevlerinin yönü aynıysa normal teğetin +90°'sinde (yay ve çizgi ters).
+                            float hand = sign((dx.x * ddy(n) - dx.y * ddx(n)) *
+                                              (ddx(IN.world.x) * ddy(IN.world.y) - ddy(IN.world.x) * ddx(IN.world.y)));
+                            float aaN = max(fwidth(n) * 0.75, 1e-4);
+                            float seam = abs(n - axis) - r;
+                            col = lerp(col, _Ink.rgb, 1.0 - smoothstep(0.08 - aaN, 0.08 + aaN, seam)); // dikenlerden ayıran çizgi
+                            col = lerp(col, crystalSpine(s, n - axis, L, closed, r, IN.tangent, dTds, hand, aaN),
+                                       1.0 - smoothstep(-aaN, aaN, seam));
+                        }
+                    }
                 }
                 else
                 {

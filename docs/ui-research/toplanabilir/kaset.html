@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaset toplanabiliri: görsel yönler</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --sky:#71BAEA; --red:#FC1E00; --muted:#4E4A4E; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding:20px 16px 8px; max-width:1500px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:22px; letter-spacing:.04em; text-transform:uppercase; }
+  p { margin:4px 0; color:#cfc6b0; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:10px 16px; max-width:1500px; margin:0 auto; align-items:center; position:sticky; top:0; z-index:5; background:rgba(20,12,28,.94); }
+  button, label.tog { background:var(--paper); color:var(--ink); border:0; padding:8px 12px; font-weight:700; cursor:pointer; font-size:13px; text-transform:uppercase; letter-spacing:.03em; }
+  button.big { background:var(--red); color:var(--paper); font-size:15px; padding:10px 18px; }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color: var(--red); }
+  label.tog select { font:inherit; text-transform:none; font-weight:600; }
+  .now { display:flex; gap:14px; align-items:center; padding:6px 16px; max-width:1500px; margin:0 auto; font-weight:700; min-height:34px; }
+  .refwrap { max-width:1500px; margin:0 auto; padding:4px 16px 4px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .refwrap canvas { image-rendering:pixelated; border:3px solid var(--paper); }
+  .refwrap div { font-size:13px; color:#cfc6b0; max-width:420px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(470px,1fr)); gap:14px; padding:10px 16px 16px; max-width:1500px; margin:0 auto; }
+  .panel { background:#000; border:3px solid var(--paper); position:relative; }
+  .panel h2 { margin:0; padding:8px 10px; background:var(--paper); color:var(--ink); font-size:15px; text-transform:uppercase; display:flex; justify-content:space-between; gap:10px; cursor:pointer; }
+  .panel h2 small { font-weight:600; opacity:.7; }
+  .panel.snd h2 { background:#FCAE04; }
+  .panel.snd h2 small::after { content:" · ses bu panelde"; }
+  .stage { position:relative; }
+  .stage.game { display:flex; justify-content:center; background:#000; }
+  .stage canvas { display:block; }
+  canvas.px { image-rendering:pixelated; }
+  canvas.cl { width:100%; height:auto; touch-action:none; cursor:grab; }
+  canvas.cl:active { cursor:grabbing; }
+  .tagv { position:absolute; left:6px; top:6px; font:700 10px/1 ui-monospace, monospace; background:rgba(20,12,28,.78); color:var(--paper); padding:3px 5px; letter-spacing:.05em; pointer-events:none; }
+  .desc { padding:8px 10px 10px; font-size:13px; color:#cfc6b0; border-top:3px solid var(--paper); }
+  .desc b { color:var(--paper); }
+  .legend { padding:0 16px 28px; max-width:1500px; margin:0 auto; font-size:13px; color:#cfc6b0; }
+  .legend li { margin:3px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kaset toplanabiliri: 10 yön</h1>
+  <p>Ananasın yerine gelecek obje. Her panelde üstte <b>oyun ölçeği</b> (ortho 12, CRT 480×360 görüntünün 160×100 px'lik kırpımı, 1 birim ≈ 15 px, en yakın komşuyla büyütülmüş), altta <b>yakın plan</b> (pürüzsüz). Yakın planda sürükle: kaset fareyi yaylı izler ve hızına göre eğilir.</p>
+  <p>Bulmaca: parçalar havada dağınık. Oyuncu geçerken toplar, parçalar etrafında döner (yarıçap 1,2 birim). Yere basmadan hepsi toplanırsa ilk yere basışta parçalar uçup birleşir, kaset belirir, sonra ayrıca toplanır. Erken inersen parçalar <b>geri sarılır</b>: geldikleri yolu tersten izleyip yerlerine döner.</p>
+  <p>Ses kapalı başlar. Başlığına tıkladığın panelin ek ses karakteri çalar.</p>
+</header>
+
+<div class="bar">
+  <label class="tog">Arka plan
+    <select id="bg"><option value="shapes" selected>Shapes</option><option value="hatch">Tarama</option><option value="sky">Düz gökyüzü</option></select></label>
+  <label class="tog">Zemin
+    <select id="floor"><option value="krema" selected>Kremalı</option><option value="koyu">Koyu blok</option></select></label>
+  <button class="big" id="bCollect">Topla (Space)</button>
+  <button id="bOk">Parça bulmacası (başarılı)</button>
+  <button id="bFail">Erken in (başarısız, geri sar)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik döngü</label>
+  <label class="tog"><input type="checkbox" id="motion"> Hareket</label>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="sound"> Ses</label>
+  <label class="tog">Ses karakteri <select id="flavor"></select></label>
+  <label class="tog">K2 parıltı
+    <select id="holo"><option value="band" selected>Gökkuşağı bandı</option><option value="glitter">Glitter noktaları</option><option value="scan">Tarama çizgili holo</option></select></label>
+  <label class="tog">Hız <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="1"></label>
+  <label class="tog"><input type="checkbox" id="freeze"> Dondur (P)</label>
+</div>
+
+<div class="now" id="now">—</div>
+
+<div class="refwrap">
+  <canvas id="ref"></canvas>
+  <div><b>Karışmaması gerekenler</b>, aynı oyun ölçeğinde: K1 kaset, spiral kanca node'u (kobalt spiral), kapı penası, peri kavanozu, diken, asit, oyuncu. Kaset makaraları dişli göbek + kahverengi bant halkası; spiral çizgi ve kobalt kullanılmadı.</div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<ul class="legend">
+  <li><b>Ölçek:</b> kaset 1,8 × 1,2 birim ≈ 27 × 18 CRT px. Parçalar ~0,6 birim: ön kasa, arka kasa, iki makara, bant ilmeği (5 parça). Oyuncu ~1 × 1,4 birim.</li>
+  <li><b>Akış:</b> parça toplanınca makara tıkı; birleşmede ön kasa en son gelir ve "klak" kapanır, sarkan bant makaraya hızla sarılır, 3 notalık riff. Erken inişte parçalar oyuncunun geçtiği yolu tersten izler (gerçek geri sarma), ters yönde döner; ekranda VHS geri sarma çizgileri.</li>
+  <li><b>Topla:</b> küçük hitstop (sahne ~80 ms durur), beyaz flaş, sıçrama, parıltı, sol üstteki sayaca uçma, sayaç zıplaması.</li>
+  <li><b>Hareket</b> açıkken kaset ve oyuncu sallanır: K2 folyosu, K5 kurdelesi, K7 parıltısı ve K8 jöle esnemesi hıza bağlı çalışır.</li>
+</ul>
+
+<script>
+(() => {
+'use strict';
+const TAU = Math.PI * 2;
+const INK = '#140C1C', PAPER = '#F1E6C7', RED = '#FC1E00', YEL = '#FCAE04', BLUE = '#597DCE', DBLUE = '#30346D',
+      TEAL = '#289AA4', SKY = '#71BAEA', PINK = '#FF51DE', COBALT = '#2343c8', TAPE = '#3B2419';
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeBack = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const hue = h => ((h % 360) + 360) % 360;
+function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function mixHex(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
+function qbez(a, c, b, t) { const u = 1 - t; return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y }; }
+const wrapAng = a => Math.atan2(Math.sin(a), Math.cos(a));
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+
+// ---------------- ayarlar ----------------
+const cfg = { bg: 'shapes', floor: 'krema', auto: true, motion: false, crt: true, sound: false, flavor: 'K2', holo: 'band', speed: 1, freeze: false };
+
+// ---------------- dünya ----------------
+const PPU = 15, LW = 160, LH = 100, CW = 480, CH = 300;
+const FLOOR_Y = 5.5, STAND_Y = FLOOR_Y - 0.7;
+const SPOT = { x: 5.4, y: 3.4 };
+const HOMES = [{ x: 2.2, y: 3.0 }, { x: 3.6, y: 2.0 }, { x: 5.1, y: 2.8 }, { x: 6.6, y: 1.9 }, { x: 8.1, y: 2.7 }];
+const PARTS = ['back', 'reelL', 'tape', 'reelR', 'front'];
+const PART_OFF = { back: [0, 0], front: [0, 0], reelL: [-38, -5], reelR: [38, -5], tape: [0, 30] };
+const LOOSE_S = { back: .42, front: .42, reelL: 1.6, reelR: 1.6, tape: .95 };
+const ARRIVE = { back: 0, tape: 1, reelL: 2, reelR: 3, front: 4 };
+const T0 = 0.5, SEG = 0.34, ORB_R = 1.2, ORB_W = 4.0, HIT = 0.25;
+const PATH_OK = { pts: [{ x: .9, y: STAND_Y }, { x: 1.3, y: 3.7 }, ...HOMES, { x: 9.1, y: 3.4 }, { x: 9.6, y: STAND_Y }], collect: HOMES.map((_, i) => T0 + (i + 2) * SEG) };
+PATH_OK.tl = T0 + (PATH_OK.pts.length - 1) * SEG;
+const PATH_FAIL = { pts: [{ x: .9, y: STAND_Y }, { x: 1.3, y: 3.7 }, HOMES[0], HOMES[1], { x: 4.3, y: 3.6 }, { x: 4.8, y: STAND_Y }], collect: [T0 + 2 * SEG, T0 + 3 * SEG, Infinity, Infinity, Infinity] };
+PATH_FAIL.tl = T0 + (PATH_FAIL.pts.length - 1) * SEG;
+const OK_FLY0 = PATH_OK.tl + 0.15, FLY_D = 0.42, STAG = 0.08;
+const SNAP = OK_FLY0 + 4 * STAG + FLY_D, OK_END = SNAP + 1.35;
+const RW0 = PATH_FAIL.tl + 0.12, RW_D = 0.95, FAIL_END = RW0 + RW_D + 0.5;
+const COL_END = HIT + 1.7;
+const WIND_SPIN = 8 * Math.PI;
+
+function crPt(pts, u) {
+  const n = pts.length - 1; u = clamp(u, 0, n);
+  const i = Math.min(Math.floor(u), n - 1), f = u - i;
+  const p0 = pts[Math.max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(i + 2, n)];
+  const f2 = f * f, f3 = f2 * f;
+  const c = (a, b, cc, d) => 0.5 * ((2 * b) + (-a + cc) * f + (2 * a - 5 * b + 4 * cc - d) * f2 + (-a + 3 * b - 3 * cc + d) * f3);
+  return { x: c(p0.x, p1.x, p2.x, p3.x), y: c(p0.y, p1.y, p2.y, p3.y) };
+}
+function pathPos(P, t, p0) {
+  if (t < T0) { const k = easeInOut(clamp(t / T0)), s = P.pts[0]; return { x: lerp(p0.x, s.x, k), y: lerp(p0.y, s.y, k) - Math.abs(Math.sin(k * Math.PI * 2)) * 0.22 }; }
+  return crPt(P.pts, (t - T0) / SEG);
+}
+function playerIn(P, t, p0) {
+  const a = pathPos(P, t, p0), b = pathPos(P, t + 0.02, p0), vx = (b.x - a.x) / 0.02;
+  let sx = 1, sy = 1; const lt = t - P.tl;
+  if (lt >= 0 && lt < 0.28) { const k = lt / 0.28, q = Math.sin(k * Math.PI) * (1 - k * 0.5); sy = 1 - 0.28 * q; sx = 1 + 0.22 * q; }
+  return { x: a.x, y: a.y, rot: t < P.tl ? clamp(vx * 0.05, -0.35, 0.35) : 0, sx, sy };
+}
+function orbitAt(P, i, tau, p0) {
+  const c = pathPos(P, tau, p0), a = ORB_W * tau + i * TAU / 5;
+  return { x: c.x + Math.cos(a) * ORB_R, y: c.y + Math.sin(a) * ORB_R * 0.92, rot: tau * 3.2 + i };
+}
+function homeOf(i, T) { const h = HOMES[i]; return { x: h.x, y: h.y + Math.sin(T * 2 + i * 1.3) * 0.08, rot: Math.sin(T * 1.5 + i) * 0.18 }; }
+function pieceIn(P, i, tau, p0, T) {
+  const id = PARTS[i], tc = P.collect[i], h = homeOf(i, T);
+  if (tau < tc) return { id, x: h.x, y: h.y, rot: h.rot, s: LOOSE_S[id], orbit: false };
+  const o = orbitAt(P, i, tau, p0), k = easeOut(clamp((tau - tc) / 0.22));
+  return { id, x: lerp(h.x, o.x, k), y: lerp(h.y, o.y, k), rot: lerp(h.rot, o.rot, k), s: LOOSE_S[id] * (1 + 0.4 * Math.sin(k * Math.PI)), orbit: k > 0.5 };
+}
+
+// ---------------- akış (tüm paneller ortak) ----------------
+const seq = { mode: 'idle', t: 0, T: 0, p0: { x: 3, y: STAND_Y }, c0: { x: SPOT.x, y: SPOT.y }, count: 0, hudT: -9, fadeIn: false, hit: 0, auto: 0, hadWhole: true };
+let lastScene = null;
+function setMode(m, fadeIn = false) {
+  const sc = lastScene;
+  if (sc && sc.player) seq.p0 = { x: sc.player.x, y: sc.player.y };
+  seq.hadWhole = !!(sc && sc.whole && !sc.whole.fly && (sc.whole.alpha ?? 1) > 0.3);
+  seq.c0 = seq.hadWhole ? { x: sc.whole.x, y: sc.whole.y } : { x: SPOT.x, y: SPOT.y };
+  seq.mode = m; seq.t = 0; seq.fadeIn = fadeIn; seq.hit = 0;
+}
+function step(dt) {
+  let d = dt;
+  if (seq.hit > 0) { seq.hit -= dt; d = dt * 0.04; }
+  const a = seq.t; seq.t += d; seq.T += d; const b = seq.t;
+  const X = te => a < te && b >= te;
+  const m = seq.mode;
+  if (m === 'collect') {
+    if (X(HIT)) { seq.hit = 0.08; sfx('pickup'); flavor(); }
+    if (X(HIT + 0.8)) { seq.count++; seq.hudT = seq.T; sfx('blip'); }
+    if (b >= COL_END) setMode('idle');
+  } else if (m === 'ok' || m === 'fail') {
+    const P = m === 'ok' ? PATH_OK : PATH_FAIL;
+    P.collect.forEach((c, i) => { if (X(c)) sfx('tick', i); });
+    if (X(P.tl)) sfx('thud');
+    if (m === 'ok') {
+      if (X(SNAP)) { sfx('klak'); sfx('whirr'); flavor(); }
+      if (X(SNAP + 0.42)) sfx('riff');
+      if (b >= OK_END) setMode(cfg.auto ? 'collect' : 'idle');
+    } else {
+      if (X(RW0)) sfx('rewind');
+      if (b >= FAIL_END) setMode('idle', true);
+    }
+  } else if (m === 'idle') {
+    if (cfg.auto && b >= 1.8) setMode(seq.auto++ % 2 === 0 ? 'ok' : 'fail');
+  }
+}
+
+function buildScene() {
+  const t = seq.t, T = seq.T, m = seq.mode;
+  const sc = { mode: m, player: null, whole: null, pieces: [], fx: [], rewind: 0, ghost: null, shake: 0, cam: { x: SPOT.x, y: SPOT.y, s: 118 }, got: 0, marker: m !== 'idle' };
+  const sway = cfg.motion ? { x: Math.sin(T * 1.7) * 1.1, y: Math.sin(T * 3.4) * 0.12, r: Math.sin(T * 1.7 + 0.6) * 0.14 } : { x: 0, y: 0, r: 0 };
+  const idleWhole = (alpha = 1, s = 1) => ({ x: SPOT.x + sway.x, y: SPOT.y + Math.sin(T * 2.2) * 0.07 + sway.y, rot: Math.sin(T * 1.3) * 0.04 + sway.r, s, alpha, wind: 1, spin: T * 1.6 });
+
+  if (m === 'idle') {
+    const k = seq.fadeIn ? clamp(t / 0.35) : 1;
+    sc.whole = idleWhole(k, seq.fadeIn ? Math.max(0.05, lerp(0.6, 1, easeBack(k))) : 1);
+    const px = cfg.motion ? clamp(seq.p0.x + Math.sin(T * 1.1) * 1.3, 0.7, 10) : seq.p0.x;
+    sc.player = { x: px, y: STAND_Y - (cfg.motion ? Math.abs(Math.sin(T * 7)) * 0.07 : 0), rot: cfg.motion ? Math.cos(T * 1.1) * 0.08 : 0, sx: 1, sy: 1 };
+  } else if (m === 'collect') {
+    const c0 = seq.c0, p0 = seq.p0, C = { x: c0.x - 0.55, y: c0.y + 0.35 }, landX = clamp(C.x - 1.6, 0.8, 9.8);
+    if (t < HIT) { const k = t / HIT; sc.player = { x: lerp(p0.x, C.x, k), y: lerp(p0.y, C.y, easeOut(k)) - Math.sin(k * Math.PI) * 0.5, rot: 0.25, sx: 0.92, sy: 1.1 }; }
+    else {
+      const k = clamp((t - HIT) / 0.55), lt = t - HIT - 0.55; let sx = 1, sy = 1;
+      if (lt > 0 && lt < 0.25) { const q = Math.sin(lt / 0.25 * Math.PI); sy = 1 - 0.25 * q; sx = 1 + 0.2 * q; }
+      sc.player = { x: lerp(C.x, landX, easeOut(k)), y: lerp(C.y, STAND_Y, k * k) - Math.sin(k * Math.PI) * 0.45, rot: k < 1 ? -0.2 * (1 - k) : 0, sx, sy };
+    }
+    if (t < HIT) sc.whole = { x: c0.x, y: c0.y, rot: 0, s: 1, wind: 1, spin: T * 1.6 };
+    else if (t < HIT + 0.3) {
+      const k = (t - HIT) / 0.3, q = Math.sin(k * Math.PI);
+      sc.whole = { x: c0.x, y: c0.y - 0.55 * easeOut(k), rot: 0.3 * k, s: 1 + 0.25 * clamp(1 - (t - HIT) / 0.12), sx: 1 - 0.16 * q, sy: 1 + 0.2 * q, wind: 1, spin: T * 1.6 + k * 8, flash: clamp(1 - (t - HIT) / 0.09) };
+    } else if (t < HIT + 0.8) {
+      const k = (t - HIT - 0.3) / 0.5;
+      sc.whole = { fly: { k: easeInOut(k), x0: c0.x, y0: c0.y - 0.55 }, x: c0.x, y: c0.y, rot: lerp(0.3, 0, k), s: lerp(1, 0.32, k), wind: 1, spin: T * 1.6 + 8 + k * 10 };
+    } else if (t >= HIT + 1.25) {
+      const k = clamp((t - HIT - 1.25) / 0.35);
+      sc.whole = idleWhole(clamp(k * 3), Math.max(0.05, easeBack(k)));
+    }
+    if (t >= HIT) { const a = t - HIT; sc.fx.push({ type: 'burst', x: c0.x, y: c0.y, age: a, seed: 3 }, { type: 'ring', x: c0.x, y: c0.y, age: a }); }
+    if (t >= HIT + 0.8) sc.fx.push({ type: 'hud', age: t - HIT - 0.8 });
+    if (t >= HIT + 1.25) sc.fx.push({ type: 'ring', x: SPOT.x + sway.x, y: SPOT.y + sway.y, age: (t - HIT - 1.25) * 1.4, small: true });
+    if (t >= HIT && t < HIT + 0.12) sc.shake = 1;
+  } else {
+    const P = m === 'ok' ? PATH_OK : PATH_FAIL, p0 = seq.p0;
+    if (t < 0.28 && seq.hadWhole) { const k = t / 0.28; sc.whole = { x: seq.c0.x, y: seq.c0.y, rot: 0, s: 1 - 0.5 * k, alpha: 1 - k, wind: 1, spin: T * 1.6 }; }
+    const fadeIn = clamp(t / 0.3);
+    sc.player = playerIn(P, t, p0);
+    if (m === 'ok') {
+      if (t < SNAP) for (let i = 0; i < 5; i++) {
+        const id = PARTS[i]; let p;
+        if (t < OK_FLY0) p = pieceIn(P, i, t, p0, T);
+        else {
+          const st = pieceIn(P, i, OK_FLY0, p0, T);
+          const k = clamp((t - OK_FLY0 - ARRIVE[id] * STAG) / FLY_D), e = easeInOut(k);
+          const end = { x: SPOT.x + PART_OFF[id][0] * 0.01, y: SPOT.y + PART_OFF[id][1] * 0.01 };
+          const ctrl = { x: (st.x + end.x) / 2, y: Math.min(st.y, end.y) - 1.1 };
+          const q = qbez(st, ctrl, end, e);
+          p = { id, x: q.x, y: q.y, rot: lerp(wrapAng(st.rot), 0, e), s: lerp(st.s, 1, easeOut(k)), orbit: k === 0 };
+        }
+        p.alpha = fadeIn; p.key = 'p' + i; p.spin = T * 2;
+        sc.pieces.push(p);
+      }
+      if (t >= OK_FLY0) sc.pieces.sort((a, b) => ARRIVE[a.id] - ARRIVE[b.id]);
+      if (t >= SNAP) {
+        const a = t - SNAP, wk = easeOut(clamp(a / 0.6));
+        sc.whole = { x: SPOT.x, y: SPOT.y + Math.sin(T * 2.2) * 0.07 * clamp(a), rot: 0, s: 1 + 0.13 * Math.exp(-a * 7) * Math.cos(a * 28), wind: wk, spin: T * 1.6 + wk * WIND_SPIN, flash: Math.exp(-a * 9) * 0.85, boost: Math.exp(-a * 2.2), age: a };
+        sc.fx.push({ type: 'snap', x: SPOT.x, y: SPOT.y, age: a, seed: 9 });
+      }
+      if (t >= P.tl) sc.fx.push({ type: 'dust', x: sc.player.x, y: FLOOR_Y, age: t - P.tl });
+      sc.got = P.collect.filter(c => t >= c).length;
+      if (t < P.tl) sc.cam = { x: clamp(sc.player.x, 2.6, 8.4), y: 3.4, s: 66 };
+      else if (t < SNAP) sc.cam = { x: lerp(sc.player.x, SPOT.x, 0.6), y: 3.5, s: 66 };
+      else sc.cam = { x: SPOT.x, y: SPOT.y, s: 112 };
+    } else {
+      const tl = P.tl; let tr = t, rk = 0;
+      if (t >= RW0) { rk = clamp((t - RW0) / RW_D); tr = lerp(tl, P.collect[0] - 0.06, easeInOut(rk)); }
+      const endFade = clamp((FAIL_END - t) / 0.3);
+      for (let i = 0; i < 5; i++) {
+        const p = pieceIn(P, i, tr, p0, T);
+        if (t >= tl && t < RW0 && tr >= P.collect[i]) { const f = Math.floor(T * 60); p.x += (hash(f + i) - 0.5) * 0.12; p.y += (hash(f + i + 9) - 0.5) * 0.12; }
+        p.alpha = Math.min(fadeIn, endFade); p.key = 'p' + i; p.spin = T * 2;
+        if (rk > 0 && rk < 1 && tr >= P.collect[i]) { p.rewind = true; p.trail = [pieceIn(P, i, tr + 0.05, p0, T), pieceIn(P, i, tr + 0.1, p0, T)]; }
+        sc.pieces.push(p);
+      }
+      if (t >= tl) sc.fx.push({ type: 'dust', x: sc.player.x, y: FLOOR_Y, age: t - tl }, { type: 'bang', x: sc.player.x, y: sc.player.y - 1.05, age: t - tl });
+      if (rk > 0 && rk < 1) sc.ghost = pathPos(P, tr, p0);
+      sc.rewind = t >= RW0 ? (rk < 1 ? 1 : clamp(1 - (t - RW0 - RW_D) / 0.25)) : 0;
+      sc.got = P.collect.filter(c => tr >= c).length;
+      sc.cam = t < tl ? { x: clamp(sc.player.x, 2.6, 8.4), y: 3.4, s: 66 } : { x: 5.0, y: 3.3, s: 54 };
+    }
+  }
+  return sc;
+}
+
+// ---------------- çizim yardımcıları ----------------
+function lw(S, local, minPx) { return Math.max(local, minPx * S.dpr / S.k); }
+
+// Ben-Day halftone: önceden üretilmiş karo + pattern.setTransform ile ölçek
+const TILE = 24, tileCache = {};
+function dotTile(color, d) {
+  const key = color + '|' + d; if (tileCache[key]) return tileCache[key];
+  const cv = mk(TILE, TILE), x = cv.getContext('2d'); x.fillStyle = color; const r = d * TILE * 0.33;
+  for (const [px, py] of [[6, 6], [18, 18]]) for (const ox of [-TILE, 0, TILE]) for (const oy of [-TILE, 0, TILE]) { x.beginPath(); x.arc(px + ox, py + oy, r, 0, TAU); x.fill(); }
+  return tileCache[key] = cv;
+}
+function htFill(ctx, S, color, d, rule) {
+  const m = ctx.__pc || (ctx.__pc = {}), key = color + '|' + d;
+  const p = m[key] || (m[key] = ctx.createPattern(dotTile(color, d), 'repeat'));
+  const per = (S.view === 'game' ? 3.2 : 7 * S.dpr) / S.k, s = per / TILE;
+  p.setTransform(new DOMMatrix([s, 0, 0, s, 0, 0]));
+  ctx.fillStyle = p; ctx.fill(rule || 'nonzero');
+}
+
+// --- standart kaset parçaları (yerel birim: kaset 180×120, 100 = 1 dünya birimi) ---
+const WIN = { x: -64, y: -26, w: 128, h: 42 };
+function underStd(ctx, S, d, path) { // K2 sticker konturu: silüet şişir, önce mürekkep sonra kâğıt
+  if (d.outline !== 'sticker') return;
+  const pw = lw(S, 7, 1.3), iw = lw(S, 4, 1);
+  ctx.save(); ctx.lineJoin = 'round'; path();
+  ctx.lineWidth = 2 * (pw + iw); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.lineWidth = 2 * pw; ctx.strokeStyle = PAPER; ctx.stroke(); ctx.fillStyle = PAPER; ctx.fill();
+  ctx.restore();
+}
+function overStd(ctx, S, d, path, thin) {
+  if (d.outline === 'sticker' || d.outline === 'none') return;
+  ctx.save(); ctx.lineJoin = 'round'; path(); ctx.lineWidth = lw(S, d.inkW * (thin ? 0.75 : 1), thin ? 0.8 : 1); ctx.strokeStyle = INK; ctx.stroke(); ctx.restore();
+}
+function backStd(ctx, S, d, inner) {
+  if (inner) { ctx.beginPath(); d.winAdd(ctx); ctx.fillStyle = d.cWin; ctx.fill(); return; }
+  d.shellPath(ctx); ctx.fillStyle = d.cBack; ctx.fill(); if (d.backDots) htFill(ctx, S, d.backDots[0], d.backDots[1]);
+  ctx.beginPath(); ctx.arc(-38, -5, 8, 0, TAU); ctx.moveTo(46, -5); ctx.arc(38, -5, 8, 0, TAU); ctx.fillStyle = 'rgba(20,12,28,0.55)'; ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-20, -14, 40, 18, 4); ctx.lineWidth = lw(S, 2, 0.6); ctx.strokeStyle = 'rgba(20,12,28,0.5)'; ctx.stroke();
+  d.fDetails(ctx, S, d, true);
+}
+function frontStd(ctx, S, d) {
+  const fs = typeof d.cShell === 'function' ? d.cShell(ctx, S, d) : d.cShell;
+  ctx.beginPath(); d.shellAdd(ctx); d.winAdd(ctx); ctx.fillStyle = fs; ctx.fill('evenodd');
+  if (d.dots) { ctx.beginPath(); d.shellAdd(ctx); d.winAdd(ctx); htFill(ctx, S, d.dots[0], d.dots[1], 'evenodd'); }
+  ctx.beginPath(); d.winAdd(ctx); ctx.lineWidth = lw(S, 2.6, 0.7); ctx.strokeStyle = INK; ctx.stroke();
+}
+function labelStd(ctx, S, d) {
+  ctx.beginPath(); ctx.roundRect(-76, -55, 152, 23, 3); ctx.fillStyle = d.cLabel; ctx.fill();
+  ctx.fillStyle = d.cStripe; ctx.fillRect(-76, -38, 152, 5);
+  if (S.view === 'close') { ctx.fillStyle = d.cLabelInk; ctx.fillRect(-68, -50, 70, 2.2); ctx.fillRect(-68, -45, 44, 2.2); }
+}
+function detailsStd(ctx, S, d) {
+  ctx.beginPath(); ctx.moveTo(-48, 60); ctx.lineTo(-38, 40); ctx.lineTo(38, 40); ctx.lineTo(48, 60); ctx.closePath();
+  ctx.fillStyle = d.cTrap || 'rgba(20,12,28,0.18)'; ctx.fill(); ctx.lineWidth = lw(S, 2.2, 0.6); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-24, 50, 3.6, 0, TAU); ctx.moveTo(27.6, 50); ctx.arc(24, 50, 3.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = d.cScrew;
+  for (const [x, y] of [[-83, -53], [83, -53], [-83, 53], [83, 53]]) { ctx.beginPath(); ctx.arc(x, y, 3.2, 0, TAU); ctx.fill(); }
+}
+function hubStd(ctx, S, d, cx, cy, spin) { // dişli göbek: spiral node'dan ayrışsın diye spiral çizgi yok
+  ctx.beginPath(); ctx.arc(cx, cy, 11, 0, TAU); ctx.fillStyle = d.cHub; ctx.fill(); ctx.lineWidth = lw(S, 1.8, 0.5); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(spin);
+  ctx.beginPath(); ctx.arc(0, 0, 6.6, 0, TAU); ctx.fillStyle = INK; ctx.fill();
+  ctx.fillStyle = d.cHub; for (let i = 0; i < 6; i++) { ctx.rotate(TAU / 6); ctx.fillRect(-1.3, 3.4, 2.6, 3.4); }
+  ctx.restore();
+}
+function reelStd(ctx, S, d, cx, cy, R, spin) {
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fillStyle = d.cTape; ctx.fill();
+  if (S.view === 'close') { ctx.beginPath(); ctx.arc(cx, cy, R * 0.8, spin, spin + 1.2); ctx.lineWidth = lw(S, 1.4, 0.5); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.stroke(); }
+  hubStd(ctx, S, d, cx, cy, spin);
+}
+function slackStd(ctx, S, d, w) {
+  const A = (1 - w) * 58, wig = Math.sin(S.T * 30) * (1 - w) * 6;
+  ctx.save(); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-22, 57); ctx.bezierCurveTo(-46 + wig, 57 + A, 40 - wig, 57 + A * 0.8, 22, 57);
+  ctx.lineWidth = lw(S, 9, 2); ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = lw(S, 5, 1); ctx.strokeStyle = d.cTape; ctx.stroke(); ctx.restore();
+}
+function tapeLoopPath(ctx, S, wav) {
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i++) { const u = i / 40 * TAU, x = 30 * Math.sin(u), y = 13 * Math.sin(2 * u) + Math.sin(u * 3 + S.T * 4) * wav; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.closePath();
+}
+function tapeStroke(ctx, S, d) {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const tw = Math.max(7, 1.2 * S.dpr / S.k);
+  if (d.outline === 'sticker') { const pw = lw(S, 6, 1.2), iw = lw(S, 3.5, 1); ctx.lineWidth = tw + 2 * (pw + iw); ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = tw + 2 * pw; ctx.strokeStyle = PAPER; ctx.stroke(); }
+  else { ctx.lineWidth = tw + 2 * lw(S, d.inkW * 0.8, 1); ctx.strokeStyle = INK; ctx.stroke(); }
+  ctx.lineWidth = tw; ctx.strokeStyle = d.cTape; ctx.stroke();
+  if (S.view === 'close') { ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.stroke(); }
+}
+function tapeLooseStd(ctx, S, d) { ctx.save(); tapeLoopPath(ctx, S, 2); tapeStroke(ctx, S, d); ctx.restore(); }
+
+const DEF = {
+  outline: 'ink', inkW: 4.5, shR: 10, winR: 16, reelR: 17, tilt: 0,
+  cShell: YEL, dots: null, cBack: '#C98A00', backDots: null, cWin: '#2B1E2C', cLabel: PAPER, cStripe: RED, cLabelInk: INK, cHub: PAPER, cTape: TAPE, cTrap: null, cScrew: INK,
+  fx: [RED, YEL, PAPER], fxShape: 'star',
+  fUnder: underStd, fOver: overStd, fBack: backStd, fFront: frontStd, fLabel: labelStd, fReel: reelStd, fDetails: detailsStd, fSlack: slackStd, fTapeLoose: tapeLooseStd,
+};
+function drawWholeImpl(ctx, S, d) {
+  ctx.save(); if (d.tilt) ctx.rotate(d.tilt);
+  const sh = () => d.shellPath(ctx);
+  d.fUnder(ctx, S, d, sh);
+  if (d.fPre) d.fPre(ctx, S, d, 'whole');
+  d.fBack(ctx, S, d, true);
+  if (d.fTapeInner) d.fTapeInner(ctx, S, d);
+  d.fReel(ctx, S, d, -38, -5, lerp(13.5, 20, S.wind), S.spin, 'L');
+  d.fReel(ctx, S, d, 38, -5, 15, S.spin, 'R');
+  d.fFront(ctx, S, d);
+  if (d.fOverlay) d.fOverlay(ctx, S, d, 'whole');
+  d.fLabel(ctx, S, d);
+  d.fDetails(ctx, S, d, false);
+  d.fOver(ctx, S, d, sh);
+  if (S.wind < 0.999) d.fSlack(ctx, S, d, S.wind);
+  if (d.fExtra) d.fExtra(ctx, S, d, 'whole');
+  ctx.restore();
+}
+function drawPartImpl(ctx, S, d, id) {
+  ctx.save(); if (d.tilt) ctx.rotate(d.tilt);
+  const sh = () => d.shellPath(ctx);
+  if (id === 'back') { d.fUnder(ctx, S, d, sh); if (d.fPre) d.fPre(ctx, S, d, 'back'); d.fBack(ctx, S, d, false); if (d.fOverlay) d.fOverlay(ctx, S, d, 'back'); d.fOver(ctx, S, d, sh); }
+  else if (id === 'front') { d.fUnder(ctx, S, d, sh); if (d.fPre) d.fPre(ctx, S, d, 'front'); d.fFront(ctx, S, d); if (d.fOverlay) d.fOverlay(ctx, S, d, 'front'); d.fLabel(ctx, S, d); d.fDetails(ctx, S, d, false); d.fOver(ctx, S, d, sh); }
+  else if (id === 'tape') d.fTapeLoose(ctx, S, d);
+  else {
+    const R = d.reelR, circ = () => { ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); };
+    d.fUnder(ctx, S, d, circ); d.fReel(ctx, S, d, 0, 0, R, S.spin, id === 'reelL' ? 'L' : 'R'); d.fOver(ctx, S, d, circ, true);
+    if (d.fExtra) d.fExtra(ctx, S, d, id);
+  }
+  ctx.restore();
+}
+function mkCassette(o) {
+  const d = Object.assign({}, DEF, o);
+  d.shellAdd = d.shellAdd || (ctx => ctx.roundRect(-90, -60, 180, 120, d.shR));
+  d.shellPath = ctx => { ctx.beginPath(); d.shellAdd(ctx); };
+  d.winAdd = d.winAdd || (ctx => ctx.roundRect(WIN.x, WIN.y, WIN.w, WIN.h, d.winR));
+  d.drawWhole = (ctx, S) => drawWholeImpl(ctx, S, d);
+  d.drawPart = (ctx, S, id) => drawPartImpl(ctx, S, d, id);
+  d.silPath = (ctx, id) => { ctx.beginPath(); if (!id || id === 'back' || id === 'front') d.shellAdd(ctx); else if (id === 'tape') ctx.ellipse(0, 0, 36, 20, 0, 0, TAU); else ctx.arc(0, 0, d.reelR + 2, 0, TAU); };
+  return d;
+}
+
+// --- K2 holografik folyo: hız ve yöne bağlı ---
+const GLIT = (() => { const R = rng(42), a = []; for (let i = 0; i < 80; i++) a.push({ x: -86 + R() * 172, y: -56 + R() * 112, h: R() }); return a; })();
+function holoLayer(ctx, S, clip, rule) {
+  const e = clamp(S.e), ph = S.ph, type = cfg.holo;
+  ctx.save(); clip(); ctx.clip(rule || 'nonzero');
+  const sat = 30 + 70 * e, li = 74 - 10 * e;
+  const ang = -0.75 + S.lightTilt, dx = Math.cos(ang), dy = Math.sin(ang), L = 120, hb = ph * 150;
+  const g = ctx.createLinearGradient(-dx * L, -dy * L, dx * L, dy * L);
+  for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `hsl(${hue(hb + i * 54)},${sat}%,${li}%)`);
+  const a0 = ctx.globalAlpha;
+  ctx.globalAlpha = a0 * (type === 'band' ? 0.2 + 0.62 * e : 0.12 + 0.3 * e);
+  ctx.fillStyle = g; ctx.fillRect(-100, -70, 200, 140);
+  if (type === 'glitter') {
+    for (const p of GLIT) {
+      const b = Math.pow(0.5 + 0.5 * Math.sin(p.h * 50 + ph * 6 + p.x * 0.05), 6) * (0.2 + 0.8 * e);
+      if (b < 0.06) continue;
+      ctx.globalAlpha = a0 * Math.min(1, b * 1.3); ctx.fillStyle = `hsl(${hue(p.h * 360 + ph * 90)},100%,${70 + 20 * b}%)`;
+      const s = 1.5 + 4.5 * b, w = s * 0.28;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y - s); ctx.lineTo(p.x + w, p.y - w); ctx.lineTo(p.x + s, p.y); ctx.lineTo(p.x + w, p.y + w); ctx.lineTo(p.x, p.y + s); ctx.lineTo(p.x - w, p.y + w); ctx.lineTo(p.x - s, p.y); ctx.lineTo(p.x - w, p.y - w); ctx.closePath(); ctx.fill();
+    }
+  } else if (type === 'scan') {
+    const off = ((ph * 30) % 8 + 8) % 8;
+    ctx.globalAlpha = a0 * (0.16 + 0.6 * e);
+    for (let i = -18; i <= 18; i++) {
+      const x = i * 8 + off; ctx.fillStyle = `hsl(${hue(i * 24 + hb * 1.5)},${sat}%,62%)`;
+      ctx.beginPath(); ctx.moveTo(x, -70); ctx.lineTo(x + 3.5, -70); ctx.lineTo(x + 3.5 - 50, 70); ctx.lineTo(x - 50, 70); ctx.closePath(); ctx.fill();
+    }
+  }
+  // parlak ışık çizgisi: hareket yönünde yüzeyde kayar
+  const sp = (((ph * 0.9) % 2) + 2) % 2 - 0.5, c = (sp - 0.5) * 2 * L * 0.9;
+  const g2 = ctx.createLinearGradient(dx * (c - 26), dy * (c - 26), dx * (c + 26), dy * (c + 26));
+  g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.5, 'rgba(255,255,255,1)'); g2.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.globalAlpha = a0 * (0.08 + 0.8 * e); ctx.fillStyle = g2; ctx.fillRect(-100, -70, 200, 140);
+  ctx.restore();
+}
+
+// --- K3 cam kırılması: arkadaki zemini kaydırıp silüet içinde yeniden çiz ---
+function refract(ctx, S, clip, rule) {
+  const V = S.V; if (!V || !V.bgSrc) return;
+  ctx.save(); clip(); ctx.clip(rule || 'nonzero');
+  const m = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const sh = V.kind === 'game' ? 1 : 6 * V.dpr;
+  ctx.globalAlpha *= 0.9; ctx.drawImage(V.bgSrc, V.bgOX + sh, V.bgOY - sh * 0.6, V.bgW, V.bgH);
+  ctx.setTransform(m); ctx.restore();
+}
+
+// --- K4 kaynayan kontur ---
+function rrPts(x, y, w, h, r, step) {
+  const pts = [];
+  const seg = (x0, y0, x1, y1) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / step)); for (let i = 0; i < n; i++) pts.push([lerp(x0, x1, i / n), lerp(y0, y1, i / n)]); };
+  const arc = (cx, cy, a0) => { for (let i = 0; i < 4; i++) { const a = a0 + i / 4 * Math.PI / 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } };
+  seg(x + r, y, x + w - r, y); arc(x + w - r, y + r, -Math.PI / 2);
+  seg(x + w, y + r, x + w, y + h - r); arc(x + w - r, y + h - r, 0);
+  seg(x + w - r, y + h, x + r, y + h); arc(x + r, y + h - r, Math.PI / 2);
+  seg(x, y + h - r, x, y + r); arc(x + r, y + r, Math.PI);
+  return pts;
+}
+const SHELL_PTS = rrPts(-90, -60, 180, 120, 10, 14);
+const CIRC_PTS = Array.from({ length: 22 }, (_, i) => [Math.cos(i / 22 * TAU) * 17, Math.sin(i / 22 * TAU) * 17]);
+
+// --- K5 kurdele (verlet zinciri, cihaz pikselinde) ---
+function ribbon(ctx, S, ax, ay) {
+  const st = S.store, M = ctx.getTransform(), A = M.transformPoint(new DOMPoint(ax, ay));
+  const N = 13, seg = 8.5 * S.k, g = 5 * S.kw, dt = Math.min(S.dt, 0.033);
+  if (!st.rb || Math.hypot(st.rb[0].x - A.x, st.rb[0].y - A.y) > N * seg * 2) { st.rb = []; for (let i = 0; i < N; i++) st.rb.push({ x: A.x, y: A.y + i * seg, px: A.x, py: A.y + i * seg }); }
+  const P = st.rb;
+  if (dt > 0) {
+    for (let i = 1; i < N; i++) {
+      const p = P[i], vx = (p.x - p.px) * 0.97, vy = (p.y - p.py) * 0.97; p.px = p.x; p.py = p.y;
+      const fx = Math.sin(S.T * 6 + i * 0.9) * 1.6 * S.kw * (0.25 + S.e) + Math.cos(i * 1.3) * 0.8 * S.kw;
+      p.x += vx + fx * dt * dt; p.y += vy + g * dt * dt;
+    }
+  }
+  P[0].x = A.x; P[0].y = A.y; P[0].px = A.x; P[0].py = A.y;
+  for (let it = 0; it < 4; it++) for (let i = 1; i < N; i++) {
+    const a = P[i - 1], b = P[i], dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1e-6, df = (L - seg) / L;
+    if (i === 1) { b.x -= dx * df; b.y -= dy * df; } else { a.x += dx * df * 0.5; a.y += dy * df * 0.5; b.x -= dx * df * 0.5; b.y -= dy * df * 0.5; }
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y);
+  for (let i = 1; i < N - 1; i++) ctx.quadraticCurveTo(P[i].x, P[i].y, (P[i].x + P[i + 1].x) / 2, (P[i].y + P[i + 1].y) / 2);
+  ctx.lineTo(P[N - 1].x, P[N - 1].y);
+  const tw = Math.max(5.5 * S.k, S.dpr);
+  ctx.lineWidth = tw + 2 * Math.max(3.5 * S.k, S.dpr); ctx.strokeStyle = INK; ctx.stroke();
+  ctx.lineWidth = tw; ctx.strokeStyle = TAPE; ctx.stroke();
+  if (S.view === 'close') { ctx.lineWidth = tw * 0.3; ctx.strokeStyle = 'rgba(210,160,130,0.6)'; ctx.stroke(); }
+  ctx.restore();
+}
+
+// --- K9 kalem ---
+function pencil(ctx, S, cx, cy, ang) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.lineJoin = 'round';
+  const iw = lw(S, 3.2, 0.8);
+  ctx.beginPath(); ctx.moveTo(16, -6); ctx.lineTo(80, -6); ctx.lineTo(80, 6); ctx.lineTo(16, 6); ctx.lineTo(4, 0); ctx.closePath();
+  ctx.lineWidth = iw * 2; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = YEL; ctx.fill();
+  ctx.fillStyle = '#D18E00'; ctx.fillRect(16, 1.5, 64, 4.5);
+  ctx.beginPath(); ctx.moveTo(16, -6); ctx.lineTo(4, 0); ctx.lineTo(16, 6); ctx.closePath(); ctx.fillStyle = '#E9C48A'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(8.5, -2.2); ctx.lineTo(4, 0); ctx.lineTo(8.5, 2.2); ctx.closePath(); ctx.fillStyle = INK; ctx.fill();
+  ctx.fillStyle = '#B9B4C4'; ctx.fillRect(80, -6.5, 8, 13);
+  ctx.beginPath(); ctx.roundRect(88, -6.5, 11, 13, [0, 4, 4, 0]); ctx.fillStyle = '#F57A8E'; ctx.fill();
+  ctx.beginPath(); ctx.rect(80, -6.5, 8, 13); ctx.roundRect(88, -6.5, 11, 13, [0, 4, 4, 0]); ctx.lineWidth = iw; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.restore();
+}
+
+function star5(ctx, x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); }
+function heartPath(ctx, x, y, s) { ctx.beginPath(); ctx.moveTo(x, y + s * 0.7); ctx.bezierCurveTo(x - s * 1.1, y, x - s * 0.6, y - s * 0.9, x, y - s * 0.3); ctx.bezierCurveTo(x + s * 0.6, y - s * 0.9, x + s * 1.1, y, x, y + s * 0.7); ctx.closePath(); }
+const SPRINKLES = [[-76, -22, .4], [-80, 8, -.6], [-70, 34, 1.1], [76, -16, -.3], [80, 14, .8], [66, 38, -1.0], [-28, 30, .2], [30, 28, -.5], [-40, -50, .9], [36, -48, -.2], [0, -40, .5]];
+
+// ---------------- seçenekler ----------------
+const OPTS = [
+  { id: 'K1', name: 'Baskı kaset', tag: 'temel · en sade', o: { cShell: YEL, dots: [RED, 0.36], cBack: '#E09A00', cTrap: '#E09A00', fx: [RED, YEL, PAPER] },
+    d: { imza: 'sarı gövdede kırmızı Ben-Day noktaları, kâğıt etiket, koyu pencerede iki makara.',
+         arti: 'en sade; dikdörtgen + koyu pencere silüeti oyun ölçeğinde hemen kaset diye okunuyor. Üretimi en ucuz.',
+         eksi: 'sürpriz yok; 27 px\'de noktalar turuncumsu bir dokuya dönüşüyor.',
+         okun: 'Shapes\'te sarı lekelerle aynı aileden ama mürekkep kontur ayırıyor; mavi zeminde en güçlü kontrastlardan biri. Makaralar dişli göbekli, spiral node\'a benzemiyor.' } },
+
+  { id: 'K2', name: 'Holografik sticker', tag: 'istenen · holo', o: {
+      outline: 'sticker', cShell: '#E4DEEE', cBack: '#CBC3DF', cWin: '#231A2E', cStripe: INK, cTrap: '#CFC7E3', fxShape: 'rainbow', fx: [PAPER],
+      fOverlay(ctx, S, d, which) {
+        if (which === 'back') holoLayer(ctx, S, () => d.shellPath(ctx));
+        else holoLayer(ctx, S, () => { ctx.beginPath(); d.shellAdd(ctx); d.winAdd(ctx); }, 'evenodd');
+      } }, // makara göbeklerine holo konmadı: parlak mavi daire spiral node'a benzemesin
+    d: { imza: 'kesik çıkartma (kâğıt kenar + mürekkep çizgi); folyo objenin hızına ve yönüne göre parlıyor: hızlandıkça gökkuşağı doygunlaşır ve hareket yönünde kayar, durunca yavaşça söner. Birleşmede folyo bir kez tam parlar.',
+         arti: 'oyuncunun K2 konturuyla aynı aile. Yörüngede dönen parçalar en çok burada parlıyor, bulmacaya "değerli" hissi veriyor.',
+         eksi: 'duran kaset sönük pastel kalıyor; ilk bakışta en az dikkat çeken bu olabilir. Glitter ve tarama tipleri 27 px\'de bulanık, bant tipi en iyi okunan.',
+         okun: 'kâğıt kenar iki zeminde de silüeti koruyor. Gökkuşağı renkleri Shapes\'in soluk renkleriyle yarışabilir; Hareket açıkken bak. Yakın planda sağ alttaki çubuk anlık parıltıyı gösteriyor.' } },
+
+  { id: 'K3', name: 'Şeffaf kaset', tag: 'camsı', o: {
+      outline: 'glass', cShell: 'rgba(150,230,235,0.20)', cBack: 'rgba(40,154,164,0.30)', cHub: 'rgba(255,255,255,0.6)', cTape: 'rgba(59,36,25,0.9)', cStripe: TEAL, cTrap: 'rgba(40,154,164,0.35)', cScrew: '#B9B4C4', fxShape: 'shard', fx: [SKY, '#FFFFFF', TEAL],
+      fPre(ctx, S, d, which) { if (which === 'front') refract(ctx, S, () => { ctx.beginPath(); d.shellAdd(ctx); d.winAdd(ctx); }, 'evenodd'); else refract(ctx, S, () => d.shellPath(ctx)); },
+      fBack(ctx, S, d, inner) {
+        d.shellPath(ctx); ctx.fillStyle = d.cBack; ctx.fill();
+        if (!inner) { ctx.beginPath(); ctx.arc(-38, -5, 8, 0, TAU); ctx.moveTo(46, -5); ctx.arc(38, -5, 8, 0, TAU); ctx.lineWidth = lw(S, 2, 0.6); ctx.strokeStyle = 'rgba(20,12,28,0.6)'; ctx.stroke(); }
+      },
+      fTapeInner(ctx, S, d) {
+        const rl = lerp(13.5, 20, S.wind);
+        ctx.save(); ctx.beginPath(); ctx.moveTo(-38 - rl * 0.75, -5 + rl * 0.66); ctx.lineTo(-62, 44); ctx.lineTo(62, 44); ctx.lineTo(38 + 15 * 0.75, -5 + 15 * 0.66);
+        ctx.lineWidth = lw(S, 2.4, 0.6); ctx.strokeStyle = d.cTape; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(-62, 44, 4, 0, TAU); ctx.moveTo(66, 44); ctx.arc(62, 44, 4, 0, TAU); ctx.fill(); ctx.restore();
+      },
+      fReel(ctx, S, d, cx, cy, R, spin) {
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fillStyle = d.cTape; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 11, 0, TAU); ctx.fillStyle = d.cHub; ctx.fill(); ctx.lineWidth = lw(S, 1.6, 0.5); ctx.strokeStyle = INK; ctx.stroke();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(spin); ctx.fillStyle = '#FFFFFF';
+        for (let i = 0; i < 3; i++) { ctx.rotate(TAU / 3); ctx.fillRect(-1.3, 2, 2.6, 8); }
+        ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, TAU); ctx.fillStyle = INK; ctx.fill(); ctx.restore();
+      },
+      fFront(ctx, S, d) {
+        ctx.beginPath(); d.shellAdd(ctx); d.winAdd(ctx); ctx.fillStyle = d.cShell; ctx.fill('evenodd');
+        ctx.beginPath(); d.winAdd(ctx); ctx.lineWidth = lw(S, 2, 0.6); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.stroke();
+      },
+      fLabel(ctx, S, d) { ctx.beginPath(); ctx.roundRect(-56, -56, 112, 14, 3); ctx.fillStyle = 'rgba(241,230,199,0.95)'; ctx.fill(); ctx.fillStyle = d.cStripe; ctx.fillRect(-56, -45, 112, 3); },
+      fOverlay(ctx, S, d, which) {
+        ctx.save(); d.shellPath(ctx); ctx.clip();
+        const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (0.22 + 0.25 * clamp(S.e));
+        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(-58, -60); ctx.lineTo(-22, -60); ctx.lineTo(-72, 60); ctx.lineTo(-108, 60); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = a0; ctx.restore();
+      },
+      fOver(ctx, S, d, path, thin) {
+        ctx.save(); ctx.lineJoin = 'round'; path(); ctx.lineWidth = lw(S, thin ? 2.6 : 3.5, 1); ctx.strokeStyle = INK; ctx.stroke();
+        if (!thin) { ctx.beginPath(); ctx.roundRect(-85, -55, 170, 110, 7); ctx.lineWidth = lw(S, 2, 0.6); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); }
+        ctx.restore();
+      } },
+    d: { imza: 'turkuaz cam plastik; içteki makaralar, bant yolu ve makaralar görünüyor, arkadaki zemin hafif kayarak kırılıyor. Birleşmede cam kırığı gibi parıltılar.',
+         arti: 'mekanik iç (bant makaraya sarılırken) en iyi burada görünüyor; zarif.',
+         eksi: 'oyun ölçeğinde zeminle karışıyor; Shapes\'te en zayıf seçenek. Kenar parlaması olmadan kaybolur.',
+         okun: 'mavi zeminde turkuaz cam neredeyse görünmez, geriye kontur ve koyu makaralar kalıyor. Parçalar dağınıkken en zor bulunan bu.' } },
+
+  { id: 'K4', name: 'Mixtape', tag: 'kişilik', o: {
+      cShell: DBLUE, dots: [BLUE, 0.33], cBack: '#23275A', cWin: INK, cTrap: '#262A5E', tilt: -0.12, outline: 'wobble', inkW: 5, fxShape: 'heart', fx: [RED, PAPER, YEL],
+      fLabel(ctx, S, d) {
+        ctx.save(); ctx.rotate(0.03); ctx.beginPath(); ctx.roundRect(-80, -57, 160, 27, 3); ctx.fillStyle = PAPER; ctx.fill();
+        if (S.view === 'close') { ctx.fillStyle = 'rgba(89,125,206,0.5)'; ctx.fillRect(-74, -48, 148, 1); ctx.fillRect(-74, -39, 148, 1); }
+        ctx.fillStyle = RED; ctx.font = 'bold 19px "Segoe Print","Comic Sans MS","Bradley Hand",cursive'; ctx.textBaseline = 'middle'; ctx.fillText('ROCK!!', -70, -44);
+        heartPath(ctx, 58, -45, 8); ctx.fill(); ctx.restore();
+      },
+      fOver(ctx, S, d, path, thin) {
+        const f = Math.floor(S.T * 8) % 3, pts = thin ? CIRC_PTS : SHELL_PTS;
+        const passes = S.view === 'close' ? 2 : 1;
+        ctx.save(); ctx.lineJoin = 'round';
+        for (let pass = 0; pass < passes; pass++) {
+          ctx.beginPath();
+          pts.forEach(([x, y], i) => { const X = x + (hash(i * 7.1 + f * 13.7 + pass * 3.3) - 0.5) * 3.4 + pass * 1.5, Y = y + (hash(i * 3.9 + f * 5.3 + pass * 8.1) - 0.5) * 3.4 + pass * 1.2; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+          ctx.closePath(); ctx.lineWidth = pass ? lw(S, 1.6, 0.5) : lw(S, thin ? 3.6 : 5, 1); ctx.strokeStyle = pass ? 'rgba(20,12,28,0.55)' : INK; ctx.stroke();
+        }
+        ctx.restore();
+      } },
+    d: { imza: 'el yazısıyla "ROCK!!" yazılmış kâğıt etiket, hafif eğik duruş, kaynayan elle çizilmiş kontur.',
+         arti: 'kişilik ve hikâye: biri bu kaseti senin için doldurmuş.',
+         eksi: 'el yazısı oyun ölçeğinde okunmuyor, kırmızı bir karalama olarak kalıyor. Kaynayan kontur 1 px\'de titreme gibi görünebilir.',
+         okun: 'koyu mavi gövde iki zeminde de güçlü; kâğıt etiket mavi zeminde parlıyor. Koyu mavi, oyunun koyu mavi UI öğeleriyle aynı renk.' } },
+
+  { id: 'K5', name: 'Bant kurdeleli', tag: 'silüet riski', o: {
+      cShell: BLUE, dots: [DBLUE, 0.32], cBack: '#4A66A8', cWin: '#1C1530', cStripe: TEAL, cTrap: '#4A66A8', fx: [TEAL, PAPER, SKY],
+      fExtra(ctx, S, d, which) { if (which === 'whole' && S.V) ribbon(ctx, S, 44, 58); },
+      fTapeLoose(ctx, S, d) {
+        ctx.save(); ctx.beginPath();
+        for (let i = 0; i <= 24; i++) { const x = -36 + i * 3, y = Math.sin(x * 0.12 + S.T * 7) * 8 * (0.5 + clamp(S.e)) + Math.sin(x * 0.05) * 6; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        tapeStroke(ctx, S, d); ctx.restore();
+      } },
+    d: { imza: 'kasetten fırlamış bant kurdele; hareket ve sallanmada dalgalanıyor, durunca sarkıyor.',
+         arti: 'silüet tamamen kendine ait, durduğunda bile hareket hissi var.',
+         eksi: 'ince koyu şerit kanca ipiyle ve uzayan kollarla karışabilir. Toplama alanı belirsizleşir: kurdeleye dokunmak sayılır mı?',
+         okun: 'mavi gövde Shapes\'te iyi; mavi zeminde mavi üstüne mavi, kontur kurtarıyor. Kurdele 1-2 px koyu çizgi olarak görünüyor.' } },
+
+  { id: 'K6', name: 'Bauhaus kaset', tag: 'en okunur', o: {
+      cShell: YEL, cBack: '#D99400', cWin: INK, cTrap: INK, inkW: 9, shR: 3, winR: 2, fxShape: 'geo', fx: [RED, BLUE, YEL, INK],
+      fFront(ctx, S, d) {
+        ctx.beginPath(); d.shellAdd(ctx); d.winAdd(ctx); ctx.fillStyle = d.cShell; ctx.fill('evenodd');
+        ctx.save(); d.shellPath(ctx); ctx.clip(); ctx.fillStyle = BLUE; ctx.fillRect(-90, -60, 180, 22); ctx.fillStyle = INK; ctx.fillRect(-90, -38, 180, lw(S, 3, 0.8)); ctx.restore();
+        ctx.beginPath(); d.winAdd(ctx); ctx.lineWidth = lw(S, 4, 0.8); ctx.strokeStyle = INK; ctx.stroke();
+      },
+      fLabel(ctx, S, d) { ctx.beginPath(); ctx.arc(-66, -49, 7, 0, TAU); ctx.fillStyle = PAPER; ctx.fill(); ctx.fillStyle = RED; ctx.fillRect(52, -55, 12, 12); },
+      fReel(ctx, S, d, cx, cy, R, spin) {
+        ctx.beginPath(); ctx.arc(cx, cy, R + 1, 0, TAU); ctx.fillStyle = RED; ctx.fill(); ctx.lineWidth = lw(S, 2.5, 0.7); ctx.strokeStyle = INK; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R * 0.75, spin, spin + Math.PI / 2); ctx.closePath(); ctx.fillStyle = PAPER; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, TAU); ctx.fillStyle = INK; ctx.fill();
+      },
+      fDetails(ctx, S, d) { ctx.beginPath(); ctx.moveTo(-48, 60); ctx.lineTo(-38, 40); ctx.lineTo(38, 40); ctx.lineTo(48, 60); ctx.closePath(); ctx.fillStyle = INK; ctx.fill(); } },
+    d: { imza: 'sarı blok, kırmızı daire makaralar, mavi şerit, kalın kontur, gölgesiz düz baskı.',
+         arti: 'oyun ölçeğinde en okunur; menülerin Bauhaus diliyle aynı.',
+         eksi: 'kaset kimliği soyutlaşıyor; iki kırmızı daire "yüz" ya da trafik lambası gibi okunabilir. Kırmızı tehlike rengine yakın.',
+         okun: 'iki zeminde de en yüksek kontrast. Kırmızı daireler yuvarlak, dikene benzemiyor ama "kırmızı = tehlike" kuralını sulandırıyor.' } },
+
+  { id: 'K7', name: 'Altın kaset', tag: 'nadir kademe', o: {
+      cShell(ctx) { const g = ctx.createLinearGradient(-90, -60, 90, 60); g.addColorStop(0, '#8A5200'); g.addColorStop(0.3, '#FCAE04'); g.addColorStop(0.5, '#FFF1B8'); g.addColorStop(0.7, '#FCAE04'); g.addColorStop(1, '#7A4800'); return g; },
+      dots: ['rgba(120,64,0,0.55)', 0.3], cBack: '#9A6200', cWin: '#24160A', cLabel: INK, cStripe: YEL, cLabelInk: YEL, cHub: '#FFE7A0', cTrap: '#A06A00', cScrew: '#FFF1B8', fx: [YEL, '#FFF3C0', PAPER],
+      fLabel(ctx, S, d) { ctx.beginPath(); ctx.roundRect(-76, -55, 152, 23, 3); ctx.fillStyle = INK; ctx.fill(); ctx.fillStyle = YEL; for (const x of [-30, 0, 30]) { star5(ctx, x, -43.5, 7); ctx.fill(); } },
+      fOverlay(ctx, S, d, which) {
+        const g = (((S.T * 0.5 + S.ph * 0.35) % 1.6) + 1.6) % 1.6 - 0.3, x = lerp(-130, 130, g);
+        ctx.save();
+        if (which === 'back') d.shellPath(ctx); else { ctx.beginPath(); d.shellAdd(ctx); d.winAdd(ctx); }
+        ctx.clip(which === 'back' ? 'nonzero' : 'evenodd');
+        ctx.globalAlpha *= 0.55 + 0.45 * clamp(S.e * 1.5);
+        ctx.translate(x, 0); ctx.transform(1, 0, -0.5, 1, 0, 0);
+        ctx.beginPath(); ctx.rect(-24, -80, 48, 160); htFill(ctx, S, 'rgba(255,255,255,0.95)', 0.75);
+        ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(-4, -80, 8, 160);
+        ctx.restore();
+      },
+      fExtra(ctx, S, d, which) {
+        if (which !== 'whole') return;
+        [[-94, -58], [92, -26], [70, 64]].forEach(([x, y], j) => {
+          const tw = Math.sin(S.T * 3 + j * 2.1); if (tw < 0.2) return;
+          const s = 11 * tw, w = s * 0.25; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + w, y - w); ctx.lineTo(x + s, y); ctx.lineTo(x + w, y + w); ctx.lineTo(x, y + s); ctx.lineTo(x - w, y + w); ctx.lineTo(x - s, y); ctx.lineTo(x - w, y - w); ctx.closePath();
+          ctx.lineWidth = lw(S, 2, 0.6); ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = '#FFFBE6'; ctx.fill();
+        });
+      } },
+    d: { imza: 'aynı kasetin altın sürümü; üstünden halftone noktalı bir parıltı geçiyor, köşelerde yıldız çakıyor. Hareketle parıltı güçleniyor.',
+         arti: 'nadir kademe için hazır; silüet aynı, oyuncuya yeni bir şey öğretmek gerekmiyor.',
+         eksi: 'tek başına bir yön değil; K1 ya da K2 gibi bir taban kasetle birlikte düşünülmeli. Altın sarısı Shapes\'teki sarı lekelere yakın.',
+         okun: 'parıltı geçişi dikkat çekiyor; mavi zeminde çok güçlü, Shapes\'te kontur sayesinde iyi.' } },
+
+  { id: 'K8', name: 'Jelibon kaset', tag: 'şeker dünyası', o: {
+      jelly: true, shR: 30, winR: 20, cBack: '#E8600E', cWin: '#FFD49A', cHub: PAPER, cTape: '#C24A08', cTrap: '#E8600E', fxShape: 'drop', fx: ['#FF8A1E', PAPER, '#FFD27A'],
+      cShell(ctx) { const g = ctx.createRadialGradient(-30, -30, 10, 0, 0, 110); g.addColorStop(0, '#FFB45A'); g.addColorStop(1, '#FF6A12'); return g; },
+      fLabel(ctx, S, d) {
+        ctx.save(); ctx.translate(0, -44); ctx.fillStyle = '#FFC88A';
+        ctx.beginPath(); ctx.ellipse(-4, 5, 6, 4.5, -0.4, 0, TAU); ctx.fill(); ctx.fillRect(1, -9, 2.6, 14); ctx.fillRect(1, -9, 9, 3); ctx.restore();
+      },
+      fOverlay(ctx, S, d, which) {
+        ctx.save(); d.shellPath(ctx); ctx.clip(); d.shellPath(ctx); ctx.lineWidth = 22; ctx.strokeStyle = 'rgba(150,40,0,0.28)'; ctx.stroke(); ctx.restore();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(-50, -42, 24, 8, -0.35, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(-18, -50, 5, 3, -0.3, 0, TAU); ctx.fill();
+        SPRINKLES.forEach(([x, y, r], i) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillStyle = [PAPER, '#FFE08A', '#FF9EC4'][i % 3]; ctx.fillRect(-4, -1.5, 8, 3); ctx.restore(); });
+      },
+      fDetails(ctx, S, d) { ctx.beginPath(); ctx.moveTo(-48, 58); ctx.quadraticCurveTo(-42, 40, -30, 40); ctx.lineTo(30, 40); ctx.quadraticCurveTo(42, 40, 48, 58); ctx.closePath(); ctx.fillStyle = '#E25A0C'; ctx.fill(); ctx.lineWidth = lw(S, 2, 0.6); ctx.strokeStyle = INK; ctx.stroke(); } },
+    d: { imza: 'yumuşak, parlak turuncu şeker kaset; hızına göre ezilip uzuyor ve yaylanıyor, üstünde şeker serpintisi.',
+         arti: 'oyuncunun şeker dünyasına bağlanıyor; en "dokunmak isterim" hissi veren bu.',
+         eksi: 'yiyecek ya da güçlendirme sanılabilir; yumuşak köşelerde kaset detayları kayboluyor.',
+         okun: 'turuncu iki zeminde de iyi ve oyuncu pembesinden ayrışıyor. Shapes\'teki kırmızı-turuncu lekelere yakın kalabilir.' } },
+
+  { id: 'K9', name: 'Kalemli kaset', tag: 'espri', o: {
+      cShell: TEAL, dots: [DBLUE, 0.3], cBack: '#1E7A82', cWin: '#14202A', cStripe: YEL, cTrap: '#1E7A82', fxShape: 'square', fx: [YEL, TEAL, PAPER],
+      fExtra(ctx, S, d, which) {
+        const wob = Math.sin(S.T * 2) * 0.04;
+        if (which === 'whole') pencil(ctx, S, -38, -5, -2.25 + (S.spin - S.T * 1.6) + wob);
+        else if (which === 'reelL') pencil(ctx, S, 0, 0, -2.25 + wob);
+      } },
+    d: { imza: 'sol makaraya takılı sarı kurşun kalem; birleşmede kalem dönüp sarkan bandı sarıyor.',
+         arti: 'espri hemen anlaşılıyor; kalem silüeti kaseti diğer objelerden ayırıyor.',
+         eksi: 'genç oyuncu esprinin kaynağını bilmeyebilir. Kalem oyun ölçeğinde çubuk ya da diken gibi görünebilir; bulmacada makara parçası daha büyük duruyor.',
+         okun: 'teal gövde mavi zeminde orta, Shapes\'te iyi (turkuaz lekelerle yakın ama noktalı ve konturlu). Kalem sarısı vurgu yapıyor.' } },
+
+  { id: 'K10', name: 'Gözlü kaset', tag: 'sevimli · NPC riski', o: {
+      outline: 'sticker', cShell: PAPER, dots: [BLUE, 0.24], cBack: '#D8CCAA', cWin: INK, cStripe: RED, cTrap: INK, fxShape: 'heart', fx: [RED, PAPER, BLUE],
+      fReel(ctx, S, d, cx, cy, R, spin, side) {
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fillStyle = TAPE; ctx.fill();
+        const r = Math.min(R - 2.5, 13);
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fillStyle = '#FFFDF4'; ctx.fill();
+        const mood = S.rewind ? 'dizzy' : (S.assembleAge < 1.1 || S.flash > 0.2) ? 'happy' : 'look';
+        ctx.lineCap = 'round'; ctx.strokeStyle = INK;
+        if (mood === 'look') {
+          const px = cx + S.look.x * r * 0.42, py = cy + S.look.y * r * 0.42;
+          ctx.beginPath(); ctx.arc(px, py, r * 0.5, 0, TAU); ctx.fillStyle = INK; ctx.fill();
+          ctx.beginPath(); ctx.arc(px - r * 0.15, py - r * 0.18, r * 0.16, 0, TAU); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+          const bt = (S.T + hash(S.key.length * 3.1) * 3) % 3.3;
+          if (bt < 0.16) { const k = Math.sin(bt / 0.16 * Math.PI); ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r + 0.5, 0, TAU); ctx.clip(); ctx.fillStyle = PAPER; ctx.fillRect(cx - r - 1, cy - r - 1, 2 * r + 2, (2 * r + 2) * k); ctx.restore(); }
+        } else if (mood === 'happy') {
+          ctx.beginPath(); ctx.moveTo(cx - r * 0.55, cy + r * 0.2); ctx.quadraticCurveTo(cx, cy - r * 0.8, cx + r * 0.55, cy + r * 0.2); ctx.lineWidth = r * 0.28; ctx.stroke();
+        } else {
+          const s = side === 'L' ? 1 : -1; ctx.beginPath(); ctx.moveTo(cx - s * r * 0.45, cy - r * 0.45); ctx.lineTo(cx + s * r * 0.4, cy); ctx.lineTo(cx - s * r * 0.45, cy + r * 0.45); ctx.lineWidth = r * 0.26; ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.lineWidth = lw(S, 1.6, 0.5); ctx.stroke();
+      },
+      fDetails(ctx, S, d, isBack) {
+        if (isBack) return detailsStd(ctx, S, d);
+        ctx.beginPath(); ctx.moveTo(-48, 60); ctx.lineTo(-38, 40); ctx.lineTo(38, 40); ctx.lineTo(48, 60); ctx.closePath(); ctx.fillStyle = INK; ctx.fill();
+        ctx.save(); ctx.clip(); ctx.beginPath(); ctx.ellipse(0, 61, 15, 10, 0, 0, TAU); ctx.fillStyle = RED; ctx.fill(); ctx.restore();
+        ctx.fillStyle = 'rgba(245,122,142,0.75)'; ctx.beginPath(); ctx.ellipse(-74, 16, 8, 5, 0, 0, TAU); ctx.moveTo(82, 16); ctx.ellipse(74, 16, 8, 5, 0, 0, TAU); ctx.fill();
+      } },
+    d: { imza: 'makaralar göz; oyuncuya (yakın planda fareye) bakıyor, göz kırpıyor, birleşince gülümsüyor, geri sarılırken gözleri sıkılıyor. Trapez ağız.',
+         arti: 'en sevimli; bulmacada etrafında dönen gözler komik ve oyuncuyla bağ kuruyor.',
+         eksi: 'NPC ya da düşman sanılabilir; "topla" yerine "konuş" çağrışımı yapıyor.',
+         okun: 'kâğıt gövde Shapes\'te düşük kontrast, sticker kontur taşıyor; mavi zeminde iyi. Gözler 27 px\'de iki beyaz nokta.' } },
+];
+OPTS.forEach(op => { op.c = mkCassette(op.o); });
+
+// ---------------- efektler ----------------
+function drawShape(c, shape, x, y, s, rot, color, i) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = color; c.strokeStyle = INK; c.lineWidth = s * 0.22; c.lineJoin = 'round';
+  c.beginPath();
+  if (shape === 'star' || shape === 'rainbow') { for (let k = 0; k < 8; k++) { const r = k % 2 ? s * 0.38 : s, a = k / 8 * TAU; k ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.closePath(); }
+  else if (shape === 'shard') { c.moveTo(0, -s); c.lineTo(s * 0.6, s * 0.7); c.lineTo(-s * 0.4, s * 0.4); c.closePath(); }
+  else if (shape === 'drop') c.arc(0, 0, s * 0.6, 0, TAU);
+  else if (shape === 'square') c.rect(-s * 0.5, -s * 0.5, s, s);
+  else if (shape === 'heart') { c.moveTo(0, s * 0.7); c.bezierCurveTo(-s * 1.1, 0, -s * 0.6, -s * 0.9, 0, -s * 0.3); c.bezierCurveTo(s * 0.6, -s * 0.9, s * 1.1, 0, 0, s * 0.7); c.closePath(); }
+  else if (shape === 'geo') { const g = i % 3; if (g === 0) c.arc(0, 0, s * 0.6, 0, TAU); else if (g === 1) c.rect(-s * 0.5, -s * 0.5, s, s); else { c.moveTo(0, -s * 0.7); c.lineTo(s * 0.65, s * 0.5); c.lineTo(-s * 0.65, s * 0.5); c.closePath(); } }
+  c.stroke(); c.fill(); c.restore();
+}
+function fxColor(opt, i, age) { return opt.c.fxShape === 'rainbow' ? `hsl(${hue(i * 47 + age * 300)},95%,62%)` : opt.c.fx[i % opt.c.fx.length]; }
+function burst(c, opt, x, y, age, n, R, seed) {
+  for (let i = 0; i < n; i++) {
+    const s = 0.18 * (1 - clamp(age / 0.6)); if (s <= 0.005) return;
+    const a = i / n * TAU + seed, d = R * easeOut(clamp(age / 0.55));
+    drawShape(c, opt.c.fxShape, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.85 + age * age * 0.8, s * (0.7 + hash(i + seed) * 0.6), a + age * 5, fxColor(opt, i, age), i);
+  }
+}
+function ring(c, x, y, age, color, maxR, w) {
+  const a = age / 0.4; if (a >= 1 || a < 0) return;
+  c.save(); c.beginPath(); c.arc(x, y, 0.3 + a * maxR, 0, TAU); c.lineWidth = w * (1 - a); c.strokeStyle = color; c.globalAlpha *= 1 - a * 0.5; c.stroke(); c.restore();
+}
+function drawFx(c, V, P, sc) {
+  const opt = P.opt;
+  for (const f of sc.fx) {
+    if (f.type === 'burst') burst(c, opt, f.x, f.y, f.age, 10, 1.3, f.seed);
+    else if (f.type === 'ring') ring(c, f.x, f.y, f.age, f.small ? PAPER : fxColor(opt, 0, f.age), f.small ? 0.7 : 1.4, 0.12);
+    else if (f.type === 'snap') {
+      ring(c, f.x, f.y, f.age, fxColor(opt, 0, f.age), 2.0, 0.16);
+      ring(c, f.x, f.y, f.age - 0.08, fxColor(opt, 1, f.age), 1.4, 0.1);
+      burst(c, opt, f.x, f.y, f.age, 14, 1.7, f.seed);
+    } else if (f.type === 'dust') {
+      if (f.age > 0.45) continue;
+      for (let i = 0; i < 4; i++) { const s = i < 2 ? -1 : 1, k = f.age / 0.45; c.beginPath(); c.arc(f.x + s * (0.25 + (i % 2) * 0.25 + k * 0.9), f.y - 0.08, 0.1 + k * 0.18, 0, TAU); c.fillStyle = `rgba(241,230,199,${1 - k})`; c.fill(); }
+    } else if (f.type === 'bang') {
+      if (f.age > 0.8) continue;
+      const s = 1 + 0.4 * Math.exp(-f.age * 10) * Math.cos(f.age * 30), a = clamp((0.8 - f.age) / 0.2);
+      c.save(); c.globalAlpha *= a; c.translate(f.x, f.y); c.scale(s, s);
+      c.beginPath(); c.roundRect(-0.08, -0.36, 0.16, 0.36, 0.04); c.moveTo(0.09, 0.12); c.arc(0, 0.12, 0.09, 0, TAU);
+      c.lineWidth = 0.1; c.strokeStyle = INK; c.stroke(); c.fillStyle = RED; c.fill(); c.restore();
+    } else if (f.type === 'hud') {
+      const h = hudWorld(V); ring(c, h.x, h.y, f.age, PAPER, 0.5, 0.08); burst(c, opt, h.x, h.y, f.age * 1.3, 6, 0.5, 1);
+    }
+  }
+}
+function vhs(c, V, W, H, unit, amt) {
+  c.save(); c.globalAlpha = amt;
+  c.fillStyle = 'rgba(89,125,206,0.10)'; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 3; i++) {
+    const y = ((seq.T * 0.9 + i * 0.37) % 1) * H, h = unit * (1.2 + i);
+    c.fillStyle = 'rgba(241,230,199,0.4)'; c.fillRect(0, y, W, h);
+    for (let j = 0; j < 14; j++) { const x = hash(i * 31 + j + Math.floor(seq.T * 30)) * W; c.fillStyle = j % 2 ? 'rgba(20,12,28,.5)' : 'rgba(255,255,255,.7)'; c.fillRect(x, y - unit * 0.5, unit * (3 + hash(j) * 8), unit); }
+  }
+  const s = unit * 4.5, x0 = W - s * 2.6, y0 = unit * 3;
+  c.beginPath(); for (let k = 0; k < 2; k++) { const x = x0 + k * s; c.moveTo(x + s, y0); c.lineTo(x, y0 + s / 2); c.lineTo(x + s, y0 + s); c.closePath(); }
+  c.lineWidth = unit * 0.8; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); c.fillStyle = PAPER; c.fill();
+  if (V.kind === 'close') { c.font = `bold ${11 * V.dpr}px ui-monospace, monospace`; c.textBaseline = 'middle'; c.fillStyle = PAPER; c.strokeStyle = INK; c.lineWidth = 3 * V.dpr; c.strokeText('GERİ SAR', x0 - 70 * V.dpr, y0 + s / 2); c.fillText('GERİ SAR', x0 - 70 * V.dpr, y0 + s / 2); }
+  c.restore();
+}
+
+// ---------------- oyuncu (bayram şekeri) ----------------
+function candyPath(c) {
+  c.beginPath(); c.ellipse(0, 0.02, 0.43, 0.36, 0, 0, TAU);
+  c.moveTo(0.09, -0.3); c.lineTo(0.33, -0.62); c.lineTo(0.22, -0.68); c.lineTo(0.11, -0.6); c.lineTo(0, -0.7); c.lineTo(-0.11, -0.6); c.lineTo(-0.22, -0.68); c.lineTo(-0.33, -0.62); c.lineTo(-0.09, -0.3); c.closePath();
+  c.moveTo(0.08, 0.36); c.lineTo(0.27, 0.64); c.lineTo(0.14, 0.6); c.lineTo(0, 0.68); c.lineTo(-0.14, 0.6); c.lineTo(-0.27, 0.64); c.lineTo(-0.08, 0.36); c.closePath();
+}
+function drawPlayer(c, p, alpha) {
+  c.save(); c.globalAlpha *= alpha; c.translate(p.x, p.y + 0.68); c.scale(p.sx || 1, p.sy || 1); c.translate(0, -0.68); c.rotate(p.rot || 0);
+  c.lineJoin = 'round';
+  candyPath(c); c.lineWidth = 0.30; c.strokeStyle = INK; c.stroke(); c.lineWidth = 0.17; c.strokeStyle = PAPER; c.stroke();
+  c.fillStyle = '#FF8BEA'; c.fill();
+  c.beginPath(); c.ellipse(0, 0.02, 0.43, 0.36, 0, 0, TAU); c.fillStyle = PINK; c.fill();
+  c.fillStyle = INK; c.beginPath(); c.ellipse(-0.13, -0.01, 0.045, 0.075, 0, 0, TAU); c.moveTo(0.175, -0.01); c.ellipse(0.13, -0.01, 0.045, 0.075, 0, 0, TAU); c.fill();
+  c.restore();
+}
+function drawMarker(c, p, orbit, alpha = 1) {
+  c.save(); c.globalAlpha *= alpha;
+  if (orbit) { c.setLineDash([0.12, 0.1]); c.beginPath(); c.arc(p.x, p.y, ORB_R, 0, TAU); c.strokeStyle = 'rgba(20,12,28,.4)'; c.lineWidth = 0.025; c.stroke(); c.setLineDash([]); }
+  c.beginPath(); c.arc(p.x, p.y, 0.13, 0, TAU); c.fillStyle = PINK; c.fill(); c.lineWidth = 0.045; c.strokeStyle = INK; c.stroke();
+  c.beginPath(); c.moveTo(p.x - 0.26, p.y); c.lineTo(p.x - 0.17, p.y); c.moveTo(p.x + 0.17, p.y); c.lineTo(p.x + 0.26, p.y); c.moveTo(p.x, p.y - 0.26); c.lineTo(p.x, p.y - 0.17); c.moveTo(p.x, p.y + 0.17); c.lineTo(p.x, p.y + 0.26); c.stroke();
+  c.restore();
+}
+
+// ---------------- arka planlar ----------------
+const BG = { low: [], close: [] };
+const SH_BASE = '#F2EFE8', SH_MIX = ['#E55D40', '#F57A8E', '#1FB7B2', '#FDD98A', '#AD6A9C', '#0A0A0A'].map(c => mixHex(SH_BASE, c, 0.35));
+function shapePts(type, cx, cy, size, rot) {
+  const pts = [];
+  if (type === 0) { for (let i = 0; i < 30; i++) { const a = i / 30 * TAU; pts.push([cx + Math.cos(a) * size / 2, cy + Math.sin(a) * size / 2]); } }
+  else {
+    const n = type === 1 ? 3 : 4, R = size / (type === 1 ? 1.5 : 1.414), cs = [];
+    for (let i = 0; i < n; i++) { const a = rot + i / n * TAU; cs.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); }
+    for (let i = 0; i < n; i++) { const A = cs[i], B = cs[(i + 1) % n]; for (let j = 0; j < 8; j++) pts.push([lerp(A[0], B[0], j / 8), lerp(A[1], B[1], j / 8)]); }
+  }
+  return pts;
+}
+function drawShapesBg(c, w, h, ppu, frame) {
+  c.fillStyle = SH_BASE; c.fillRect(0, 0, w, h);
+  const W = w / ppu, H = h / ppu, R = rng(17), area = W * H;
+  c.save(); c.scale(ppu, ppu);
+  const nBig = Math.round(area / 8) + 3;
+  for (let i = 0; i < nBig; i++) {
+    const type = Math.floor(R() * 3), cx = R() * W, cy = R() * H * 0.95, size = 1.3 + R() * 2.6, rot = R() * TAU, col = SH_MIX[Math.floor(R() * 6)];
+    const J = rng(1000 + i * 17 + frame * 7919), pts = shapePts(type, cx, cy, size, rot);
+    c.beginPath(); pts.forEach(([x, y], j) => { const jx = x + (J() - 0.5) * 0.07, jy = y + (J() - 0.5) * 0.07; j ? c.lineTo(jx, jy) : c.moveTo(jx, jy); }); c.closePath();
+    c.fillStyle = col; c.fill();
+  }
+  const nS = Math.round(area * 1.4);
+  for (let i = 0; i < nS; i++) {
+    const x = R() * W, y = R() * H, s = 0.08 + R() * 0.12, col = SH_MIX[Math.floor(R() * 6)], r = R() * 0.6, J = rng(5000 + i + frame * 131);
+    c.save(); c.translate(x + (J() - .5) * .03, y + (J() - .5) * .03); c.rotate(r); c.fillStyle = col; c.fillRect(-s / 2, -s / 2, s, s); c.restore();
+  }
+  const nC = Math.max(2, Math.round(area / 22));
+  for (let i = 0; i < nC; i++) { const x = R() * W, y = R() * H, cell = 0.16, col = SH_MIX[Math.floor(R() * 6)]; c.fillStyle = col; for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) if ((a + b) % 2 === 0) c.fillRect(x + a * cell, y + b * cell, cell, cell); }
+  c.restore();
+}
+function drawHatchBg(c, w, h, ppu, frame) {
+  c.fillStyle = SKY; c.fillRect(0, 0, w, h);
+  c.save(); c.strokeStyle = 'rgba(150,214,150,0.45)'; c.lineWidth = Math.max(1, ppu * 0.05);
+  const sp = ppu * 0.42, o = frame * ppu * 0.015;
+  c.beginPath(); for (let x = -h; x < w + h; x += sp) { c.moveTo(x + o, 0); c.lineTo(x + o + h, h); c.moveTo(x - o, h); c.lineTo(x - o + h, 0); } c.stroke(); c.restore();
+}
+function paintBg(c, w, h, ppu, frame) {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (cfg.bg === 'shapes') drawShapesBg(c, w, h, ppu, frame);
+  else if (cfg.bg === 'hatch') drawHatchBg(c, w, h, ppu, frame);
+  else { c.fillStyle = SKY; c.fillRect(0, 0, w, h); }
+}
+function drawFloorWorld(c, x0, x1) {
+  if (cfg.floor === 'koyu') { c.fillStyle = INK; c.fillRect(x0, FLOOR_Y, x1 - x0, 4); c.fillStyle = '#4A3E58'; c.fillRect(x0, FLOOR_Y, x1 - x0, 0.07); return; }
+  c.fillStyle = '#E68D41'; c.fillRect(x0, FLOOR_Y + 0.12, x1 - x0, 4);
+  c.fillStyle = '#FAD0E0'; c.beginPath(); c.moveTo(x0, FLOOR_Y);
+  for (let x = Math.floor(x0 / 0.6) * 0.6; x <= x1; x += 0.6) { const dd = 0.16 + hash(Math.round(x * 10)) * 0.18; c.lineTo(x, FLOOR_Y + 0.14); c.quadraticCurveTo(x + 0.15, FLOOR_Y + 0.14 + dd * 1.4, x + 0.3, FLOOR_Y + 0.14); }
+  c.lineTo(x1, FLOOR_Y + 0.14); c.lineTo(x1, FLOOR_Y); c.closePath(); c.fill();
+}
+function buildBgs() {
+  for (let f = 0; f < 3; f++) {
+    BG.low[f] = BG.low[f] || mk(LW, LH); BG.close[f] = BG.close[f] || mk(CW * DPR, CH * DPR);
+    const l = BG.low[f].getContext('2d'); paintBg(l, LW, LH, PPU, f); l.save(); l.scale(PPU, PPU); drawFloorWorld(l, 0, LW / PPU); l.restore();
+    paintBg(BG.close[f].getContext('2d'), CW * DPR, CH * DPR, 40 * DPR, f);
+  }
+  drawRef();
+}
+
+// ---------------- görünümler ----------------
+function scr2w(V, sx, sy) { return { x: (sx - CW / 2) / V.cam.s + V.cam.x, y: (sy - CH / 2) / V.cam.s + V.cam.y }; }
+function hudWorld(V) { return V.kind === 'game' ? { x: 9 / PPU, y: 7 / PPU } : scr2w(V, 34, 28); }
+
+function drawObj(ctx, V, P, key, o, partId) {
+  const opt = P.opt.c, dt = V.dt;
+  let h = V.hs[key];
+  if (!h) h = V.hs[key] = { px: o.x, py: o.y, vx: 0, vy: 0, e: 0, ph: hash(key.length * 1.7 + P.idx) * 3, j: 0, jv: 0, sp: 0 };
+  if (dt > 0) {
+    let vx = (o.x - h.px) / dt, vy = (o.y - h.py) / dt;
+    if (Math.hypot(o.x - h.px, o.y - h.py) > 2.5) { vx = 0; vy = 0; h.rb = null; }
+    h.vx = lerp(h.vx, vx, 0.5); h.vy = lerp(h.vy, vy, 0.5);
+    const sp = Math.hypot(h.vx, h.vy), inst = clamp((sp - 0.12) / 2.4);
+    h.e = Math.max(inst, h.e * Math.exp(-dt * 1.4));
+    h.ph += (h.vx * 0.5 - h.vy * 0.3) * dt + dt * 0.05;
+    const ds = sp - h.sp; h.sp = sp;
+    h.jv += (-h.j * 220 - h.jv * 10) * dt + ds * 0.02; h.j = clamp(h.j + h.jv * dt, -0.3, 0.3);
+  }
+  h.px = o.x; h.py = o.y;
+  let rot = o.rot || 0;
+  if (V.kind === 'close' && key === 'whole') rot += clamp(V.drag.vx * 0.06, -0.35, 0.35);
+  const lt = V.lookT || SPOT; let lx = lt.x - o.x, ly = lt.y - o.y; const ll = Math.max(1, Math.hypot(lx, ly));
+  const cr = Math.cos(-rot), sr = Math.sin(-rot);
+  const look = { x: (lx * cr - ly * sr) / ll, y: (lx * sr + ly * cr) / ll };
+  const S = { V, view: V.kind, dpr: V.dpr, kw: V.kw, k: V.kw * 0.01 * o.s, e: Math.max(h.e, o.flash || 0, o.boost || 0), ph: h.ph, vx: h.vx, vy: h.vy, T: seq.T, dt,
+    wind: o.wind ?? 1, spin: o.spin ?? seq.T * 1.6, assembleAge: o.age ?? 99, rewind: !!o.rewind, store: h, key, look, lightTilt: clamp(h.vx * 0.12, -0.6, 0.6), flash: o.flash || 0 };
+  ctx.save(); ctx.globalAlpha = o.alpha ?? 1; ctx.translate(o.x, o.y); ctx.rotate(rot);
+  if (opt.jelly) { const sp = Math.hypot(h.vx, h.vy), a = clamp(sp * 0.04, 0, 0.18) + h.j, ang = Math.atan2(h.vy, h.vx) - rot; ctx.rotate(ang); ctx.scale(1 + a, 1 - a * 0.8); ctx.rotate(-ang); }
+  ctx.scale(0.01 * o.s * (o.sx || 1), 0.01 * o.s * (o.sy || 1));
+  if (partId) opt.drawPart(ctx, S, partId); else opt.drawWhole(ctx, S);
+  if (S.flash > 0.01) { if (opt.tilt) ctx.rotate(opt.tilt); opt.silPath(ctx, partId); ctx.fillStyle = `rgba(255,255,255,${S.flash})`; ctx.fill(); }
+  ctx.restore();
+  return h;
+}
+function drawWorld(c, V, P, sc) {
+  if (V.kind === 'game') { if (sc.ghost) drawPlayer(c, { x: sc.ghost.x, y: sc.ghost.y }, 0.3); if (sc.player) drawPlayer(c, sc.player, 1); }
+  else if (sc.player && sc.marker) { if (sc.ghost) drawMarker(c, sc.ghost, false, 0.35); drawMarker(c, sc.player, sc.mode === 'ok' || sc.mode === 'fail'); }
+  for (const p of sc.pieces) {
+    if (p.trail) p.trail.forEach((q, j) => drawObj(c, V, P, p.key + 't' + j, { x: q.x, y: q.y, rot: q.rot, s: q.s, alpha: p.alpha * (j ? 0.16 : 0.32), spin: p.spin, rewind: true }, p.id));
+    drawObj(c, V, P, p.key, p, p.id);
+  }
+  if (sc.whole) {
+    let w = sc.whole;
+    if (w.fly) { const hw = hudWorld(V), a = { x: w.fly.x0, y: w.fly.y0 }, ctrl = { x: lerp(a.x, hw.x, 0.25), y: Math.min(a.y, hw.y) - 1.0 }, q = qbez(a, ctrl, hw, w.fly.k); w = Object.assign({}, w, { x: q.x, y: q.y }); }
+    drawObj(c, V, P, 'whole', w, null);
+  }
+  drawFx(c, V, P, sc);
+}
+function iconS(view, k, dpr) { return { V: null, view, dpr, kw: k * 100, k, e: 0.25, ph: seq.T * 0.1, vx: 0, vy: 0, T: seq.T, dt: 0, wind: 1, spin: 0, assembleAge: 99, rewind: false, store: {}, key: 'icon', look: { x: 0, y: 0 }, lightTilt: 0, flash: 0 }; }
+function drawIcon(c, P, cx, cy, wpx, bump, view, dpr) {
+  c.save(); c.translate(cx, cy); const k = wpx / 180 * (1 + 0.45 * bump); c.scale(k, k);
+  P.opt.c.drawWhole(c, iconS(view, k, dpr)); c.restore();
+}
+const crtCache = {};
+function crtOverlay(s) {
+  if (crtCache[s]) return crtCache[s];
+  const cv = mk(LW * s, LH * s), x = cv.getContext('2d'), h = Math.max(1, Math.round(s * 0.35));
+  x.fillStyle = 'rgba(0,0,0,0.30)'; for (let y = 0; y < LH; y++) x.fillRect(0, y * s + s - h, LW * s, h);
+  const g = x.createRadialGradient(LW * s / 2, LH * s / 2, LH * s * 0.35, LW * s / 2, LH * s / 2, LW * s * 0.62);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.38)'); x.fillStyle = g; x.fillRect(0, 0, LW * s, LH * s);
+  return crtCache[s] = cv;
+}
+let boil = 0;
+function renderGame(P, sc, dt) {
+  const V = P.G, c = V.lctx; V.dt = dt;
+  const sh = sc.shake ? Math.round((hash(seq.T * 91) - 0.5) * 2.4) : 0;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = INK; c.fillRect(0, 0, LW, LH);
+  const bg = BG.low[boil]; c.drawImage(bg, sh, 0);
+  V.bgSrc = bg; V.bgOX = sh; V.bgOY = 0; V.bgW = LW; V.bgH = LH;
+  c.setTransform(PPU, 0, 0, PPU, sh, 0);
+  V.lookT = sc.player;
+  drawWorld(c, V, P, sc);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (sc.rewind > 0) vhs(c, V, LW, LH, 1, sc.rewind);
+  const bump = Math.exp(-(seq.T - seq.hudT) * 9);
+  drawIcon(c, P, 9, 7, 13, bump, 'game', 1);
+  c.font = 'bold 8px ui-monospace, monospace'; c.textBaseline = 'middle'; c.lineWidth = 2; c.strokeStyle = PAPER; c.strokeText('×' + seq.count, 18, 7.5); c.fillStyle = INK; c.fillText('×' + seq.count, 18, 7.5);
+  const d = V.ctx; d.imageSmoothingEnabled = false; d.drawImage(V.low, 0, 0, V.cv.width, V.cv.height);
+  if (cfg.crt) d.drawImage(crtOverlay(V.scale), 0, 0);
+}
+function renderClose(P, sc, dt, rdt) {
+  const V = P.C, c = V.ctx, dpr = V.dpr; V.dt = cfg.freeze ? rdt : dt;
+  const k = Math.min(1, rdt * 3.2);
+  V.cam.x += (sc.cam.x - V.cam.x) * k; V.cam.y += (sc.cam.y - V.cam.y) * k; V.cam.s += (sc.cam.s - V.cam.s) * k;
+  const onWhole = !!(sc.whole && !sc.whole.fly), base = onWhole ? sc.whole : (sc.player || SPOT); V.base = base;
+  const D = V.drag; let tx = 0, ty = 0;
+  if (D.on && V.pointer) { const w = scr2w(V, V.pointer.sx, V.pointer.sy); tx = w.x - D.gx - base.x; ty = w.y - D.gy - base.y; }
+  D.vx += ((tx - D.ox) * 150 - D.vx * 12) * rdt; D.vy += ((ty - D.oy) * 150 - D.vy * 12) * rdt;
+  D.ox += D.vx * rdt; D.oy += D.vy * rdt;
+  V.kw = V.cam.s * dpr;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const sh = sc.shake ? (hash(seq.T * 91) - 0.5) * 6 * dpr : 0;
+  c.drawImage(BG.close[boil], 0, 0, CW * dpr, CH * dpr);
+  V.bgSrc = BG.close[boil]; V.bgOX = 0; V.bgOY = 0; V.bgW = CW * dpr; V.bgH = CH * dpr;
+  c.setTransform(V.kw, 0, 0, V.kw, CW * dpr / 2 - V.cam.x * V.kw + sh, CH * dpr / 2 - V.cam.y * V.kw);
+  drawFloorWorld(c, V.cam.x - 12, V.cam.x + 12);
+  const sc2 = Object.assign({}, sc);
+  if (onWhole) sc2.whole = Object.assign({}, sc.whole, { x: sc.whole.x + D.ox, y: sc.whole.y + D.oy });
+  else if (sc.player) { sc2.player = Object.assign({}, sc.player, { x: sc.player.x + D.ox, y: sc.player.y + D.oy }); sc2.pieces = sc.pieces.map(p => p.orbit ? Object.assign({}, p, { x: p.x + D.ox, y: p.y + D.oy }) : p); }
+  V.lookT = V.pointerIn && V.pointer ? scr2w(V, V.pointer.sx, V.pointer.sy) : (sc2.player || SPOT);
+  drawWorld(c, V, P, sc2);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (sc.rewind > 0) vhs(c, V, CW * dpr, CH * dpr, dpr * 2.5, sc.rewind);
+  const bump = Math.exp(-(seq.T - seq.hudT) * 9);
+  drawIcon(c, P, 34 * dpr, 28 * dpr, 46 * dpr, bump, 'close', dpr);
+  c.font = `bold ${18 * dpr}px "Segoe UI", sans-serif`; c.textBaseline = 'middle'; c.lineWidth = 4 * dpr; c.strokeStyle = PAPER; c.strokeText('×' + seq.count, 64 * dpr, 29 * dpr); c.fillStyle = INK; c.fillText('×' + seq.count, 64 * dpr, 29 * dpr);
+  if (P.opt.id === 'K2') {
+    let e = 0; for (const key in V.hs) if (key === 'whole' || /^p\d$/.test(key)) e = Math.max(e, V.hs[key].e);
+    const x = (CW - 118) * dpr, y = (CH - 22) * dpr;
+    c.fillStyle = 'rgba(20,12,28,0.78)'; c.fillRect(x - 6 * dpr, y - 9 * dpr, 118 * dpr, 20 * dpr);
+    c.font = `bold ${10 * dpr}px ui-monospace, monospace`; c.fillStyle = PAPER; c.fillText('IŞIK', x, y + dpr);
+    c.fillStyle = '#3a3046'; c.fillRect(x + 34 * dpr, y - 4 * dpr, 70 * dpr, 9 * dpr);
+    const g = c.createLinearGradient(x + 34 * dpr, 0, x + 104 * dpr, 0); for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${i * 60},90%,62%)`);
+    c.fillStyle = g; c.fillRect(x + 34 * dpr, y - 4 * dpr, 70 * dpr * clamp(e), 9 * dpr);
+  }
+}
+
+// ---------------- referans şeridi ----------------
+const REF_W = 176, REF_H = 36, REF_S = 4;
+function drawRef() {
+  const cv = $('ref'); cv.width = REF_W * REF_S; cv.height = REF_H * REF_S + 18;
+  cv.style.width = (cv.width / DPR) + 'px'; cv.style.height = (cv.height / DPR) + 'px';
+  const low = mk(REF_W, REF_H), c = low.getContext('2d');
+  paintBg(c, REF_W, REF_H, PPU, 0);
+  c.setTransform(PPU, 0, 0, PPU, 0, 0);
+  const y = 1.2, xs = [1.1, 2.8, 4.4, 6.0, 7.7, 9.4, 11.0];
+  const P1 = { opt: OPTS[0], idx: 0 };
+  c.save(); c.translate(xs[0], y); c.scale(0.01, 0.01); OPTS[0].c.drawWhole(c, iconS('game', 0.15, 1)); c.restore();
+  // spiral node
+  c.save(); c.translate(xs[1], y); c.beginPath(); c.arc(0, 0, 0.5, 0, TAU); c.fillStyle = PAPER; c.fill(); c.lineWidth = 0.07; c.strokeStyle = INK; c.stroke();
+  c.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU * 2.5, r = 0.04 + i / 60 * 0.4; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.lineWidth = 0.08; c.strokeStyle = COBALT; c.stroke(); c.restore();
+  // pena
+  c.save(); c.translate(xs[2], y); c.beginPath(); c.moveTo(0, 0.45); c.bezierCurveTo(-0.5, 0, -0.45, -0.42, 0, -0.42); c.bezierCurveTo(0.45, -0.42, 0.5, 0, 0, 0.45); c.closePath(); c.fillStyle = BLUE; c.fill(); c.lineWidth = 0.07; c.strokeStyle = INK; c.stroke(); c.restore();
+  // peri kavanozu
+  c.save(); c.translate(xs[3], y); c.beginPath(); c.roundRect(-0.35, -0.3, 0.7, 0.75, 0.12); c.fillStyle = 'rgba(200,240,255,0.35)'; c.fill(); c.lineWidth = 0.07; c.strokeStyle = INK; c.stroke();
+  c.fillStyle = '#B07A40'; c.fillRect(-0.28, -0.48, 0.56, 0.18); c.beginPath(); c.arc(0, 0.08, 0.13, 0, TAU); c.fillStyle = '#FFF07A'; c.fill(); c.restore();
+  // diken
+  c.save(); c.translate(xs[4], y + 0.4); c.beginPath(); for (let i = 0; i < 3; i++) { const x = -0.5 + i * 0.34; c.moveTo(x, 0); c.lineTo(x + 0.17, -0.55); c.lineTo(x + 0.34, 0); } c.closePath(); c.fillStyle = RED; c.fill(); c.lineWidth = 0.06; c.strokeStyle = INK; c.stroke(); c.restore();
+  // asit
+  c.save(); c.translate(xs[5], y + 0.15); c.beginPath(); c.roundRect(-0.6, -0.15, 1.2, 0.5, 0.08); c.fillStyle = '#5BD62A'; c.fill(); c.lineWidth = 0.06; c.strokeStyle = INK; c.stroke();
+  c.fillStyle = '#B8FF7A'; c.beginPath(); c.arc(-0.2, -0.05, 0.08, 0, TAU); c.moveTo(0.29, -0.1); c.arc(0.22, -0.1, 0.06, 0, TAU); c.fill(); c.restore();
+  drawPlayer(c, { x: xs[6], y: y - 0.05 }, 1);
+  const d = cv.getContext('2d'); d.setTransform(1, 0, 0, 1, 0, 0); d.fillStyle = INK; d.fillRect(0, 0, cv.width, cv.height);
+  d.imageSmoothingEnabled = false; d.drawImage(low, 0, 0, REF_W * REF_S, REF_H * REF_S);
+  d.font = '700 12px "Segoe UI", sans-serif'; d.fillStyle = PAPER; d.textAlign = 'center'; d.textBaseline = 'top';
+  ['kaset K1', 'spiral node', 'pena', 'peri', 'diken', 'asit', 'oyuncu'].forEach((t, i) => d.fillText(t, xs[i] * PPU * REF_S, REF_H * REF_S + 3));
+  void P1;
+}
+
+// ---------------- ses (WebAudio sentez) ----------------
+let AC = null, NOISE = null, distCurve = null;
+function audio() { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
+function noise() { if (NOISE) return NOISE; const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return NOISE = b; }
+function tone(type, f, t, dur, vol, f2) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.02); return o;
+}
+function nz(t, dur, vol, freq, q, type = 'bandpass') {
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noise(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(AC.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02); return { s, f, g };
+}
+function dist() { if (distCurve) return distCurve; const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = Math.tanh((i / (n - 1) * 2 - 1) * 6); return distCurve = c; }
+const SFX = {
+  tick(i) { const t = AC.currentTime; nz(t, 0.03, 0.5, 2600 + i * 350, 6); tone('square', 1300 + i * 160, t, 0.05, 0.06); },
+  thud() { const t = AC.currentTime; tone('sine', 140, t, 0.16, 0.5, 45); nz(t, 0.08, 0.2, 400, 1, 'lowpass'); },
+  klak() { const t = AC.currentTime; nz(t, 0.025, 0.7, 1900, 5); nz(t + 0.055, 0.03, 0.8, 1500, 5); tone('square', 110, t + 0.05, 0.07, 0.12, 70); },
+  whirr() { const t = AC.currentTime; tone('sawtooth', 180, t + 0.06, 0.55, 0.05, 1600); const n = nz(t + 0.06, 0.55, 0.18, 800, 3); n.f.frequency.exponentialRampToValueAtTime(5000, t + 0.6); },
+  riff() {
+    const t = AC.currentTime, sh = AC.createWaveShaper(), lp = AC.createBiquadFilter(), g = AC.createGain();
+    sh.curve = dist(); lp.type = 'lowpass'; lp.frequency.value = 2600; g.gain.value = 0.12; sh.connect(lp).connect(g).connect(AC.destination);
+    [[164.8, 0, 0.14], [196, 0.15, 0.14], [220, 0.3, 0.42]].forEach(([f, dt, d]) => [1, 1.5, 2].forEach(m => {
+      const o = AC.createOscillator(), e = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f * m;
+      e.gain.setValueAtTime(0.0001, t + dt); e.gain.exponentialRampToValueAtTime(0.5, t + dt + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, t + dt + d);
+      o.connect(e).connect(sh); o.start(t + dt); o.stop(t + dt + d + 0.03);
+    }));
+  },
+  pickup() { const t = AC.currentTime; tone('square', 988, t, 0.07, 0.07); tone('square', 1480, t + 0.07, 0.12, 0.07); nz(t, 0.02, 0.3, 3000, 4); },
+  blip() { tone('sine', 1760, AC.currentTime, 0.08, 0.1); },
+  rewind() { // bant geri sarma cızırtısı: titreyen testere + kıyılmış gürültü
+    const t = AC.currentTime, D = RW_D / Math.max(0.25, cfg.speed);
+    const o = AC.createOscillator(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain(), bp = AC.createBiquadFilter();
+    o.type = 'sawtooth'; const N = 64, curve = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const u = i / (N - 1); curve[i] = 260 + 2300 * Math.pow(u, 1.6) + 140 * Math.sin(i * 1.7); }
+    o.frequency.setValueCurveAtTime(curve, t, D);
+    bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.05); g.gain.setValueAtTime(0.07, t + D - 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + D);
+    lfo.type = 'square'; lfo.frequency.value = 22; lg.gain.value = 0.035; lfo.connect(lg).connect(g.gain);
+    o.connect(bp).connect(g).connect(AC.destination); o.start(t); o.stop(t + D + 0.05); lfo.start(t); lfo.stop(t + D + 0.05);
+    const n = nz(t, D, 0.12, 1200, 2); n.f.frequency.exponentialRampToValueAtTime(6000, t + D);
+  },
+};
+const FLAV = {
+  K2() { const t = AC.currentTime; [2093, 2637, 3136, 3951, 4186].forEach((f, i) => tone('sine', f, t + i * 0.035, 0.25, 0.04)); },
+  K3() { const t = AC.currentTime; [1, 2.76, 5.4].forEach((m, i) => tone('sine', 2200 * m, t, 0.9 / (i + 1), 0.06 / (i + 1))); },
+  K4() { nz(AC.currentTime, 0.4, 0.06, 6000, 0.5, 'highpass'); },
+  K5() { const t = AC.currentTime; for (let i = 0; i < 4; i++) nz(t + i * 0.05, 0.04, 0.2, 900, 2); },
+  K6() { const t = AC.currentTime; tone('sine', 820, t, 0.08, 0.2); tone('sine', 615, t + 0.09, 0.1, 0.2); },
+  K7() { const t = AC.currentTime; [1, 2.4, 3.9].forEach((m, i) => tone('sine', 1318 * m, t, 1.4 / (i + 1), 0.07 / (i + 1))); },
+  K8() { tone('sine', 320, AC.currentTime, 0.35, 0.2, 110); },
+  K9() { const t = AC.currentTime; for (let i = 0; i < 6; i++) nz(t + i * 0.045, 0.035, 0.12, 2800 + (i % 2) * 900, 3); },
+  K10() { const t = AC.currentTime; tone('sine', 700, t, 0.1, 0.12, 1100); tone('sine', 900, t + 0.11, 0.14, 0.12, 1500); },
+};
+function sfx(name, arg) { if (!cfg.sound || !AC) return; try { SFX[name](arg); } catch (e) { /* ses opsiyonel */ } }
+function flavor() { if (!cfg.sound || !AC) return; const f = FLAV[cfg.flavor]; if (f) try { f(); } catch (e) { /* ses opsiyonel */ } }
+
+// ---------------- paneller ----------------
+const panels = [];
+function buildPanels() {
+  const grid = $('grid'), fl = $('flavor');
+  fl.innerHTML = '<option value="none">Yalnız genel</option>' + OPTS.map(o => `<option value="${o.id}">${o.id} ${o.name}</option>`).join('');
+  fl.value = cfg.flavor;
+  OPTS.forEach((opt, idx) => {
+    const el = document.createElement('div'); el.className = 'panel';
+    el.innerHTML = `<h2 title="Ses karakteri olarak seç"><span>${opt.id} ${opt.name}</span><small>${opt.tag}</small></h2>
+      <div class="stage game"><canvas class="px"></canvas><span class="tagv">OYUN ÖLÇEĞİ · ortho 12 · 160×100 kırpım</span></div>
+      <div class="stage"><canvas class="cl"></canvas><span class="tagv">YAKIN PLAN · sürükle</span></div>
+      <div class="desc"><b>İmza:</b> ${opt.d.imza}<br><b>Artı:</b> ${opt.d.arti}<br><b>Eksi:</b> ${opt.d.eksi}<br><b>Okunurluk:</b> ${opt.d.okun}</div>`;
+    grid.appendChild(el);
+    const [gcv, ccv] = el.querySelectorAll('canvas');
+    const low = mk(LW, LH);
+    const G = { kind: 'game', cv: gcv, ctx: gcv.getContext('2d'), low, lctx: low.getContext('2d'), dpr: 1, kw: PPU, hs: {}, scale: 0, dt: 0 };
+    ccv.width = CW * DPR; ccv.height = CH * DPR;
+    const C = { kind: 'close', cv: ccv, ctx: ccv.getContext('2d'), dpr: DPR, kw: 118 * DPR, hs: {}, cam: { x: SPOT.x, y: SPOT.y, s: 118 }, drag: { on: false, ox: 0, oy: 0, vx: 0, vy: 0, gx: 0, gy: 0 }, pointer: null, pointerIn: false, dt: 0 };
+    const P = { opt, idx, el, G, C, gameStage: el.querySelector('.stage.game'), visible: true };
+    const pt = e => { const r = ccv.getBoundingClientRect(); return { sx: (e.clientX - r.left) / r.width * CW, sy: (e.clientY - r.top) / r.height * CH }; };
+    ccv.addEventListener('pointerdown', e => {
+      ccv.setPointerCapture(e.pointerId); C.pointer = pt(e); C.pointerIn = true; C.drag.on = true;
+      const w = scr2w(C, C.pointer.sx, C.pointer.sy), b = C.base || SPOT; C.drag.gx = w.x - (b.x + C.drag.ox); C.drag.gy = w.y - (b.y + C.drag.oy);
+    });
+    ccv.addEventListener('pointermove', e => { C.pointer = pt(e); C.pointerIn = true; });
+    const up = () => { C.drag.on = false; };
+    ccv.addEventListener('pointerup', up); ccv.addEventListener('pointercancel', up);
+    ccv.addEventListener('pointerleave', () => { if (!C.drag.on) C.pointerIn = false; });
+    el.querySelector('h2').addEventListener('click', () => { cfg.flavor = opt.id; fl.value = opt.id; markFlavor(); });
+    panels.push(P);
+  });
+  markFlavor();
+  const io = new IntersectionObserver(es => es.forEach(en => { const P = panels.find(p => p.el === en.target); if (P) P.visible = en.isIntersecting; }), { rootMargin: '100px' });
+  panels.forEach(P => io.observe(P.el));
+  const ro = new ResizeObserver(() => panels.forEach(fitGame));
+  panels.forEach(P => ro.observe(P.gameStage));
+  panels.forEach(fitGame);
+}
+function markFlavor() { panels.forEach(P => P.el.classList.toggle('snd', P.opt.id === cfg.flavor)); }
+function fitGame(P) {
+  const w = P.gameStage.clientWidth; if (!w) return;
+  const s = Math.max(1, Math.floor(w * DPR / LW));
+  if (s !== P.G.scale) { P.G.scale = s; P.G.cv.width = LW * s; P.G.cv.height = LH * s; P.G.cv.style.width = (LW * s / DPR) + 'px'; P.G.cv.style.height = (LH * s / DPR) + 'px'; }
+}
+
+// ---------------- kontroller ----------------
+function bindCtl(id, key, conv) {
+  const el = $(id), get = () => el.type === 'checkbox' ? el.checked : (conv ? conv(el.value) : el.value);
+  cfg[key] = get();
+  el.addEventListener(el.type === 'range' ? 'input' : 'change', () => {
+    cfg[key] = get();
+    if (key === 'bg' || key === 'floor') buildBgs();
+    if (key === 'sound' && cfg.sound) audio();
+    if (key === 'flavor') markFlavor();
+  });
+}
+bindCtl('bg', 'bg'); bindCtl('floor', 'floor'); bindCtl('auto', 'auto'); bindCtl('motion', 'motion'); bindCtl('crt', 'crt');
+bindCtl('sound', 'sound'); bindCtl('holo', 'holo'); bindCtl('speed', 'speed', parseFloat); bindCtl('freeze', 'freeze');
+$('bCollect').addEventListener('click', () => setMode('collect'));
+$('bOk').addEventListener('click', () => setMode('ok'));
+$('bFail').addEventListener('click', () => setMode('fail'));
+window.addEventListener('keydown', e => {
+  if (e.target && /INPUT|SELECT/.test(e.target.tagName) && e.code !== 'KeyP') return;
+  if (e.code === 'Space') { e.preventDefault(); setMode('collect'); }
+  if (e.code === 'KeyP') { const f = $('freeze'); f.checked = !f.checked; cfg.freeze = f.checked; }
+});
+
+buildPanels();
+bindCtl('flavor', 'flavor');
+buildBgs();
+
+// ---------------- döngü ----------------
+const MODE_TR = { idle: 'Bekliyor', collect: 'Toplandı', ok: 'Bulmaca: başarılı', fail: 'Erken iniş: geri sarma' };
+let last = performance.now(), statusTxt = '';
+function frame(now) {
+  const rdt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = cfg.freeze ? 0 : rdt * cfg.speed;
+  step(dt);
+  const sc = buildScene(); lastScene = sc;
+  boil = Math.floor(seq.T * 6) % 3;
+  for (const P of panels) { if (!P.visible || !P.G.scale) continue; renderGame(P, sc, dt); renderClose(P, sc, dt, rdt); }
+  const txt = `Durum: ${MODE_TR[sc.mode]}` + (sc.mode === 'ok' || sc.mode === 'fail' ? ` · parça ${sc.got}/5` : '') + ` · sayaç ${seq.count}` + (cfg.freeze ? ' · DONDURULDU' : '');
+  if (txt !== statusTxt) { $('now').textContent = txt; statusTxt = txt; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

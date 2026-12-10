@@ -13,7 +13,6 @@ namespace RockTheGame.Tests.Multiplayer
         private GameObject _source;
         private SpriteRenderer _body;
         private Animator _animator;
-        private LineRenderer _rope;
         private GhostView _ghost;
 
         [SetUp]
@@ -27,16 +26,13 @@ namespace RockTheGame.Tests.Multiplayer
             _body.sortingLayerName = "Player";
             _body.sortingOrder = 5;
             _animator = bodyGo.AddComponent<Animator>();
-            var ropeGo = new GameObject("LeftRope");
-            ropeGo.transform.SetParent(_source.transform, false);
-            _rope = ropeGo.AddComponent<LineRenderer>();
-            _rope.startWidth = 0.1f;
         }
 
         [TearDown]
         public void TearDown()
         {
             if (_ghost != null) Object.DestroyImmediate(_ghost.gameObject);
+            if (_player != null) Object.DestroyImmediate(_player.gameObject);
             // Patlayan balon kendini Update'te siler; EditMode'da Update yok.
             foreach (var bubble in Object.FindObjectsByType<New_Scripts.Multiplayer.Penalty.PenaltyBubbleView>(FindObjectsSortMode.None))
                 Object.DestroyImmediate(bubble.gameObject);
@@ -46,7 +42,7 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void CreateFrom_CopiesSpriteAnimatorAndSorting_NoColliderNoPlayerScripts()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope);
+            _ghost = GhostView.CreateFrom(_body, _animator);
 
             var sprite = _ghost.GetComponentInChildren<SpriteRenderer>();
             Assert.IsNotNull(sprite);
@@ -54,7 +50,7 @@ namespace RockTheGame.Tests.Multiplayer
             Assert.AreEqual(5 - GhostView.SortingOrderOffset, sprite.sortingOrder);
             Assert.AreEqual(0.55f, sprite.color.a, 1e-3f);
             Assert.IsNotNull(_ghost.GetComponentInChildren<Animator>());
-            Assert.AreEqual(2, _ghost.GetComponentsInChildren<LineRenderer>(true).Length);
+            Assert.IsEmpty(_ghost.GetComponentsInChildren<LineRenderer>(true), "kol kaynağı yoksa kol da yok");
             Assert.IsEmpty(_ghost.GetComponentsInChildren<Collider2D>(true));
             Assert.IsNull(_ghost.GetComponentInChildren<New_Scripts.Player.PlayerController>(true));
             Assert.AreEqual(GhostView.ObjectName, _ghost.gameObject.name);
@@ -63,14 +59,14 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void CreateFrom_IsRootObject()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope);
+            _ghost = GhostView.CreateFrom(_body, _animator);
             Assert.IsNull(_ghost.transform.parent);
         }
 
         [Test]
-        public void Apply_SetsPositionFlipAndRopes()
+        public void Apply_SetsPositionAndFlip()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope);
+            _ghost = GhostView.CreateFrom(_body, _animator);
             _ghost.SetVisible(true);
 
             _ghost.Apply(new GhostPose { Position = new Vector2(3f, 4f), FacingRight = false, LeftAnchor = new Vector2(5f, 9f) });
@@ -78,17 +74,13 @@ namespace RockTheGame.Tests.Multiplayer
             Assert.AreEqual(new Vector3(3f, 4f, 0f), _ghost.transform.position);
             var sprite = _ghost.GetComponentInChildren<SpriteRenderer>();
             Assert.IsTrue(sprite.flipX);
-            var ropes = _ghost.GetComponentsInChildren<LineRenderer>(true);
-            Assert.IsTrue(ropes[0].enabled, "sol ip açık olmalı");
-            Assert.AreEqual(new Vector3(5f, 9f, 0f), ropes[0].GetPosition(1));
-            Assert.IsFalse(ropes[1].enabled, "sağ kanca yok, ip kapalı olmalı");
         }
 
         [Test]
         public void Apply_HiddenPose_HidesBodyAndRopesEvenWhenVisible()
         {
             // Rakip öldü: hayalet aynı odada olsa da görünmez; respawn'da yeniden belirir.
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope);
+            _ghost = GhostView.CreateFrom(_body, _animator);
             _ghost.SetVisible(true);
 
             _ghost.Apply(new GhostPose { Position = Vector2.zero, LeftAnchor = Vector2.one, IsHidden = true });
@@ -133,7 +125,7 @@ namespace RockTheGame.Tests.Multiplayer
         public void CreateFrom_WithEyes_CopiesEyesAboveGhostBodyBelowRealPlayer()
         {
             _body.sortingOrder = 0;
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope, FakeEyes(out _));
+            _ghost = GhostView.CreateFrom(_body, _animator, FakeEyes(out _));
 
             var renderers = _ghost.GetComponentsInChildren<SpriteRenderer>(true);
             Assert.AreEqual(7, renderers.Length, "gövde + 2 göz x 3 katman");
@@ -150,13 +142,13 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void Apply_FacingLeft_MirrorsEyes()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope, FakeEyes(out _));
+            _ghost = GhostView.CreateFrom(_body, _animator, FakeEyes(out _));
             _ghost.SetVisible(true);
 
             _ghost.Apply(new GhostPose { Position = Vector2.zero, FacingRight = false });
             _ghost.TickEyes(0.016f);
 
-            var eyesRoot = _ghost.transform.Find("Eyes");
+            var eyesRoot = _ghost.transform.Find("Visual/Eyes");
             Assert.IsNotNull(eyesRoot);
             Assert.AreEqual(-1f, eyesRoot.localScale.x);
         }
@@ -164,9 +156,9 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void Pupils_LookAlongMovement()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope, FakeEyes(out _));
+            _ghost = GhostView.CreateFrom(_body, _animator, FakeEyes(out _));
             _ghost.SetVisible(true);
-            var pupil = _ghost.transform.Find("Eyes/RightContainer/Eye");
+            var pupil = _ghost.transform.Find("Visual/Eyes/RightContainer/Eye");
             float rest = pupil.localPosition.x;
 
             _ghost.Apply(new GhostPose { Position = Vector2.zero, FacingRight = true, Speed = 20f });
@@ -178,7 +170,7 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void HiddenPose_HidesEyesToo()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope, FakeEyes(out _));
+            _ghost = GhostView.CreateFrom(_body, _animator, FakeEyes(out _));
             _ghost.SetVisible(true);
 
             _ghost.Apply(new GhostPose { Position = Vector2.zero, IsHidden = true });
@@ -186,67 +178,284 @@ namespace RockTheGame.Tests.Multiplayer
             foreach (var r in _ghost.GetComponentsInChildren<SpriteRenderer>(true)) Assert.IsFalse(r.enabled, r.name);
         }
 
-        // ---------------- Kollar ve dash efekti (6 Kasım, kullanıcı isteği) ----------------
+        // ---------------- Kollar (HG3): gerçek Player prefabının ArmVisual'ları ----------------
 
-        private GhostArmSource FakeArms()
+        private const string PlayerPrefabPath = "Assets/Prefab/New/Player/Player.prefab";
+        private New_Scripts.Player.PlayerController _player;
+
+        private GhostView GhostFromRealPlayer()
         {
-            var source = new GhostArmSource();
-            foreach (var (name, x) in new[] { ("LeftArmPivot", -0.54f), ("RightArmPivot", 0.22f) })
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            Assert.IsNotNull(prefab, PlayerPrefabPath);
+            _player = Object.Instantiate(prefab).GetComponent<New_Scripts.Player.PlayerController>();
+            var animation = _player.GetComponentInChildren<New_Scripts.Player.Visual.PlayerAnimationController>(true);
+            var ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
+                GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player), null);
+            ghost.SetVisible(true);
+            return ghost;
+        }
+
+        private static New_Scripts.Player.Visual.ArmVisual GhostArm(GhostView ghost, New_Scripts.Player.ActiveArm side)
+        {
+            foreach (var arm in ghost.GetComponentsInChildren<New_Scripts.Player.Visual.ArmVisual>(true))
+                if (arm.Side == side) return arm;
+            Assert.Fail($"hayalette {side} kolu yok");
+            return null;
+        }
+
+        private static void Tick(GhostView ghost, GhostPose pose, int frames)
+        {
+            for (int i = 0; i < frames; i++)
             {
-                var pivot = new GameObject(name).transform;
-                pivot.SetParent(_source.transform, false);
-                pivot.localPosition = new Vector3(x, 0f, 0f);
-                pivot.localScale = Vector3.one * 0.6f;
-                var square = new GameObject("Square").AddComponent<SpriteRenderer>();
-                square.transform.SetParent(pivot, false);
-                square.transform.localPosition = new Vector3(0.5f, 0f, 0f);
-                square.transform.localScale = new Vector3(1f, 0.3f, 1f);
-                square.sortingLayerName = "Player";
-                square.sortingOrder = 1;
-                if (x < 0f) { source.LeftPivot = pivot; source.LeftSprite = square; }
-                else { source.RightPivot = pivot; source.RightSprite = square; }
+                ghost.Apply(pose);
+                ghost.TickEffects(1f / 60f);
             }
-            return source;
+        }
+
+        [Test]
+        public void RealPlayer_GhostHasBothArmVisuals_WithOutlineAndHand_NoOldSquare()
+        {
+            _ghost = GhostFromRealPlayer();
+
+            var left = GhostArm(_ghost, New_Scripts.Player.ActiveArm.Left);
+            var right = GhostArm(_ghost, New_Scripts.Player.ActiveArm.Right);
+            Assert.IsNull(left.Owner, "hayalet kolu oyuncuya bağlı değil");
+            Assert.AreEqual(2, left.GetComponentsInChildren<LineRenderer>(true).Length, "çizgi + kontur");
+            Assert.IsNotNull(right.HandRenderer);
+            Assert.IsNull(_ghost.transform.Find("LeftArmPivot"), "eski Square kol kalktı");
+            foreach (var r in _ghost.GetComponentsInChildren<Renderer>(true))
+                Assert.IsFalse(r.GetComponentInParent<New_Scripts.Player.PlayerController>(), "hayalet oyuncunun altında değil");
+        }
+
+        [Test]
+        public void RealPlayer_HookedArm_ReachesAnchorWithClosedHand_FreeArmStaysOpen()
+        {
+            _ghost = GhostFromRealPlayer();
+            var anchor = new Vector2(2f, 5f);
+
+            Tick(_ghost, new GhostPose { Position = Vector2.zero, FacingRight = true, IsSwinging = true, LeftAnchor = anchor }, 30);
+
+            var left = GhostArm(_ghost, New_Scripts.Player.ActiveArm.Left);
+            var line = left.GetComponent<LineRenderer>();
+            Assert.IsTrue(line.enabled);
+            Vector3 tip = line.GetPosition(line.positionCount - 1);
+            Assert.AreEqual(anchor.x, tip.x, 0.05f);
+            Assert.AreEqual(anchor.y, tip.y, 0.05f);
+            var settings = UnityEditor.AssetDatabase.LoadAssetAtPath<New_Scripts.Player.Visual.ArmVisualSettingsSO>(
+                "Assets/Scripts/New-Scripts/Player/SO/ArmVisualSettings.asset");
+            Assert.AreEqual(settings.ClosedHand, left.HandRenderer.sprite, "tutunan el kapalı");
+
+            var right = GhostArm(_ghost, New_Scripts.Player.ActiveArm.Right);
+            Assert.IsTrue(right.GetComponent<LineRenderer>().enabled, "boştaki kol da görünür");
+            Assert.AreNotEqual(settings.ClosedHand, right.HandRenderer.sprite);
+            Assert.Less(Vector2.Distance(right.HandRenderer.transform.position, Vector2.zero), 2f, "boştaki el gövdenin yanında");
+        }
+
+        [Test]
+        public void RealPlayer_HiddenGhost_HidesArms()
+        {
+            _ghost = GhostFromRealPlayer();
+            Tick(_ghost, new GhostPose { Position = Vector2.zero, RightAnchor = new Vector2(3f, 3f), IsHidden = true }, 2);
+
+            foreach (var r in _ghost.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.enabled, r.name);
+        }
+
+        [Test]
+        public void RealPlayer_SlingshotExhausted_TurnsGhostHandsToExhaustedColor()
+        {
+            _ghost = GhostFromRealPlayer();
+            var source = GhostEyeSourceFactory.ArmsFrom(_player);
+
+            Tick(_ghost, new GhostPose { Position = Vector2.zero, SlingshotExhausted = true }, 60);
+
+            Color expected = source.Left.ExhaustedHandColor * GhostView.DefaultTint;
+            Color actual = GhostArm(_ghost, New_Scripts.Player.ActiveArm.Left).HandRenderer.color;
+            Assert.AreEqual(expected.r, actual.r, 1e-3f);
+            Assert.AreEqual(expected.g, actual.g, 1e-3f);
+            Assert.AreEqual(expected.b, actual.b, 1e-3f);
+        }
+
+        // ---------------- HG1: hayaletin kendi materyali ----------------
+
+        [Test]
+        public void BodyMaterial_IsOwnCopy_DashOfPlayerDoesNotLeak_GhostCrownFollowsGhostCharge()
+        {
+            var shader = Shader.Find("Sprites/Custom/PaletteSwap");
+            Assert.IsNotNull(shader);
+            var playerMaterial = new Material(shader);
+            playerMaterial.SetFloat("_Blend", 1f); // oyuncunun dash hakkı bitti
+            _body.sharedMaterial = playerMaterial;
+
+            _ghost = GhostView.CreateFrom(_body, _animator);
+            _ghost.SetVisible(true);
+
+            Assert.AreNotSame(playerMaterial, _ghost.BodyMaterial);
+            Assert.AreEqual(0f, _ghost.BodyMaterial.GetFloat("_Blend"));
+            _ghost.Apply(new GhostPose { Position = Vector2.zero });
+            _ghost.TickEffects(1f);
+            Assert.AreEqual(0f, _ghost.BodyMaterial.GetFloat("_Blend"), "rakibin hakkı duruyor");
+
+            _ghost.Apply(new GhostPose { Position = Vector2.zero, DashExhausted = true });
+            _ghost.TickEffects(1f);
+            Assert.AreEqual(1f, _ghost.BodyMaterial.GetFloat("_Blend"), "rakibin hakkı bitti: tacı gri");
+            Assert.AreEqual(1f, playerMaterial.GetFloat("_Blend"));
+            Object.DestroyImmediate(playerMaterial);
+        }
+
+        // ---------------- HG4: ters yerçekimi ----------------
+
+        [Test]
+        public void GravityFlipped_FirstPoseSnaps_LaterChangeFlipsOverTime_EyesHiddenDuringFlip()
+        {
+            _ghost = GhostView.CreateFrom(_body, _animator, FakeEyes(out _), null, null, null, null, 0.15f);
+            _ghost.SetVisible(true);
+            var eye = _ghost.transform.Find("Visual/Eyes/RightContainer/Eye").GetComponent<SpriteRenderer>();
+
+            _ghost.Apply(new GhostPose { Position = Vector2.zero, GravityFlipped = true });
+            Assert.AreEqual(180f, _ghost.VisualAngle, 1e-3f, "ilk pozda takla yok");
+            Assert.AreEqual(180f, _ghost.transform.Find("Visual").localEulerAngles.z, 1e-3f);
+
+            _ghost.Apply(new GhostPose { Position = new Vector2(0.1f, 0f), GravityFlipped = false });
+            _ghost.TickEffects(0.05f);
+            Assert.AreNotEqual(0f, _ghost.VisualAngle);
+            Assert.AreNotEqual(180f, _ghost.VisualAngle);
+            _ghost.Apply(new GhostPose { Position = new Vector2(0.1f, 0f), GravityFlipped = false });
+            Assert.IsFalse(eye.enabled, "takla sırasında gözler gizli");
+
+            _ghost.TickEffects(0.2f);
+            Assert.AreEqual(0f, _ghost.VisualAngle, 1e-3f);
+            Assert.IsTrue(eye.enabled);
+        }
+
+        [Test]
+        public void BuildPose_FlippedGravity_UsesWorldFacingForVelocityAndWall()
+        {
+            var source = new GhostArmSource { BodyBottom = -0.5f, BodyTop = 0.5f, Gravity = -30f, SwingGravity = 25f };
+            // Ters yerçekiminde gönderenin flipX'i aynalı: FacingRight = false dünyada sağa bakmak demek.
+            var pose = new GhostPose
+            {
+                Position = new Vector2(0f, 2f), FacingRight = false, GravityFlipped = true, Speed = 4f,
+                VerticalVelocity = 1f, IsWallSliding = true
+            };
+
+            var arm = GhostArmPose.Build(pose, true, new Vector2(-0.3f, 0f), null, source);
+
+            Assert.AreEqual(-1f, arm.GravitySign);
+            Assert.AreEqual(new Vector2(4f, 1f), arm.Velocity);
+            Assert.AreEqual(1, arm.WallDirection);
+            Assert.AreEqual(new Vector2(-0.3f, 2f), arm.Shoulder);
+            Assert.AreEqual(1.5f, arm.GroundY, 1e-4f, "ters yerçekiminde zemin gövdenin üstünde, aynalı");
+            Assert.AreEqual(Vector2.zero, arm.AimDirection);
+        }
+
+        [Test]
+        public void BuildPose_HoldFromSwingingAndAnchors()
+        {
+            var source = new GhostArmSource { Gravity = -30f, SwingGravity = 25f };
+            var one = new GhostPose { IsSwinging = true, LeftAnchor = Vector2.one };
+            var two = new GhostPose { IsSwinging = true, LeftAnchor = Vector2.one, RightAnchor = Vector2.up };
+            var sling = new GhostPose { LeftAnchor = Vector2.one };
+
+            Assert.AreEqual(New_Scripts.Player.Visual.ArmHold.Swing, GhostArmPose.Build(one, true, default, null, source).Hold);
+            Assert.AreEqual(30f, GhostArmPose.Build(one, true, default, null, source).TensionGravity);
+            Assert.AreEqual(New_Scripts.Player.Visual.ArmHold.Dual, GhostArmPose.Build(two, true, default, null, source).Hold);
+            Assert.AreEqual(25f, GhostArmPose.Build(two, true, default, null, source).TensionGravity);
+            Assert.AreEqual(New_Scripts.Player.Visual.ArmHold.Taut, GhostArmPose.Build(sling, true, default, null, source).Hold);
+            Assert.IsNull(GhostArmPose.Build(sling, false, default, null, source).Anchor);
+        }
+
+        // ---------------- HG5: göz kırpma, toz, balonda yatış ----------------
+
+        [Test]
+        public void Blink_FrameOrder_ForwardHoldBack()
+        {
+            int[] expected = { 0, 1, 2, 2, 1, 0, -1 };
+            for (int k = 0; k < expected.Length; k++)
+                Assert.AreEqual(expected[k], GhostBlink.FrameAt(k * 0.05f + 0.01f, 0.05f, 3, true), $"adım {k}");
+            Assert.AreEqual(-1, GhostBlink.FrameAt(4 * 0.05f + 0.01f, 0.05f, 3, false), "ping-pong değilse kapalı karede biter");
+            Assert.AreEqual(-1, GhostBlink.FrameAt(0f, 0.05f, 0, true));
+        }
+
+        [Test]
+        public void Eyes_StartWithBlinkOff_AndNormalPupil_ThenBlink()
+        {
+            var source = FakeEyes(out _);
+            var normal = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
+            var closed = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 2, 2), Vector2.one * 0.5f);
+            source.NormalPupil = normal;
+            source.BlinkFrames = new System.Collections.Generic.List<Sprite> { closed };
+            source.MinBlinkDelay = source.MaxBlinkDelay = 1f;
+            source.Eyes[0].Blink.sprite = closed; // oyuncu kopyalandığı an kırpıyordu
+            source.Eyes[0].Blink.enabled = true;
+
+            _ghost = GhostView.CreateFrom(_body, _animator, source);
+            _ghost.SetVisible(true);
+            _ghost.Apply(new GhostPose { Position = Vector2.zero, FacingRight = true });
+            var blink = _ghost.transform.Find("Visual/Eyes/LeftEyesContainer/EyeFg").GetComponent<SpriteRenderer>();
+            var pupil = _ghost.transform.Find("Visual/Eyes/LeftEyesContainer/Eye").GetComponent<SpriteRenderer>();
+
+            Assert.IsFalse(blink.enabled, "kırpma katmanı takılı kalmaz");
+            Assert.IsNull(blink.sprite);
+            Assert.AreEqual(normal, pupil.sprite, "kalp/anahtar değil normal bebek");
+
+            _ghost.TickEyes(1.01f);
+            Assert.IsTrue(blink.enabled, "aralık dolunca kırpar");
+            Assert.AreEqual(closed, blink.sprite);
+            for (int i = 0; i < 10; i++) _ghost.TickEyes(0.05f);
+            Assert.IsFalse(blink.enabled, "kırpma biter");
+        }
+
+        [Test]
+        public void Dust_RunsWhileGroundedAndMoving_OnlyWhenVisible()
+        {
+            var runSource = new GameObject("FX_RunningDust").AddComponent<ParticleSystem>();
+            runSource.transform.SetParent(_source.transform, false);
+            var dash = new GhostDashSource { RunDust = runSource, Color = Color.white };
+            _ghost = GhostView.CreateFrom(_body, _animator, null, null, dash);
+            _ghost.SetVisible(true);
+            Assert.IsNotNull(_ghost.transform.Find("Visual/FX_RunningDust"), "toz görsel kökün altında");
+
+            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsGrounded = true, Speed = 5f });
+            _ghost.TickEffects(0.016f);
+            Assert.IsTrue(_ghost.IsRunDustOn);
+
+            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsGrounded = false, Speed = 5f });
+            _ghost.TickEffects(0.016f);
+            Assert.IsFalse(_ghost.IsRunDustOn, "havada toz yok");
+
+            _ghost.SetVisible(false);
+            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsGrounded = true, Speed = 5f });
+            _ghost.TickEffects(0.016f);
+            Assert.IsFalse(_ghost.IsRunDustOn, "görünmezken toz yok");
+        }
+
+        [Test]
+        public void Bubble_LeansTowardFlight_AndStandsUpWhenItEnds()
+        {
+            _ghost = GhostView.CreateFrom(_body, _animator);
+            _ghost.SetVisible(true);
+            var settings = New_Scripts.Multiplayer.Penalty.PenaltyBubbleSettingsSO.Load();
+
+            for (int i = 0; i < 60; i++)
+            {
+                _ghost.Apply(new GhostPose { Position = new Vector2(i * 0.1f, 0f), InBubble = true });
+                _ghost.TickEffects(1f / 60f);
+            }
+            Assert.AreEqual(-settings.poseAngleDegrees, _ghost.LeanAngle, 0.5f, "sağa uçarken saat yönünde yatar");
+            Assert.AreEqual(-settings.poseAngleDegrees, Mathf.DeltaAngle(0f, _ghost.transform.eulerAngles.z), 0.5f);
+
+            _ghost.Apply(new GhostPose { Position = new Vector2(6f, 0f), InBubble = false });
+            _ghost.TickEffects(1f / 60f);
+            Assert.AreEqual(0f, _ghost.LeanAngle);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _ghost.transform.eulerAngles.z), 1e-3f);
         }
 
         private GhostView GhostWithFx(out GhostDashSource dash)
         {
             dash = new GhostDashSource { SpawnInterval = 0.05f, Duration = 0.5f, Color = new Color(0.5f, 0.5f, 1f, 0.5f), Trail = null };
-            var ghost = GhostView.CreateFrom(_body, _animator, _rope, null, FakeArms(), dash);
+            var ghost = GhostView.CreateFrom(_body, _animator, null, null, dash);
             ghost.SetVisible(true);
             return ghost;
-        }
-
-        [Test]
-        public void Arm_ShownOnlyWhileHooked_PointsAtAnchor_RopeStartsAtHand()
-        {
-            _ghost = GhostWithFx(out _);
-            var leftArm = _ghost.transform.Find("LeftArmPivot");
-            Assert.IsNotNull(leftArm);
-            var armSprite = leftArm.GetComponentInChildren<SpriteRenderer>(true);
-
-            _ghost.Apply(new GhostPose { Position = Vector2.zero });
-            Assert.IsFalse(armSprite.enabled, "kanca yokken kol gizli");
-
-            _ghost.Apply(new GhostPose { Position = Vector2.zero, LeftAnchor = new Vector2(-0.54f, 5f) });
-            Assert.IsTrue(armSprite.enabled, "kanca atılınca kol görünür");
-            Assert.AreEqual(90f, leftArm.eulerAngles.z, 0.5f, "kol tutunduğu yere bakar");
-
-            var rope = _ghost.transform.Find("LeftRope").GetComponent<LineRenderer>();
-            Vector3 start = rope.GetPosition(0);
-            Assert.AreEqual(-0.54f, start.x, 1e-3f);
-            Assert.AreEqual(0.6f, start.y, 1e-3f, "ip kolun ucundan (0.6 birim) çıkar");
-        }
-
-        [Test]
-        public void Arm_HiddenWhenGhostHidden()
-        {
-            _ghost = GhostWithFx(out _);
-            var armSprite = _ghost.transform.Find("RightArmPivot").GetComponentInChildren<SpriteRenderer>(true);
-
-            _ghost.Apply(new GhostPose { Position = Vector2.zero, RightAnchor = new Vector2(3f, 3f), IsHidden = true });
-
-            Assert.IsFalse(armSprite.enabled);
         }
 
         [Test]
@@ -276,7 +485,7 @@ namespace RockTheGame.Tests.Multiplayer
             trailSource.transform.SetParent(_source.transform, false);
             trailSource.time = 0.25f;
             var dash = new GhostDashSource { Trail = trailSource, Color = Color.white };
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope, null, null, dash);
+            _ghost = GhostView.CreateFrom(_body, _animator, null, null, dash);
             _ghost.SetVisible(true);
             var trail = _ghost.GetComponentInChildren<TrailRenderer>(true);
             Assert.IsNotNull(trail);
@@ -293,7 +502,7 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void Apply_InBubble_ShowsABubbleAroundTheGhost_AndPopsItAfterwards()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope);
+            _ghost = GhostView.CreateFrom(_body, _animator);
             _ghost.SetVisible(true);
             Assert.IsFalse(_ghost.HasBubble);
 
@@ -308,7 +517,7 @@ namespace RockTheGame.Tests.Multiplayer
         public void Apply_InBubble_ButGhostNotVisible_ShowsNoBubble()
         {
             // Rakip başka bir odadaysa hayalet gizli; balonu da görünmez.
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope);
+            _ghost = GhostView.CreateFrom(_body, _animator);
             _ghost.SetVisible(false);
 
             _ghost.Apply(new GhostPose { Position = Vector2.zero, InBubble = true });
@@ -319,7 +528,7 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void SetVisible_False_WhileInBubble_RemovesTheBubble()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope);
+            _ghost = GhostView.CreateFrom(_body, _animator);
             _ghost.SetVisible(true);
             _ghost.Apply(new GhostPose { Position = Vector2.zero, InBubble = true });
             Assert.IsTrue(_ghost.HasBubble);
@@ -332,7 +541,7 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void SetVisible_False_HidesRenderers()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, _rope);
+            _ghost = GhostView.CreateFrom(_body, _animator);
             _ghost.SetVisible(true);
             _ghost.Apply(new GhostPose { Position = Vector2.zero, LeftAnchor = Vector2.one });
 

@@ -147,6 +147,7 @@ namespace New_Scripts.Player.States
         private void StopSpiralFeedback()
         {
             _context.SpiralFacingSign = 0;
+            _context.SpiralCameraAnchor = null;
             if (!_spiralFeedbackStarted) return;
             _spiralFeedbackStarted = false;
 
@@ -200,6 +201,9 @@ namespace New_Scripts.Player.States
             Vector2 stick = _swingingArm == ActiveArm.Left ? _context.Input.LeftStick : _context.Input.RightStick;
             int spinSign = _spiral.SpinSign;
             _context.SpiralFacingSign = spinSign;
+            // Kamera dönüş dairesini çerçeveler; hareketli node için her adım güncel çapa.
+            _context.SpiralCameraAnchor = _anchorPoint;
+            _context.SpiralCameraRadius = _ropeLength;
             if (!_spiralMotorStarted) OnSpiralMotorStart(speedAlongTangent, spinSign);
             float input = Vector2.Dot(stick, tangent * spinSign);
             float target = SpiralDriveMath.EffectiveTarget(spinSign, _spiral.TargetSpeed, input,

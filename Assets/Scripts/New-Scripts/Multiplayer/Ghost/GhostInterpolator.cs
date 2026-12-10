@@ -21,6 +21,12 @@ namespace New_Scripts.Multiplayer.Ghost
         public bool IsHidden;
         /// <summary>Rakip ceza balonunda: hayaletin çevresine balon çizilir.</summary>
         public bool InBubble;
+        /// <summary>Ters yerçekimi (HG4): hayaletin görsel kökü 180° döner.</summary>
+        public bool GravityFlipped;
+        /// <summary>Dash hakkı bitti: taç gri (PlayerColorController.DashExhaustedShown).</summary>
+        public bool DashExhausted;
+        /// <summary>Sapan hakkı bitti: eller "hak yok" renginde.</summary>
+        public bool SlingshotExhausted;
         public Vector2? LeftAnchor;
         public Vector2? RightAnchor;
         /// <summary>Rakibin üstünde durduğu hareketli yüzey, rakibin dünyasındaki pozuyla (MPG3 konturu).</summary>
@@ -161,6 +167,9 @@ namespace New_Scripts.Multiplayer.Ghost
             DashCount = s.DashCount,
             IsHidden = s.IsHidden,
             InBubble = s.InBubble,
+            GravityFlipped = s.GravityFlipped,
+            DashExhausted = s.DashExhausted,
+            SlingshotExhausted = s.SlingshotExhausted,
             LeftAnchor = s.LeftAnchor,
             RightAnchor = s.RightAnchor,
             Carrier = s.Carrier,

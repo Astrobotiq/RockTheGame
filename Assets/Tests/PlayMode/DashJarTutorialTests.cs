@@ -40,18 +40,20 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         /// <summary>Oyuncu Origin'de; kavanoz sağ-yukarıda dash menzilinde, slingshot node'u dash'in bittiği yerin üstünde.</summary>
-        private void Build()
+        private void Build() => Build(new Vector2(3f, 4f), new Vector2(6f, 8f));
+
+        private void Build(Vector2 jarOffset, Vector2 nodeOffset)
         {
             var jarGo = new GameObject("Jar_Test") { layer = GroundLayer };
             jarGo.SetActive(false);
-            jarGo.transform.position = Origin + new Vector2(3f, 1f);
+            jarGo.transform.position = Origin + jarOffset;
             Track(jarGo);
             jarGo.AddComponent<BoxCollider2D>().size = new Vector2(0.8f, 1f);
             _jar = jarGo.AddComponent<FairyJar>();
             SetField(_jar, "surfaceMask", (LayerMask)(1 << GroundLayer));
             jarGo.SetActive(true);
 
-            _node = SpawnNode(Origin + new Vector2(6f, 5f));
+            _node = SpawnNode(Origin + nodeOffset);
 
             var go = new GameObject("DashJarTutorial_Test");
             go.SetActive(false);
@@ -125,6 +127,21 @@ namespace RockTheGame.Tests.PlayMode
             CollectionAssert.Contains(_steps, DashJarTutorialStep.Refilled);
             Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual(_baseFixedDt, Time.fixedDeltaTime, 1e-6f);
+        }
+
+        // Güçlü fırlatış: oyuncu tepeye varmadan, kavanozun altında durmalı (yoksa dash aşağı olur).
+        [UnityTest]
+        public IEnumerator FastRiseHoldsBelowJar()
+        {
+            Build(new Vector2(0f, 5f), new Vector2(0f, 14f));
+            yield return null;
+            Player.UseSlingshot();
+            Player.ResetDash();
+            EnterAir(new Vector2(0f, 30f), AirEntry.Fall());
+            yield return WaitForStep(DashJarTutorialStep.Aim);
+
+            Assert.Greater(Player.Velocity.y, 0f, "Kurulum: hâlâ yükseliyor olmalı");
+            Assert.Greater(_jar.transform.position.y - Player.PlayerRigidbody.position.y, 0f, "Kavanoz oyuncunun üstünde kalmalı");
         }
 
         // Review Focus 4: pause'dan Retry/Quit tutorial'ı kapatır; zaman takılı kalmamalı.

@@ -19,6 +19,16 @@ namespace RockTheGame.Tests
             Assert.AreEqual(fade, f, 0.001f);
         }
 
+        [TestCase(0f, 0f)]
+        [TestCase(2f, 5f)]
+        [TestCase(4f, 10f)]
+        [TestCase(9f, 10f)]
+        [TestCase(-1f, 0f)]
+        public void ADroppingClockMovesAtConstantSpeedAndStopsAtTheBottom(float time, float offset)
+        {
+            Assert.AreEqual(offset, ClockPulseMath.DropOffset(time, 4f, 10f), 0.001f);
+        }
+
         [TestCase(0f, 1f)]
         [TestCase(10f, 1f)]
         [TestCase(20f, 0.5f)]
@@ -74,6 +84,18 @@ namespace RockTheGame.Tests
             Assert.Less(early, 1.6f);
             Assert.Less(late, early);
             Assert.Greater(late, 1f);
+        }
+
+        [TestCase(1, 2, false)]
+        [TestCase(2, 2, true)]
+        [TestCase(3, 2, false)]
+        [TestCase(4, 2, true)]
+        [TestCase(1, 1, true)]    // her tik
+        [TestCase(2, 0, false)]   // 0 = dipte hiç dalga yok (eski davranış)
+        [TestCase(0, 2, false)]
+        public void BottomTicksEmitEveryNth(int bottomTick, int every, bool expected)
+        {
+            Assert.AreEqual(expected, ClockPulseMath.BottomTickEmits(bottomTick, every));
         }
 
         [Test]

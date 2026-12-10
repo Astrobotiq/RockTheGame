@@ -104,6 +104,7 @@ GameObject:
   - component: {fileID: 6681093334542827842}
   - component: {fileID: 4241222379296902011}
   - component: {fileID: 2096439053110463767}
+  - component: {fileID: 6718201182413534282}
   m_Layer: 0
   m_Name: Clock_Alarm
   m_TagString: Untagged
@@ -195,6 +196,22 @@ MonoBehaviour:
   pendulum: {fileID: 6488468477800362851}
   dialRing: {fileID: 2960995861499334974}
   body: {fileID: 8127503734411363065}
+--- !u!114 &6718201182413534282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1196564428570712716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a739e3f8772cc14e9883577a8c5d0da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockAcidSink
+  settings: {fileID: 11400000, guid: 45014d0d608918f438b90a63cabb5231, type: 2}
+  visual: {fileID: 8127503734411363065}
+  node: {fileID: 1812530595559757659}
+  acid: {fileID: 0}
 --- !u!1 &2361324236999759195
 GameObject:
   m_ObjectHideFlags: 0

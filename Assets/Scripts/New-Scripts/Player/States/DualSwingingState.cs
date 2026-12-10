@@ -33,6 +33,7 @@ namespace New_Scripts.Player.States
 
             leftRopeLength = Vector2.Distance(context.PlayerRigidbody.position, context.LeftAnchor.Value);
             rightRopeLength = Vector2.Distance(context.PlayerRigidbody.position, context.RightAnchor.Value);
+            context.SetArmRopeLengths(leftRopeLength, rightRopeLength);
             // Gelen hız dünyaya göre; yaylar node'lara göre çalışır.
             pivotVelocity = MeanAnchorVelocity();
             currentVelocity = context.Velocity - pivotVelocity;
@@ -58,6 +59,7 @@ namespace New_Scripts.Player.States
 
         public void ExitState()
         {
+            context.SetArmRopeLengths(null, null);
         }
 
         private void HandleArmRouting()

@@ -19,7 +19,13 @@ namespace New_Scripts.Clockwork
 
         private ClockRangePulse _pulse;
 
-        private void Awake() => _pulse = GetComponent<ClockRangePulse>();
+        private ClockAcidSink _sink;
+
+        private void Awake()
+        {
+            _pulse = GetComponent<ClockRangePulse>();
+            _sink = GetComponent<ClockAcidSink>();
+        }
 
         private void OnEnable() => pendulum.Ticked += OnTicked;
 
@@ -36,6 +42,10 @@ namespace New_Scripts.Clockwork
             float distance = Vector2.Distance(player.position, node.position);
             float level = volume * ClockPulseMath.TickVolume(distance, _pulse.Range, settings.tickSilentDistance);
             if (level <= 0f) return;
+
+            // Node asidin altındaysa tik boğuk duyulur (docs/saat-asit-batis-plani.md A3).
+            ClockAcidSink sink = _sink;
+            if (sink != null && sink.NodeSubmerged && sink.PlayMuffled(tickCue, level, pitch)) return;
 
             AudioCuePlayParams playParams = AudioCuePlayParams.Default;
             playParams.Position = node.position;

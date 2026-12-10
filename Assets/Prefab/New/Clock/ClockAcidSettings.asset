@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ad3f7522564b224bad8a6a8f5634082, type: 3}
+  m_Name: ClockAcidSettings
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockAcidSettingsSO
+  splashMinSpeed: 0.5
+  splashMaxSpeed: 5
+  splashFloor: 0.2
+  bounceLag: 0.06
+  bounceLagTime: 0.15
+  bounceBobPx: {x: 1, y: 3}
+  bounceBobFrequency: 22
+  bounceBobDecay: 6
+  pixelsPerUnit: 16
+  sinkPadPx: 3
+  sinkDipPx: 2
+  sinkLipPx: 1
+  sinkFoamPx: 2
+  sinkBoilRadiusPx: 24
+  sinkFadeIn: 0.3
+  sinkFadeOut: 0.8
+  fizzPrefab: {fileID: 8021177916568766521, guid: 2f4452cb8a7ea854da6e69b8e2c5b36c, type: 3}
+  fizzInterval: 0.04
+  fizzPerSlot: 3
+  fizzMinChance: 0.25
+  fizzLifetime: {x: 0.3, y: 0.45}
+  fizzSpeed: {x: 0.2, y: 0.45}
+  bubbleColor: {r: 0.34901962, g: 0.8784314, b: 0.2784314, a: 1}
+  foamColor: {r: 0.78039217, g: 1, b: 0.4392157, a: 1}
+  fizzFoamShare: 0.4
+  glupCount: 7
+  glupSpeed: {x: 0.8, y: 1.5}
+  glupLifetime: {x: 0.35, y: 0.6}
+  domePx: 4
+  domeTime: 0.7
+  steamPrefab: {fileID: 8021177916568766521, guid: 637c805482533a74e9cbed9cb702bac9, type: 3}
+  steamInterval: 0.7
+  steamLifetime: {x: 1.5, y: 2}
+  steamSpeed: {x: 1.2, y: 1.6}
+  steamSizePx: 6
+  swayDegrees: 2
+  swaySpeed: 1.6
+  corrodeMaterial: {fileID: 2100000, guid: 18db0014cac4d1043b6dcceff6103f49, type: 2}
+  corrodeBandPx: 16
+  corrodeGrowTime: 0.6
+  corrodeCellPx: 2
+  corrodeEdgeColor: {r: 0.78039217, g: 1, b: 0.4392157, a: 1}
+  corrodeTintColor: {r: 0.12156863, g: 0.7294118, b: 0.16078432, a: 1}
+  sfxChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
+  plopCue: {fileID: 11400000, guid: 721c60ffcd299134882f9a9bc2be61fe, type: 2}
+  glupCue: {fileID: 11400000, guid: 9483a6a5bdbf8bd40a3e80c6f9e0ebb3, type: 2}
+  bubbleCue: {fileID: 11400000, guid: 801fd8324082ba9489fa40fa22212dcb, type: 2}
+  muffleCutoff: 600
+  muffleVolume: 0.8
+  sizzleLoop: {fileID: 8300000, guid: 2c7e442c20a091043b3bb13285caaf9f, type: 3}
+  sizzleVolume: 0.35
+  sizzleFadeOut: 0.5
+  mixerGroup: {fileID: 577363503066839824, guid: dca8de71f1c68814da53e15277f5b61d, type: 2}
+  silentDistance: 30

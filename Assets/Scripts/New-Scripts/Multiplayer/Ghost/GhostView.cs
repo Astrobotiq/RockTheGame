@@ -1,19 +1,22 @@
 using New_Scripts.Multiplayer.Penalty;
+using New_Scripts.Player.Visual;
 using UnityEngine;
 
 namespace New_Scripts.Multiplayer.Ghost
 {
     /// <summary>
-    /// Rakibin hayaleti: yarı saydam gövde + iki düz kanca ipi. Görsel çalışırken oyuncunun kendi sprite, animator
-    /// ve ip kaynaklarından kurulur (karakter değişince hayalet de güncel kalır). Collider ve oyuncu script'i yok.
-    /// Sahne kökünde durur; hiçbir Room'un altında olmadığı için oda uyutulunca kapanmaz.
+    /// Rakibin ya da kaydın hayaleti: yarı saydam gövde, gözler ve oyuncunun kol koduyla çizilen iki kol. Görsel çalışırken
+    /// oyuncunun kendi sprite, animator ve kol kaynaklarından kurulur (karakter değişince hayalet de güncel kalır).
+    /// Collider ve oyuncu script'i yok. Gövde ve gözler bir görsel kökte durur; ters yerçekiminde o kök oyuncudaki gibi
+    /// 180° takla atar. Sahne kökünde durur; hiçbir Room'un altında olmadığı için oda uyutulunca kapanmaz.
     /// </summary>
     public sealed class GhostView : MonoBehaviour
     {
         public const string ObjectName = "[MP Ghost]";
         /// <summary>Hayaletin bütün sprite'ları bu kadar geri alınır: kendi içindeki sıra korunur, hepsi gerçek oyuncunun arkasında kalır.</summary>
         public const int SortingOrderOffset = 10;
-        private static readonly Color Tint = new Color(0.55f, 0.85f, 1f, 0.55f);
+        /// <summary>Rakip hayaletinin rengi; kayıt hayaleti (SelfRace) kendi rengini verir.</summary>
+        public static readonly Color DefaultTint = new Color(0.55f, 0.85f, 1f, 0.55f);
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
@@ -23,17 +26,32 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int IsWallClimbingHash = Animator.StringToHash("IsWallClimbing");
         private static readonly int IsWallSlidingHash = Animator.StringToHash("IsWallSliding");
         private static readonly int DashTriggerHash = Animator.StringToHash("DashTrigger");
+        private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
+        private static readonly int BlendId = Shader.PropertyToID("_Blend");
+
+        /// <summary>Gövde ve gözlerin kökü; yerçekimi taklası bunu döndürür.</summary>
+        public const string VisualName = "Visual";
 
         private SpriteRenderer _body;
+        private Material _bodyMaterial;
+        private float _blend;
+        private float _colorSeconds = 0.15f;
+        private Transform _visual;
+        private float _angle;
+        private float _targetAngle;
+        private int _flipDirection = 1;
+        private float _flipSeconds = 0.15f;
         private Animator _animator;
-        private LineRenderer _leftRope;
-        private LineRenderer _rightRope;
         private bool _visible;
         private byte? _lastDashCount;
         private GhostPose _pose;
         private GhostEyes _eyes;
         private GhostArms _arms;
         private GhostDashFx _dashFx;
+        private GhostDust _dust;
+        private float _leanAngle;
+        private float _leanTarget;
+        private Vector2 _lastBubblePosition;
         private bool _hasPose;
         private bool _wasShown;
         private PenaltyBubbleView _bubble;
@@ -49,39 +67,65 @@ namespace New_Scripts.Multiplayer.Ghost
         private const float TrailClearDistance = 3f;
 
         public int ActiveAfterimageCount => _dashFx?.ActiveCount ?? 0;
+        public bool IsRunDustOn => _dust?.IsRunning ?? false;
+        /// <summary>Balondaki uçuş pozu: kökün z açısı (oyuncuda PenaltyHandler, ~70°).</summary>
+        public float LeanAngle => _leanAngle;
 
-        public static GhostView CreateFrom(SpriteRenderer bodySource, Animator animatorSource, LineRenderer ropeSource,
-            GhostEyeSource eyesSource = null, GhostArmSource armsSource = null, GhostDashSource dashSource = null)
+        /// <summary>Gövdenin kendi materyali (HG1): oyuncunun çalışma anı materyalini paylaşmaz.</summary>
+        public Material BodyMaterial => _bodyMaterial;
+
+        /// <summary>Görsel kökün z açısı (0 ya da 180, takla sırasında arası).</summary>
+        public float VisualAngle => _angle;
+
+        /// <param name="gravityFlipSeconds">Yarım taklanın süresi (PlayerStatsSO.GravityFlipVisualDuration).</param>
+        public static GhostView CreateFrom(SpriteRenderer bodySource, Animator animatorSource,
+            GhostEyeSource eyesSource = null, GhostArmSource armsSource = null, GhostDashSource dashSource = null,
+            Color? tint = null, string objectName = null, float gravityFlipSeconds = 0.15f)
         {
-            var root = new GameObject(ObjectName);
+            Color color = tint ?? DefaultTint;
+            var root = new GameObject(objectName ?? ObjectName);
             var view = root.AddComponent<GhostView>();
+            view._flipSeconds = gravityFlipSeconds;
+
+            view._visual = new GameObject(VisualName).transform;
+            view._visual.SetParent(root.transform, false);
 
             var bodyGo = new GameObject("Body");
-            bodyGo.transform.SetParent(root.transform, false);
+            bodyGo.transform.SetParent(view._visual, false);
             bodyGo.transform.localPosition = bodySource.transform.localPosition;
             bodyGo.transform.localRotation = bodySource.transform.localRotation;
             bodyGo.transform.localScale = bodySource.transform.localScale;
 
             view._body = bodyGo.AddComponent<SpriteRenderer>();
             view._body.sprite = bodySource.sprite;
-            view._body.sharedMaterial = bodySource.sharedMaterial;
+            // Oyuncunun materyali çalışma anında kopyalanmış olabilir (PlayerColorController, taç rengi): hayalet kendi
+            // kopyasını alır, yoksa oyuncunun dash hakkı bitince hayaletin tacı da griye döner.
+            if (bodySource.sharedMaterial != null)
+            {
+                view._bodyMaterial = new Material(bodySource.sharedMaterial) { name = bodySource.sharedMaterial.name + " (Ghost)" };
+                if (view._bodyMaterial.HasProperty(BlendId)) view._bodyMaterial.SetFloat(BlendId, 0f);
+                view._body.sharedMaterial = view._bodyMaterial;
+            }
             view._body.sortingLayerID = bodySource.sortingLayerID;
             view._body.sortingOrder = bodySource.sortingOrder - SortingOrderOffset; // gerçek oyuncunun arkasında
-            view._body.color = Tint;
+            view._body.color = color;
 
             view._animator = bodyGo.AddComponent<Animator>();
             if (animatorSource != null) view._animator.runtimeAnimatorController = animatorSource.runtimeAnimatorController;
 
             if (eyesSource?.Root != null)
-                view._eyes = GhostEyes.Create(eyesSource, root.transform, bodyGo.transform, bodySource.transform, Tint, SortingOrderOffset);
+                view._eyes = GhostEyes.Create(eyesSource, view._visual, bodyGo.transform, bodySource.transform, color, SortingOrderOffset);
 
             if (armsSource != null)
-                view._arms = GhostArms.Create(armsSource, root.transform, Tint, SortingOrderOffset);
+            {
+                view._arms = GhostArms.Create(armsSource, root.transform, color, SortingOrderOffset);
+                view._colorSeconds = armsSource.ColorTransitionSeconds;
+            }
             if (dashSource != null)
-                view._dashFx = GhostDashFx.Create(dashSource, root.transform, view._body, Tint, SortingOrderOffset);
-
-            view._leftRope = CreateRope(root.transform, "LeftRope", ropeSource, view._body);
-            view._rightRope = CreateRope(root.transform, "RightRope", ropeSource, view._body);
+            {
+                view._dashFx = GhostDashFx.Create(dashSource, root.transform, view._body, color, SortingOrderOffset);
+                view._dust = GhostDust.Create(dashSource, view._visual, color, SortingOrderOffset);
+            }
 
             view.SetVisible(false);
             return view;
@@ -95,14 +139,42 @@ namespace New_Scripts.Multiplayer.Ghost
 
         public void Apply(GhostPose pose)
         {
-            if (_hasPose && Vector2.Distance(_pose.Position, pose.Position) > TrailClearDistance) _dashFx?.ClearTrail();
+            bool teleported = !_hasPose || Vector2.Distance(_pose.Position, pose.Position) > TrailClearDistance;
+            if (teleported && _hasPose) _dashFx?.ClearTrail();
+            ApplyGravity(pose, teleported);
             _hasPose = true;
             _pose = pose;
             transform.position = new Vector3(pose.Position.x, pose.Position.y, transform.position.z);
+            if (teleported)
+            {
+                _arms?.Snap(pose.Position);
+                _dust?.Reset();
+            }
+            // Gönderenin flipX'i ters yerçekiminde zaten aynalı (PlayerAnimationController); döndürülen kökte aynen doğru.
             _body.flipX = !pose.FacingRight;
             ApplyAnimator(pose);
             UpdateRenderers();
         }
+
+        // Oyuncudaki PlayerGravityVisual: yerçekimi dönünce kök hareket yönüne doğru takla atar; ışınlanmada anında.
+        private void ApplyGravity(GhostPose pose, bool snap)
+        {
+            float target = pose.GravityFlipped ? 180f : 0f;
+            if (snap)
+            {
+                _angle = _targetAngle = target;
+                ApplyVisualRotation();
+                return;
+            }
+            if (target == _targetAngle) return;
+            bool worldRight = pose.FacingRight ^ pose.GravityFlipped;
+            _flipDirection = GravityFlipVisualMath.ChooseDirection(_angle == _targetAngle, worldRight ? 1 : -1, _flipDirection);
+            _targetAngle = target;
+        }
+
+        private bool IsFlipping => _angle != _targetAngle;
+
+        private void ApplyVisualRotation() => _visual.localRotation = Quaternion.Euler(0f, 0f, _angle);
 
         // Rakip ölüyken (IsHidden) hayalet aynı odada olsa da görünmez.
         private bool ShouldShow => _visible && !_pose.IsHidden;
@@ -113,9 +185,8 @@ namespace New_Scripts.Multiplayer.Ghost
             if (shown && !_wasShown) _dashFx?.ClearTrail(); // yeniden belirince eski konumdan iz çekilmesin
             _wasShown = shown;
             _body.enabled = shown;
-            _eyes?.SetVisible(shown);
-            _arms?.Update(_pose.LeftAnchor, _pose.RightAnchor, shown);
-            UpdateRopes();
+            _eyes?.SetVisible(shown && !IsFlipping); // oyuncuda da takla sırasında gözler gizli
+            _arms?.SetShown(shown);
             RefreshBubble();
         }
 
@@ -128,6 +199,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 _bubbleSettings ??= PenaltyBubbleSettingsSO.Load();
                 _bubble = PenaltyBubbleView.Create(_bubbleSettings.bubbleRadius, _body, _bubbleSettings.bubbleMaterial, BubbleAlpha);
                 _bubbleSeconds = 0f;
+                _lastBubblePosition = _pose.Position;
             }
             else if (!want && _bubble != null)
             {
@@ -149,14 +221,31 @@ namespace New_Scripts.Multiplayer.Ghost
         }
 
         /// <summary>Gözleri pozla günceller; LateUpdate'te, animator EyePosition'ı oynattıktan sonra çağrılır.</summary>
-        public void TickEyes(float deltaTime) => _eyes?.Tick(_pose, deltaTime);
+        public void TickEyes(float deltaTime) => _eyes?.Tick(VisualPose(_pose), deltaTime);
 
-        /// <summary>Dash kopyalarını ve izi ilerletir (LateUpdate'te; testler doğrudan çağırır).</summary>
+        // Görsel kök döndüğünde dikey hız kökün yerelinde ters: + = yerçekimine karşı (PlayerAnimationController gibi).
+        private static GhostPose VisualPose(GhostPose pose)
+        {
+            if (pose.GravityFlipped) pose.VerticalVelocity = -pose.VerticalVelocity;
+            return pose;
+        }
+
+        /// <summary>Takla, kollar, taç rengi, dash kopyaları ve izi ilerletir (LateUpdate'te; testler doğrudan çağırır).</summary>
         public void TickEffects(float deltaTime)
         {
+            if (IsFlipping)
+            {
+                _angle = GravityFlipVisualMath.Step(_angle, _targetAngle, _flipDirection, deltaTime, _flipSeconds);
+                ApplyVisualRotation();
+                if (!IsFlipping) UpdateRenderers();
+            }
+            _arms?.Tick(_pose, ShouldShow, deltaTime);
+            _dust?.Tick(_pose, ShouldShow);
+            TickCrown(deltaTime);
             _dashFx?.Tick(_pose, ShouldShow, _body, deltaTime);
             _bubbleSeconds += deltaTime;
             RefreshBubble();
+            TickLean(deltaTime);
         }
 
         private void LateUpdate()
@@ -165,8 +254,43 @@ namespace New_Scripts.Multiplayer.Ghost
             TickEffects(Time.deltaTime);
         }
 
+        // Oyuncu balonda uçuş yönüne ~70° yatar (PenaltyHandler.Fly); hayalet aynı açıyı kendi konum farkından bulur.
+        // Balon bitince oyuncu gibi anında dik.
+        private void TickLean(float deltaTime)
+        {
+            float before = _leanAngle;
+            if (!HasBubble || _bubbleSettings == null)
+            {
+                _leanAngle = _leanTarget = 0f;
+            }
+            else if (deltaTime > 0f)
+            {
+                Vector2 delta = _pose.Position - _lastBubblePosition;
+                float directionX = delta.sqrMagnitude > 1e-8f ? delta.normalized.x : 0f;
+                _leanTarget = PenaltyBubbleMath.TargetPoseAngle(directionX, _bubbleSettings.poseAngleDegrees, _leanTarget);
+                float rate = _bubbleSettings.poseAngleDegrees / Mathf.Max(0.05f, _bubbleSettings.liftSeconds);
+                _leanAngle = Mathf.MoveTowards(_leanAngle, _leanTarget, rate * deltaTime);
+            }
+            _lastBubblePosition = _pose.Position;
+            if (_leanAngle != before) transform.rotation = Quaternion.Euler(0f, 0f, _leanAngle);
+        }
+
+        // Taç rengi gönderenin dash hakkını izler (PlayerColorController._Blend gibi kısa geçişle).
+        private void TickCrown(float deltaTime)
+        {
+            if (_bodyMaterial == null || !_bodyMaterial.HasProperty(BlendId)) return;
+            float target = _pose.DashExhausted ? 1f : 0f;
+            if (_blend == target) return;
+            _blend = Mathf.MoveTowards(_blend, target, deltaTime / Mathf.Max(0.01f, _colorSeconds));
+            _bodyMaterial.SetFloat(BlendId, _blend);
+        }
+
         private void OnDestroy()
         {
+            if (_bodyMaterial != null)
+            {
+                if (Application.isPlaying) Destroy(_bodyMaterial); else DestroyImmediate(_bodyMaterial);
+            }
             _dashFx?.Dispose();
             if (_bubble != null) DestroyView(_bubble);
         }
@@ -177,51 +301,16 @@ namespace New_Scripts.Multiplayer.Ghost
 
             _animator.SetFloat(SpeedHash, pose.Speed);
             _animator.SetBool(IsGroundedHash, pose.IsGrounded);
-            _animator.SetFloat(VerticalVelocityHash, pose.VerticalVelocity);
+            _animator.SetFloat(VerticalVelocityHash, VisualPose(pose).VerticalVelocity);
             _animator.SetBool(IsSwingingHash, pose.IsSwinging);
             _animator.SetBool(IsDashingHash, pose.IsDashing);
             _animator.SetBool(IsWallClimbingHash, pose.IsWallClimbing);
             _animator.SetBool(IsWallSlidingHash, pose.IsWallSliding);
+            _animator.SetBool(IsGravityFlippingHash, IsFlipping);
 
             // Dash sayacı değiştiyse dash başladı (kayıp paket olsa da sayaç farkı görülür).
             if (_lastDashCount.HasValue && pose.DashCount != _lastDashCount.Value) _animator.SetTrigger(DashTriggerHash);
             _lastDashCount = pose.DashCount;
-        }
-
-        private void UpdateRopes()
-        {
-            UpdateRope(_leftRope, _pose.LeftAnchor, left: true);
-            UpdateRope(_rightRope, _pose.RightAnchor, left: false);
-        }
-
-        private void UpdateRope(LineRenderer rope, Vector2? anchor, bool left)
-        {
-            rope.enabled = ShouldShow && anchor.HasValue;
-            if (!anchor.HasValue) return;
-            Vector2 start = _arms != null ? _arms.RopeStart(left, anchor, _pose.Position) : _pose.Position;
-            rope.SetPosition(0, new Vector3(start.x, start.y, 0f));
-            rope.SetPosition(1, new Vector3(anchor.Value.x, anchor.Value.y, 0f));
-        }
-
-        private static LineRenderer CreateRope(Transform parent, string name, LineRenderer source, SpriteRenderer body)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rope = go.AddComponent<LineRenderer>();
-            rope.useWorldSpace = true;
-            rope.positionCount = 2;
-            if (source != null)
-            {
-                rope.sharedMaterial = source.sharedMaterial;
-                rope.widthMultiplier = source.widthMultiplier;
-                rope.widthCurve = source.widthCurve;
-            }
-            rope.startColor = Tint;
-            rope.endColor = Tint;
-            rope.sortingLayerID = body.sortingLayerID;
-            rope.sortingOrder = body.sortingOrder - 1;
-            rope.enabled = false;
-            return rope;
         }
     }
 }

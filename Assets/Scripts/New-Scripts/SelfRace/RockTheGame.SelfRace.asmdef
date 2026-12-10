@@ -1,0 +1,17 @@
+{
+    "name": "RockTheGame.SelfRace",
+    "rootNamespace": "New_Scripts.SelfRace",
+    "references": [
+        "RockTheGame.Runtime",
+        "RockTheGame.Multiplayer"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

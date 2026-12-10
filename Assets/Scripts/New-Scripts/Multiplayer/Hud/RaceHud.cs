@@ -35,6 +35,12 @@ namespace New_Scripts.Multiplayer.Hud
         /// <summary>Bitiş ekranı (silindir/küp sütunları). Eski metin (<see cref="ResultText"/>) veri olarak durur, ekranda gösterilmez.</summary>
         public RaceResultScreen ResultScreen => _resultScreen;
 
+        /// <summary>Gönderdiğimiz dash tuzağı rakibi öldürdü.</summary>
+        public void ShowTrapSprung()
+        {
+            if (_track != null) _track.ShowTrapSprung();
+        }
+
         public string FlagsText => _flags.text;
         public string OpponentText => _opponent.text;
         public string StatusText => _status.text;
@@ -109,7 +115,10 @@ namespace New_Scripts.Multiplayer.Hud
                 RivalFlags = race.OpponentFlagCount,
                 LocalIsHost = localIsHost,
                 ShowFlags = race.Mode == RaceMode.Race,
-                Racing = phase == LobbyPhase.Racing && !race.OpponentFinished
+                Racing = phase == LobbyPhase.Racing && !race.OpponentFinished,
+                TrapCharges = race.LocalTrapCharges,
+                LocalEarnedTrap = race.LocalEarnedTrap,
+                RivalEarnedTrap = race.OpponentEarnedTrap
             });
         }
 

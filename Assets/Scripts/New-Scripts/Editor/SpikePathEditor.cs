@@ -17,6 +17,19 @@ namespace New_Scripts.Editor
         private const string SettingsPath = "Assets/Scripts/New-Scripts/Death/SO/SpikePathSettings.asset";
 
         private static readonly string[] StyleNames = { "Yumuşak", "Kuvars" };
+        private static readonly string[] ShapeNames = { "Yay / Oval", "Kutu", "Çizgi" };
+        private static readonly string[] ArcModeNames = { "Daire", "Oval" };
+        private static readonly string[] DirectionNames = { "İki yana", "Dışa", "İçe" };
+        private static readonly string[] LineDirectionNames = { "İki yana", "Üste", "Alta" };
+        private static readonly (string, Vector2)[] RangePresets =
+        {
+            ("Üst yarım", new Vector2(0f, 180f)),
+            ("Alt yarım", new Vector2(180f, 360f)),
+            ("Sol yarım", new Vector2(90f, 270f)),
+            ("Sağ yarım", new Vector2(270f, 450f))
+        };
+        private const float NumberWidth = 52f;
+        private const float Gap = 6f;
         private static readonly Color KillFillColor = new Color(0.95f, 0.1f, 0.1f, 0.4f);
         private static readonly Color KillLineColor = new Color(0.6f, 0f, 0f, 1f);
         private const float KillLineWidth = 3f;
@@ -24,73 +37,321 @@ namespace New_Scripts.Editor
         private static readonly Color SizeHandleColor = Color.white;
         private static readonly Color RangeHandleColor = Color.yellow;
 
+        private static bool _showAdvanced;
+        private bool _oval;
+
         private SpikePath Path => (SpikePath)target;
 
         public override void OnInspectorGUI()
         {
             SpikePath path = Path;
-
-            var style = (SpikeStyle)GUILayout.Toolbar((int)path.style, StyleNames, GUILayout.Height(32));
-            if (style != path.style) Apply(path, "Diken stili", () => path.style = style);
-            EditorGUILayout.Space();
-
             serializedObject.Update();
-            Field("shape", "Şekil");
-            switch (path.shape)
-            {
-                case SpikePathShape.Arc:
-                    Field("radii", "Yarıçap (x, y)");
-                    break;
-                case SpikePathShape.RoundedBox:
-                    Field("halfSize", "Yarı boy");
-                    Field("cornerRadius", "Köşe yarıçapı");
-                    break;
-                default:
-                    Field("lineLength", "Çizgi boyu");
-                    break;
-            }
 
-            Field("visibleRanges", path.shape == SpikePathShape.Line ? "Görünür aralıklar (birim)" : "Görünür aralıklar (derece)");
-            Field("direction", "Yön");
-            Field("spikeHeight", "Diken boyu");
-            Field("spacing", "Aralık");
-            Field("coreThickness", "Gövde kalınlığı");
-            Field("taperLength", "Uç incelmesi");
-            EditorGUILayout.Space();
-            Field("fitTarget", "Hedef");
-            Field("fitGap", "Hedefle boşluk");
-            Field("settings", "Ortak ayarlar");
+            EnumToolbar("style", StyleNames, 32f);
+
+            DrawShapeSection();
+            DrawRangeSection();
+            DrawSpikeSection();
+            DrawFitSection(path);
+
+            _showAdvanced = EditorGUILayout.Foldout(_showAdvanced, "Gelişmiş", true);
+            if (_showAdvanced || path.settings == null)
+                EditorGUILayout.ObjectField(Prop("settings"), new GUIContent("Ortak ayarlar"));
+
+            // Kurulum OnValidate üzerinden bir sonraki editör adımında yenilenir.
             serializedObject.ApplyModifiedProperties();
 
-            DrawFitButton(path);
             DrawWarnings(path);
         }
 
-        private void Field(string name, string label)
+        private void DrawShapeSection()
         {
-            EditorGUILayout.PropertyField(serializedObject.FindProperty(name), new GUIContent(label), true);
+            using (Section("Şekil"))
+            {
+                EnumToolbar("shape", ShapeNames, 24f);
+                switch ((SpikePathShape)Prop("shape").enumValueIndex)
+                {
+                    case SpikePathShape.Arc:
+                        DrawArcSize();
+                        break;
+                    case SpikePathShape.RoundedBox:
+                        SerializedProperty half = Prop("halfSize");
+                        // İnspector tam boyu gösterir, bileşen yarı boyu saklar.
+                        Slider(half.FindPropertyRelative("x"), "Genişlik", 0.2f, 24f, 0.2f, 2f);
+                        Slider(half.FindPropertyRelative("y"), "Yükseklik", 0.2f, 24f, 0.2f, 2f);
+                        Vector2 size = half.vector2Value;
+                        Slider(Prop("cornerRadius"), "Köşe yuvarlaklığı", 0f, Mathf.Min(size.x, size.y), 0f);
+                        break;
+                    default:
+                        Slider(Prop("lineLength"), "Çizgi boyu", 0.5f, 30f, 0.1f);
+                        break;
+                }
+            }
         }
 
-        private static void DrawFitButton(SpikePath path)
+        private void DrawArcSize()
         {
-            using (new EditorGUI.DisabledScope(path.shape == SpikePathShape.Line || path.fitTarget == null || path.settings == null))
+            SerializedProperty radii = Prop("radii");
+            SerializedProperty x = radii.FindPropertyRelative("x");
+            SerializedProperty y = radii.FindPropertyRelative("y");
+
+            // Oval seçildiyse, sürüklerken x = y'ye denk gelse de oval kalır.
+            if (!Mathf.Approximately(x.floatValue, y.floatValue)) _oval = true;
+
+            int mode = GUILayout.Toolbar(_oval ? 1 : 0, ArcModeNames, EditorStyles.miniButton);
+            if (mode != (_oval ? 1 : 0))
             {
-                if (GUILayout.Button("Hedefe otur", GUILayout.Height(26))) FitToTarget(path);
+                _oval = mode == 1;
+                if (!_oval) y.floatValue = x.floatValue;
+            }
+
+            if (_oval)
+            {
+                Slider(x, "Yatay yarıçap", 0.5f, 12f, 0.1f);
+                Slider(y, "Dikey yarıçap", 0.5f, 12f, 0.1f);
+            }
+            else
+            {
+                EditorGUI.BeginChangeCheck();
+                Slider(x, "Yarıçap", 0.5f, 12f, 0.1f);
+                if (EditorGUI.EndChangeCheck()) y.floatValue = x.floatValue;
+            }
+        }
+
+        private void DrawRangeSection()
+        {
+            bool line = (SpikePathShape)Prop("shape").enumValueIndex == SpikePathShape.Line;
+            float length = Prop("lineLength").floatValue;
+            SerializedProperty ranges = Prop("visibleRanges");
+
+            using (Section("Görünür parçalar"))
+            {
+                if (!line)
+                {
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        if (GUILayout.Button("Tam", EditorStyles.miniButtonLeft)) ranges.arraySize = 0;
+                        foreach ((string name, Vector2 range) in RangePresets)
+                        {
+                            if (!GUILayout.Button(name, EditorStyles.miniButtonMid)) continue;
+                            ranges.arraySize = 1;
+                            ranges.GetArrayElementAtIndex(0).vector2Value = range;
+                        }
+                    }
+                }
+
+                if (ranges.arraySize == 0)
+                    EditorGUILayout.LabelField("Şeklin tamamı görünür.", EditorStyles.miniLabel);
+
+                int remove = -1;
+                for (int i = 0; i < ranges.arraySize; i++)
+                {
+                    using (new EditorGUILayout.VerticalScope(GUI.skin.box))
+                    {
+                        using (new EditorGUILayout.HorizontalScope())
+                        {
+                            EditorGUILayout.LabelField($"Parça {i + 1}", EditorStyles.miniBoldLabel);
+                            if (GUILayout.Button("Sil", EditorStyles.miniButton, GUILayout.Width(40f))) remove = i;
+                        }
+
+                        if (line) LineRange(ranges.GetArrayElementAtIndex(i), length);
+                        else AngleRange(ranges.GetArrayElementAtIndex(i));
+                    }
+                }
+
+                if (remove >= 0) ranges.DeleteArrayElementAtIndex(remove);
+
+                if (GUILayout.Button("+ Parça ekle"))
+                {
+                    int count = ranges.arraySize;
+                    Vector2 next;
+                    if (line) next = count == 0 ? new Vector2(0f, length) : new Vector2(length * 0.5f, length);
+                    else if (count == 0) next = new Vector2(200f, 340f);
+                    else
+                    {
+                        float from = Mathf.Repeat(ranges.GetArrayElementAtIndex(count - 1).vector2Value.y + 20f, 360f);
+                        next = new Vector2(from, from + 60f);
+                    }
+
+                    ranges.arraySize = count + 1;
+                    ranges.GetArrayElementAtIndex(count).vector2Value = next;
+                }
+
+                if (!line) EditorGUILayout.LabelField("0° sağ, 90° üst, 180° sol, 270° alt", EditorStyles.centeredGreyMiniLabel);
+            }
+        }
+
+        // Saklanan değer (başlangıç, bitiş) derecesi; inspector başlangıç + yay uzunluğu olarak gösterir.
+        private static void AngleRange(SerializedProperty range)
+        {
+            Vector2 value = range.vector2Value;
+            float sweep = value.y - value.x;
+            if (sweep < 0f) sweep = Mathf.Repeat(sweep, 360f);
+
+            EditorGUI.BeginChangeCheck();
+            float start = SliderRow(EditorGUILayout.GetControlRect(), new GUIContent("Başlangıç (°)"),
+                value.x, Mathf.Repeat(value.x, 360f), 0f, 360f, 1f);
+            if (EditorGUI.EndChangeCheck()) range.vector2Value = new Vector2(start, start + sweep);
+
+            EditorGUI.BeginChangeCheck();
+            float next = SliderRow(EditorGUILayout.GetControlRect(), new GUIContent("Yay uzunluğu (°)"),
+                sweep, sweep, 0f, 360f, 1f);
+            if (EditorGUI.EndChangeCheck())
+            {
+                float from = range.vector2Value.x;
+                range.vector2Value = new Vector2(from, from + Mathf.Clamp(next, 0f, 360f));
+            }
+        }
+
+        private static void LineRange(SerializedProperty range, float length)
+        {
+            Vector2 value = range.vector2Value;
+            Rect rect = EditorGUI.PrefixLabel(EditorGUILayout.GetControlRect(), new GUIContent("Soldan (birim)"));
+            var fromRect = new Rect(rect.x, rect.y, NumberWidth, rect.height);
+            var toRect = new Rect(rect.xMax - NumberWidth, rect.y, NumberWidth, rect.height);
+            var sliderRect = new Rect(fromRect.xMax + Gap, rect.y, rect.width - 2f * (NumberWidth + Gap), rect.height);
+
+            float from = value.x, to = value.y;
+            EditorGUI.BeginChangeCheck();
+            EditorGUI.MinMaxSlider(sliderRect, ref from, ref to, 0f, length);
+            if (EditorGUI.EndChangeCheck()) range.vector2Value = new Vector2(Round(from, 0.1f), Round(to, 0.1f));
+
+            EditorGUI.BeginChangeCheck();
+            from = EditorGUI.FloatField(fromRect, range.vector2Value.x);
+            to = EditorGUI.FloatField(toRect, range.vector2Value.y);
+            if (EditorGUI.EndChangeCheck()) range.vector2Value = new Vector2(from, to);
+        }
+
+        private void DrawSpikeSection()
+        {
+            bool line = (SpikePathShape)Prop("shape").enumValueIndex == SpikePathShape.Line;
+            using (Section("Dikenler"))
+            {
+                EnumToolbar("direction", line ? LineDirectionNames : DirectionNames, 24f);
+                Slider(Prop("spikeHeight"), "Diken boyu", 0f, 2f, 0f);
+                Slider(Prop("spacing"), "Diken aralığı", 0.2f, 2f, 0.05f);
+                Slider(Prop("coreThickness"), "Gövde kalınlığı", 0f, 2f, 0f);
+                Slider(Prop("taperLength"), "Uç incelmesi", 0f, 3f, 0f);
+
+                if (GUILayout.Button("Varsayılan ölçüler", EditorStyles.miniButton))
+                {
+                    Prop("spikeHeight").floatValue = 1f;
+                    Prop("spacing").floatValue = 0.6f;
+                    Prop("coreThickness").floatValue = 0.16f;
+                    Prop("taperLength").floatValue = 1.2f;
+                }
+            }
+        }
+
+        private void DrawFitSection(SpikePath path)
+        {
+            if (path.shape == SpikePathShape.Line) return;
+
+            using (Section("Hedefe otur"))
+            {
+                EditorGUILayout.ObjectField(Prop("fitTarget"), new GUIContent("Hedef"));
+                Slider(Prop("fitGap"), "Hedefle boşluk", 0f, 3f, float.NegativeInfinity);
+
+                bool ready = Prop("fitTarget").objectReferenceValue != null && path.settings != null;
+                using (new EditorGUI.DisabledScope(!ready))
+                {
+                    if (GUILayout.Button(Prop("fitTarget").objectReferenceValue != null ? "Hedefe otur" : "Hedefe otur (önce hedef ata)", GUILayout.Height(26f)))
+                    {
+                        serializedObject.ApplyModifiedProperties();
+                        FitToTarget(path);
+                        serializedObject.Update();
+                    }
+                }
             }
         }
 
         private static void DrawWarnings(SpikePath path)
         {
+            if (path.settings == null &&
+                WarningWithFix("Ortak ayarlar atanmamış: diken yolu öldürmüyor.", "Ata", MessageType.Error))
+                Apply(path, "Ortak ayarlar", () => path.settings = AssetDatabase.LoadAssetAtPath<SpikePathSettingsSO>(SettingsPath));
+
             if (path.shape == SpikePathShape.RoundedBox && !Mathf.Approximately(path.EffectiveCornerRadius, path.cornerRadius))
                 EditorGUILayout.HelpBox($"Köşe yarıçapı {path.EffectiveCornerRadius:0.##} değerine sınırlandı.", MessageType.Warning);
 
             Vector3 scale = path.transform.lossyScale;
             if (!Mathf.Approximately(scale.x, 1f) || !Mathf.Approximately(scale.y, 1f))
-                EditorGUILayout.HelpBox("Ölçek 1 olmalı; boyu yarıçapla ayarla.", MessageType.Warning);
+            {
+                if (WarningWithFix("Ölçek 1 olmalı; boyu yarıçapla ayarla.", "Ölçeği 1 yap", MessageType.Warning))
+                {
+                    Undo.RecordObject(path.transform, "Ölçek");
+                    path.transform.localScale = Vector3.one;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(path.transform);
+                }
+            }
 
-            if (path.InnerExtentClamped)
-                EditorGUILayout.HelpBox("İki yana/içe diken bu yarıçapta iç tarafı doldurur; Dışa kullan ya da yarıçapı büyüt.", MessageType.Warning);
+            if (path.InnerExtentClamped &&
+                WarningWithFix("İki yana/içe diken bu yarıçapta iç tarafı doldurur; yarıçapı büyüt ya da Dışa kullan.", "Dışa yap", MessageType.Warning))
+                Apply(path, "Yön", () => path.direction = SpikeDirection.Outward);
         }
+
+        private static bool WarningWithFix(string message, string button, MessageType type)
+        {
+            EditorGUILayout.HelpBox(message, type);
+            return GUILayout.Button(button, EditorStyles.miniButton);
+        }
+
+        // ---- İnspector yardımcıları ----
+
+        private SerializedProperty Prop(string name) => serializedObject.FindProperty(name);
+
+        private static EditorGUILayout.VerticalScope Section(string title)
+        {
+            EditorGUILayout.Space(4f);
+            var scope = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
+            return scope;
+        }
+
+        private void EnumToolbar(string name, string[] names, float height)
+        {
+            SerializedProperty property = Prop(name);
+            Rect rect = EditorGUILayout.GetControlRect(false, height);
+            EditorGUI.BeginProperty(rect, GUIContent.none, property);
+            EditorGUI.BeginChangeCheck();
+            int index = GUI.Toolbar(rect, property.enumValueIndex, names);
+            if (EditorGUI.EndChangeCheck()) property.enumValueIndex = index;
+            EditorGUI.EndProperty();
+        }
+
+        // Kaydırıcı sık kullanılan aralığı kapsar; yanındaki kutuya aralık dışı değer de yazılabilir.
+        // factor: gösterilen değer = saklanan değer * factor.
+        private static void Slider(SerializedProperty property, string label, float min, float max, float hardMin, float factor = 1f)
+        {
+            Rect rect = EditorGUILayout.GetControlRect();
+            GUIContent content = EditorGUI.BeginProperty(rect, new GUIContent(label, property.tooltip), property);
+            EditorGUI.BeginChangeCheck();
+            float shown = property.floatValue * factor;
+            float next = SliderRow(rect, content, shown, shown, min, max, 0.01f);
+            if (EditorGUI.EndChangeCheck()) property.floatValue = Mathf.Max(hardMin, next) / factor;
+            EditorGUI.EndProperty();
+        }
+
+        private static float SliderRow(Rect rect, GUIContent label, float value, float knob, float min, float max, float step)
+        {
+            rect = EditorGUI.PrefixLabel(rect, label);
+            var sliderRect = new Rect(rect.x, rect.y, rect.width - NumberWidth - Gap, rect.height);
+            var numberRect = new Rect(rect.xMax - NumberWidth, rect.y, NumberWidth, rect.height);
+
+            // PrefixLabel girintiyi uygular; alt kontroller ikinci kez girintilenmesin.
+            int indent = EditorGUI.indentLevel;
+            EditorGUI.indentLevel = 0;
+
+            EditorGUI.BeginChangeCheck();
+            float dragged = GUI.HorizontalSlider(sliderRect, Mathf.Clamp(knob, min, Mathf.Max(min, max)), min, max);
+            if (EditorGUI.EndChangeCheck()) value = Round(dragged, step);
+            value = EditorGUI.FloatField(numberRect, value);
+
+            EditorGUI.indentLevel = indent;
+            return value;
+        }
+
+        private static float Round(float value, float step) => (float)System.Math.Round(Mathf.Round(value / step) * (double)step, 3);
 
         /// <summary>Şeklin boyunu hedefe göre ayarlar: öldürme alanı hedeften en az fitGap uzakta kalır.</summary>
         private static bool FitToTarget(SpikePath path)
@@ -185,7 +446,7 @@ namespace New_Scripts.Editor
             SpikePath path = Path;
             using (new Handles.DrawingScope(path.transform.localToWorldMatrix))
             {
-                DrawSizeHandles(path);
+                DrawSizeHandles(path, _oval);
                 DrawRangeHandles(path);
             }
         }
@@ -257,16 +518,23 @@ namespace New_Scripts.Editor
             Handles.DrawAAPolyLine(KillLineWidth, arc);
         }
 
-        private static void DrawSizeHandles(SpikePath path)
+        private static void DrawSizeHandles(SpikePath path, bool oval)
         {
             Handles.color = SizeHandleColor;
             switch (path.shape)
             {
                 case SpikePathShape.Arc:
+                    bool circle = !oval && Mathf.Approximately(path.radii.x, path.radii.y);
                     if (Slide(new Vector2(path.radii.x, 0f), Vector3.right, out Vector2 x))
-                        Apply(path, "Yarıçap", () => path.radii.x = Mathf.Max(0.1f, x.x));
+                    {
+                        float r = Mathf.Max(0.1f, x.x);
+                        Apply(path, "Yarıçap", () => path.radii = new Vector2(r, circle ? r : path.radii.y));
+                    }
                     if (Slide(new Vector2(0f, path.radii.y), Vector3.up, out Vector2 y))
-                        Apply(path, "Yarıçap", () => path.radii.y = Mathf.Max(0.1f, y.y));
+                    {
+                        float r = Mathf.Max(0.1f, y.y);
+                        Apply(path, "Yarıçap", () => path.radii = new Vector2(circle ? r : path.radii.x, r));
+                    }
                     break;
                 case SpikePathShape.RoundedBox:
                     if (Drag(path.halfSize, out Vector2 corner))

@@ -80,6 +80,57 @@ float AcidBoil(float2 p)
     return saturate(1.0 - d / max(_BoilRadius, 1.0)) * saturate(1.0 - AcidAge() / _ImpactDuration) * _AcidImpact.w;
 }
 
+// Batan cisimler (ClockAcidSink, docs/saat-asit-batis-plani.md). AcidReaction her yuvayı sahibinin isteğiyle yazar:
+// _AcidSink[i] = (x px, yarı genişlik px, güç 0..1, kubbe px). _AcidSinkParams = (çukur px, dudak px, köpük px, kaynama yarıçapı px).
+// Boş yuvanın gücü 0: yazılmadıkça bütün fonksiyonlar tam 0 döndürür.
+#define ACID_MAX_SINKS 8
+float4 _AcidSink[ACID_MAX_SINKS];
+float4 _AcidSinkParams;
+
+// Yüzey ofseti (px): cismin genişliğinde çukur, kenarlarında menisküs dudağı (3 px), ortada kubbe (glup).
+float AcidSinkOffset(float px)
+{
+    float offset = 0.0;
+    [unroll] for (int i = 0; i < ACID_MAX_SINKS; i++)
+    {
+        float4 s = _AcidSink[i];
+        if (s.z <= 0.0 && s.w <= 0.0) continue;
+        float dx = abs(px + 0.5 - s.x);
+        if (dx < s.y) offset -= _AcidSinkParams.x * s.z;
+        else if (dx < s.y + 3.0) offset += _AcidSinkParams.y * s.z;
+        offset += s.w * exp(-(dx * dx) / 100.0);
+    }
+    return offset;
+}
+
+// Cismin çevresinde köpüğe eklenen kalınlık (px).
+float AcidSinkFoam(float px)
+{
+    float foam = 0.0;
+    [unroll] for (int i = 0; i < ACID_MAX_SINKS; i++)
+    {
+        float4 s = _AcidSink[i];
+        if (s.z <= 0.0) continue;
+        if (abs(px + 0.5 - s.x) < s.y + 3.0) foam = max(foam, _AcidSinkParams.z * s.z);
+    }
+    return foam;
+}
+
+// 0..1: cismin çevresinde, yüzeyin hemen altında yoğun kaynama. depthPx = yüzeyden aşağı uzaklık.
+float AcidSinkBoil(float px, float depthPx)
+{
+    float boil = 0.0;
+    float r = max(_AcidSinkParams.w, 1.0);
+    [unroll] for (int i = 0; i < ACID_MAX_SINKS; i++)
+    {
+        float4 s = _AcidSink[i];
+        if (s.z <= 0.0) continue;
+        float d = max(abs(px + 0.5 - s.x) - s.y, 0.0) + max(depthPx, 0.0);
+        boil = max(boil, saturate(1.0 - d / r) * s.z);
+    }
+    return boil;
+}
+
 // 1 = parlama yarıçapı içinde ve parlama süresi dolmamış.
 float AcidFlash(float2 p)
 {

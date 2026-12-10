@@ -106,5 +106,33 @@ namespace New_Scripts.Flower
             float intoSnap = t - snapStart;
             return new FlowerCycleState(FlowerPhase.Closing, intoSnap, intoSnap < tm.coyote, 0f, 0f);
         }
+
+        /// <summary>
+        /// Editör önizlemesi için yaysız açılma değeri (çiçek zamanlayıcısı sahnedeki çiçeği bununla çizer). Oyundaki
+        /// yayların yaklaşığıdır: aşım ve anticipation yok. Uyarıda yapraklar <paramref name="warnCurlTarget"/>'a kıvrılır,
+        /// snap oradan 0'a iner.
+        /// </summary>
+        public static float PreviewOpen(FlowerCycleState s, FlowerCycleTimings tm, float warnCurlTarget)
+        {
+            switch (s.Phase)
+            {
+                case FlowerPhase.Opening:
+                {
+                    float k = 1f - Mathf.Clamp01(s.PhaseTime / Mathf.Max(0.01f, tm.opening));
+                    return 1f - k * k * k;
+                }
+                case FlowerPhase.Open:
+                    return 1f;
+                case FlowerPhase.Warning:
+                    return Mathf.Lerp(1f, warnCurlTarget, s.Warn01);
+                case FlowerPhase.Closing:
+                {
+                    float k = 1f - Mathf.Clamp01(s.PhaseTime / Mathf.Max(0.01f, tm.snap));
+                    return warnCurlTarget * k * k;
+                }
+                default:
+                    return 0f;
+            }
+        }
     }
 }

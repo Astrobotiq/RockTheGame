@@ -1,0 +1,559 @@
+fileFormatVersion: 2
+guid: 5ed74a13c44aea04fa193198a27adecc
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5180442188962027647
+    second: Clock_Mantel_Body_0
+  - first:
+      213: -7348202286306011947
+    second: Clock_Mantel_Body_1
+  - first:
+      213: 5531025088561057250
+    second: Clock_Mantel_Body_2
+  - first:
+      213: -5970303189106451867
+    second: Clock_Mantel_Body_3
+  - first:
+      213: 4478217708184955140
+    second: Clock_Mantel_Body_4
+  - first:
+      213: -8970359353704485962
+    second: Clock_Mantel_Body_5
+  - first:
+      213: -9138135919346664705
+    second: Clock_Mantel_Body_6
+  - first:
+      213: -7348697005338963443
+    second: Clock_Mantel_Body_7
+  - first:
+      213: -781329180335950858
+    second: Clock_Mantel_Body_8
+  - first:
+      213: 8515638519612002511
+    second: Clock_Mantel_Body_9
+  - first:
+      213: -5631362528660376029
+    second: Clock_Mantel_Body_10
+  - first:
+      213: -3547619992170980736
+    second: Clock_Mantel_Body_11
+  - first:
+      213: -5477246585888330734
+    second: Clock_Mantel_Body_12
+  - first:
+      213: -9080787150106197379
+    second: Clock_Mantel_Body_13
+  - first:
+      213: 6197216052207713110
+    second: Clock_Mantel_Body_14
+  - first:
+      213: -2617373271875406858
+    second: Clock_Mantel_Body_15
+  - first:
+      213: 4450716430689662498
+    second: Clock_Mantel_Body_16
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 256
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1012
+        height: 1024
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 187a87bb64f5b18b0800000000000000
+      internalID: -5180442188962027647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_1
+      rect:
+        serializedVersion: 2
+        x: 205
+        y: 1015
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d4540bf3f0f50a90800000000000000
+      internalID: -7348202286306011947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_2
+      rect:
+        serializedVersion: 2
+        x: 260
+        y: 1009
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ed847f630622cc40800000000000000
+      internalID: 5531025088561057250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_3
+      rect:
+        serializedVersion: 2
+        x: 266
+        y: 1016
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56a9deba1e8352da0800000000000000
+      internalID: -5970303189106451867
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_4
+      rect:
+        serializedVersion: 2
+        x: 282
+        y: 1017
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4096a3b6743d52e30800000000000000
+      internalID: 4478217708184955140
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_5
+      rect:
+        serializedVersion: 2
+        x: 305
+        y: 1019
+        width: 6
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6bb67ded1b1e28380800000000000000
+      internalID: -8970359353704485962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_6
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 1010
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffaba1a1cc1de2180800000000000000
+      internalID: -9138135919346664705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_7
+      rect:
+        serializedVersion: 2
+        x: 917
+        y: 914
+        width: 107
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d025bca320f240a90800000000000000
+      internalID: -7348697005338963443
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_8
+      rect:
+        serializedVersion: 2
+        x: 235
+        y: 996
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f3bd6900492825f0800000000000000
+      internalID: -781329180335950858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_9
+      rect:
+        serializedVersion: 2
+        x: 993
+        y: 991
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc05b15ad10ad2670800000000000000
+      internalID: 8515638519612002511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_10
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 948
+        width: 15
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 326b0cdcd9169d1b0800000000000000
+      internalID: -5631362528660376029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_11
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 949
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08a1398c96254cec0800000000000000
+      internalID: -3547619992170980736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_12
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 867
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21ca7e4ff39ecf3b0800000000000000
+      internalID: -5477246585888330734
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_13
+      rect:
+        serializedVersion: 2
+        x: 26
+        y: 418
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d720df4f2309af180800000000000000
+      internalID: -9080787150106197379
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_14
+      rect:
+        serializedVersion: 2
+        x: 372
+        y: 71
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65b703c4a2fe00650800000000000000
+      internalID: 6197216052207713110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_15
+      rect:
+        serializedVersion: 2
+        x: 688
+        y: 41
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f3b34d60e83dabd0800000000000000
+      internalID: -2617373271875406858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Clock_Mantel_Body_16
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 40
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2267047430f14cd30800000000000000
+      internalID: 4450716430689662498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Clock_Mantel_Body_0: -5180442188962027647
+      Clock_Mantel_Body_1: -7348202286306011947
+      Clock_Mantel_Body_10: -5631362528660376029
+      Clock_Mantel_Body_11: -3547619992170980736
+      Clock_Mantel_Body_12: -5477246585888330734
+      Clock_Mantel_Body_13: -9080787150106197379
+      Clock_Mantel_Body_14: 6197216052207713110
+      Clock_Mantel_Body_15: -2617373271875406858
+      Clock_Mantel_Body_16: 4450716430689662498
+      Clock_Mantel_Body_2: 5531025088561057250
+      Clock_Mantel_Body_3: -5970303189106451867
+      Clock_Mantel_Body_4: 4478217708184955140
+      Clock_Mantel_Body_5: -8970359353704485962
+      Clock_Mantel_Body_6: -9138135919346664705
+      Clock_Mantel_Body_7: -7348697005338963443
+      Clock_Mantel_Body_8: -781329180335950858
+      Clock_Mantel_Body_9: 8515638519612002511
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

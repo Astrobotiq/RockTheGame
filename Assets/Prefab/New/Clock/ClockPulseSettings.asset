@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69d64d88e5e0b1d409896187de9c8e59, type: 3}
+  m_Name: ClockPulseSettings
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Clockwork.ClockPulseSettingsSO
+  spreadDuration: 0.85
+  edgeHold: 0.25
+  width: 0.3
+  edgeWidthMultiplier: 1.4
+  inkWidth: 0.11
+  color: {r: 0.9882353, g: 0.68235296, b: 0.015686275, a: 1}
+  edgeColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
+  inkColor: {r: 0.078431375, g: 0.047058824, b: 0.10980392, a: 1}
+  fallbackRange: 10
+  minSafeRadius: 0.3
+  playerHalfHeightFallback: 0.5
+  bottomTickEvery: 2
+  tickSilentDistance: 30
+  takPitch: 0.92
+  dialPulseScale: 1.08
+  dialPulseDuration: 0.18
+  bodyRecoil: 0.03
+  bodyStiffness: 400
+  bodyDamping: 22
+  edgeFlashDuration: 0.06
+  edgeFlashMix: 0.4
+  grabSwingMultiplier: 1.6
+  grabSwingRise: 0.12
+  grabSwingDuration: 1.2
+  grabTickVolume: 1.41
+  grabTickPitch: 1.12
+  ringSwingMultiplier: 2
+  ringSwingRise: 0.1
+  ringSwingDuration: 1.5

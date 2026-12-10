@@ -6,6 +6,18 @@
       "runtimeExecutable": "C:/Anaconda3/python.exe",
       "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "docs/ui-research"],
       "port": 8765
+    },
+    {
+      "name": "ses-arastirmasi",
+      "runtimeExecutable": "C:/Anaconda3/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1", "--directory", "docs/ses-arastirmasi"],
+      "port": 8766
+    },
+    {
+      "name": "capsule-studio",
+      "runtimeExecutable": "C:/Anaconda3/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8767", "--bind", "127.0.0.1", "--directory", "tools/capsule-studio"],
+      "port": 8767
     }
   ]
 }

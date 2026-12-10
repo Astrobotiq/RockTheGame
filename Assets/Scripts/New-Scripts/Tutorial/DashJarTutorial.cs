@@ -124,6 +124,8 @@ namespace New_Scripts.Tutorial
                 IsDashing = player.CurrentState is DashState,
                 JarBrokenByDash = _jarBrokenByDash,
                 NodeReachable = nodeReachable,
+                NodeDistance = toNode.magnitude,
+                JarRise = toJar.y * player.GravitySign,
                 AnchoredToSlingshotNode = anchoredToNode,
                 AnchoredElsewhere = anchoredElsewhere,
                 InSlingshot = player.CurrentState is SlingshotState,

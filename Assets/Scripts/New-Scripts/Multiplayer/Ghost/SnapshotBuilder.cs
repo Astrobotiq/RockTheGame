@@ -27,6 +27,9 @@ namespace New_Scripts.Multiplayer.Ghost
         public bool IsHidden;
         /// <summary>Oyuncu ceza balonunda taşınıyor (PenaltyHandler); uzun odada balon 100 b/sn'yi aşar.</summary>
         public bool InBubble;
+        public bool GravityFlipped;
+        public bool DashExhausted;
+        public bool SlingshotExhausted;
     }
 
     /// <summary>
@@ -84,6 +87,9 @@ namespace New_Scripts.Multiplayer.Ghost
                 Teleported = teleported,
                 IsHidden = input.IsHidden,
                 InBubble = input.InBubble,
+                GravityFlipped = input.GravityFlipped,
+                DashExhausted = input.DashExhausted,
+                SlingshotExhausted = input.SlingshotExhausted,
                 LeftAnchor = input.LeftAnchor,
                 RightAnchor = input.RightAnchor,
                 Carrier = input.Carrier,

@@ -1,6 +1,6 @@
 # Pause
 
-*GDD §11 (pause yok denmişti). Son kod doğrulaması: 2026-11-14.*
+*GDD §11 (pause yok denmişti). Son kod doğrulaması: 2026-12-07 (merkez disk).*
 
 ## Tasarım niyeti
 
@@ -39,7 +39,7 @@ Saf mantık `Pause/PauseState.cs` ve `PauseRules.cs`'te (EditMode testli: `Pause
 - **Girdi:** panel kendi `InputAction`'larını kodla kurar (`<Gamepad>` leftStick, dpad, buttonSouth/East, shoulders); yalnızca açıkken etkin. Oyun içi `Player` haritasına dokunmaz.
 - **Saf mantık:** `RadialMenuSelection` (açı → dilim, seçilemeyeni atlayarak döndürme), EditMode testli: `RadialMenuSelectionTests`.
 - **Arka plan** (`PauseBackdrop`, panelin canvas'ında ringin arkasında): dither + %50 ink karartma tek tam ekran Image'da, `RockTheGame/UI/Dither` shader'ıyla (doku ve CPU mesh/uv yok: 2x2'lik sanat pikseli damasını mesh konumundan üretir; `UiThemeSO.DitherMaterial`, `UiConcrete` ile aynı kalıp). Kaymaz: yavaş kayma denendi, kareler kafa karıştırdığı için kapatıldı (`DitherScrollPixelsPerSecond` = 0; >0 yapılırsa tam piksel adımlarıyla çapraz kayar, CPU yalnızca malzemeye `_Scroll` yazar), iki boyalı daire (kırmızı, mavi; mockup ölçüleri) ve kesişimleri (`UiThemeSO.Purple`, `PolygonMath.CircleLens` ile hesaplanan mercek çokgeni), sağ-alt köşeye bağlı sarı üçgen (sert gölgeli). Çerçeve/gölge `UiThemeSO` denge değerinden. Dokusuz, düz boya (ikonlardaki gibi). Daireler tek grupta; seçili dilime göre sabit poza yerleşir (`PauseBackdrop.Pose`: grup konumu, dönüş, ölçek, üçgen kayması), boşta yavaşça sürüklenir, girişte daireler sol-üstten, üçgen sağ-alttan kayarak gelir. Yalnızca transform oynar (mesh yeniden üretilmez). Yeni şekil bileşeni: `UiPolygon` (dışbükey çokgen, tüylü kenar).
-- Merkez disk (oda, ölüm sayısı) henüz yok: ayrı task.
+- **Merkez disk (PD1, 2026-12-07):** halkanın ortasında açık beton disk (`ConcreteSlab`, ink çerçeve + sert gölge, `UiThemeSO` denge değerleri; yarıçap 46 sanat pikseli, halkanın iç yarıçapı 54). Yazılar stilize (2026-12-08): ikisi de -7° eğik (`discTilt`). "ROOM" ink etiket üstünde kâğıt rengi, kalın başlık fontu (Jost, 11 px, aralık 8; etiket açılışta yazıya göre boyutlanır). İlk sürümde 8 px aralıklı mono idi, okunmuyordu (2026-12-08). Numara büyük (42 px), sıkı (aralık -6), kırmızı, oda kartı gibi ink ekstrüzyonlu (`UiExtrudedText`, Pause dengesi → 7 kat; kütle ortalansın diye yazı yarı ekstrüzyon kadar sol-üste kayık), kendi kabında (kopyalar kapla ölçeklenir). Numara: `Room.IsCurrent` olan odanın `RoomId`'si, menü her açılışta okunur; numarasız oda ya da oda yoksa "--". Mockup'taki "DEATHS" satırı yok (oyunda ölüm sayacı yok). Disk halkanın kardeşi, halkayla dönmez (yazı hep düz). **Hareket:** girişte dilimlerden önce ölçek 0 → 1 yayla gelir (`UiSpring` 340/20: ~0,12 sn'de 1'e varır, ~%16 aşar, ~0,5 sn'de oturur), ilk varışta gölgesi çakılır, numara 1,7 ölçekten çakılır (`UiSpring` 420/22: ~0,1 sn'de 1, hafif geri teper, ~0,3 sn'de oturur; `discStampScale`) ve "ROOM" etiketi soldan açılarak kayar; toplam giriş ~0,45 sn; seçim değişince hafif tepme (%4 ölçek, gölge büyür; `discSelectKick`); kapanışta halkayla birlikte solar ve küçülür. Boşta kendi hareketi yok (arka plan sürükleniyor). Değerler başlangıç önerisi, Inspector'da (`Merkez disk` başlığı). Edit Mode'da geçici sahnede kamera görüntüsüyle doğrulandı; Play Mode, gerçek oda numarası ve gamepad denenmedi (PD2).
 
 ## Müzik: "uzaktaki odadan geliyor" efekti
 
@@ -64,7 +64,7 @@ Müzik pause'ta çalmaya devam eder (`AudioManager` müzik kaynaklarında `ignor
 ## Kod
 
 - `Pause/PauseManager.cs`, `PauseState.cs`, `PauseRules.cs`
-- `Pause/PauseMenuPanel.cs`, `RadialMenuSelection.cs` (radyal menü), `PauseBackdrop.cs` (arka plan)
+- `Pause/PauseMenuPanel.cs` (radyal menü + merkez disk), `RadialMenuSelection.cs`, `PauseBackdrop.cs` (arka plan)
 - `UI/Shapes/UiPolygon.cs`, `PolygonMath.cs` (çokgen, mercek, ofset; `PolygonMathTests`)
 - `Player/PlayerController.cs`: `Update` başındaki `BlocksGameplay` kontrolü
 - `Multiplayer/MultiplayerSession.cs`: `Block`/`Unblock`

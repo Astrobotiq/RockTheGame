@@ -21,6 +21,7 @@ Bauhaus ve akrabaları şunu savunur: biçim, işlevinden ve en yalın geometrik
 ## B2 — Nokta ve Çizgi (en minimal)
 - Fikir: Kandinsky'nin çizgisi: merkezdeki tek nokta + 3 tur Arşimet sarmalı, çizgi genişliği = boşluk (tam 50/50). Beş yaşındaki çocuğun çizebileceği şey.
 - Renkler: turuncu `#ff5104` + soluk `#eeeac7` (paletten). Turuncu platformlarla akraba ama zemin mavisi üstünde disk olarak ayrılır; kırmızı/siyah değil, tehlike okunmaz.
+- **2026-12-07:** uygulanan spiralin çizgisi kobalt `#2343c8` oldu (turuncu, oyuncunun kollarıyla karışıyordu).
 - Bilerek çıkarılanlar: kol çoğaltma, merkez süsü, dış halka. Yalnız nokta + çizgi.
 - Riskler: ince çizgi 96 px'te 3 tur ≈ 16 px aralık (okunur ama sınırda); merkezde çizgi başlangıcı nokta ile birleşir (kasıtlı); klasik "hipnoz spirali" yani oyunda en çok "dönüyor" hissi veren ama biraz çocuksu.
 - Shader: `p.x*=dir; th=atan2(p.y,p.x); f=fract(3.0*u+(th-ang)/TAU); cizgi = f<0.5` (u=r/R); merkez nokta `r<0.12R`.

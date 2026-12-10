@@ -1,6 +1,6 @@
 # Kamera
 
-*Son kod doğrulaması: 2026-12-01 (sarsıntı, Play Mode ölçümü; önceki: 2026-11-15 derleme, EditMode testleri ve Play Mode'da kare kare ölçüm). Gamepad denemesi yapılmadı.*
+*Son kod doğrulaması: 2026-12-07 (spiral kamerası: derleme, EditMode testleri; önceki: 2026-12-01 sarsıntı, Play Mode ölçümü). Gamepad denemesi yapılmadı.*
 
 ## Tasarım niyeti
 
@@ -11,7 +11,7 @@ Kamera oyuncuyu hızına göre öne bakarak takip eder; oda sınırında durur. 
 `CameraController` (`Player/`), `cameraFollowTarget` Transform'unu sürer; Cinemachine bu hedefi izler, `CinemachineConfiner2D` kadrajı oda sınırına (`Room.RoomBounds`) sıkıştırır.
 
 - **Takip:** hedef, oyuncunun konumu + öne bakış (hıza göre, `lookAheadMultiplier`) ve çift kancada kanca ortasına `swingFocusWeight` kadar kaymış hâlidir; `followLerpSpeed` ile lerp edilir. Hedef ayrıca oda sınırına kenetlenir (`ClampFollowTargetToBounds`).
-- **Zoom:** `minOrthoSize` (8), `zoomLerpSpeed` ile lerp.
+- **Zoom:** `minOrthoSize` (prefab'da 12; kod varsayılanı 8), `zoomLerpSpeed` ile lerp.
 - **Oda geçişi:** `PrepareForTransition` → `PanAndZoomCameraAsync` → `FinalizeTransition`; ışınlamada `SnapToRoomBounds`. Ayrıntı: oda/geçiş sistemi.
 - **Override sağlayıcıları:** `ICameraOverrideProvider` (`Priority`, `IsActive`, `Settings`, `FrameSpace`). Aktifler arasından en yüksek öncelik seçilir. İki tür var: `Room` (oda geneli, öncelik 0, `RegisterOverride` ile) ve `CameraOverrideZone` (bölge, `IPositionCameraOverride`).
 
@@ -37,6 +37,17 @@ Kamera oyuncuyu hızına göre öne bakarak takip eder; oda sınırında durur. 
 
 **Oda geçişi / ışınlama:** `PrepareForTransition` çerçeve kamerasını kesip bırakır (pan, şu an ekranda görünen boyla başlar). `SnapToRoomBounds` kesip bırakır ve bir bayrak koyar; bir sonraki `LateUpdate`'te oyuncu çerçeve bölgesindeyse çerçeve kamerası blend'siz (kesme) devreye girer (oda o anda henüz uyuyor olabileceği için hemen değil).
 
+## Spiral kamerası
+
+Spiral node'da oyuncu çapanın etrafında sürekli döndüğü için oyuncuyu kovalayan kamera da daire çiziyordu. Spiral motoru çalışırken (`SwingingState.DriveSpiral`, hop evresinde değil) kamera **dönüş dairesini çerçeveler**. Plan ve gerekçe: [`../spiral-kamera-plani.md`](../spiral-kamera-plani.md).
+
+- **Sinyal:** `PlayerController.SpiralCameraAnchor` (`Vector2?`) ve `SpiralCameraRadius` (ip uzunluğu). `DriveSpiral` her adımda yazar (hareketli node'da güncel), `StopSpiralFeedback` (durumdan çıkış, çift kancaya geçiş) ve `OnStartRespawn` temizler.
+- **Odak:** çapa. Daire görüşün kısa yarı kenarına sığmıyorsa oyuncu kenar payı içinde kalacak kadar oyuncuya kayar (`SpiralCameraMath.Focus`).
+- **Öne bakış:** yalnızca spiralde sıfır; mevcut `lookAheadLerpSpeed` ile söner, bırakınca geri gelir. Normal swing, çift kanca, slingshot ve composer'ın kendi lookahead'i değişmedi.
+- **Zoom:** `max(taban, min(max(taban × spiralMinZoomFactor, sığdırma), odaMax))`; taban `NormalOrthoSize` (oda zoom override'ı dahil). Sığdırma: daire (yarıçap + `spiralFrameMargin`) ekranın kısa kenarının en fazla `spiralScreenFill` kadarı. `odaMax`: confiner şeklinin eksen hizalı kutusu, `min(h/2, w/2/aspect)`; kutu olmayan collider'da ayrıca görüş köşeleri `OverlapPoint` ile denenip küçültülür (bugün bütün odalar `BoxCollider2D`). Geçiş mevcut `zoomLerpSpeed` ile.
+- **Öncelik:** yalnızca aktif override yoksa ya da odak tipi `Player` ise. Oda/bölge odakları ve `FrameArea` çerçeve kamerası kazanır.
+- **Değerler** (`CameraController`, başlangıç, gamepad'le denenmedi): `spiralScreenFill` 0.7, `spiralMinZoomFactor` 1.1, `spiralFrameMargin` 1.5. Saf hesap `SpiralCameraMath` (EditMode testli).
+
 ## Sarsıntı
 
 Ölüm, dash ve slingshot sarsıntıları `CameraController`'daki tek `CinemachineImpulseSource`'tan çıkar. Tipi **`Uniform`** (`Prefab/New/Managers/CameraManager.prefab`): her odada aynı güçte hissedilir. `Propagating`/`Dissipating` yapılmamalı: sarsıntı sabit duran `CameraManager` objesinden yayılır ve ondan uzak odalarda zayıflayıp kaybolur (2026-12-01 ölçümü).
@@ -52,6 +63,7 @@ En büyük kayma verilen `velocity` büyüklüğüne yaklaşık eşittir (1 ≈ 
 ## Kullanılan yerler
 
 - **Oda 4, `CameraFrame_SpikeShaft`** (`RoomNew-4 Variant.prefab`, oda kökünün çocuğu, öncelik 10): dikey boşluğun girişi (kırılan platformlar, y≈30) ile üst çıkış (y≈48) arası, x 149.5–163.5; çerçeve = tetik alanı. `Square`'in yolu (x 161.43, y 36.4–45.4), duvardaki diken (x≈159, y 41–43) ve boşluk çerçevenin içinde. Ortho boy 10.25, merkez (156.5, 38.75). Görüş oda sınırını yatayda ve üstte aşıyor (oda 23 birim genişlikte; normal 8 boyda bile görüş 28 geniş); görüşe giren tek başka oda `RoomNew-5` ve o komşu (aktif).
+- **Oda 8, oda geneli zoom** (`NewScene.unity` içindeki oda örneği, `Room` override, `cameraSize` 14.08; önceki 12): 16:9'da görüş oda genişliğine eşit, girişte üç pena ve sağdaki kapı birlikte görünür; oyuncu penayı alınca kapıya ne olduğunu görür. Daha dar en-boy oranında (ör. 16:10) girişte kapı kadraj dışında kalır. 2026-12-05 Play Mode görüntüsüyle doğrulandı.
 
 ## Bilinen kenar durumlar
 

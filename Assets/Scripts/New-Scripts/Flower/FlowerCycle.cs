@@ -17,8 +17,13 @@ namespace New_Scripts.Flower
     [RequireComponent(typeof(FlowerBloom))]
     public class FlowerCycle : MonoBehaviour, IGrabbableNode, IGrabReactive
     {
+        [Tooltip("Ritim: kapalı / açılış / açık / uyarı / snap süreleri. Aynı ritmi kullanan çiçekler aynı hızda döner.")]
+        [SerializeField] private FlowerRhythmSO rhythm;
+        [Tooltip("Açıksa ritim yok sayılır, aşağıdaki süreler yalnızca bu çiçek için kullanılır.")]
+        [SerializeField] private bool overrideTimings;
+        [Tooltip("Bu çiçeğe özel süreler (yalnızca 'overrideTimings' açıkken ya da ritim boşken kullanılır).")]
         [SerializeField] private FlowerCycleTimings timings = FlowerCycleTimings.Default;
-        [Tooltip("Çiçekler aynı anda açılmasın diye döngüye eklenen kayma (saniye).")]
+        [Tooltip("Çiçekler aynı anda açılmasın diye döngüye eklenen kayma (saniye). Oda uyandığında çiçek döngünün bu saniyesinden başlar.")]
         [SerializeField] private float phaseOffset;
         [Tooltip("Kanca node'u: Grapple katmanındaki collider. Tutulamazken kapatılır, NodeDetector kapalı çiçeği görmez.")]
         [SerializeField] private Collider2D nodeCollider;
@@ -36,6 +41,12 @@ namespace New_Scripts.Flower
         private FlowerPhase _phase = (FlowerPhase)(-1);
         private bool _grabbable;
 
+        /// <summary>Kullanılan süreler: ritim (varsa ve özel süre kapalıysa) ya da bu çiçeğin kendi süreleri.</summary>
+        public FlowerCycleTimings Timings => !overrideTimings && rhythm != null ? rhythm.timings : timings;
+        public FlowerRhythmSO Rhythm => rhythm;
+        public float PhaseOffset => phaseOffset;
+        /// <summary>Döngü saati (sn): oda uyandığında <see cref="PhaseOffset"/>'tan başlar.</summary>
+        public float CycleTime => _time;
         public FlowerPhase Phase => _phase;
         public bool IsGrabbable => _grabbable;
         public float ReleaseImpulse => releaseImpulse;
@@ -86,7 +97,7 @@ namespace New_Scripts.Flower
             _bloom = GetComponent<FlowerBloom>();
             _time = phaseOffset;
             _phase = (FlowerPhase)(-1);
-            var s = FlowerCycleMath.Evaluate(_time, timings);
+            var s = FlowerCycleMath.Evaluate(_time, Timings);
             _bloom.Snap(s.Phase == FlowerPhase.Closed || s.Phase == FlowerPhase.Closing ? 0f : 1f);
             SetGrabbable(s.Grabbable, notify: false);
         }
@@ -96,7 +107,7 @@ namespace New_Scripts.Flower
             if (!Application.isPlaying) return;
 
             _time += Time.deltaTime;
-            var s = FlowerCycleMath.Evaluate(_time, timings);
+            var s = FlowerCycleMath.Evaluate(_time, Timings);
 
             if (s.Phase != _phase)
             {
@@ -115,7 +126,7 @@ namespace New_Scripts.Flower
 
             Warn01 = _phase == FlowerPhase.Warning ? s.Warn01 : 0f;
 
-            if (_phase == FlowerPhase.Warning) _bloom.SetWarn(s.Warn01, (1f - s.Warn01) * timings.warning);
+            if (_phase == FlowerPhase.Warning) _bloom.SetWarn(s.Warn01, (1f - s.Warn01) * Timings.warning);
             if (_phase == FlowerPhase.Closed) _bloom.SetHint(s.Hint01);
 
             if (s.Grabbable != _grabbable) SetGrabbable(s.Grabbable, notify: true);

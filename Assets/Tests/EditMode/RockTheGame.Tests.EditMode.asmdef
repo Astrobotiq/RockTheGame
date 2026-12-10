@@ -4,6 +4,7 @@
     "references": [
         "RockTheGame.Runtime",
         "RockTheGame.Multiplayer",
+        "RockTheGame.SelfRace",
         "Unity.TextMeshPro",
         "Unity.ugui",
         "UnityEngine.TestRunner",

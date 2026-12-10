@@ -1,5 +1,6 @@
 using New_Scripts.Player;
 using New_Scripts.Player.Visual;
+using UnityEngine;
 
 namespace New_Scripts.Multiplayer.Ghost
 {
@@ -8,14 +9,43 @@ namespace New_Scripts.Multiplayer.Ghost
     {
         public static GhostArmSource ArmsFrom(PlayerController player)
         {
-            if (player.LeftArm == null && player.RightArm == null) return null;
-            return new GhostArmSource
+            var source = new GhostArmSource();
+            foreach (var visual in player.GetComponentsInChildren<ArmVisual>(true))
             {
-                LeftPivot = player.LeftArm != null ? player.LeftArm.transform : null,
-                LeftSprite = player.LeftArm != null ? player.LeftArm.GetComponentInChildren<UnityEngine.SpriteRenderer>(true) : null,
-                RightPivot = player.RightArm != null ? player.RightArm.transform : null,
-                RightSprite = player.RightArm != null ? player.RightArm.GetComponentInChildren<UnityEngine.SpriteRenderer>(true) : null
-            };
+                bool left = visual.Side == ActiveArm.Left;
+                ArmController shoulder = left ? player.LeftArm : player.RightArm;
+                var side = new GhostArmSource.Side
+                {
+                    Visual = visual,
+                    ShoulderOffset = shoulder != null ? (Vector2)(shoulder.transform.position - player.transform.position) : Vector2.zero
+                };
+                var hand = visual.GetComponentInChildren<SpriteRenderer>(true);
+                if (hand != null) side.HandColor = side.ExhaustedHandColor = hand.color;
+                var colors = player.ColorController;
+                if (colors != null && hand != null && colors.TryGetArmColors(hand, out Color normal, out Color exhausted))
+                {
+                    side.HandColor = normal;
+                    side.ExhaustedHandColor = exhausted;
+                }
+                if (colors != null) source.ColorTransitionSeconds = colors.TransitionDuration;
+                if (left) source.Left = side; else source.Right = side;
+            }
+            if (source.Left == null && source.Right == null) return null;
+
+            if (player.GetComponent<Collider2D>() is BoxCollider2D box)
+            {
+                float scaleY = Mathf.Abs(box.transform.lossyScale.y);
+                float center = box.offset.y * scaleY;
+                source.BodyBottom = center - box.size.y * scaleY * 0.5f;
+                source.BodyTop = center + box.size.y * scaleY * 0.5f;
+            }
+            if (player.Stats != null)
+            {
+                source.Gravity = player.Stats.Gravity;
+                source.SwingGravity = player.Stats.SwingGravity;
+                source.SpringStiffness = player.Stats.DualSpringStiffness;
+            }
+            return source;
         }
 
         public static GhostDashSource DashFrom(PlayerController player)
@@ -27,7 +57,10 @@ namespace New_Scripts.Multiplayer.Ghost
                 SpawnInterval = vfx.GhostSpawnRate,
                 Duration = vfx.GhostDuration,
                 Color = vfx.GhostColor,
-                Trail = vfx.MovementTrail
+                Trail = vfx.MovementTrail,
+                RunDust = vfx.RunDust,
+                JumpDust = vfx.JumpDust,
+                LandDust = vfx.LandDust
             };
         }
 
@@ -45,7 +78,13 @@ namespace New_Scripts.Multiplayer.Ghost
                 VelocitySensitivity = eyes.VelocitySensitivity,
                 MaxPupilOffset = eyes.MaxPupilOffset,
                 PupilSmoothSpeed = eyes.PupilSmoothSpeed,
-                FlipParentTransform = eyes.FlipParentTransform
+                FlipParentTransform = eyes.FlipParentTransform,
+                NormalPupil = eyes.NormalPupilSprite,
+                BlinkFrames = eyes.BlinkFrames != null ? new System.Collections.Generic.List<Sprite>(eyes.BlinkFrames) : null,
+                PingPongBlink = eyes.PingPongBlink,
+                BlinkFrameRate = eyes.BlinkFrameRate,
+                MinBlinkDelay = eyes.MinBlinkDelay,
+                MaxBlinkDelay = eyes.MaxBlinkDelay
             };
             foreach (var eye in eyes.Eyes)
             {

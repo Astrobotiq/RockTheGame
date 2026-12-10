@@ -101,6 +101,17 @@
                     "isPartOfComposite": false
                 },
                 {
+                    "name": "",
+                    "id": "b3f1c2d4-5e6a-4b7c-8d9e-0f1a2b3c4d5e",
+                    "path": "<Gamepad>/dpad",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "LeftStick",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
                     "name": "2D Vector",
                     "id": "675a6596-64d1-4490-afca-7c0c851221e3",
                     "path": "2DVector",

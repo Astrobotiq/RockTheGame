@@ -28,7 +28,7 @@ namespace New_Scripts.LevelChange
             }
         }
 
-        private Room FindRoomById(int id)
+        public Room FindRoomById(int id)
         {
             return rooms.Find(r => r.RoomId == id);
         }

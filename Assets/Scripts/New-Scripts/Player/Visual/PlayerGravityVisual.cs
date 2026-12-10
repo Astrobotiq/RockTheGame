@@ -6,6 +6,8 @@ namespace New_Scripts.Player.Visual
     /// Görsel kök (gövde, gözler, toz efektleri): yerçekimi dönünce Z'de 0↔180° takla atar. Fizik anında döner,
     /// Rigidbody'li obje döndürülmez. 180° X'i de aynaladığı için bakış yönü PlayerAnimationController'da telafi edilir.
     /// </summary>
+    // Animator ve göz kodundan önce güncellenir; taklanın bittiği karede ikisi de aynı IsFlipping'i görür.
+    [DefaultExecutionOrder(-50)]
     public class PlayerGravityVisual : MonoBehaviour
     {
         private PlayerController _player;
@@ -13,6 +15,9 @@ namespace New_Scripts.Player.Visual
         private float _target;
         private int _direction = 1;
         private float _facingX = 1f;
+
+        /// <summary>Takla sürüyor: arkadan görünüm sprite'ı gösterilir, gözler gizlenir.</summary>
+        public bool IsFlipping => _angle != _target;
 
         private void Awake()
         {

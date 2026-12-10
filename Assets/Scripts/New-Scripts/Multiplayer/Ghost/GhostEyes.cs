@@ -28,11 +28,34 @@ namespace New_Scripts.Multiplayer.Ghost
         public float MaxPupilOffset = 0.1f;
         public float PupilSmoothSpeed = 10f;
         public bool FlipParentTransform = true;
+        /// <summary>Normal göz bebeği: kopyalandığı an oyuncunun gözünde kalp/anahtar varsa hayalette kalmasın.</summary>
+        public Sprite NormalPupil;
+        public List<Sprite> BlinkFrames;
+        public bool PingPongBlink = true;
+        public float BlinkFrameRate = 0.05f;
+        public float MinBlinkDelay = 2f;
+        public float MaxBlinkDelay = 6f;
+    }
+
+    /// <summary>PlayerEyesController'ın kırpma sırası: kareler ileri, kapalıyken bir kare, ping-pong ise geri.</summary>
+    public static class GhostBlink
+    {
+        /// <summary>Kırpma başladıktan <paramref name="elapsed"/> sn sonra gösterilecek kare; kırpma bittiyse -1.</summary>
+        public static int FrameAt(float elapsed, float frameRate, int count, bool pingPong)
+        {
+            if (count <= 0 || elapsed < 0f) return -1;
+            int total = count + 1 + (pingPong ? count - 1 : 0);
+            int k = Mathf.FloorToInt(elapsed / Mathf.Max(1e-4f, frameRate));
+            if (k >= total) return -1;
+            if (k < count) return k;
+            if (k == count) return count - 1;
+            return 2 * count - 1 - k;
+        }
     }
 
     /// <summary>
     /// Hayaletin gözleri: PlayerEyesController'ın yön çevirme, EyePosition'a göre dikey kayma ve hıza göre göz bebeği
-    /// kaydırma davranışının aynısını rakibin pozuyla yapar. Göz kırpma yok (gözler açık kalır).
+    /// kaydırma davranışının aynısını rakibin pozuyla yapar; kendi rastgele aralığıyla kırpar (oyuncuyla eş zamanlı değil).
     /// </summary>
     internal sealed class GhostEyes
     {
@@ -46,6 +69,11 @@ namespace New_Scripts.Multiplayer.Ghost
 
         private readonly List<EyeCopy> _eyes = new List<EyeCopy>();
         private readonly List<SpriteRenderer> _renderers = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _blinkRenderers = new List<SpriteRenderer>();
+        private GhostEyeSource _source;
+        private bool _visible;
+        private float _nextBlink;
+        private float _blinkElapsed = -1f;
         private Transform _root;
         private Vector3 _defaultRootPosition;
         private Transform _anchor;
@@ -65,8 +93,10 @@ namespace New_Scripts.Multiplayer.Ghost
                 _maxPupilOffset = source.MaxPupilOffset,
                 _smoothSpeed = source.PupilSmoothSpeed,
                 _flipParent = source.FlipParentTransform,
-                _defaultRootPosition = source.DefaultRootLocalPosition ?? source.Root.localPosition
+                _defaultRootPosition = source.DefaultRootLocalPosition ?? source.Root.localPosition,
+                _source = source
             };
+            eyes.ScheduleBlink();
 
             eyes._root = new GameObject(source.Root.name).transform;
             eyes._root.SetParent(ghostRoot, false);
@@ -86,7 +116,15 @@ namespace New_Scripts.Multiplayer.Ghost
                 var pupil = eyes.CopyRenderer(eye.Pupil, container, tint, sortingOrderOffset);
                 if (pupil != null && eye.DefaultPupilLocalPosition.HasValue)
                     pupil.transform.localPosition = eye.DefaultPupilLocalPosition.Value;
-                eyes.CopyRenderer(eye.Blink, container, tint, sortingOrderOffset);
+                if (pupil != null && source.NormalPupil != null) pupil.sprite = source.NormalPupil;
+                // Kırpma katmanı yalnız kırparken açık; kopyalandığı an oyuncu kırpıyorsa o kare takılı kalmasın.
+                var blink = eyes.CopyRenderer(eye.Blink, container, tint, sortingOrderOffset);
+                if (blink != null)
+                {
+                    blink.sprite = null;
+                    eyes._renderers.Remove(blink);
+                    eyes._blinkRenderers.Add(blink);
+                }
 
                 eyes._eyes.Add(new EyeCopy
                 {
@@ -113,11 +151,50 @@ namespace New_Scripts.Multiplayer.Ghost
 
         public void SetVisible(bool visible)
         {
+            _visible = visible;
             foreach (var r in _renderers) r.enabled = visible;
+            foreach (var r in _blinkRenderers) r.enabled = visible && _blinkElapsed >= 0f;
+        }
+
+        public bool IsBlinking => _blinkElapsed >= 0f;
+
+        private void ScheduleBlink()
+        {
+            _nextBlink = Random.Range(_source.MinBlinkDelay, Mathf.Max(_source.MinBlinkDelay, _source.MaxBlinkDelay));
+        }
+
+        private void TickBlink(float deltaTime)
+        {
+            int count = _source.BlinkFrames?.Count ?? 0;
+            if (count == 0 || _blinkRenderers.Count == 0) return;
+
+            if (_blinkElapsed < 0f)
+            {
+                _nextBlink -= deltaTime;
+                if (_nextBlink > 0f) return;
+                _blinkElapsed = 0f;
+            }
+            else
+            {
+                _blinkElapsed += deltaTime;
+            }
+
+            int frame = GhostBlink.FrameAt(_blinkElapsed, _source.BlinkFrameRate, count, _source.PingPongBlink);
+            if (frame < 0)
+            {
+                _blinkElapsed = -1f;
+                ScheduleBlink();
+            }
+            foreach (var r in _blinkRenderers)
+            {
+                r.sprite = frame >= 0 ? _source.BlinkFrames[frame] : null;
+                r.enabled = _visible && frame >= 0;
+            }
         }
 
         public void Tick(GhostPose pose, float deltaTime)
         {
+            TickBlink(deltaTime);
             bool flipped = !pose.FacingRight;
             float offsetY = _anchor != null ? _anchor.localPosition.y - _defaultAnchorY : 0f;
 

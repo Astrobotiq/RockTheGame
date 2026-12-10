@@ -18642,6 +18642,14 @@ PrefabInstance:
       propertyPath: m_Offset.y
       value: 4.0418015
       objectReference: {fileID: 0}
+    - target: {fileID: 6109716673034739877, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6109716673034739877, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 15.8
+      objectReference: {fileID: 0}
     - target: {fileID: 8616602463059177921, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.6
@@ -18687,6 +18695,7 @@ PrefabInstance:
     - {fileID: 8932399630558973706, guid: c94ae89842712794f982969789550b43, type: 3}
     - {fileID: 9066260917699666742, guid: c94ae89842712794f982969789550b43, type: 3}
     - {fileID: 8563006525743161701, guid: c94ae89842712794f982969789550b43, type: 3}
+    - {fileID: 3388056039873115895, guid: c94ae89842712794f982969789550b43, type: 3}
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 5748724697517625441, guid: c94ae89842712794f982969789550b43, type: 3}
       insertIndex: -1

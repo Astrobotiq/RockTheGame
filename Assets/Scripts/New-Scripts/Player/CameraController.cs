@@ -320,6 +320,14 @@ namespace New_Scripts.Player
 
         private Vector2 _currentLookAheadOffset;
 
+        [Header("Spiral Camera")]
+        [Tooltip("Spiral dönüş dairesi ekranın kısa kenarının en fazla bu oranını kaplar (docs/spiral-kamera-plani.md).")]
+        [SerializeField, Range(0.3f, 1f)] private float spiralScreenFill = 0.7f;
+        [Tooltip("Spiralde zoom en az taban ortho × bu kadar açılır.")]
+        [SerializeField] private float spiralMinZoomFactor = 1.1f;
+        [Tooltip("Dönüş dairesinin çevresine eklenen pay (birim).")]
+        [SerializeField] private float spiralFrameMargin = 1.5f;
+
         private void UpdateFollowTarget()
         {
             // Çerçeve bölgesi ayrı bir kamerayla gösterilir (UpdateFrameCamera); oyuncu kamerası altta normal takibe devam eder,
@@ -329,9 +337,20 @@ namespace New_Scripts.Player
 
             Vector2 velocity = targetRigidbody.linearVelocity;
             float speed = velocity.magnitude;
+            Vector2 playerPos = targetRigidbody.position;
+
+            // Spiral: kamera çapaya bakar, dönüş dairesini sığdırır; odanın/bölgenin kendi odağı varsa o kazanır.
+            bool spiralFraming = playerController != null && playerController.SpiralCameraAnchor.HasValue
+                && (settings == null || settings.focusType == CameraFocusType.Player);
+            Vector2 spiralFocus = playerPos;
+            float spiralOrtho = 0f;
+            if (spiralFraming)
+            {
+                ComputeSpiralFraming(playerPos, NormalOrthoSize(settings), out spiralFocus, out spiralOrtho);
+            }
 
             // 1. Look-Ahead Calculation
-            bool useLookAhead = settings == null || settings.focusType == CameraFocusType.Player || settings.focusType == CameraFocusType.PlayerAndTransform;
+            bool useLookAhead = !spiralFraming && (settings == null || settings.focusType == CameraFocusType.Player || settings.focusType == CameraFocusType.PlayerAndTransform);
             Vector2 targetLookAhead = Vector2.zero;
 
             if (useLookAhead)
@@ -350,10 +369,13 @@ namespace New_Scripts.Player
                 Time.deltaTime * lookAheadLerpSpeed);
 
             // 2. Focus Center Position Calculation
-            Vector2 playerPos = targetRigidbody.position;
             Vector2 focusCenterPos = playerPos;
 
-            if (settings != null && settings.focusType != CameraFocusType.Player)
+            if (spiralFraming)
+            {
+                focusCenterPos = spiralFocus;
+            }
+            else if (settings != null && settings.focusType != CameraFocusType.Player)
             {
                 if (settings.focusType == CameraFocusType.StaticPosition)
                 {
@@ -412,7 +434,7 @@ namespace New_Scripts.Player
             // 4. Zoom (Orthographic Size) Calculation
             if (virtualCamera != null)
             {
-                float normalOrthoSize = NormalOrthoSize(settings);
+                float normalOrthoSize = spiralFraming ? spiralOrtho : NormalOrthoSize(settings);
 
                 float currentSize = virtualCamera.Lens.OrthographicSize;
                 float newSize = Mathf.Lerp(currentSize, normalOrthoSize, Time.deltaTime * zoomLerpSpeed);
@@ -423,6 +445,38 @@ namespace New_Scripts.Player
                     confiner.InvalidateLensCache();
                 }
                 previousOrthoSize = newSize;
+            }
+        }
+
+        /// <summary>
+        /// Spiral dönüş dairesi için odak ve ortho boyu (SpiralCameraMath): en az %10 açılır, daire sığsın diye
+        /// gerekirse daha fazla; oda sınırını (confiner şekli) aşmaz, tabanın altına inmez.
+        /// </summary>
+        private void ComputeSpiralFraming(Vector2 playerPos, float baseOrtho, out Vector2 focus, out float ortho)
+        {
+            Vector2 anchor = playerController.SpiralCameraAnchor.Value;
+            float radius = playerController.SpiralCameraRadius;
+            float aspect = Camera.main != null ? Camera.main.aspect : 16f / 9f;
+            Collider2D bounds = confiner != null ? confiner.BoundingShape2D : null;
+
+            float fit = SpiralCameraMath.FitCircleOrtho(radius, aspect, spiralScreenFill, spiralFrameMargin);
+            Rect boundsRect = Rect.zero;
+            if (bounds != null)
+            {
+                Bounds b = bounds.bounds;
+                boundsRect = Rect.MinMaxRect(b.min.x, b.min.y, b.max.x, b.max.y);
+            }
+            float maxOrtho = bounds != null ? SpiralCameraMath.MaxOrthoInBounds(boundsRect, aspect) : float.MaxValue;
+            ortho = SpiralCameraMath.TargetOrtho(baseOrtho, spiralMinZoomFactor, fit, maxOrtho);
+            focus = SpiralCameraMath.Focus(anchor, playerPos, radius, ortho, aspect, spiralFrameMargin);
+
+            // Kutu odada eksen hizalı sınır kesin; dikdörtgen olmayan odada (L gibi) köşeler collider dışına
+            // taşıyorsa küçült. Köşeler, sınırdaki noktalar "dışarıda" sayılmasın diye merkeze doğru biraz içeriden denenir.
+            if (bounds != null && !(bounds is BoxCollider2D) && ortho > baseOrtho)
+            {
+                Vector2 center = bounds.ClosestPoint(focus);
+                ortho = SpiralCameraMath.ShrinkToFit(center, ortho, baseOrtho, aspect,
+                    p => bounds.OverlapPoint(Vector2.MoveTowards(p, center, 0.05f)), 6);
             }
         }
 

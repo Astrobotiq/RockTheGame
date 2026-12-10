@@ -1,4 +1,5 @@
 using New_Scripts.Death;
+using New_Scripts.LevelChange;
 using New_Scripts.UI.Shapes;
 using New_Scripts.UI.Theme;
 using TMPro;
@@ -56,6 +57,26 @@ namespace New_Scripts.Pause
         [SerializeField] private float labelRadius = 80f;
         [SerializeField] private float labelSize = 17f;
 
+        [Header("Merkez disk (oda numarası)")]
+        [Tooltip("Diskin yarıçapı (sanat pikseli; mockup 46, halkanın iç yarıçapı 54).")]
+        [SerializeField] private float discRadius = 46f;
+        [SerializeField] private float discLabelSize = 11f;
+        [Tooltip("\"ROOM\" harf aralığı (TMP em/100).")]
+        [SerializeField] private float discLabelSpacing = 8f;
+        [SerializeField] private float discNumberSize = 42f;
+        [Tooltip("Numaranın harf aralığı (TMP em/100; eksi = sıkı).")]
+        [SerializeField] private float discNumberSpacing = -6f;
+        [Tooltip("\"ROOM\" etiketinin merkezden yukarı uzaklığı (sanat pikseli).")]
+        [SerializeField] private float discLabelOffset = 29f;
+        [Tooltip("Numaranın merkezden aşağı uzaklığı (sanat pikseli).")]
+        [SerializeField] private float discNumberOffset = 8f;
+        [Tooltip("Etiket ve numaranın eğimi (derece; eksi = saat yönünde).")]
+        [SerializeField, Range(-20f, 20f)] private float discTilt = -7f;
+        [Tooltip("Numaranın çakılırken başladığı ölçek.")]
+        [SerializeField, Range(1f, 3f)] private float discStampScale = 1.7f;
+        [Tooltip("Seçim değişince diskin hafif tepmesi (yay hızı); 0 = tepmez.")]
+        [SerializeField, Range(0f, 3f)] private float discSelectKick = 0.8f;
+
         [Header("Giriş")]
         [Tooltip("Açılışta onayın kilitli kaldığı süre (sn). Devam etmek (B/Start) hiç kilitlenmez.")]
         [SerializeField, Range(0f, 1f)] private float entranceLock = 0.4f;
@@ -84,6 +105,20 @@ namespace New_Scripts.Pause
         // Yalnızca kapanış: girişten kısa ve aşımsız (~0,15 sn).
         private readonly UiSpring _open = new UiSpring(500f, 40f);
         private readonly UiSpring _twist = new UiSpring(210f, 18f);
+        // Disk dilimlerden önce, büyükten aşarak oturur (ölçek 0 → 1); gölgesi oturunca çakılır.
+        private readonly UiSpring _discEnter = new UiSpring(340f, 20f);
+        private readonly UiSpring _discKick = new UiSpring(260f, 14f);
+        private RectTransform _disc, _discShadow;
+        private Vector2 _discShadowBase;
+        private TMP_Text _discNumber;
+        private UiExtrudedText _discExtrusion;
+        private RectTransform _discNumberRoot, _discTag;
+        private TMP_Text _discLabel;
+        // Numara disk oturunca büyükten çakılır (oda kartındaki gibi); etiket yanından kayarak gelir.
+        private readonly UiSpring _discStamp = new UiSpring(420f, 22f);
+        private readonly UiSpring _discTagSlide = new UiSpring(300f, 20f);
+        private Vector2 _discTagBase;
+        private bool _discLanded;
         private bool _paintPending;
         private PauseBackdrop _backdrop;
         private bool[] _enabled;
@@ -151,6 +186,19 @@ namespace New_Scripts.Pause
             _twist.Velocity = 0f;
             _paintPending = true;
             _backdrop.Show(0);
+
+            FitDiscTag();
+            _discNumber.text = CurrentRoomLabel();
+            _discExtrusion.Refresh(); // kopyalar metni yalnızca Refresh'te alır
+            _discStamp.Value = _discStamp.Target = 0f;
+            _discStamp.Velocity = 0f;
+            _discTagSlide.Value = _discTagSlide.Target = 0f;
+            _discTagSlide.Velocity = 0f;
+            _discEnter.Value = 0f;
+            _discEnter.Target = 1f;
+            _discEnter.Velocity = 0f;
+            _discKick.Value = _discKick.Velocity = 0f;
+            _discLanded = false;
 
             for (int i = 0; i < _slices.Length; i++)
             {
@@ -228,6 +276,7 @@ namespace New_Scripts.Pause
             _slices[index].Kick.Value = 1.2f; // gölge çakılır
             // Seçili dilimin üstüne dönerken hafif bir tepme.
             _slices[index].Pop.Kick(2.5f);
+            _discKick.Kick(discSelectKick);
         }
 
         private void Activate(Action action)
@@ -284,6 +333,29 @@ namespace New_Scripts.Pause
             _group.alpha = _closing ? open : 1f;
             _ring.localScale = Vector3.one * (_closing ? Mathf.Lerp(0.92f, 1f, open) : 1f);
             _ring.localRotation = Quaternion.Euler(0f, 0f, _twist.Value);
+
+            // Disk halkayla dönmez (yazı düz okunur); kapanışta halkayla birlikte küçülür.
+            _discEnter.Step(dt);
+            _discKick.Step(dt);
+            if (!_discLanded && _discEnter.Value >= 1f)
+            {
+                _discLanded = true;
+                _discKick.Value = 1.2f; // ilk kez oturunca gölge çakılır
+                _discStamp.Target = 1f;
+                _discTagSlide.Target = 1f;
+            }
+            _discStamp.Step(dt);
+            _discTagSlide.Step(dt);
+            // stamp 0 → 1: numara büyükten (discStampScale) gerçek boyuna çakılır; disk gelirken görünmez.
+            float stamp = _discStamp.Value;
+            _discNumberRoot.localScale = _discLanded
+                ? Vector3.one * Mathf.Max(0f, Mathf.LerpUnclamped(discStampScale, 1f, stamp))
+                : Vector3.zero;
+            _discTag.anchoredPosition = _discTagBase + new Vector2(-14f * Unit * (1f - _discTagSlide.Value), 0f);
+            _discTag.localScale = new Vector3(Mathf.Clamp01(_discTagSlide.Value * 1.5f), 1f, 1f);
+            float discScale = Mathf.Max(0f, _discEnter.Value) * (1f + 0.04f * _discKick.Value);
+            _disc.localScale = Vector3.one * (discScale * (_closing ? Mathf.Lerp(0.92f, 1f, open) : 1f));
+            _discShadow.anchoredPosition = _discShadowBase * (1f + _discKick.Value);
 
             if (_paintPending && _age >= paintDelay)
             {
@@ -375,6 +447,103 @@ namespace New_Scripts.Pause
 
                 s.Label = NewLabel(s, i);
             }
+
+            BuildDisc(border, shadow);
+        }
+
+        /// <summary>Halkanın ortasında açık beton disk: üstte "ROOM", ortada kırmızı oda numarası (mockup).</summary>
+        private void BuildDisc(float border, float shadow)
+        {
+            _disc = NewRect("Disc", _canvasRoot.transform);
+            float radius = discRadius * Unit;
+            Center(_disc, (radius + border) * 2f);
+
+            _discShadow = NewArc("Shadow", _disc, radius + border, 0f, 0f, 360f, _theme.Ink).rectTransform;
+            _discShadowBase = new Vector2(shadow, -shadow);
+            NewArc("Outline", _disc, radius + border, 0f, 0f, 360f, _theme.Ink);
+            NewArc("Fill", _disc, radius, 0f, 0f, 360f, _theme.ConcreteSlab);
+
+            BuildDiscTag();
+            BuildDiscNumber();
+            _disc.localScale = Vector3.zero;
+        }
+
+        /// <summary>"ROOM": ink etiket üstünde kâğıt rengi kalın başlık fontu (ince mono küçük boyda okunmuyordu), numarayla aynı eğimde.</summary>
+        private void BuildDiscTag()
+        {
+            _discTag = NewRect("RoomTag", _disc);
+            _discTag.anchorMin = _discTag.anchorMax = new Vector2(0.5f, 0.5f);
+            _discTag.pivot = new Vector2(0f, 0.5f); // soldan açılır
+            _discTag.localRotation = Quaternion.Euler(0f, 0f, discTilt);
+            _discTag.gameObject.AddComponent<Image>().color = _theme.Ink;
+            _discTag.GetComponent<Image>().raycastTarget = false;
+
+            _discLabel = NewDiscText("RoomLabel", _discTag, _theme.TitleFont,
+                discLabelSize, _theme.Paper);
+            _discLabel.characterSpacing = discLabelSpacing;
+            _discLabel.text = "ROOM";
+        }
+
+        /// <summary>
+        /// Etiketi yazıya göre boyutlar: yanlarda 3, üst-altta 1,5 sanat pikseli pay; son harften sonraki aralık kırpılır.
+        /// Açılışta çağrılır: TMP ölçüsü ancak hiyerarşi etkinken doğru gelir.
+        /// </summary>
+        private void FitDiscTag()
+        {
+            float width = _discLabel.GetPreferredValues(_discLabel.text).x;
+            float padX = 3f * Unit, padY = 1.5f * Unit;
+            float trailing = discLabelSpacing * 0.01f * discLabelSize * Unit;
+            _discTag.sizeDelta = new Vector2(width - trailing + padX * 2f, discLabelSize * Unit + padY * 2f);
+            // Büyük harfler satır kutusunda aşağıda oturur; görsel ortalama için hafif yukarı.
+            _discLabel.rectTransform.anchoredPosition = new Vector2(trailing * 0.5f, 0.75f * Unit);
+            // Pivot sol kenarda; etiket eğimle birlikte merkezde dursun.
+            float half = _discTag.sizeDelta.x * 0.5f;
+            float tilt = discTilt * Mathf.Deg2Rad;
+            _discTagBase = new Vector2(-half * Mathf.Cos(tilt), discLabelOffset * Unit - half * Mathf.Sin(tilt));
+            _discTag.anchoredPosition = _discTagBase;
+        }
+
+        /// <summary>Oda numarası: kırmızı, sıkı, eğik, ink ekstrüzyonlu (oda kartı gibi). Kopyalar kapla ölçeklensin diye kendi kabında.</summary>
+        private void BuildDiscNumber()
+        {
+            _discNumberRoot = NewRect("RoomNumber", _disc);
+            Center(_discNumberRoot, 0f);
+            _discNumberRoot.anchoredPosition = new Vector2(0f, -discNumberOffset * Unit);
+            _discNumberRoot.localRotation = Quaternion.Euler(0f, 0f, discTilt);
+
+            _discNumber = NewDiscText("NumberText", _discNumberRoot, _theme.TitleFont, discNumberSize, _theme.Red);
+            _discNumber.characterSpacing = discNumberSpacing;
+            _discNumber.text = "00";
+            // Ekstrüzyon aşağı-sağa uzar; yazıyı yarısı kadar sol-üste kaydır ki kütle diskte ortalı dursun.
+            int depth = _theme.ExtrusionDepthFor(UiScreen.Pause);
+            _discNumber.rectTransform.anchoredPosition = -UiExtrudedText.OffsetFor(depth, Unit) * 0.5f;
+            _discExtrusion = _discNumber.gameObject.AddComponent<UiExtrudedText>();
+            _discExtrusion.Screen = UiScreen.Pause;
+        }
+
+        private TMP_Text NewDiscText(string name, Transform parent, TMP_FontAsset font, float size, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var text = go.AddComponent<TextMeshProUGUI>();
+            if (font != null) text.font = font;
+            text.fontSize = size * Unit;
+            text.alignment = TextAlignmentOptions.Center;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.raycastTarget = false;
+            text.color = color;
+            var rt = text.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(discRadius * 2f * Unit, size * 1.4f * Unit);
+            return text;
+        }
+
+        /// <summary>Oyuncunun bulunduğu odanın numarası (iki hane); numarasız oda ya da oda yoksa "--".</summary>
+        private static string CurrentRoomLabel()
+        {
+            foreach (var room in FindObjectsByType<Room>(FindObjectsSortMode.None))
+                if (room.IsCurrent && room.RoomId > 0) return room.RoomId.ToString("00");
+            return "--";
         }
 
         private TMP_Text NewLabel(Slice s, int index)

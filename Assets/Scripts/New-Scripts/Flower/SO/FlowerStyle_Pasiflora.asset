@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20694e6f1d90bee4bb3e7de8590e1f0c, type: 3}
+  m_Name: FlowerStyle_Pasiflora
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Flower.FlowerBloomStyleSO
+  style:
+    layerDelay: 0.25
+    indexStagger: 0.15
+    petalOpenDelay: 0.12
+    petalCloseDelay: 0.03
+    tipStiffness: 150
+    tipDamping: 9
+    pitchFlutterDeg: 14
+    thudDip: 0.1
+    thudStiffness: 400
+    thudDamping: 14
+    windUpTime: 0.12
+    windUpOpen: 0.15
+    windUpScale: 0.04
+    openStiffness: 180
+    openDamping: 14.8
+    closeStiffness: 900
+    closeDamping: 48
+    anticipationDip: -0.2
+    anticipationTime: 0.12
+    popStiffness: 260
+    popDamping: 12
+    centerRevealAt: 0.45
+    budScale: 0.8
+    openTwist: 22
+    towerScale: 0.5
+    towerHeight: 0.5
+    overshootPitch: 24
+    overshootScale: 0.5
+    warnCurlTarget: 0.6
+    trembleAmplitude: 0.025
+    trembleHz: {x: 8, y: 20}
+    warnFoldDepth: 0.35
+    warnFoldOverlap: 0.5
+    warnStartKick: 1.5
+    warnBurstTime: 0.2
+    warnBurstTremble: 1.5
+    hintPulse: 0.35
+    hintHz: {x: 2, y: 6}
+    haloDuration: 0.35
+    haloRadius: 1.7
+    petalCount: 5
+    layerCount: 1
+    coreRadius: 0.22
+    petalLength: 0.95
+    petalWidth: 0.48
+    handCut: 1
+    layerLengthScale: 0.65
+    layerWidthScale: 0.92
+    closedPitch: 50
+    closedStraight: 0.5
+    closedBaseRadius: 0.5
+    closedTurns: 1
+    closedRoll: 2.4
+    openPitch: 12
+    innerPitchBonus: 8
+    openCurl: 0.55
+    openRoll: 0.5
+    viewTilt: 90
+    depthBehind: 1.25
+    reachSoftness: 0.25
+    petalMesh: {fileID: 4300000, guid: 36e17df3f5ee9d842bcaef84125d94b9, type: 2}
+    petalMaterial: {fileID: 2100000, guid: bc7cb9d5a5019174399cbbd0b137036f, type: 2}
+    petalShadowMaterial: {fileID: 2100000, guid: 46dc743538ef7b84c835a7301e59584a, type: 2}
+    centerMaterial: {fileID: 2100000, guid: 540bad0e2dfdaf04194387b2bfc02a70, type: 2}
+    haloMaterial: {fileID: 2100000, guid: c780d3ab7eca66749983246314b6530c, type: 2}
+    sortingLayerName: Default
+    baseSortingOrder: 0
+    coronaMaterial: {fileID: 2100000, guid: 0bc273fd1ae798744915bd1ba06c74cf, type: 2}
+    coronaShadowMaterial: {fileID: 2100000, guid: d72fee35204f7a045b440c46ca42f7f8, type: 2}
+    coronaStrips: 10
+    coronaOpenStart: 0.35
+    coronaWarnColor: {r: 1, g: 0.788, b: 0.302, a: 1}
+    coronaOuter:
+      phase: 0
+      length: 0.564
+      width: 0.138
+      baseRadius: 0.156
+      baseHeight: 0.3
+      openPitchDeg: 10
+      closedPitchDeg: 70
+      openCurl: 0.15
+      closedCurl: 1.4
+      innerColor: {r: 0.898, g: 0.914, b: 1, a: 1}
+      gapColor: {r: 0.898, g: 0.914, b: 1, a: 1}
+      tipColor: {r: 0.188, g: 0.216, b: 0.471, a: 1}
+      band1: 0.62
+      band2: 0.62
+      warnTint: 0
+    coronaInner:
+      phase: 0.5
+      length: 0.244
+      width: 0.111
+      baseRadius: 0.156
+      baseHeight: 0.4
+      openPitchDeg: 10
+      closedPitchDeg: 75
+      openCurl: 0.15
+      closedCurl: 1.6
+      innerColor: {r: 0.082, g: 0.212, b: 0.91, a: 1}
+      gapColor: {r: 0.082, g: 0.212, b: 0.91, a: 1}
+      tipColor: {r: 0.082, g: 0.212, b: 0.91, a: 1}
+      band1: 1
+      band2: 1
+      warnTint: 1

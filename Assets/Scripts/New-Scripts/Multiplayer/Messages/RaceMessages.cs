@@ -17,7 +17,9 @@ namespace New_Scripts.Multiplayer.Messages
         Finished = 7,
         Ready = 8,
         Death = 9,
-        Leave = 10
+        Leave = 10,
+        DashTrap = 11,
+        TrapSprung = 12
     }
 
     public enum RaceMode : byte
@@ -67,6 +69,12 @@ namespace New_Scripts.Multiplayer.Messages
         public bool IsHidden;
         /// <summary>Gönderen ceza balonunda taşınıyor (protokol v6): alıcı hayaletin çevresine balon çizer, hız sıçraması ışınlanma sayılmaz.</summary>
         public bool InBubble;
+        /// <summary>Ters yerçekimi (protokol v8, HG4).</summary>
+        public bool GravityFlipped;
+        /// <summary>Dash hakkı bitti, taç gri (v8).</summary>
+        public bool DashExhausted;
+        /// <summary>Sapan hakkı bitti, eller "hak yok" renginde (v8).</summary>
+        public bool SlingshotExhausted;
         public Vector2? LeftAnchor;
         public Vector2? RightAnchor;
         /// <summary>Gönderenin üstünde durduğu ya da tutunduğu hareketli yüzey (kimlik + gönderenin dünyasındaki poz), yoksa null.</summary>
@@ -147,6 +155,27 @@ namespace New_Scripts.Multiplayer.Messages
     public sealed class LeaveMessage : IRaceMessage
     {
         public RaceMessageType Type => RaceMessageType.Leave;
+    }
+
+    /// <summary>
+    /// Öndeki oyuncunun dash'i rakibin dünyasında tek seferlik diken yolu olur (güvenilir kanal, protokol v7).
+    /// Uçlar dünya konumudur; iki taraf aynı sahneyi oynar.
+    /// </summary>
+    public sealed class DashTrapMessage : IRaceMessage
+    {
+        public RaceMessageType Type => RaceMessageType.DashTrap;
+        /// <summary>Gönderende artan sayı; TrapSprung hangi tuzağı kastettiğini bununla söyler.</summary>
+        public int TrapId;
+        public int RoomId;
+        public Vector2 Start;
+        public Vector2 End;
+    }
+
+    /// <summary>Tuzak alıcıyı öldürdü ve yok oldu.</summary>
+    public sealed class TrapSprungMessage : IRaceMessage
+    {
+        public RaceMessageType Type => RaceMessageType.TrapSprung;
+        public int TrapId;
     }
 
     /// <summary>Sahne yüklendi, oyuncu donuk bekliyor. İki taraf da Ready görünce ortak geri sayım başlar.</summary>

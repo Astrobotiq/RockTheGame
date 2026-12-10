@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kapsül Stüdyosu</title>
+<meta name="claude:search" content="Rock The Game için Steam kapsül görseli kurma aracı. Şeker kahramanı kemik tutamaçlarıyla pozlar, elbise ve taç noktalarını düzenler, oyunun node'larını ve Bauhaus şekillerini tuvale dizer, PNG olarak dışa aktarırsın. Kâğıt zemin, kalın mürekkep çizgiler, kırmızı sarı mavi Bauhaus paneller; bir poz editörü ve kapak tasarım tuvali.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studio.css">
+</head>
+<body>
+<header class="top">
+  <h1>Kapsül<span>Stüdyosu</span></h1>
+  <nav class="sizes" id="sizes" aria-label="Kapsül boyutu"></nav>
+  <div class="acts">
+    <button type="button" id="undo" title="Geri al (Ctrl+Z)">Geri</button>
+    <button type="button" id="redo" title="Yinele (Ctrl+Y)">İleri</button>
+    <button type="button" id="png1" class="hot">PNG</button>
+    <button type="button" id="png2" class="hot">PNG 2x</button>
+    <button type="button" id="saveJson">Sahneyi kaydet</button>
+    <label class="btn" for="openJson">Sahne aç</label><input type="file" id="openJson" accept=".json,application/json" hidden>
+    <button type="button" id="reset">Yeni sahne</button>
+  </div>
+</header>
+<main class="studio">
+  <aside class="lib" id="lib" aria-label="Kütüphane"></aside>
+  <section class="stagewrap" id="stagewrap">
+    <div class="stagebox" id="stagebox"><svg id="stage" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kapsül tuvali"></svg></div>
+    <div class="status" id="status" role="status">Kahramanı seç, tutamaçları sürükle. Eli bir node'un üstüne bırakınca yumruk olup tutunur.</div>
+  </section>
+  <aside class="side">
+    <section class="panel" id="props"></section>
+    <section class="panel">
+      <h2>Katmanlar</h2>
+      <ol class="layers" id="layers"></ol>
+    </section>
+    <section class="panel">
+      <h2>Küçükte okunuyor mu?</h2>
+      <div class="previews"><figure><img id="p184" alt="184 piksel genişlikte önizleme"><figcaption>184 px</figcaption></figure><figure><img id="p120" alt="120 piksel genişlikte önizleme"><figcaption>120 px</figcaption></figure></div>
+    </section>
+  </aside>
+</main>
+<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

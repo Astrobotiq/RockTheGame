@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
+using New_Scripts.Death;
 using New_Scripts.LevelChange;
 using New_Scripts.Multiplayer.Flags;
 using New_Scripts.Multiplayer.Ghost;
@@ -11,8 +12,10 @@ using New_Scripts.Multiplayer.Penalty;
 using New_Scripts.Multiplayer.Save;
 using New_Scripts.Multiplayer.Session;
 using New_Scripts.Multiplayer.Transport;
+using New_Scripts.Multiplayer.Trap;
 using New_Scripts.Player;
 using New_Scripts.Player.Visual;
+using New_Scripts.UI.Theme;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -48,6 +51,9 @@ namespace New_Scripts.Multiplayer
         private readonly List<RaceFlag> _flags = new List<RaceFlag>();
         private PenaltyHandler _penalty;
         private RaceHud _hud;
+        private DashTrapRecorder _trapRecorder;
+        private DashTrapField _trapField;
+        private readonly Dictionary<int, Room> _rooms = new Dictionary<int, Room>();
 
         // persistentDataPath kurucuda okunamaz (Unity); ilk kullanımda kurulur.
         private RaceSaveStore _storeInstance;
@@ -477,14 +483,18 @@ namespace New_Scripts.Multiplayer
             _broadcaster = LocalPlayerBroadcaster.Create(_player, Session, Transport);
             DontDestroyOnLoad(_broadcaster.gameObject);
 
-            var rope = _player.transform.Find("LeftRope");
             _ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
-                rope != null ? rope.GetComponent<LineRenderer>() : null, GhostEyeSourceFactory.From(_player),
-                GhostEyeSourceFactory.ArmsFrom(_player), GhostEyeSourceFactory.DashFrom(_player));
+                GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player),
+                GhostEyeSourceFactory.DashFrom(_player), gravityFlipSeconds: _player.Stats.GravityFlipVisualDuration);
             DontDestroyOnLoad(_ghost.gameObject);
 
             _outline = GhostOutlineView.Create(_broadcaster.Surfaces, GhostOutlineSettingsSO.Load());
             DontDestroyOnLoad(_outline.gameObject);
+
+            _rooms.Clear();
+            foreach (var room in FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                _rooms[room.RoomId] = room;
+            Session.NeighborRoomsOf = NeighborIdsOf;
 
             _penalty = PenaltyHandler.Create(Session, _player);
             Session.PenaltyReceived += _penalty.Enqueue;
@@ -494,6 +504,8 @@ namespace New_Scripts.Multiplayer
             SetUpFlags();
             SetUpFinish();
 
+            if (Session.Mode == RaceMode.Race) SetUpDashTraps();
+
             _hud = RaceHud.Create(this);
 
             // Geri sayım boyunca oyuncu donuk; ceza da bu sırada bekler (PenaltyHandler.IsPlayerBusy).
@@ -501,6 +513,13 @@ namespace New_Scripts.Multiplayer
 
             if (_resumeRoomId > 0) PlaceAtResumeRoomAsync(_resumeRoomId).Forget();
         }
+
+        private Room RoomById(int roomId) => _rooms.TryGetValue(roomId, out Room room) ? room : null;
+
+        private IEnumerable<int> NeighborIdsOf(int roomId) =>
+            _rooms.TryGetValue(roomId, out Room room) && room != null && room.NeighborRooms != null
+                ? room.NeighborRooms.Where(n => n != null).Select(n => n.RoomId)
+                : null;
 
         /// <summary>
         /// Kayıtlı yarışa devam: LevelBootstrapper.Start oyuncuyu başlangıç odasına koyduktan sonra kayıttaki odanın
@@ -522,6 +541,37 @@ namespace New_Scripts.Multiplayer
             }
             RoomPlacement.PlaceAt(_player, room, FindFirstObjectByType<RoomManager>());
             Debug.Log($"[MP] Kayıttan devam: oda {roomId}");
+        }
+
+        private void SetUpDashTraps()
+        {
+            _trapRecorder = DashTrapRecorder.Create(_player, Session, RoomById,
+                () => _penalty != null && _penalty.IsInBubble, Send);
+            _trapRecorder.TrapPlaced += OnTrapPlaced;
+            Session.OpponentSprungTrap += OnOpponentSprungTrap;
+
+            // Tuzak rakibin renginde: 1. oyuncu (host) mavi, 2. oyuncu kırmızı (sonuç ekranı ve pist şeridiyle aynı).
+            var theme = UiThemeSO.Load();
+            _trapField = DashTrapField.Create(Session, _player.GetComponent<PlayerHealth>(), RoomById,
+                Flow.IsHost ? theme.Red : theme.Blue, Send);
+        }
+
+        private static void OnTrapPlaced(Vector2 start, Vector2 end)
+        {
+            var settings = DashTrapSettingsSO.Load();
+            if (settings != null) DashTrapMarker.Create(settings, GhostOutlineSettingsSO.Load(), start, end);
+        }
+
+        private void OnOpponentSprungTrap(int trapId)
+        {
+            if (_hud != null) _hud.ShowTrapSprung();
+
+            var settings = DashTrapSettingsSO.Load();
+            if (settings == null) return;
+            if (settings.sprungCue != null && settings.sfxPlayChannel != null)
+                settings.sfxPlayChannel.RaisePlayEvent(settings.sprungCue);
+            if (settings.vibration != null && settings.vibration.SprungProfile.duration > 0f && HapticManager.Instance != null)
+                HapticManager.Instance.Vibrate(settings.vibration.SprungProfile);
         }
 
         private void SetUpFlags()
@@ -624,11 +674,16 @@ namespace New_Scripts.Multiplayer
             }
 
             if (_penalty != null && Session != null) Session.PenaltyReceived -= _penalty.Enqueue;
+            if (Session != null) Session.OpponentSprungTrap -= OnOpponentSprungTrap;
             DestroyOwned(_penalty);
             DestroyOwned(_ghost);
             DestroyOwned(_outline);
             DestroyOwned(_broadcaster);
             DestroyOwned(_hud);
+            DestroyOwned(_trapRecorder);
+            DestroyOwned(_trapField);
+            _trapRecorder = null;
+            _trapField = null;
             DestroyOwned(_finishLine);
             _finishLine = null;
             foreach (var flag in _flags) DestroyOwned(flag);
@@ -660,6 +715,8 @@ namespace New_Scripts.Multiplayer
                 case RoomEnteredMessage r: return $"RoomEntered {r.RoomId}";
                 case FlagCapturedMessage f: return $"FlagCaptured oda {f.RoomId}, sayaç {f.NewCount}";
                 case PenaltyMessage p: return $"Penalty → {p.TargetRoomId}";
+                case DashTrapMessage t: return $"DashTrap {t.TrapId} oda {t.RoomId}, {t.Start} → {t.End}";
+                case TrapSprungMessage s: return $"TrapSprung {s.TrapId}";
                 case ProgressSyncMessage s: return $"ProgressSync oda {s.RoomId}, sayaç {s.FlagCount}";
                 case FinishedMessage f: return $"Finished {f.ElapsedSeconds:0.0} sn";
                 default: return message.Type.ToString();

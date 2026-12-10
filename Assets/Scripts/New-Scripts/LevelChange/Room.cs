@@ -42,6 +42,8 @@ namespace New_Scripts.LevelChange
         public int RoomId => roomId;
         public string RoomTitle => roomTitle;
         public Collider2D RoomBounds => roomBounds;
+        /// <summary>Oda uyuyunca kapanan içerik; yoksa null. Multiplayer dash tuzağı buraya eklenir.</summary>
+        public GameObject DynamicContent => dynamicContent;
         
         public Checkpoint InitialCheckpoint => initialCheckpoint;
         

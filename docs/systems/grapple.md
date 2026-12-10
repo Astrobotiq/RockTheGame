@@ -1,6 +1,6 @@
 # Kanca ailesi: swing, dual swing, slingshot, dönen node, spiral node
 
-*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-11-29 (halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
+*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-12-09 (saat dalgası güvenli yarıçap ve dipte 2 tikte bir; 2026-12-08: inen saat ve asite batış; halkada `clipToRoom`; 2026-12-07: kol poz girdisi, tutunan kolda sarkma, sürüklenme yayı, gevşek kol, kamçı dalgası ve yumru; spiral çizgi rengi; 2026-12-06: eldiven sprite'ları ve avuç içi/dışı; 2026-12-05: saat node'u: kadran halkası ve menzil dalgası; 2026-11-29: halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
 
 ## Tasarım niyeti
 
@@ -24,7 +24,14 @@ Kanca bir tetikleyici değil, **basılı tutulan** bir eylem: tetik eşiği `Inp
 - Oyuncunun etrafında `detectionRadius` yarıçapında node katmanındaki collider'lar taranır. Sahnedeki değer **10**, koddaki varsayılan 15.
 - Stick yönüyle node yönü arasındaki nokta çarpımı `minimumDotProduct` (0.5) ve üstündeyse aday olur. Bu, stick'in iki yanında ±60°'lik bir koni demek.
 - Adaylardan **en yakını değil, stick'le en iyi hizalanan** seçilir. Oyuncu ile node arasında engel (`obstacleLayerMask`) varsa aday elenir.
-- Tutunma anlıktır: mermi ya da uçuş süresi yok. Kol çizimi (`ArmVisual`: turuncu, koyu dış çizgili kalın kol; omuzlar gövdede ±0,3; havada boşta yaylı ve gevşek, yana açık sarkan açık eldiven; yerdeyken kol zeminde sürünür ve hızın gerisinde kalır (sol kol yerdeyken sol stiği izlemez, sağ kol sağ stikle nişan alabilir); tutununca node'a 0,1 sn'de uzanıp yumruğa dönen eldiven) yalnızca görsel; ip çizimi yok. Eldiven sprite'ları `Assets/Sprites/Arm/Glove_Open.png`, `Glove_Closed.png` ve `Glove_WallGrip.png` (duvarda tutma anı, parmaklar yandan duvara kıvrılır) (26×26, 24 PPU, pivot kol ucu). `TargetVisualizer` her iki stick için o an seçilecek node'u nişangâhla gösterir.
+- **Normal node prefab'ı:** `Assets/Prefab/New/Node/Node-Normal.prefab` (Grapple katmanı, `SpriteRenderer` + `CircleCollider2D`, çocuk `Circle-BG` halka prefab'ı). `RoomNew.prefab`'ın iki node'u ve varyantların kendi eklediği `Circle (n)` node'ları bu prefab'ın örnekleri (2026-12-09); prefab'daki değişiklik hepsine yansır. Saat node'ları ve `Room/Test/` odalarındaki node'lar ayrı.
+- Tutunma anlıktır: mermi ya da uçuş süresi yok. Kol çizimi (`ArmVisual`: turuncu, koyu dış çizgili kalın kol; omuzlar gövdede ±0,3; havada boşta yaylı ve gevşek, yana açık sarkan açık eldiven; yerdeyken kol zeminde sürünür ve hızın gerisinde kalır (sol kol yerdeyken sol stiği izlemez, sağ kol sağ stikle nişan alabilir); tutununca node'a 0,1 sn'de uzanıp yumruğa dönen eldiven) yalnızca görsel; ip çizimi yok. Eldiven sprite'ları `Assets/Sprites/Arm/Glove_Open.png` (elin dışı), `Glove_OpenPalm.png` (avuç içi), `Glove_Closed.png` ve `Glove_WallGrip.png` (duvarda tutma anı, parmaklar yandan duvara kıvrılır) (26×26, 24 PPU, pivot kol ucu; ChatGPT çizimi, promptlar `docs/prompts/el-gorsel-promptlari.md`). Havadaki açık el yerçekimine göre yukarı bakınca avuç içi, aşağı bakınca dışı görünür; yatay civarında (±0,2) önceki görünüm kalır (`ArmShapeMath.ShowPalm`). Duvarda ve yerde hep elin dışı. Havada başparmak hep gövdeye (içeri) bakar: aynalama (`flipY`) kola ve elin yukarı/aşağı bakmasına bağlıdır (sol kol yukarıdayken aynalı, sağ kol aşağıdayken aynalı) ve yatayda, avuç içi/dışı değişimiyle aynı anda döner; el tepeden ya da dipten geçerken sıçramaz. Yerde sürünen elin başparmağı yukarıdadır (sol kol aynalı). Duvarda aynalama duvar yönünden gelir. `TargetVisualizer` her iki stick için o an seçilecek node'u nişangâhla gösterir.
+- **Tutunan kolun şekli** (yalnızca çizim, fizik aynı; `../kol-gorseli-plani.md`, sayılar başlangıç tahmini, `ArmVisualSettingsSO`). `ArmVisual` hesabını oyuncudan değil `ArmPose`'dan okur (`ReadPose` tek okuma yeri; hayalet de aynı yapıyı dolduracak, HG3). Serbest kol Bezier'dir; tutunan kol düz çizgi + dik kayma (`sin(πs)`, iki uçta sıfır), uzanma sırasında birinden ötekine geçer. El hep anchor'dadır; eldiven kolun son parçasına bakar.
+  - **Gerilim sarkması** (tek kanca): yük `v⊥²/L + g·cos` (g = `|Gravity|`), `g × TensionReference` (2.5) ile 1 olur. Gevşekken kol yerçekimine doğru sarkar (`SagPerLength` 0.13 × boy, tavan `SagMax` 0.95), az sönümlü yayla (180 / 9) gerilip seker. Dik ipte sarkma yok; ters yerçekiminde aynalı.
+  - **Sürüklenme yayı:** kolun ortası hızın gerisinde kalır (`BowPerSpeed` 0.05, tavan `BowMax` 0.6, 4 birimden uzun kolda küçülür; yay 120 / 9).
+  - **Gevşek kol** (çift kanca): ip boyu `PlayerController.ArmRopeLength`'ten (`DualSwingingState` yazar, çıkarken siler). Sarkma `sqrt(gevşeklik·L) × 0.55 + (1 − gerilim) × 0.05 L`, tavan `SlackSagMax` 1.8.
+  - Sapan ve diğer durumlarda sarkma yok.
+  - **Kamçı dalgası:** tutunmada (0.38) omuzdan ele, bırakmada (0.3) elden omuza, gevşek kol gerilince (0.26) omuzdan ele koşan S; kol başına en fazla 3 dalga, ömür 0.35 sn. **Yutkunma şişkinliği:** tutunmada ve bırakmada kolun içinden geçen yumru (+0.24 genişlik), dış çizgi de aynı eğriyi alır.
 - Anchor, node'un `transform.position`'ıdır. Kol node'un `Transform`'unu da tutar (`PlayerController.AttachAnchor`) ve anchor her fizik adımında node'un konumunu izler. Bkz. "Hareketli node".
 
 ## Durumlar
@@ -128,13 +135,13 @@ Tasarım: [`../spiral-node-tasarimi.md`](../spiral-node-tasarimi.md). Kurallar S
 - **Ters dönen spiral** (`reverseEveryDegrees` > 0, prefab'da 360): tutunurken spin yönünde biriken net açı (`SpiralReverseCounter`, geriye dönüş sayılmaz) eşiğe ulaşınca yön değişir, sayaç sıfırlanır ve tutundukça tekrarlar. Bırakınca, respawn'da ya da çift kancaya geçişte ilk yönüne döner. `Reversed` olayı ses, titreşim ve görseli tetikler.
 - **Sprite yönü:** motor çalışırken spinden gelir (CCW sağ, CW sol); stick ve hız dalı atlanır (`PlayerController.SpiralFacingSign`).
 - **Ses / titreşim:** tutununca döngü sesi (`spiralLoopCue`, sabit perde) ve `SpiralOrbit` sürekli titreşim; tersine tutunmada ve çevrilmede tek seferlik. Cue'lar şimdilik boş. Döngü sesinin durması için sahnedeki `PlayerAudioController.sfxStopChannel` atanmalı.
-- **Görsel:** `UI/SpiralNode` shader'ı (merkez nokta + tek Arşimet çizgisi, 3 tur). Ters dönen spiral (`Node-SpiralReversing`) ayrı görsel kullanır: `UI/SpiralNodeReversing` / `Mat_SpiralNodeReversing`, A2 "Vasarely Kanatları" (5 burulmuş kanat, #04586c / #f1e6c7). Orada `_Curl` = 1 − `ReverseProgress`: tutundukça kanatlar düzleşir, çevrilmede düz kanatlardır, sonra `rewindDuration` (0.4 sn) içinde ters yöne sarılır; bırakınca da aynı hızla sarılır. Açı script'ten sürülür, hit-stop ve pause'da durur. Bağlı değilken `targetSpeed / idleReferenceRadius` (3) rad/sn döner.
+- **Görsel:** `UI/SpiralNode` shader'ı (merkez nokta + tek Arşimet çizgisi, 3 tur; çizgi ve nokta kobalt `#2343c8`, zemin `#eeeac7`. 2026-12-07'ye kadar çizgi turuncuydu, oyuncunun kollarıyla karışıyordu). Ters dönen spiral (`Node-SpiralReversing`) ayrı görsel kullanır: `UI/SpiralNodeReversing` / `Mat_SpiralNodeReversing`, A2 "Vasarely Kanatları" (5 burulmuş kanat, #04586c / #f1e6c7). Orada `_Curl` = 1 − `ReverseProgress`: tutundukça kanatlar düzleşir, çevrilmede düz kanatlardır, sonra `rewindDuration` (0.4 sn) içinde ters yöne sarılır; bırakınca da aynı hızla sarılır. Açı script'ten sürülür, hit-stop ve pause'da durur. Bağlı değilken `targetSpeed / idleReferenceRadius` (3) rad/sn döner.
 - **Test odası:** `RoomNew-SpiralTest` (roomId 97, `TestRooms` sahnesinde x −480, slingshot test odasının yanında): kaldırıcı, duvar kopması, fırlatıcı, zıt yönlü zincir, tersine tutunma, ters dönen spiral; karşılaştırma için fırlatıcı ile zincir arasında bir normal node (x −2). Hepsi yerden tutunulur (zeminden 8 birim). Oraya başlamak için `LevelBootstrapper.startingRoom`.
 - **Level tasarımı:** dönüş diski ip boyu kadar yarıçaplıdır; tutunulabilecek en uzak mesafe `NodeDetector.detectionRadius` (NewScene'de 10, varsayılan 15) olduğundan yaklaşık 10.5 birimlik (varsayılanla 15.5) bir daire boş kalmalı, ya da duvarın kancayı koparması bilinçli olmalı.
 
 ### Oda kırpması (yalnızca görsel)
 
-Node halkaları (yarıçap 10) duvarların arkasında çizildiği için duvarın ötesindeki boşluğa, yani komşu odaya taşabiliyordu. `RoomClippedRenderer` (`Player/Nodes/`), halkanın renderer'ına odasının `RoomBounds` dünya dikdörtgenini `_RoomClipRect` olarak yazar (MPB Get→Set; `SpiralNode`'un değerleri korunur). `CircularRings`, `CircularRotationRing`, `SpiralNode` ve `SpiralNodeReversing` shader'ları `RoomClip.cginc` ile dikdörtgen dışını siler; kenardan içeri `_RoomClipSoftness` (0.25 birim) boyunca söner. Bileşen yoksa varsayılan dev dikdörtgen hiçbir şeyi kırpmaz. Yeni bir halka renderer'ı eklenirse bileşen de eklenmeli: `Circle-BG`, `Node-Moving`, spiral prefab'ları ve halkayı kendi içinde tanımlayan oda prefab'ları taşıyor. Oda sınırı bulunamazsa bir kez uyarır ve kırpmaz.
+Node halkaları (yarıçap 10) duvarların arkasında çizildiği için duvarın ötesindeki boşluğa, yani komşu odaya taşabiliyordu. `RoomClippedRenderer` (`Player/Nodes/`), halkanın renderer'ına odasının `RoomBounds` dünya dikdörtgenini `_RoomClipRect` olarak yazar (MPB Get→Set; `SpiralNode`'un değerleri korunur). `CircularRings`, `CircularRotationRing`, `SpiralNode` ve `SpiralNodeReversing` shader'ları `RoomClip.cginc` ile dikdörtgen dışını siler; kenardan içeri `_RoomClipSoftness` (0.25 birim) boyunca söner. Bileşen yoksa varsayılan dev dikdörtgen hiçbir şeyi kırpmaz. Yeni bir halka renderer'ı eklenirse bileşen de eklenmeli: `Circle-BG`, `Node-Moving`, spiral prefab'ları ve halkayı kendi içinde tanımlayan oda prefab'ları taşıyor. Oda sınırı bulunamazsa bir kez uyarır ve kırpmaz. Bileşendeki `clipToRoom` kapatılırsa o halka kırpılmaz ve komşu odaya taşar (bilinçli taşma, node başına seçilir).
 
 ### Halka birleşmesi (yalnızca görsel)
 
@@ -152,6 +159,41 @@ Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birle
   - Dış halkalar zaten saydama söndüğünden, az örtüşen çiftlerde (20 birim civarı) birleşme çok hafiftir.
   - Dönen node'un ilerleme halkası yanındaki daha büyük bir halkaya bağlanırsa, büyüğün sahiplendiği bölgede ilerleme görünmez (bugün hiçbir odada komşusu yok).
   - Üç ve daha fazla halkanın kesiştiği noktada küçük bir süreksizlik olabilir (smooth-min sıraya bağlı).
+
+### Saat node'u (yalnızca görsel ve ses)
+
+`Assets/Prefab/New/Clock/` altındaki 8 saatin kanca node'u saatin kadranındadır. Collider (yarıçap 0.5), `Grapple` katmanı ve `NodeDetector` kuralları öteki node'larla aynıdır. Plan: [`../saat-node-dalga-plani.md`](../saat-node-dalga-plani.md).
+
+- **Kadran halkası:** `Node/Circle-BG` ölçeği 3.66 (kadran yarıçapı 1.5 birim); renk dizisi kadranı doldurur, Roma rakamları üstünde durur. Kalıcı menzil halkası yoktur.
+- **Tik:** `ClockPendulum.Ticked` sarkaç her uca vardığında (+1 sağ, -1 sol) gelir; uç sayımı `ClockPendulumMath.CountTicks`. Mantel ve Alarm'ın görünen sarkacı yok: boş `Ticker` objesinde `amplitude` 0, `period` 2 (1 sn'de bir tik).
+- **Menzil dalgası:** `ClockRangePulse` (saat kökünde) her tikte `RangePulse/Wave0–2` havuzundan bir quad'ı node merkezinden yayar; çalışma anında obje üretilmez, hepsi doluysa en yaşlısı yeniden başlar. Menzil `NodeDetector.DetectionRadius`'tan okunur. `ClockRangePulse.shader` (stil A): mürekkep konturlu pirinç halka, ease-out cubic, menzilde ×1.4 kalınlık ve `#FFE08A`, sonra söner. Ayarlar `Clock/ClockPulseSettings.asset` (0.85 sn yayılma + 0.25 sn sönme, 0.3 birim).
+- **Güvenli yarıçap (GA1, 9 Aralık 2026; plan [`../saat-guvenli-alan-plani.md`](../saat-guvenli-alan-plani.md)):** dalga her zaman menzile değil, "asılı kalırsan ölmezsin" yarıçapına yayılır: `ClockAcidMath.SafeGrabRadius = clamp(node.y − asidinÖlümÜstü − oyuncuYarıBoyu, 0, menzil)`. İp boyu tutunma anındaki uzaklığa sabitlendiği için (`SwingingState.InitializePendulum`) node'dan `d` uzakta tutunanın en alçak noktası `node.y − d`; alan yöne bağlı değil, bir daire. `asidinÖlümÜstü` = saatin asidindeki `DeathZone` collider'ının `bounds.max.y` (`ClockAcidSink.TryGetDeathTop`; görünen yüzey değil, oda 27'de ≈ −3,1). Oyuncu yarı boyu `Start`'ta `PlayerHealth` collider'ından okunur (bugün 0,5), bulunamazsa `playerHalfHeightFallback`. Yarıçap her karede yeniden okunur (`_Radius`), yani dalga yayılırken saat inerse hedef de küçülür; shader değişmedi, quad menzile göre ölçeklenir. Saatin altında asit yoksa yarıçap = menzil (eski davranış). Yarıçap `minSafeRadius`'un altındaysa yeni dalga atılmaz (tutunma dalgası J4 de). **Gösterge, kural değil:** tutunma kuralı ve menzil aynı; ölümcül ama tutunulabilir halka (güvenli yarıçap ile menzil arası) artık gösterilmez. Tutunduktan sonra da saat iner, dairenin içinden tutunan `(güvenliYarıçap − d) / iniş hızı` sn sonra asite girer.
+- **Bilinen sınırlar (güvenli yarıçap):** çift kanca kapsanmıyor (yay fiziği, hesap uymaz); ters yerçekimi kapsanmıyor (asılma noktası node'un üstünde, formül normal yerçekimini varsayar); editördeki `ClockDropPreview` güvenli yarıçapı çizmiyor.
+- **Sıralama:** `RangePulse` kendi `SortingGroup`'u ile (`sortAtRoot`, Background -30) saatin grubundan (Background -40) ayrıdır: dalga saat gövdelerinin üstünde, platformların ve oyuncunun altındadır. Quad'lar `RoomClippedRenderer` ile odanın dışına taşmaz.
+- Hit-stop'ta dalga donar; oda uyuyunca dalgalar silinir.
+- **Tik sesi:** `ClockTickAudio` her tikte saatin cue'sunu (`Assets/Audio/SO/Clocks/Clock-Tick-*`, SFX grubu, düzey 0.35) SFX kanalından 2B çalar; "tak" perdesi ×0.92. Düzey oyuncunun node'a uzaklığıyla: menzil (10) içinde tam, 30 birimde ve ötesinde hiç çalmaz (`ClockPulseMath.TickVolume`). Titreşim yok. Klipler uzun kayıtlardan kesilmiş tek tiklerdir (`Tick_*_One.wav`, bkz. [`../ses-kunyesi-saatler.md`](../ses-kunyesi-saatler.md)).
+- **His katmanı (`ClockJuice`, saat kökünde; değerler `ClockPulseSettings.asset`'te):**
+
+  | | Ne | Ne zaman | Değer |
+  |---|---|---|---|
+  | J1 | Kadran halkası nabzı | her tik | ölçek ×1.08, 0.18 sn (`ClockPulseMath.Bump`, `FairyJuiceMath.PopScale` eğrisi) |
+  | J2 | `Visual` geri tepmesi | her tik | 0.03 birim aşağı, yay sertlik 400 / sönüm 22 |
+  | J3 | Dalga menzile varınca parlama | yayılma bitince | 0.06 sn, halka rengi beyaza %40 (`_Flash`) |
+  | J4 | Tutunma vurgusu | kanca node'a tutununca (`IGrabReactive`) | sarkaç genliği ×1.6 (0.12 sn'de çıkar, 1.2 sn'de söner; `ClockPendulum.Swell`), bir tik ×1.41 ses ve ×1.12 perde, tik beklemeden bir dalga |
+  | J5 | Bırakınca nabız | kol node'u bırakınca | J1 ile aynı |
+
+  Güvenli alan değerleri (`ClockPulseSettings.asset`, `ClockPulseSettingsSO` "Güvenli alan"):
+
+  | Alan | Değer | Anlam |
+  |---|---|---|
+  | `minSafeRadius` | 0,3 | bunun altında yeni dalga yok |
+  | `playerHalfHeightFallback` | 0,5 | oyuncu yarı boyu okunamazsa |
+  | `bottomTickEvery` | 2 | dipte her kaçıncı tikte dalga (0 = hiç) |
+
+  Kamera sarsıntısı, hitstop ve titreşim yok. Mantel/Alarm'da görünen sarkaç olmadığı için J4'ün genlik kısmı görünmez.
+- **İnen saat (`ClockDrop`, saat kökünde, `PlatformController` ile):** oda geçerliyken ve oyuncu kontrol sahibiyken saat `dropDistance` birimi `duration` saniyede doğrusal iner (`ClockPulseMath.DropOffset`), dipte durur (`ClockRangePulse.Silenced = true`). Dipte tikler artık tamamen susmaz: her `bottomTickEvery`. (2) tikte bir dalga atılır (`ClockPulseMath.BottomTickEmits`), yalnız güvenli yarıçap `minSafeRadius` üstündeyse; asitte duran saatin yarıçapı ≈ 0 olduğu için dalgasız kalır. Oda 27'de asidin üstünde duran GrandfatherA, GothicWood, Alarm dipte ≈ 3,3 / 3,8 / 4,3 yarıçaplı dalga atar. Tik sayacı `Silenced` değişince (respawn dahil) sıfırlanır; tutununca atılan dalga her zaman sürer. Kanca node'una her tutunuşta çalar (`ClockJuice.OnGrabbed` → `ClockDrop.Ring`: çalma cue'su, sarkaç ×2 savrulma 1.5 sn, dalga). Kanca node'u saatle iner. Hit-stop'ta durur; ölümde baştan başlar. Editörde `ClockDropPreview`: yol, bitiş diski ve süresi, asite giriş çentiği ("asit X sn"), sahne overlay'inde zaman kaydırıcısı ve hayalet saatler.
+- **Asite batış:** `ClockAcidSink`, ayrıntı [`hazards.md`](hazards.md) "Batan saat".
+- **Test düzeni:** `RoomNew-ClockTest` (oda 106, `TestRooms.unity`), 8 saat, 5–27 sn.
 
 ## Tunable'lar (`PlayerStats.asset`)
 
@@ -212,4 +254,4 @@ Sahnedeki `NodeDetector`: `detectionRadius` 10, `minimumDotProduct` 0.5.
 
 ## Testler
 
-`ArmShapeMathTests`, `FullRotationTrackerTests`, `SpiralDriveMathTests`, `SpiralReverseCounterTests`, `SwingRulesTests`, `SlingshotRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`. Kurallar: [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md).
+`ArmShapeMathTests`, `ClockPendulumMathTests`, `ClockPulseMathTests`, `FullRotationTrackerTests`, `SpiralDriveMathTests`, `SpiralReverseCounterTests`, `SwingRulesTests`, `SlingshotRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`. Kurallar: [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md).

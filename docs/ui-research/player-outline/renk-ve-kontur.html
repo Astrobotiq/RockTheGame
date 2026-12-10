@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Spiral rengi + oyuncu konturu — adaylar</title>
+<style>
+  body { margin: 0; background: #1b1a1f; color: #eeeac7; font: 15px/1.45 "Segoe UI", sans-serif; }
+  header { padding: 28px 40px 8px; }
+  h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: .02em; }
+  h2 { margin: 36px 40px 6px; font-size: 20px; }
+  p.note { margin: 0 40px 14px; max-width: 980px; color: #bdb9a0; }
+  .grid { display: flex; flex-wrap: wrap; gap: 22px; padding: 0 40px 20px; }
+  figure { margin: 0; background: #26252b; padding: 10px 10px 12px; border-radius: 4px; }
+  canvas { display: block; image-rendering: pixelated; width: 480px; height: 360px; }
+  figcaption { margin-top: 8px; font-weight: 600; }
+  figcaption small { display: block; font-weight: 400; color: #a9a58f; margin-top: 2px; max-width: 470px; }
+  code { color: #ffd166; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Spiral node rengi + oyuncu konturu</h1>
+  <p style="margin:0;color:#bdb9a0">Oyun kamerası ortho 12, CRT 480×360, birim başına ~15 CRT pikseli. Kareler 240×180 çizildi ve 2 kat büyütüldü. Arka plan "Shapes" kâğıt zemini. Karakter elle çizilmiş bir yer tutucu: pembe gövde, turuncu kollar (<code>#FF6736</code>), sarı taç.</p>
+</header>
+
+<h2>1 · Spiral çizgi rengi</h2>
+<p class="note">Şu anki <code>#ff5104</code> kol rengiyle çakışıyor. Ters dönen spiral teal (<code>#04586C</code>) olduğu için adaylar ondan da ayrışıyor. Zemin (<code>#eeeac7</code>) ve merkezdeki sarı nokta aynı kalıyor. Karakter spiralin turuncu kolunun üstünde duruyor (ekran görüntüsündeki en kötü durum).</p>
+<div class="grid" id="spirals"></div>
+
+<h2>2 · Oyuncu konturu (gövde + kollar + eller tek siluet)</h2>
+<p class="note">Kontur her parçanın ayrı ayrı değil, karakterin birleşik siluetinin çevresine çizilir. Göz, gövdenin içinde kontur almaz, kol gövdeye girdiği yerde ek çizgi oluşmaz. Her aday iki zeminde: yeni spiral rengi (S1 kobalt) ve eski turuncu (en zor durum).</p>
+<div class="grid" id="outlines"></div>
+
+<script>
+const W = 240, H = 180;
+const PAPER_BG = '#f6f0d9', GRID = 'rgba(160,140,110,0.18)';
+const SP_PAPER = '#eeeac7', DOT = '#ffd21f';
+const BODY = '#ff4fa3', BODY_D = '#c92f7c', ARM = '#ff6736', ARM_OL = '#2b1410', CROWN = '#ffd21f', EYE = '#ffffff', PUPIL = '#1d1a24', HAND = '#fff3e0';
+
+function bg(ctx) {
+  ctx.fillStyle = PAPER_BG; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = GRID;
+  for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+  ctx.fillStyle = 'rgba(120,100,80,0.22)';
+  for (let x = 20; x < W; x += 48) ctx.fillRect(x, 0, 1, H);
+  ctx.fillStyle = 'rgba(100,180,160,.5)'; ctx.fillRect(206, 30, 6, 4); ctx.fillRect(30, 140, 5, 5);
+  ctx.fillStyle = 'rgba(200,120,110,.5)'; ctx.fillRect(14, 24, 4, 4); ctx.fillRect(220, 120, 4, 4);
+}
+
+// Arşimet spirali (shader B2 ile aynı mantık): tek çizgi, kalınlık = boşluk, 3 tur, dışa doğru sönme.
+function spiral(ctx, cx, cy, R, lineCol, angle = 0) {
+  const img = ctx.getImageData(0, 0, W, H), d = img.data;
+  const turns = 3, lw = 0.5;
+  const lc = hex(lineCol), pc = hex(SP_PAPER), dc = hex(DOT);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (x + .5 - cx) / R, dy = (y + .5 - cy) / R;
+    const r = Math.hypot(dx, dy);
+    if (r > 1) continue;
+    let a = Math.atan2(dy, dx) + angle;
+    let t = r * turns - a / (2 * Math.PI);
+    let f = t - Math.floor(t);
+    let ink = f < lw ? 1 : 0;
+    let col;
+    if (r < 0.06) col = dc;
+    else col = ink ? lc : pc;
+    const fade = r < 0.4 ? 1 : Math.pow(1 - (r - 0.4) / 0.6, 0.96);
+    const i = (y * W + x) * 4;
+    d[i] = d[i] * (1 - fade) + col[0] * fade;
+    d[i + 1] = d[i + 1] * (1 - fade) + col[1] * fade;
+    d[i + 2] = d[i + 2] * (1 - fade) + col[2] * fade;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function hex(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+
+// Karakteri ayrı bir tuvale çizer (silüet maskesi için).
+function drawCharacter(ctx, x, y, nodeX, nodeY) {
+  // kollar (koyu kol konturu + turuncu kol; mevcut ArmVisual gibi)
+  const arms = [[x - 3, y - 2, nodeX - 2, nodeY], [x + 3, y - 2, x + 9, y + 3]];
+  ctx.lineCap = 'round';
+  for (const [ax, ay, bx, by] of arms) {
+    ctx.strokeStyle = ARM_OL; ctx.lineWidth = 4; line(ctx, ax, ay, bx, by);
+  }
+  for (const [ax, ay, bx, by] of arms) {
+    ctx.strokeStyle = ARM; ctx.lineWidth = 2; line(ctx, ax, ay, bx, by);
+  }
+  for (const [, , bx, by] of arms) { ctx.fillStyle = HAND; ctx.fillRect(bx - 2, by - 2, 4, 4); ctx.fillStyle = ARM_OL; ctx.fillRect(bx - 2, by + 1, 4, 1); }
+  // gövde (turuncu kıyafet + pembe yüz)
+  ctx.fillStyle = ARM; ctx.fillRect(x - 5, y + 1, 10, 6);
+  ctx.fillStyle = BODY; ctx.fillRect(x - 5, y - 7, 10, 9);
+  ctx.fillStyle = BODY_D; ctx.fillRect(x - 5, y + 1, 10, 1);
+  ctx.fillStyle = ARM; ctx.fillRect(x - 4, y + 7, 3, 2); ctx.fillRect(x + 1, y + 7, 3, 2);
+  // taç
+  ctx.fillStyle = CROWN;
+  ctx.fillRect(x - 4, y - 10, 8, 3); ctx.fillRect(x - 4, y - 12, 2, 2); ctx.fillRect(x - 1, y - 12, 2, 2); ctx.fillRect(x + 2, y - 12, 2, 2);
+  // göz
+  ctx.fillStyle = EYE; ctx.fillRect(x - 1, y - 5, 5, 4);
+  ctx.fillStyle = PUPIL; ctx.fillRect(x + 1, y - 4, 2, 2);
+}
+function line(ctx, ax, ay, bx, by) { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+
+// Silüet genişletme: maskeyi n piksel büyütür (kare ya da daire çekirdek).
+function dilate(mask, n, round) {
+  const out = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let hit = 0;
+    for (let j = -n; j <= n && !hit; j++) for (let i = -n; i <= n; i++) {
+      if (round && i * i + j * j > n * n + n * 0.5) continue;
+      const xx = x + i, yy = y + j;
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      if (mask[yy * W + xx]) { hit = 1; break; }
+    }
+    out[y * W + x] = hit;
+  }
+  return out;
+}
+
+function paintMask(ctx, mask, col, ox = 0, oy = 0) {
+  const img = ctx.getImageData(0, 0, W, H), d = img.data, c = hex(col);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const sx = x - ox, sy = y - oy;
+    if (sx < 0 || sy < 0 || sx >= W || sy >= H || !mask[sy * W + sx]) continue;
+    const i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function scene(canvas, lineCol, outline) {
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  bg(ctx);
+  const cx = 120, cy = 82, R = 92;
+  spiral(ctx, cx, cy, R, lineCol, 0.6);
+  const px = 122, py = 150;
+  // karakteri ayrı tuvale çiz, maskeyi çıkar
+  const off = document.createElement('canvas'); off.width = W; off.height = H;
+  const octx = off.getContext('2d'); octx.imageSmoothingEnabled = false;
+  drawCharacter(octx, px, py, cx - 30, cy + 40);
+  const od = octx.getImageData(0, 0, W, H).data;
+  const mask = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) mask[i] = od[i * 4 + 3] > 100 ? 1 : 0;
+  if (outline) outline(ctx, mask);
+  ctx.drawImage(off, 0, 0);
+}
+
+function fig(parent, title, sub, lineCol, outline) {
+  const f = document.createElement('figure');
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  f.appendChild(c);
+  const cap = document.createElement('figcaption'); cap.innerHTML = title + '<small>' + sub + '</small>';
+  f.appendChild(cap); parent.appendChild(f);
+  scene(c, lineCol, outline);
+}
+
+const INK = '#1d1a24';
+const SPIRALS = [
+  ['S0 · Şimdiki turuncu', 'Referans: kolların ve kıyafetin rengiyle aynı ton, karakter çizgiye karışıyor.', '#ff5104'],
+  ['S1 · Bauhaus kobalt', '<code>#2343c8</code>. Turuncuyla tamamlayıcı renk, kâğıtta güçlü. Teal ters spiralden mavi-mor tarafında ayrışıyor.', '#2343c8'],
+  ['S2 · Mürekkep', '<code>#1d1a24</code>. Kandinsky "Nokta ve Çizgi" fikrine en yakın aday. En yüksek kontrast, her renk üstünde okunur. Riski: tehlike gibi ağır okunabilir.', '#1d1a24'],
+  ['S3 · Çimen yeşili', '<code>#2f9e44</code>. Pembe ve turuncudan net ayrışıyor, sıcak sahnede taze duruyor. Teal ile aynı soğuk aileden ama daha açık ve sarımsı.', '#2f9e44'],
+  ['S4 · Mor', '<code>#5b2bb5</code>. Turuncuyla güçlü kontrast. Pembe gövdeye yakın bir aileden olduğu için gövde kenarı biraz zayıflıyor.', '#5b2bb5'],
+];
+const sp = document.getElementById('spirals');
+for (const [t, s, c] of SPIRALS) fig(sp, t, s, c, null);
+
+const OUTLINES = [
+  ['K0 · Kontur yok', 'Referans.', null],
+  ['K1 · Mürekkep 1 px', 'Birleşik siluetin çevresinde 1 CRT pikseli <code>#2b1410</code> (kol konturuyla aynı renk). En sade ve kollarla tutarlı. Koyu zeminde kaybolur.',
+    (ctx, m) => paintMask(ctx, dilate(m, 1, false), '#2b1410')],
+  ['K2 · Çıkartma (kâğıt + mürekkep)', 'İçte 1 px kâğıt beyazı, dışta 1 px mürekkep. Hem açık hem koyu zeminde okunur. Karakter "kesilip yapıştırılmış" gibi durur, Bauhaus kolajına uygun.',
+    (ctx, m) => { const a = dilate(m, 1, false), b = dilate(a, 1, true); paintMask(ctx, b, '#1d1a24'); paintMask(ctx, a, '#fff8e6'); }],
+  ['K3 · Brütal gölge', 'K1 ve sağ-alta 2 px sert mürekkep gölgesi. Karakter zeminden öne çıkar, hareket yönü ve iniş net görünür. En "brütalist" aday.',
+    (ctx, m) => { const a = dilate(m, 1, false); paintMask(ctx, a, '#1d1a24', 2, 2); paintMask(ctx, a, '#1d1a24'); }],
+];
+const ol = document.getElementById('outlines');
+for (const [t, s, f] of OUTLINES) {
+  fig(ol, t + ' — S1 zemin', s, '#2343c8', f);
+  fig(ol, t + ' — eski turuncu', 'Aynı kontur, en zor zeminde.', '#ff5104', f);
+}
+</script>
+</body>
+</html>

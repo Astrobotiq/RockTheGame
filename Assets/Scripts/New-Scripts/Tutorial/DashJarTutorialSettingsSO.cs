@@ -21,6 +21,12 @@ namespace New_Scripts.Tutorial
         [Tooltip("Kavanoz kırılıp dash bitince zamanın 1'den bekleme ölçeğine inme süresi.")]
         [SerializeField, Min(0f)] private float refillFreezeDuration = 0.08f;
 
+        [Header("Durma noktaları (dünya birimi)")]
+        [Tooltip("Yükselen oyuncu kavanozun bu kadar altına gelince zaman durur (tepeye daha önce varırsa tepede).")]
+        [SerializeField, Min(0f)] private float aimStandoff = 3f;
+        [Tooltip("Dash sonrası son node bu uzaklığa girince zaman durur (girmiyorsa tepede, menzildeyse).")]
+        [SerializeField, Min(0f)] private float nodeFreezeDistance = 9.5f;
+
         [Header("Nişan")]
         [Tooltip("Sol stick kavanoza bu kadar süre doğru kalırsa dash adımına geçilir (unscaled sn).")]
         [SerializeField, Min(0f)] private float aimConfirmTime = 0.2f;
@@ -34,6 +40,8 @@ namespace New_Scripts.Tutorial
         public float RampInDuration => rampInDuration;
         public float RampOutDuration => rampOutDuration;
         public float RefillFreezeDuration => refillFreezeDuration;
+        public float AimStandoff => aimStandoff;
+        public float NodeFreezeDistance => nodeFreezeDistance;
         public float AimConfirmTime => aimConfirmTime;
         public float AimLostGrace => aimLostGrace;
         public float AimToleranceDeg => aimToleranceDeg;

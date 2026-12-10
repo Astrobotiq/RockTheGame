@@ -8,7 +8,7 @@ Yalnız süs. Oyun bilgisi taşımaz, kendi kendine hareket etmez, öne çıkmaz
 ## Nasıl çalışır
 `NewScene` → `Main Camera/LevelBackground`: kameranın çocuğu 200×120 birimlik quad (`Background` sorting layer, order -32768). Her zoom'u örtecek kadar büyük olduğu için C# kodu yok. Desen dünya konumundan hesaplanır (`Assets/Shader/LevelBackground.cginc`).
 
-**Stil değiştirmek:** `LevelBackground`'un MeshRenderer materyali (`Assets/Material/Background/`):
+**Stil değiştirmek:** `Tools > Arka Plan Seçici` (aktif sahne; sahneyi kaydetmez, Ctrl+Z geri alır) ya da elle `LevelBackground`'un MeshRenderer materyali (`Assets/Material/Background/`):
 
 | Materyal | Shader | Görünüm |
 |---|---|---|

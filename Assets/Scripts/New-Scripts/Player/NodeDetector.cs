@@ -19,6 +19,9 @@ namespace New_Scripts.Player
         private ContactFilter2D nodeContactFilter;
         private ContactFilter2D obstacleContactFilter;
 
+        /// <summary>Kanca menzili (dünya birimi); menzili gösteren görseller buradan okur.</summary>
+        public float DetectionRadius => detectionRadius;
+
         private void Awake()
         {
             nodeContactFilter = new ContactFilter2D();

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d1514134bc4fbd41bb739b1b9a49231, type: 3}
+  m_Name: SpikeTuft
+  m_EditorClassIdentifier: Unity.2D.Tilemap.Extras::UnityEngine.RuleTile
+  m_DefaultSprite: {fileID: 21300000, guid: 9e57f671cbf22a748801ffcb7a999ca3, type: 3}
+  m_DefaultGameObject: {fileID: 0}
+  m_DefaultColliderType: 1
+  m_TilingRules:
+  - m_Id: 0
+    m_Sprites:
+    - {fileID: 21300000, guid: 9e57f671cbf22a748801ffcb7a999ca3, type: 3}
+    - {fileID: 21300000, guid: ac0fb379dd9518f42a06f8665b67724d, type: 3}
+    - {fileID: 21300000, guid: 1c3bb59b2a306f540a898c576f4360e8, type: 3}
+    - {fileID: 21300000, guid: 8c5236b74ec93a248ab5b6a6f64ef030, type: 3}
+    - {fileID: 21300000, guid: 61eca67c6f97b9241a1d9bb2d81c1fca, type: 3}
+    - {fileID: 21300000, guid: a44b4cedbe58bb840b64fe7b7538074a, type: 3}
+    m_GameObject: {fileID: 0}
+    m_MinAnimationSpeed: 0
+    m_MaxAnimationSpeed: 0
+    m_PerlinScale: 0.5
+    m_Output: 1
+    m_ColliderType: 1
+    m_RandomTransform: 4
+    m_Neighbors: 
+    m_NeighborPositions: []
+    m_RuleTransform: 0

@@ -39,6 +39,25 @@ namespace New_Scripts.Player.Visual
         private Tween[] armTweens;
         private Material bodyMaterial;
 
+        /// <summary>Taç "dash hakkı yok" rengine dönük (son çağrı <see cref="SetDashExhausted"/>); hayalete gönderilir.</summary>
+        public bool DashExhaustedShown { get; private set; }
+        /// <summary>Eller "sapan hakkı yok" rengine dönük; hayalete gönderilir.</summary>
+        public bool SlingshotExhaustedShown { get; private set; }
+        /// <summary>Renk geçişi süresi (saniye).</summary>
+        public float TransitionDuration => transitionDuration;
+
+        /// <summary>Bu el renderer'ının normal ve "sapan hakkı yok" rengi (hayalet aynısını kendi elinde kullanır).</summary>
+        public bool TryGetArmColors(SpriteRenderer renderer, out Color normal, out Color exhausted)
+        {
+            normal = exhausted = Color.white;
+            if (armRenderers == null) return false;
+            int i = System.Array.IndexOf(armRenderers, renderer);
+            if (i < 0 || i >= defaultArmColor.Count || i >= slingshotExhaustedColor.Count) return false;
+            normal = defaultArmColor[i];
+            exhausted = slingshotExhaustedColor[i];
+            return true;
+        }
+
         private void Awake()
         {
             armTweens = new Tween[armRenderers.Length];
@@ -95,6 +114,7 @@ namespace New_Scripts.Player.Visual
 
         public void SetDashExhausted()
         {
+            DashExhaustedShown = true;
             bodyTween?.Kill();
             
             if (bodyMaterial != null)
@@ -105,6 +125,7 @@ namespace New_Scripts.Player.Visual
 
         public void SetSlingshotExhausted()
         {
+            SlingshotExhaustedShown = true;
             for (int i = 0; i < armRenderers.Length; i++)
             {
                 armTweens[i]?.Kill();
@@ -120,6 +141,7 @@ namespace New_Scripts.Player.Visual
         
         public void ResetArmColors()
         {
+            SlingshotExhaustedShown = false;
             for (int i = 0; i < armRenderers.Length; i++)
             {
                 armTweens[i]?.Kill();
@@ -129,6 +151,7 @@ namespace New_Scripts.Player.Visual
         
         public void ResetBodyColor()
         {
+            DashExhaustedShown = false;
             bodyTween?.Kill();
             
             if (bodyMaterial != null)

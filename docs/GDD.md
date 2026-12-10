@@ -225,7 +225,7 @@ Bunlar için Play Mode'da oyun içi kameradan (oyuncu ve HUD dahil, `source=scre
 
 **Hayalet rakip.** Rakibini görürsün ama çarpışmaz, platformlara ve tehlikelere dokunmaz. Her oyuncunun dünyası kendine aittir.
 
-**Yarış modu.** İki oyuncu oyunun tamamını yarışarak geçer. Her odanın sonunda bir **bayrak** vardır; her oyuncu her odanın bayrağını bir kez alabilir. **3 bayrak toplayan oyuncu rakibini otomatik olarak 1 oda geriye gönderir** ve sayacı sıfırlanır; rakip ilk odadaysa ceza boşa gider. Başka bir etkileşim yoktur.
+**Yarış modu.** İki oyuncu oyunun tamamını yarışarak geçer. Her odanın sonunda bir **bayrak** vardır; her oyuncu her odanın bayrağını bir kez alabilir. **3 bayrak toplayan oyuncunun sayacı sıfırlanır.** Rakiple aynı odadaysa ya da gerideyse rakibini otomatik olarak 1 oda geriye gönderir (rakip ilk odadaysa ceza boşa gider). **Öndeyse** geri göndermez: bir sonraki dash'inin yolu rakibin dünyasında, onu bir kez öldürüp kaybolan bir diken tuzağı olur (2026-12-05 kararı, [`multiplayer-dash-tuzagi-plani.md`](multiplayer-dash-tuzagi-plani.md); kodda henüz yok). Başka bir etkileşim yoktur.
 
 **Birlikte modu.** Bayrak ve ceza olmadan, iki kişinin yalnızca yan yana oynadığı hâl. İki mod da lobide seçilir.
 

@@ -25,7 +25,9 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 | [`camera.md`](camera.md) | Takip, öne bakış, oda override'ı, konumla algılanan bölgeler, `FrameArea` çerçevesi, blend ve confiner, editör araçları | — |
 | [`touch-animation.md`](touch-animation.md) | Dekorda temasta tek seferlik animasyon (`TouchAnimationTrigger`): tabela, zincir vb. için tekrar kullanılan bileşen | — |
 | [`background.md`](background.md) | Seviye arka planı: tarama ve şekil shader'ları, kameraya bağlı quad, ayarlar | — |
+| [`player-outline.md`](player-outline.md) | Oyuncu konturu: birleşik siluet maskesi, kâğıt + mürekkep halkası, `PlayerOutline` rendering layer kuralı | UI |
 | [`clockwork.md`](clockwork.md) | Çarklı güneş makinesi (Da Vinci çizimi) ve oda süre sınırı (güneş saati): prefab, çark bağlama, ayarlar | §6.2, §8 |
+| [`flower.md`](flower.md) | Çiçek node'u: zamanlı kanca noktası, ritim ve görünüm SO'ları, Çiçek Zamanlayıcı penceresi | §5.2 |
 | [`multiplayer.md`](multiplayer.md) | Hayalet rakip, yarış ve birlikte modları, bayrak cezası, taşıyıcılar, yarış kaydı (MP 1 kodda: assembly, taşıyıcı arayüzü, mesajlar) | §9 |
 
 Her dosyada aynı bölümler var: tasarım niyeti, nasıl çalıştığı, tunable'lar (asset'teki gerçek değerler), kod yolları ve **bilinen kenar durumlar / GDD ile farklar**. Son bölüm, kodun GDD'den ayrıldığı yerleri listeler; hangisinin doğru olduğu geliştiricinin kararıdır.
@@ -34,4 +36,4 @@ Dosyalar 2026-10-05'te koda karşı doğrulandı. Kod değiştiğinde ilgili dos
 
 Henüz dosyası olmayan sistemler (gerektiğinde oluştur): oda ve geçiş sistemi (`LevelChange/`), ses, titreşim (`HapticManager`).
 
-**Test odaları** `Assets/Scenes/TestRooms.unity` sahnesinde (2026-11-30'da `NewScene`'den ayrıldı; build listesinde değil). Birinde oynamak için o sahneyi açıp `LevelBootstrapper.startingRoom`'u değiştir.
+**Test odaları** `Assets/Scenes/TestRooms.unity` sahnesinde (2026-11-30'da `NewScene`'den ayrıldı; build listesinde değil). Birinde oynamak için `Tools > Seviye Başlatıcı` penceresinde odanın yanındaki ▶ (sahneyi açar, o odadan Play; `startingRoom` değişmez, seçim `SessionState` ile `LevelBootstrapper`a gider).

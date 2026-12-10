@@ -5,9 +5,9 @@ namespace New_Scripts.Tutorial
     /// <summary>Oda 6 kavanoz tutorial'ının adımları (docs/superpowers/specs/2026-11-29-fairy-jar-design.md tablosu).</summary>
     public enum DashJarTutorialStep
     {
-        /// <summary>İpuçları gizli; oyuncu havada, hakkı bitmiş, dash'i duruyor ve kavanoz menzilde olunca başlar.</summary>
+        /// <summary>İpuçları gizli; oyuncu havada kavanoza alttan yükselirken, hakkı bitmiş, dash'i duruyor ve kavanoz menzilde olunca başlar.</summary>
         Waiting,
-        /// <summary>Zaman yavaşlıyor, yükseliş sürüyor.</summary>
+        /// <summary>Zaman yavaşlıyor, yükseliş sürüyor; kavanozun <c>AimStandoff</c> kadar altında ya da tepede durur.</summary>
         Slowing,
         /// <summary>Zaman durdu; "Aim at Jar" + LS.</summary>
         Aim,
@@ -15,7 +15,9 @@ namespace New_Scripts.Tutorial
         Dash,
         /// <summary>Oyuncu dash'te; zaman 1, ipucu yok.</summary>
         Dashing,
-        /// <summary>Kavanoz dash ile kırıldı; zaman hızla durur, "Slingshot Ready" + LT+RT.</summary>
+        /// <summary>Dash bitti, kavanoz kırık; son node rahat menzile girene (ya da tepeye) kadar zaman akar, ipucu yok.</summary>
+        Climbing,
+        /// <summary>Son node menzilde; zaman hızla durur, "Slingshot Ready" + LT+RT.</summary>
         Refilled,
         /// <summary>Bitti: zaman normale dönüyor; oturumda bir daha çalışmaz.</summary>
         Done
@@ -41,6 +43,10 @@ namespace New_Scripts.Tutorial
         public bool JarBrokenByDash;
         /// <summary>Slingshot atılacak son node kanca menzilinde.</summary>
         public bool NodeReachable;
+        /// <summary>Oyuncunun son node'a uzaklığı.</summary>
+        public float NodeDistance;
+        /// <summary>Kavanozun oyuncudan yerçekimine karşı yüksekliği: kavanoz yukarıdaysa &gt; 0.</summary>
+        public float JarRise;
         public bool AnchoredToSlingshotNode;
         /// <summary>Bir anchor son node dışında bir yerde.</summary>
         public bool AnchoredElsewhere;
@@ -115,7 +121,9 @@ namespace New_Scripts.Tutorial
                     if (input.IsDashing) { Step = DashJarTutorialStep.Dashing; break; }
                     if (ShouldAbort(input)) { Abort(); break; }
                     _rampIn += dt;
-                    if (input.VelocityAlongGravity <= 0f && RampInProgress() >= 1f) EnterAim();
+                    // Güçlü slingshot kavanozun üstüne çıkar ve dash aşağı olur: kavanozun altında dur. Zayıfsa tepede dur.
+                    bool atAimPoint = input.VelocityAlongGravity > 0f && input.JarRise <= _settings.AimStandoff;
+                    if (atAimPoint || (input.VelocityAlongGravity <= 0f && RampInProgress() >= 1f)) EnterAim();
                     break;
 
                 case DashJarTutorialStep.Aim:
@@ -140,10 +148,14 @@ namespace New_Scripts.Tutorial
                     if (input.IsDashing) break;
                     if (input.JarBrokenByDash)
                     {
-                        Step = DashJarTutorialStep.Refilled;
-                        _freeze = 0f;
+                        Step = DashJarTutorialStep.Climbing;
+                        TickClimbing(input);
                     }
                     else Abort(); // Iska: ceza yok, yeniden dener.
+                    break;
+
+                case DashJarTutorialStep.Climbing:
+                    TickClimbing(input);
                     break;
 
                 case DashJarTutorialStep.Refilled:
@@ -165,9 +177,27 @@ namespace New_Scripts.Tutorial
             TargetTimeScale = ComputeTimeScale();
         }
 
+        /// <summary>Dash sonrası yükseliş: zaman akar, son node'a dash'in bittiği yerden yetişilemese de süzülerek yaklaşılır.</summary>
+        private void TickClimbing(in DashJarTutorialInput input)
+        {
+            if (input.InSlingshot || input.AnchoredElsewhere) { Finish(ramp: false); return; }
+
+            bool atApex = input.VelocityAlongGravity <= 0f;
+            bool comfortable = input.NodeDistance <= _settings.NodeFreezeDistance;
+            if (input.AnchoredToSlingshotNode || (input.IsAirborne && input.NodeReachable && (comfortable || atApex)))
+            {
+                Step = DashJarTutorialStep.Refilled;
+                _freeze = 0f;
+                return;
+            }
+
+            // Yetişilemedi: oturumluk hakkı harcama, ölümden sonra (kavanoz yenilenince) yeniden oynasın.
+            if (!input.IsAirborne || atApex) Abort();
+        }
+
         private static bool CanStart(in DashJarTutorialInput input) =>
             input.IsAirborne && !input.HasAnyAnchor && !input.CanSlingshot && input.HasDashCharge
-            && input.JarIntact && input.JarInDashReach;
+            && input.JarIntact && input.JarInDashReach && input.JarRise > 0f && input.VelocityAlongGravity > 0f;
 
         private static bool ShouldAbort(in DashJarTutorialInput input) =>
             !input.IsAirborne || input.HasAnyAnchor || !input.HasDashCharge || !input.JarIntact || !input.JarInDashReach;

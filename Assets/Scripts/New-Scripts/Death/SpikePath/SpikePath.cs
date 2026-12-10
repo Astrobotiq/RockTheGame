@@ -110,6 +110,26 @@ namespace New_Scripts.Death
         {
             if (this != null && isActiveAndEnabled) Rebuild();
         }
+
+        // SetPoints prefab instance'ında noktaları override olarak yazar; nokta sayısı düşünce dizi dışında kalan
+        // eski m_Points.Array.data[i] kayıtları dosyada birikir. RemoveUnusedOverrides bunları da siler.
+        private void ScheduleOverrideCleanup()
+        {
+            if (Application.isPlaying || !UnityEditor.PrefabUtility.IsPartOfPrefabInstance(gameObject)) return;
+            UnityEditor.EditorApplication.delayCall -= CleanupDelayed;
+            UnityEditor.EditorApplication.delayCall += CleanupDelayed;
+        }
+
+        private void CleanupDelayed()
+        {
+            if (this == null || UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode) return;
+            // Kaydedilmeden önce override listesi eski m_Points.Array.size'ı tutar; yoksa dizi dışı kayıtlar "kullanılıyor" sayılır.
+            foreach (var edge in GetComponents<EdgeCollider2D>())
+                UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(edge);
+            var root = UnityEditor.PrefabUtility.GetOutermostPrefabInstanceRoot(gameObject);
+            if (root != null)
+                UnityEditor.PrefabUtility.RemoveUnusedOverrides(new[] { root }, UnityEditor.InteractionMode.AutomatedAction);
+        }
 #endif
 
         public void Rebuild()
@@ -123,6 +143,9 @@ namespace New_Scripts.Death
             RebuildMesh(extentOut, ExtentIn);
             RebuildColliders();
             ApplyProperties();
+#if UNITY_EDITOR
+            ScheduleOverrideCleanup();
+#endif
         }
 
         private void RebuildMesh(float extentOut, float extentIn)

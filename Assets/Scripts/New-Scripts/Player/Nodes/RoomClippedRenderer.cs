@@ -11,6 +11,10 @@ namespace New_Scripts.Player.Nodes
     public class RoomClippedRenderer : MonoBehaviour
     {
         private static readonly int RoomClipRectId = Shader.PropertyToID("_RoomClipRect");
+        private static readonly Vector4 NoClipRect = new Vector4(-100000f, -100000f, 100000f, 100000f);
+
+        [Tooltip("Kapalıysa halka odanın dışına (komşu odaya) taşar.")]
+        [SerializeField] private bool clipToRoom = true;
 
         private MaterialPropertyBlock _block;
         private bool _started;
@@ -30,6 +34,12 @@ namespace New_Scripts.Player.Nodes
 
         private void Apply()
         {
+            if (!clipToRoom)
+            {
+                Write(NoClipRect);
+                return;
+            }
+
             Room room = GetComponentInParent<Room>();
             Collider2D roomBounds = room != null ? room.RoomBounds : null;
             Bounds bounds = roomBounds != null ? roomBounds.bounds : default;
@@ -41,10 +51,15 @@ namespace New_Scripts.Player.Nodes
                 return;
             }
 
+            Write(new Vector4(bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y));
+        }
+
+        private void Write(Vector4 rect)
+        {
             Renderer target = GetComponent<Renderer>();
             _block ??= new MaterialPropertyBlock();
             target.GetPropertyBlock(_block); // SpiralNode gibi diğer yazarların değerleri korunur
-            _block.SetVector(RoomClipRectId, new Vector4(bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y));
+            _block.SetVector(RoomClipRectId, rect);
             target.SetPropertyBlock(_block);
         }
     }

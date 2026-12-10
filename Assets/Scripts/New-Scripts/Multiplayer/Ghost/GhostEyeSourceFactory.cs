@@ -41,7 +41,7 @@ namespace New_Scripts.Multiplayer.Ghost
             }
             if (player.Stats != null)
             {
-                source.Gravity = player.Stats.Gravity;
+                source.Gravity = player.Stats.SingleSwingGravity;
                 source.SwingGravity = player.Stats.SwingGravity;
                 source.SpringStiffness = player.Stats.DualSpringStiffness;
             }

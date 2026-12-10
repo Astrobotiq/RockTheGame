@@ -314,7 +314,7 @@ namespace New_Scripts.Player.States
             RefreshAnchorPoint();
             _hopTimer -= Time.fixedDeltaTime;
 
-            _currentVelocity.y += _stats.Gravity * Time.fixedDeltaTime * _context.GravitySign;
+            _currentVelocity.y -= _stats.SingleSwingGravity * Time.fixedDeltaTime * _context.GravitySign;
             _context.Velocity = _currentVelocity;
 
             if (_hopTimer <= 0f)
@@ -350,7 +350,7 @@ namespace New_Scripts.Player.States
                 ? _context.Input.LeftStick.x
                 : _context.Input.RightStick.x;
 
-            _currentVelocity.y += _stats.Gravity * Time.fixedDeltaTime * _context.GravitySign;
+            _currentVelocity.y -= _stats.SingleSwingGravity * Time.fixedDeltaTime * _context.GravitySign;
 
             // Hareketli node: node'un ivmesi ters yönde salınıma geçer (radyal kısmı aşağıdaki izdüşüm atar).
             ApplyNodeInertia();

@@ -67,7 +67,7 @@ Bir karar tereddütte kalırsa bu dört maddeye bakılır.
 | Batı tuşu (X / □) | Dash |
 | **Sol tetik** | Sol kancayı fırlat / bırak |
 | **Sağ tetik** | Sağ kancayı fırlat / bırak |
-| Sol / sağ bumper | Soldaki / sağdaki duvara tutun |
+| Sol ya da sağ bumper | Duvara tutun (ikisi de iki yöne) |
 
 Yerdeyken kanca yalnızca **sağ tetikle** atılır. Bu bilinçli bir tercih; iki tetik de havadayken çalışır.
 
@@ -76,8 +76,10 @@ Yerdeyken kanca yalnızca **sağ tetikle** atılır. Bu bilinçli bir tercih; ik
 > Nasıl çalıştığı, değerler ve koddaki farklar: [`systems/movement-core.md`](systems/movement-core.md), [`systems/grapple.md`](systems/grapple.md), [`systems/wall-movement.md`](systems/wall-movement.md).
 
 **Temel hareket**
-- **Koşma ve zıplama.** Zıplama yüksekliği bastığın süreye göre değişir. Kenardan düştükten hemen sonra hâlâ zıplayabilirsin (coyote time), zıplama tuşuna biraz erken basmak da sayılır (jump buffer).
-- **Dash.** Sol stick yönünde kısa, güçlü, yerçekimsiz bir atılma. Bir seferde **bir** hakkın var; yere inince ya da kancaya tutununca yenilenir.
+Hareket Celeste gibi oynar (2026-12-10 yeniden yazımı, [`hareket-yeniden-yazim-plani.md`](hareket-yeniden-yazim-plani.md)): süreler ve oranlar Celeste'in, uzunluklar oyunun ölçeğinde.
+- **Koşma ve zıplama.** Koşu dijitaldir ve hızlı tepki verir; yere inince momentum korunur. Tuşu erken bırakmak alçak zıplama verir. Havada stick aşağı hızlı düşüştür. Kenardan düştükten hemen sonra hâlâ zıplayabilirsin (coyote time), zıplama tuşuna biraz erken basmak da sayılır (jump buffer).
+- **Dash.** Sekiz yönde kısa, güçlü, yerçekimsiz bir atılma; yön hit-stop bitince okunur, erken basılan dash saklanır. Bir seferde **bir** hakkın var; yere inince ya da kancaya tutununca yenilenir.
+- **Dash teknikleri.** Yere değerken dash'i zıplamayla kesmek: çapraz aşağı dash'ten hyper/wavedash, yatay dash'ten super; duvar dibinde yukarı dash + zıplama wallbounce.
 
 **Kanca ailesi (oyunun kalbi)**
 - **Tek kanca (swing).** Bir tetikle en uygun kanca noktasını (node) yakalarsın ve sarkaç gibi sallanırsın. Yerdeyken kancaya doğru küçük bir sıçrama yapar, sonra sallanmaya başlarsın.
@@ -87,13 +89,13 @@ Yerdeyken kanca yalnızca **sağ tetikle** atılır. Bu bilinçli bir tercih; ik
 - **Spiral node.** Tek kancayla tutununca oyuncuyu kendi yönünde döndürür; stick hızı değiştirir ama dönüşü durdurmaz. Doğru anda bırakmak fırlatır. Ters dönen türü her 360°'de yön değiştirir.
 
 **Duvar**
-- **Tırmanma.** Bumper'ı basılı tutarak duvara tutunur ve tırmanırsın. Dayanıklılık (stamina) sınırlıdır (~6 sn), azalırken uyarı verir, yere inince dolar.
-- **Kenardan çıkma (ledge climb).** Tırmanırken köşeye gelince sol stick'i kısa süre yukarı tutarsan karakter üste çıkar.
-- **Kayma.** Duvarda en fazla ~2 sn yavaşça kayabilirsin. Kayarken zıplayabilir, tırmanabilir, dash atabilir ya da kanca fırlatabilirsin.
-- **Duvar zıplaması.** Kayarken duvardan dışarı doğru güçlü bir sıçrama; tırmanırken ise düz yukarı.
+- **Tırmanma.** Bumper'ı basılı tutarak duvara tutunur ve tırmanırsın. Dayanıklılık yapılana göre harcanır (sabit tutunma ~11 sn, yukarı tırmanma ~2.4 sn), azalırken karakter kırmızıya yanıp söner, yere inince dolar. Bitince kayarsın; hiçbir şey seni kilitlemez.
+- **Kenardan çıkma (climb hop).** Tırmanırken köşede stick yukarıysa karakter hemen üste sıçrar.
+- **Kayma.** Havada düşerken stick'i duvara doğru itince yavaş kayarsın; ~1.2 sn içinde normal düşüşe açılır. Kayarken zıplayabilir, tırmanabilir, dash atabilir ya da kanca fırlatabilirsin.
+- **Duvar zıplaması.** Duvardan dışarı güçlü bir sıçrama; duvara yakın havadayken de çalışır. Stick boşsa aynı duvara dönebilirsin (neutral jump). Tutunurken stick duvardan uzaksa duvar zıplaması, değilse düz yukarı tırmanma zıplaması; bunu hemen dışarı çevirmek dayanıklılığı geri verir.
 
 **His (game feel)**
-- Sert bir çarpmada kısa bir duraklama (hit-stop) ve gamepad titreşimi olur.
+- Dash ve slingshot fırlatışında kısa bir duraklama (hit-stop) ve gamepad titreşimi olur.
 - Dash sırasında iz bırakan gölgeler, koşarken ve inerken toz efektleri vardır.
 - Dash ve slingshot hakkı tükendiğinde karakterin rengi değişerek oyuncuyu bilgilendirir.
 
@@ -243,7 +245,7 @@ Bunlar için Play Mode'da oyun içi kameradan (oyuncu ve HUD dahil, `source=scre
 ## 10. Teknik özet
 
 - **Motor:** Unity 6000.3, URP 2D, Cysharp UniTask, DOTween, New Input System.
-- **Oyuncu:** Kinematik karakter; durum makinesi (yerde, havada, dash, swing, dual swing, slingshot, duvar tırmanma, kayma, kenar çıkma, oda geçişi).
+- **Oyuncu:** Kinematik karakter; durum makinesi (yer/hava ve duvar kayması tek durumda, dash, swing, dual swing, slingshot, tırmanma, oda geçişi).
 - **Veri:** Karakter ayarları tek bir ScriptableObject'te (`PlayerStatsSO`); ses, titreşim ve toplanabilirler de ScriptableObject tabanlı.
 - **Sinyaller:** Sistemler arası iletişim olay kanallarıyla (ScriptableObject) yapılır.
 - **Aktif kod:** `Assets/Scripts/New-Scripts/` (`RockTheGame.Runtime` ve `RockTheGame.Editor` assembly'leri). `Assets/Scripts/` altındaki diğer dosyalar eski prototiptir ve kullanılmaz.

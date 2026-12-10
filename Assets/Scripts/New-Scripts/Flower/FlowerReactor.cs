@@ -156,7 +156,7 @@ namespace New_Scripts.Flower
             float halfWidth = s.halfWidthDeg * Mathf.Deg2Rad;
             float maxYaw = s.maxYawDeg * Mathf.Deg2Rad, maxDip = s.maxDipDeg * Mathf.Deg2Rad;
             float bodyYaw = s.bodyMaxYawDeg * Mathf.Deg2Rad, bodyDip = s.bodyMaxDipDeg * Mathf.Deg2Rad;
-            float vRef = s.bodySpeedReference > 0f ? s.bodySpeedReference : (_player != null && _player.Stats != null ? _player.Stats.MoveSpeed : 10f);
+            float vRef = s.bodySpeedReference > 0f ? s.bodySpeedReference : (_player != null && _player.Stats != null ? _player.Stats.MaxRun : 10f);
             float speedScale = FlowerReactMath.SpeedScale(velocity.magnitude, vRef, s.bodySpeedFloor);
             float dt = Time.deltaTime;
 

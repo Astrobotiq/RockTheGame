@@ -6,7 +6,7 @@ namespace New_Scripts.Multiplayer
     /// </summary>
     public static class RaceProtocol
     {
-        public const ushort Version = 8; // 2: ReadyMessage (MP 7), 3: Hello.Resume (MP 8), 4: Snapshot taşıyıcı/node + DeathMessage (MPG2), 5: LeaveMessage (MPP2), 6: Snapshot.InBubble (BB6), 7: DashTrap + TrapSprung (DT2), 8: Snapshot yerçekimi + dash/sapan hakkı (HG4)
+        public const ushort Version = 9; // 9: mesaj biçimi aynı, hareket fiziği Celeste'e geçti (CM14; eski ve yeni sürüm aynı odada farklı oynar); 2: ReadyMessage (MP 7), 3: Hello.Resume (MP 8), 4: Snapshot taşıyıcı/node + DeathMessage (MPG2), 5: LeaveMessage (MPP2), 6: Snapshot.InBubble (BB6), 7: DashTrap + TrapSprung (DT2), 8: Snapshot yerçekimi + dash/sapan hakkı (HG4)
         public const int MaxPlayerNameLength = 32;
     }
 }

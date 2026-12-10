@@ -1,6 +1,6 @@
 # Bozulmamalı davranışlar
 
-*5 Kasım 2026'da geliştiriciyle yapılan soru-cevaptan derlendi. Oyuncu hareketi için yazılacak testlerin kaynağı bu liste: test, kodun bugün ne yaptığını değil, burada yazanı korur.*
+*5 Kasım 2026'da geliştiriciyle yapılan soru-cevaptan derlendi; 10 Aralık 2026'da Celeste tarzı hareket yeniden yazımı için güncellendi (v2, [`hareket-yeniden-yazim-plani.md`](hareket-yeniden-yazim-plani.md); kalkan kurallar: W6, H3, H4). Oyuncu hareketi için yazılacak testlerin kaynağı bu liste: test, kodun bugün ne yaptığını değil, burada yazanı korur.*
 
 Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabilirler. Korunan şey kuraldır. Bilinçli bir kuralı değiştirmeden önce önce bu dosya güncellenir.
 
@@ -9,9 +9,23 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | ID | Kural |
 |---|---|
 | D1 | Oyuncunun aynı anda en fazla bir dash hakkı vardır. |
-| D2 | Hak yalnızca dört durumda yenilenir: yere inmek, tek ya da çift kancaya tutunmak, launch pad ve respawn. Hyper, dash `HyperRefillDelay`'i geçtikten sonra yapıldıysa yere iniş sayılır *(1 Aralık 2026, deneme, geliştirici onayı bekliyor)*. |
+| D2 | Hak yalnızca dört durumda yenilenir: yere inmek, tek ya da çift kancaya tutunmak, launch pad ve respawn. Hyper, dash `HyperRefillDelay`'i geçtikten sonra yapıldıysa yere iniş sayılır *(1 Aralık 2026, deneme, geliştirici onayı bekliyor)*. Dash başladıktan sonraki `DashRefillCooldown` içinde yere değmek hakkı yenilemez. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 | D3 | Oyun, respawn'da olduğu gibi dash hakkı dolu başlar. |
 | D4 | Aynı dash, kare hızından bağımsız olarak her seferinde aynı mesafeyi gider. *(16 Kasım 2026)* |
+| D5 | Dash yönü 8 yönden biridir. Stick bir eksene yakınsa (yapışma açısı içinde) dash tam o eksende gider: hafif eğik stick çapraz dash vermez. Stick boşsa bakılan yön. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| D6 | Dash yönü tuşa basıldığı karede değil, hit-stop bittiği adımda okunur: tuştan hemen sonra stick'i çevirmek dash'i o yöne gönderir. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| D7 | Dash atılamayan bir anda (hak yok, hit-stop) basılan dash, buffer süresi içinde mümkün olursa atılır. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+
+## Koşu ve hava
+
+| ID | Kural |
+|---|---|
+| K1 | Koşu dijitaldir: stick eşiğin üstündeyse tam hedef hız, altındaysa sıfır. Stick'in ne kadar eğik olduğu hızı değiştirmez. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| K2 | Yatay hız hedefe ivmeyle yaklaşır (anlık değil). Havada ivme yerdekinin sabit bir katıdır; durmak da aynı ivmeyle olur. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| K3 | Hız koşu sınırının üstündeyken stick aynı yöndeyse hız yavaş söner: ileri basmak momentumu, stick'i bırakmaktan daha hızlı söndürmez. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| K4 | Yere inişte yatay hız kesilmez; sınırın üstündeyse K3'e göre söner. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| K5 | Zıplamak stick yönünde sabit bir ek yatay hız verir. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| K6 | Düşerken stick yerçekimi yönüne basılıysa düşüş sınırı daha yüksektir (hızlı düşüş); ters yerçekiminde aynalı. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 
 ## Swing
 
@@ -36,15 +50,20 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 
 | ID | Kural |
 |---|---|
-| W1 | Tırmanma dayanıklılığı yere değmeden toplam ~6 sn'dir. |
-| W2 | Dayanıklılık yalnızca yere inmek, launch pad ve respawn ile dolar; duvar zıplaması doldurmaz. Hyper, dash `HyperRefillDelay`'i geçtikten sonra yapıldıysa yere iniş sayılır *(1 Aralık 2026, deneme, geliştirici onayı bekliyor)*. |
+| W1 | Dayanıklılık yapılana göre harcanır: sabit tutunmak yavaş (~11 sn), yukarı tırmanmak hızlı (~2.4 sn), tırmanma zıplaması bütçenin dörtte biri. Aşağı inmek ve kaymak harcamaz. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| W2 | Dayanıklılık yalnızca yere inmek, launch pad ve respawn ile dolar; duvar zıplaması doldurmaz (W14 iadesi hariç). Hyper, dash `HyperRefillDelay`'i geçtikten sonra yapıldıysa yere iniş sayılır *(1 Aralık 2026, deneme, geliştirici onayı bekliyor)*. |
 | W3 | Tırmanırken kanca atılamaz, kayarken atılabilir. |
-| W4 | Kayarken zıplamak kayma süresini yeniler; iki duvar arasında duvar zıplaması zinciri bilerek serbesttir. |
-| W5 | Tırmanırken zıplamak düz yukarı, kayarken zıplamak duvardan dışarı atar. |
-| W6 | Köşeden çıkmak için stick'i kısa süre (0.1 sn) yukarı tutmak gerekir. |
+| W4 | İki duvar arasında duvar zıplaması zinciri bilerek serbesttir; kayma zorla düşürmediği için (W11) yenilenecek bir kayma hakkı yoktur. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| W5 | Tutunurken stick duvardan uzaksa zıplama duvardan dışarı atar; stick boş, yukarı ya da duvara doğruysa düz yukarı atar (tırmanma zıplaması, dayanıklılık harcar). Kayarken ve havada (W7) zıplama hep dışarı atar. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 | W7 | Havadayken duvar `WallJumpCheckDistance` içindeyse zıplamak, temas ve stick yönü olmadan, yükselirken de duvardan dışarı atar; daha uzaktan zıplamak duvar zıplaması değildir. *(16 Kasım 2026)* |
 | W8 | Duvara varmadan önce, buffer süresi içinde basılan zıplama, duvara varınca duvar zıplaması olur. *(16 Kasım 2026)* |
 | W9 | Kayarken stick'i duvardan çekip hemen zıplamak duvar zıplamasıdır; duvarın dibinde dikey zıplama olmaz. *(16 Kasım 2026)* |
+| W10 | Tutunma tuşu iki bumper'dan herhangi biridir; hangi tarafın bumper'ı olduğu fark etmez. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| W11 | Kayma oyuncuyu zorla düşürmez. Kayma yavaş başlar, sürdükçe normal düşüşe doğru hızlanır; yere inmek ve tutunmak bu süreyi doldurur. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| W12 | Dayanıklılık bitince tırmanılamaz ve karakter duvardan kayar; tutunma kilidi yoktur. Yere inene kadar dayanıklılık dolmaz. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| W13 | Duvar zıplamasında stick yatay basılıysa kısa süre yatay girdi duvardan dışarı zorlanır; stick boşsa zorlama yoktur ve oyuncu aynı duvara geri dönebilir (neutral jump). *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| W14 | Tırmanma zıplamasından sonraki kısa süre içinde duvardan uzağa basmak zıplamayı duvar zıplamasına çevirir ve o zıplamanın harcadığı dayanıklılığı geri verir. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| W15 | Tutunurken duvarın tepesine varan oyuncu (stick yukarı ya da yukarı tırmanırken) otomatik olarak üste sıçrar (climb hop). Sıçrama sırasında kontrol elden alınmaz: dash ve kanca iptal eder. Tepesi tehlikeli duvardan sıçranmaz. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 
 ## Toleranslar
 
@@ -55,14 +74,12 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 
 ## Havaya giriş
 
-Yerçekimi çarpanları `PlayerStats.asset`'ten okunur; korunan şey hangi girişin hangi kuralı kullandığıdır ([`movement-core.md`](systems/movement-core.md) tablosu).
+Yerçekimi değerleri `PlayerStats.asset`'ten okunur. v2'de bütün girişler aynı yerçekimi kuralını kullanır; girişler yalnızca başlangıç hızında ve zıplama tutmasında ayrılır ([`movement-core.md`](systems/movement-core.md) tablosu).
 
 | ID | Kural |
 |---|---|
-| H1 | Yerden zıplamada yükseklik tuşa bağlıdır: basılı tutmak tam zıplama ve tepede kısa asılı kalma verir, erken bırakmak yükselişi keser. Düşüş hızlıdır. *(16 Kasım 2026)* |
-| H2 | Tek kanca bırakınca ve launch pad'den fırlayınca yükseliş zıplama tuşundan bağımsız olarak kesik, düşüş hızlıdır; tepede asılı kalma yoktur (spiral node hariç: SP5, SP8). *(16 Kasım 2026)* |
-| H3 | Zıplama boost'u olan hareketli yüzeyden zıplamada yükseliş tuştan bağımsızdır ve H2'dekinden yumuşaktır; tepede asılı kalma yoktur. *(16 Kasım 2026)* |
-| H4 | Dash bitince yerçekimi sabittir: tuş, yükseliş ya da düşüş fark etmez, düşüş de hızlanmaz. *(16 Kasım 2026)* |
+| H1 | Zıplama yüksekliği tuştan bağımsızdır: dokunmak ve basılı tutmak aynı tam zıplamayı verir; yerden, coyote, duvar ve tırmanma zıplamalarında. `ShortHopEnabled` açıkken yerine tuşa bağlı kısa zıplama geçer. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| H2 | Bütün havaya girişlerde yerçekimi aynı kuraldır (zıplama, yürüyerek düşme, kanca bırakışı, slingshot, launch pad, dash sonu, boost'lu yüzey). Girişler yalnızca başlangıç hızında ve zıplama tutmasında ayrılır; tuş hiçbir girişte yerçekimini değiştirmez. Tek istisna SP8. Boost'lu yüzeyden zıplamada yüzey hızı yine eklenir. *(10 Aralık 2026, v2: 16 Kasım'daki üç ayrı çıkış kuralı kararı geliştirici onayıyla kaldırıldı; eski H3 ve H4 buraya katıldı)* |
 
 ## Hareketli node
 
@@ -87,7 +104,7 @@ Yerçekimi çarpanları `PlayerStats.asset`'ten okunur; korunan şey hangi giri�
 | SP2 | Spiralin tersine giderek tutunan oyuncu yavaşlar, durur ve spiral yönüne döner; dönüş anlık değildir. *(17 Kasım 2026)* |
 | SP3 | Stick spiralin hızını değiştirir ama dönüşü durdurmaz, çevirmez. *(17 Kasım 2026)* |
 | SP4 | Spiral oyuncuyu bir yüzeye bastırırsa kanca kopar; oyuncu takılı kalmaz. *(17 Kasım 2026)* |
-| SP5 | Spiralden tek kancayı bırakınca oyuncu, SP8 dışında normal tek kanca bırakışıyla (H2) havaya geçer. *(20 Kasım 2026)* |
+| SP5 | Spiralden tek kancayı bırakınca oyuncu H2'nin ortak kuralıyla havaya geçer; SP8 ayrıca geçerli. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 | SP6 | Çift kancada motor çalışmaz; aynı spirale iki kol normal slingshot'tır. *(17 Kasım 2026)* |
 | SP7 | Ters dönen spiral, tutunurken kendi yönünde `reverseEveryDegrees` (360°) dönünce yön değiştirir ve tutundukça her seferinde tekrarlar; bırakınca ilk yönüne döner. Normal spiral hiç yön değiştirmez. *(17 Kasım 2026)* |
 | SP8 | Spiralden tetiği bırakarak çıkış, bırakış hızından hızlıdır (spin teğetinde itme + kısa süre havada fren yok). Yalnızca spiral node'a özel; kopma, çift kanca, slingshot ve respawn'da verilmez; spinin tersine ya da çok yavaşken verilmez. *(20 Kasım 2026)* |
@@ -103,7 +120,7 @@ Ters yerçekimi `PlayerController.GravitySign` ile ([`gravity.md`](systems/gravi
 | G3 | Tavanda tam zıplama normal tam zıplamayla aynı yüksekliği verir; tavana inmek dash hakkını yeniler. |
 | G4 | Yerdeyken yön dönerse coyote işler, tamponlu zıplama korunur, hiçbir hak yenilenmez; karşı yüzeye çarpmak yükselişi keser. |
 | G5 | Ters yerçekiminde duvarda kayma yerçekimi yönüne, duvar zıplaması duvardan dışarı ve yerçekimine karşıdır. |
-| G6 | Kenar duvarın alt ucundadır; çıkış için stick yerçekimine karşı tutulur; duvardayken yön dönerse duvarda kalınır. |
+| G6 | Kenar duvarın alt ucundadır ve climb hop (W15) yerçekimine karşı, aynalı çalışır; duvardayken yön dönerse duvarda kalınır. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 | G7 | Ters yerçekiminde durgun tutunan oyuncu node'un üstünde dinlenir ve stick ekran-yönlü iter (sağ sağa). Stick bırakılmadıkça dönüş yönü yerçekimi değişse de aynı kalır. |
 | G8 | Sallanırken yön dönerse ip kopmaz, sarkaç yeni yöne salınır; hafif eğik yüzeye çarpınca inilir, dik yüzeyde kanca kopar. |
 | G9 | Bölgeye girince hız korunur, yalnızca çekim yönü değişir. |
@@ -126,8 +143,10 @@ Deneme: yerde çapraz aşağı dash + zıplama (`HyperEnabled` ile kapatılır).
 | HY4 | Havadan gelen çapraz aşağı dash yere değince zıplamak da hyper'dır (wavedash); gecikme dolduysa dash, slingshot ve stamina yenilenir. |
 | HY5 | Yerde değilken, yatay ve düz aşağı dash'te hyper olmaz. |
 | HY6 | Ters yerçekiminde hyper aynalanır (stick çapraz yukarı). |
-| HY7 | Hyper uçuşu yerde bitince yatay hız o adımda stick × koşu hızıdır; hyper mesafesi kare hızından bağımsızdır. |
+| HY7 | Hyper uçuşu yerde bitince yatay hız korunur ve K3'e göre söner (K4); hyper mesafesi kare hızından bağımsızdır. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 | HY8 | `HyperEnabled` kapalıyken hyper olmaz. |
+| HY9 | Yerde yatay dash sırasında zıplamak super'dır: yatayda dash'ten hızlı sabit bir hız, dikeyde normal zıplama. Hak kuralları HY3 ile aynı. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
+| HY10 | Duvarın yanında yukarı dash sırasında zıplamak wallbounce'tur: duvardan dışarı ve normal zıplamadan yüksek; ters yerçekiminde aynalı. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 
 ## Kavanoz
 
@@ -147,9 +166,8 @@ Peri ve cam kavanoz ([`collectibles.md`](systems/collectibles.md), tasarım: [`.
 
 ## Testler
 
-`Assets/Tests/PlayMode/`: `DashRulesTests`, `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`, `GravityRulesTests`, `FairyJarRulesTests`, `HyperRulesTests`. D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre bantları (W1'in ~6 sn'si) `PlayerStatsSanityTests`'te. Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
+`Assets/Tests/PlayMode/`: `DashRulesTests`, `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`, `GravityRulesTests`, `FairyJarRulesTests`, `HyperRulesTests`; K1–K6 için `MovementRulesTests` (CM15'te yazılacak). **v2 kuralları henüz test edilmiyor:** mevcut testlerin bir kısmı eski kuralları ölçüyor ve CM15'te yeniden yazılacak (liste `hareket-yeniden-yazim-plani.md` §5.1). D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre bantları `PlayerStatsSanityTests`'te (v2'de his bütçesi bantlarına dönüşecek). Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
 
 ## Henüz kural olmayanlar
 
-- **Çift kanca bırakma yerçekimi:** Kancadan çıkış kuralları 16 Kasım 2026'da kararlaştırıldı (H2, L5, `feel-notlari.md`). Çift kanca bırakınca sabit 1× kuralı H4 ile aynı ama ayrıca test edilmiyor.
 - **Dayanıklılık uyarısı:** Son saniyelerde uyarı isteniyor ama henüz yok ve biçimi seçilmedi (`TASKS.md`). Eklenince buraya kural olarak girer.

@@ -27,7 +27,7 @@ Kanca bir tetikleyici değil, **basılı tutulan** bir eylem: tetik eşiği `Inp
 - **Normal node prefab'ı:** `Assets/Prefab/New/Node/Node-Normal.prefab` (Grapple katmanı, `SpriteRenderer` + `CircleCollider2D`, çocuk `Circle-BG` halka prefab'ı). `RoomNew.prefab`'ın iki node'u ve varyantların kendi eklediği `Circle (n)` node'ları bu prefab'ın örnekleri (2026-12-09); prefab'daki değişiklik hepsine yansır. Saat node'ları ve `Room/Test/` odalarındaki node'lar ayrı.
 - Tutunma anlıktır: mermi ya da uçuş süresi yok. Kol çizimi (`ArmVisual`: turuncu, koyu dış çizgili kalın kol; omuzlar gövdede ±0,3; havada boşta yaylı ve gevşek, yana açık sarkan açık eldiven; yerdeyken kol zeminde sürünür ve hızın gerisinde kalır (sol kol yerdeyken sol stiği izlemez, sağ kol sağ stikle nişan alabilir); tutununca node'a 0,1 sn'de uzanıp yumruğa dönen eldiven) yalnızca görsel; ip çizimi yok. Eldiven sprite'ları `Assets/Sprites/Arm/Glove_Open.png` (elin dışı), `Glove_OpenPalm.png` (avuç içi), `Glove_Closed.png` ve `Glove_WallGrip.png` (duvarda tutma anı, parmaklar yandan duvara kıvrılır) (26×26, 24 PPU, pivot kol ucu; ChatGPT çizimi, promptlar `docs/prompts/el-gorsel-promptlari.md`). Havadaki açık el yerçekimine göre yukarı bakınca avuç içi, aşağı bakınca dışı görünür; yatay civarında (±0,2) önceki görünüm kalır (`ArmShapeMath.ShowPalm`). Duvarda ve yerde hep elin dışı. Havada başparmak hep gövdeye (içeri) bakar: aynalama (`flipY`) kola ve elin yukarı/aşağı bakmasına bağlıdır (sol kol yukarıdayken aynalı, sağ kol aşağıdayken aynalı) ve yatayda, avuç içi/dışı değişimiyle aynı anda döner; el tepeden ya da dipten geçerken sıçramaz. Yerde sürünen elin başparmağı yukarıdadır (sol kol aynalı). Duvarda aynalama duvar yönünden gelir. `TargetVisualizer` her iki stick için o an seçilecek node'u nişangâhla gösterir.
 - **Tutunan kolun şekli** (yalnızca çizim, fizik aynı; `../kol-gorseli-plani.md`, sayılar başlangıç tahmini, `ArmVisualSettingsSO`). `ArmVisual` hesabını oyuncudan değil `ArmPose`'dan okur (`ReadPose` tek okuma yeri; hayalet de aynı yapıyı dolduracak, HG3). Serbest kol Bezier'dir; tutunan kol düz çizgi + dik kayma (`sin(πs)`, iki uçta sıfır), uzanma sırasında birinden ötekine geçer. El hep anchor'dadır; eldiven kolun son parçasına bakar.
-  - **Gerilim sarkması** (tek kanca): yük `v⊥²/L + g·cos` (g = `|Gravity|`), `g × TensionReference` (2.5) ile 1 olur. Gevşekken kol yerçekimine doğru sarkar (`SagPerLength` 0.13 × boy, tavan `SagMax` 0.95), az sönümlü yayla (180 / 9) gerilip seker. Dik ipte sarkma yok; ters yerçekiminde aynalı.
+  - **Gerilim sarkması** (tek kanca): yük `v⊥²/L + g·cos` (g = `SingleSwingGravity`), `g × TensionReference` (2.5) ile 1 olur. Gevşekken kol yerçekimine doğru sarkar (`SagPerLength` 0.13 × boy, tavan `SagMax` 0.95), az sönümlü yayla (180 / 9) gerilip seker. Dik ipte sarkma yok; ters yerçekiminde aynalı.
   - **Sürüklenme yayı:** kolun ortası hızın gerisinde kalır (`BowPerSpeed` 0.05, tavan `BowMax` 0.6, 4 birimden uzun kolda küçülür; yay 120 / 9).
   - **Gevşek kol** (çift kanca): ip boyu `PlayerController.ArmRopeLength`'ten (`DualSwingingState` yazar, çıkarken siler). Sarkma `sqrt(gevşeklik·L) × 0.55 + (1 − gerilim) × 0.05 L`, tavan `SlackSagMax` 1.8.
   - Sapan ve diğer durumlarda sarkma yok.
@@ -44,13 +44,13 @@ Bu asimetri bilinçli bir tercih (GDD §5.1).
 
 ### Tek kanca (`SwingingState`)
 
-- İp boyu tutunma anında sabitlenir. Yerçekimi normal `Gravity` (−32); `SwingGravity` burada **kullanılmıyor**.
+- İp boyu tutunma anında sabitlenir. Yerçekimi `SingleSwingGravity` (32; CM5'e kadar türetilmiş `Gravity` −32, hareket yerçekimi `CoreGravity` ayrıldı); `SwingGravity` burada **kullanılmıyor**.
 - Her fizik adımında hız ipe teğet olacak şekilde izdüşürülür, oyuncu tekrar ip boyuna oturtulur.
 - Pompalama `SwingForceMultiplier` ile teğet hıza eklenir. `MaxSwingSpeed × ActiveSpeedMultiplier` üstüne pompalayarak çıkılamaz, ama yerçekimiyle bu sınır aşılabilir (sınır yalnızca girdinin eklenmesini engeller).
 - Girişte dash hakkı ve taç rengi yenilenir.
 - **Çarpışma:** Oyuncunun kendi kutusuyla (1x1) BoxCast. Çarpılan yüzey yataydan en fazla `MaxWallAngle` (45°) eğikse karakter yere iner (`NormalState`, yerde). Daha dikse kanca kopar ve karakter havaya geçer.
 - Swing sırasında dash ve duvara tutunma yok.
-- **Bırakma:** tetik bırakılınca `AirEntry.SwingRelease()`. Bu modda yükselirken hep `JumpEndEarlyGravityMultiplier` (3×), düşerken `FallGravityMultiplier` (1.5×) uygulanır; apex hang yok. Yani swing'den yukarı fırlayış zıplama tuşundan bağımsız ve hızla söner.
+- **Bırakma:** tetik bırakılınca `AirEntry.SwingRelease()`. Havada ortak tek yerçekimi kuralı (H2), zıplama tutması yok. **Kanca uçuşu** (KA2, 2026-12-10): `MaxRun` üstündeki yatay hız stick boşken de ileriyken de `GrappleFlightReduce` (20 b/sn²) ile söner (`RunMath.GrappleFlightStep`); ters stick normal fren yapar; hız `MaxRun`'a inince, yere inince ya da başka duruma geçince normal hava kuralı. Çift kancada iki tetiği birden bırakmak (`AirEntry.DualRelease`), sapan çıkışı, çiçek bırakışı ve spiral çıkışı (fren tutması bittikten sonra) da kanca uçuşudur; çarpışmayla kopma değildir. Plan: [`../kanca-ayar-plani.md`](../kanca-ayar-plani.md).
 
 ### Çift kanca (`DualSwingingState`)
 
@@ -58,7 +58,7 @@ Bu asimetri bilinçli bir tercih (GDD §5.1).
 - Fizik farklı: iki ip birer **tek yönlü yay**. Yalnızca gerildiğinde (`mesafe > ip boyu`) `DualSpringStiffness` ve `DualSpringDamping` ile çeker, gevşekken hiçbir şey yapmaz. Yerçekimi `SwingGravity` (25), yani tek kancadan daha hafif.
 - Pompalama iki stick'in X ortalaması × `DualSwingForceMultiplier`. Hız sınırı yok.
 - Durum yalnızca `Velocity`'yi hesaplar; pozisyonu `PlayerController.FixedUpdate` içindeki `KinematicPhysicsHandler.Move` ilerletir. (2026-11-14'e kadar durum pozisyonu da kendisi set ediyordu, hareket adım başına iki kez uygulanıyordu.)
-- Bir tetik bırakılırsa diğer kolla tek kancaya döner (hop yapmadan). İkisi birden bırakılırsa `AirEntry.Fall()`: sabit yerçekimi, değişken zıplama çarpanları yok.
+- Bir tetik bırakılırsa diğer kolla tek kancaya döner (hop yapmadan). İkisi birden bırakılırsa `AirEntry.DualRelease()`: tek yerçekimi kuralı, kanca uçuşu.
 - Çarpışmada açı kuralı tek kancayla aynı (`MaxWallAngle`), ama arama oyuncu kutusuyla değil `DualSwingCollisionRadius` (0.4) daireyle yapılıyor.
 - Girişte dash hakkı yenilenir ama taç rengi sıfırlanmaz. Tek kancadan geçildiği için pratikte zaten sıfırlanmış olur.
 
@@ -69,8 +69,8 @@ Bu asimetri bilinçli bir tercih (GDD §5.1).
 - **Girişte hak harcanır** (`UseSlingshot`, kollar "tükendi" rengine döner). Gerilme sırasında tetikler bırakılsa bile hak gider.
 - **Gerilme (anticipation):** `SlingshotAnticipationDuration` boyunca node'un tersine `SlingshotAnticipationSpeed` hızla geri çekilir.
 - **Fırlatma:** kamera hedefe atlar (`OnSlingshotLaunch`), ses çalar, `NotifyImpact` → hit-stop (`HitStopDuration`) + kamera sarsıntısı + titreşim. Sonra hız `SlingshotLaunchDuration` içinde ease-out ile `MaxSlingshotSpeed`'e çıkar. Yön, **girişteki konumdan node'a** doğru sabittir.
-- Asset'te `SlingshotLaunchDuration` 0.01, fizik adımı 0.02: fırlatma tek adımda tam hıza ulaşır ve aynı adımda havaya (`NormalState`) geçer. Ease-out pratikte devre dışı.
-- **Çıkış:** `AirEntry.SlingshotLaunch(SlingshotGrappleLockout)`. Tek kanca bırakışıyla aynı kural: yükselirken hep 3×, düşerken 1.5×, apex hang yok, **zıplama tuşundan bağımsız** (16 Kasım 2026). Eskiden A basılıyken 1× + apex hang veriyordu; geliştirici "slingshot'tan sonra tuşu basılı tutup daha uzun havada kalmak saçma" dedi. Erken bırakma (gerilme sırasında iki tetik bırakılırsa) da aynı kuralı kullanır. Yatay hız hava kontrolüyle söner: stick boşsa `AirDrag` 20 birim/sn², stick ileri basılıysa hedef 10'a `AirAcceleration` 40 ile iner.
+- Asset'te `SlingshotLaunchDuration` 0.01, fizik adımı 1/60 ≈ 0.0167: fırlatma tek adımda tam hıza ulaşır ve aynı adımda havaya (`NormalState`) geçer. Ease-out pratikte devre dışı.
+- **Çıkış:** `AirEntry.SlingshotLaunch(SlingshotGrappleLockout)`. Tek kanca bırakışıyla aynı kural: yükselirken hep 3×, düşerken 1.5×, apex hang yok, **zıplama tuşundan bağımsız** (16 Kasım 2026). Eskiden A basılıyken 1× + apex hang veriyordu; geliştirici "slingshot'tan sonra tuşu basılı tutup daha uzun havada kalmak saçma" dedi. Erken bırakma (gerilme sırasında iki tetik bırakılırsa) da aynı kuralı kullanır. Yatay hız kanca uçuşuyla söner (yukarıda, tek kanca "Bırakma").
 - **Yenilenme:** yere inmek, slingshot yenileyici toplanabilir ([`collectibles.md`](collectibles.md)), launch pad ([`platforms.md`](platforms.md)) ve respawn. Kancaya tutunmak yenilemez.
 
 ### Hareketli node
@@ -126,7 +126,7 @@ Bu asimetri bilinçli bir tercih (GDD §5.1).
 Tasarım: [`../spiral-node-tasarimi.md`](../spiral-node-tasarimi.md). Kurallar SP1–SP8. Çıkış hızı: [`../spiral-cikis-hizi.md`](../spiral-cikis-hizi.md).
 
 - **Kontroller:** normal tek kanca gibi tutunulur. Stick spinin teğeti yönünde iterse hızlanır, tersine iterse yavaşlar (±`SpiralInputInfluence`, 0.4), ama dönüşü asla durdurmaz ya da çevirmez.
-- **Bırakış (SP5, SP8):** tetik bırakılınca, motor çalışmışsa, node etkinse ve oyuncu spin yönünde en az `SpiralExitMinSpeedRatio` (0.5) × hedef hızla gidiyorsa: teğete `SpiralExitBoost` (6) eklenir ve `AirEntry.SpiralRelease` ile havaya geçilir; `SpiralExitHoldTime` (0.45 sn) boyunca `AirDrag`/`AirOverspeedReduce` uygulanmaz (stick'le hızlanma ve ters basma çalışır), yerçekimi H2 ile aynı. Aynı anda iz açık kalır (`NormalState.IsInAirBrakeHold`), spiral `_Glow` darbesi, `SpiralRelease` titreşimi (0.12 sn) ve `spiralReleaseCue` (boş). Kapılar tutmazsa (hop, spinin tersi, yavaş) normal `SwingRelease`. Kopma, çarpışma, çift kanca ve respawn bu yoldan geçmez.
+- **Bırakış (SP5, SP8):** tetik bırakılınca, motor çalışmışsa, node etkinse ve oyuncu spin yönünde en az `SpiralExitMinSpeedRatio` (0.5) × hedef hızla gidiyorsa: teğete `SpiralExitBoost` (6) eklenir ve `AirEntry.SpiralRelease` ile havaya geçilir; `SpiralExitHoldTime` (0.45 sn) boyunca havadaki fren (`RunMath.IsBraking`) uygulanmaz (stick'le hızlanma ve ters basma çalışır), yerçekimi H2 ile aynı. Aynı anda iz açık kalır (`NormalState.IsInAirBrakeHold`), spiral `_Glow` darbesi, `SpiralRelease` titreşimi (0.12 sn) ve `spiralReleaseCue` (boş). Kapılar tutmazsa (hop, spinin tersi, yavaş) normal `SwingRelease`. Kopma, çarpışma, çift kanca ve respawn bu yoldan geçmez.
 - **Motor:** yalnızca tek kancada, hop bittikten sonra. Her adımda yerçekimi aynen eklenir, sonra `SwingingState` pompalama ve `MaxSwingSpeed` sınırı yerine node'a göre teğet hızı hedefe (`targetSpeed`, 32, × stick × `ActiveSpeedMultiplier`) yaklaştırır: spin yönünde altındaysa `SpiralDriveAccel` (60), tersine gidiyorsa `SpiralOpposeAccel` (45), üstündeyse fazla hız korunur (`SpiralOverspeedDecay` 0). İki ivme de |`Gravity`| (32) üstünde olduğu için spiral her ip boyunda tam tur attırır (`PlayerStatsSanityTests` korur). İp boyu tutunma anındaki mesafedir.
 - **Tersine tutunma:** oyuncu yavaşlar, durur ve spiral yönüne döner (−25 b/sn'den ~0.6 sn). Anlık değildir.
 - **Takılma:** tutunma çarpışması yalnızca radyal düzeltmeyi tarar; spiral oyuncuyu bir duvara bastırınca teğet hareket sessizce durur. Bu yüzden spiralde her adım gerçekleşen teğet hız komutla karşılaştırılır; art arda `SpiralBlockedSteps` (3) adım `SpiralBlockedRatio` (0.25) altında kalırsa kanca kopar (SP4).
@@ -200,7 +200,7 @@ Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birle
 | Alan | Değer | Okuyan |
 |---|---|---|
 | `SwingForceMultiplier` | 28 | tek kanca |
-| `MaxSwingSpeed` | 28 | tek kanca (spiralde kullanılmaz) |
+| `MaxSwingSpeed` | 32 | tek kanca (spiralde kullanılmaz); 2026-12-10 KA2'de 28'den |
 | `SwingCollisionRadius` | 0.5 | hiçbir yer (ölü alan; tek kanca artık oyuncu kutusunu kullanıyor) |
 | `MaxWallAngle` | 45 | tek + çift kanca |
 | `SwingGravity` | 25 | **yalnızca** çift kanca |
@@ -214,12 +214,13 @@ Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birle
 | `MovingNodeCarryDecayTime` | 0.6 | bırakışta taşınan yatay hızın sıfıra indiği süre (sn); 0 = sönmez |
 | `MovingNodeInertia` | 0.6 | node ivmesinin salınıma geçen oranı (tek + çift kanca) |
 | `MovingNodeMaxPivotAccel` | 60 | ataletin hesaplandığı node hızının değişim sınırı (b/sn²) |
-| `MaxSlingshotSpeed` | 65 | |
+| `MaxSlingshotSpeed` | 73 | 2026-12-10 KA2'de 65'ten |
+| `GrappleFlightReduce` | 20 | kanca uçuşu: kancadan çıkınca sınır üstü yatay hızın sönmesi (b/sn²) |
 | `SlingshotLaunchDuration` | 0.01 | bir fizik adımından kısa |
 | `SlingshotGrappleLockout` | 0.25 | çıkıştan sonra tekrar kanca atılamayan süre |
 | `SlingshotAnticipationDuration` / `Speed` | 0.1 / 10 | |
 | `HitStopDuration` | 0.2 | fırlatma anı (dash ile ortak) |
-| `SpiralDriveAccel` / `SpiralOpposeAccel` | 60 / 45 | spiral motoru; ikisi de \|`Gravity`\|'den büyük olmalı |
+| `SpiralDriveAccel` / `SpiralOpposeAccel` | 60 / 45 | spiral motoru; ikisi de `SingleSwingGravity`'den büyük olmalı |
 | `SpiralInputInfluence` | 0.4 | stick'in hedef hızı değiştirme oranı (< 1) |
 | `SpiralOverspeedDecay` | 0 | hedefin üstündeyken yavaşlama; 0 = fazla hız korunur |
 | `SpiralExitBoost` / `SpiralExitHoldTime` / `SpiralExitMinSpeedRatio` | 6 / 0.45 / 0.5 | spiral çıkışı (SP8; 2026-11-20 gamepad: 4 / 0.3 yavaş kaldı): teğet itme, frensiz süre, eşik |
@@ -244,7 +245,7 @@ Sahnedeki `NodeDetector`: `detectionRadius` 10, `minimumDotProduct` 0.5.
 
 1. **Yerden yalnızca sağ tetik:** bilinçli tercih (GDD §5.1).
 2. **Kancadan üç çıkış, üç farklı yerçekimi.** Tek kanca bırakışında yükselirken her zaman 3× (tuştan bağımsız). Slingshot çıkışı da 3× (16 Kasım 2026'dan beri tuştan bağımsız). Dual swing bırakışında sabit 1×. Tek kurala indirmeme kararı bilinçli (`feel-notlari.md`). Tam tablo: [`movement-core.md`](movement-core.md).
-3. **Slingshot fırlatma eğrisi fiilen yok.** `SlingshotLaunchDuration` (0.01) fizik adımından (0.02) kısa olduğu için ease-out tek adımda bitiyor.
+3. **Slingshot fırlatma eğrisi fiilen yok.** `SlingshotLaunchDuration` (0.01) fizik adımından (≈0.0167) kısa olduğu için ease-out tek adımda bitiyor.
 4. **Slingshot hakkı gerilme başında harcanıyor.** Gerilme sırasında vazgeçmek hakkı geri vermez.
 5. **GDD "dönen node hız patlaması verir" diyor.** Kodda bu, 1.2 sn boyunca yalnızca tek kanca sarkaç hız sınırının yükselmesi + tek seferlik ×1.2 hız. Hız patlaması prefab'ı hiçbir odada yok; sahnede kullanılan tek dönen node kapı açıyor.
 6. **`OncePerNode` ölünce sıfırlanmıyor.** Ölmeden önce bir kez tamamlanan node, respawn'dan sonra tekrar tetiklenmez. Kapı açan node için bu sorun olmayabilir; bkz. [`death-respawn.md`](death-respawn.md).

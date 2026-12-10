@@ -4,7 +4,7 @@ using UnityEngine;
 namespace New_Scripts.Player.Visual
 {
     /// <summary>
-    /// Duvar dayanıklılığı uyarısı: tırmanırken kalan süre <c>StaminaWarningThreshold</c> altına inince karakterin gövdesi
+    /// Duvar dayanıklılığı uyarısı: tırmanırken kalan süre <c>ClimbTiredThreshold</c> altına inince karakterin gövdesi
     /// kırmızıya yanıp söner (Celeste gibi). Mantık <see cref="StaminaFlashState"/>'te, burası onu her karede sürer ve
     /// sonucu <see cref="PlayerColorController.SetFlash"/> ile shader'a yazar. Unscaled zaman: hitstop/pause'da da akar.
     /// Değerler <c>PlayerStatsSO.StaminaFlash*</c> alanlarında (başlangıç önerisi; gamepad ile ayarlanır).

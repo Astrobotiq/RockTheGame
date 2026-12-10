@@ -332,11 +332,11 @@ namespace New_Scripts.Player.Visual
                 Velocity = player.Velocity,
                 IsGrounded = player.IsGrounded,
                 WallDirection = player.PhysicsHandler.ClingingWallDirection,
-                IsClimbing = player.CurrentState is WallClimbingState,
+                IsClimbing = player.CurrentState is ClimbState,
                 GravitySign = gravity,
                 Hold = hold,
                 // Tek kanca Gravity ile, çift kanca SwingGravity ile sallanır.
-                TensionGravity = hold == ArmHold.Dual ? player.Stats.SwingGravity : Mathf.Abs(player.Stats.Gravity),
+                TensionGravity = hold == ArmHold.Dual ? player.Stats.SwingGravity : player.Stats.SingleSwingGravity,
                 RopeLength = player.ArmRopeLength(arm) ?? 0f,
                 SpringStiffness = player.Stats.DualSpringStiffness,
             };

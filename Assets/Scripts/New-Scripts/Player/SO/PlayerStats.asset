@@ -12,33 +12,62 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de61224961244f29b83b181de1b81f08, type: 3}
   m_Name: PlayerStats
   m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Player.PlayerStatsSO
-  MoveSpeed: 10
-  JumpHeight: 4
-  TimeToApex: 0.5
-  CelesteVariableJump: 0
-  VarJumpTime: 0.2
+  CelesteScale: 1.1428572
+  MoveXThreshold: 0.3
+  MaxRun: 12.857143
+  RunAccel: 142.85715
+  RunReduce: 57.14286
+  AirMult: 0.65
+  JumpSpeed: 15.000001
+  JumpHoldTime: 0.2
+  CoreGravity: 128.57144
+  HalfGravThreshold: 5.714286
+  JumpHBoost: 5.714286
+  MaxFall: 22.857143
+  FastMaxFall: 34.285717
+  FastMaxAccel: 42.857143
+  ShortHopEnabled: 1
+  EndDashSpeed: 22.857143
+  EndDashUpMult: 0.75
+  DashBufferTime: 0.08
+  DashRefillCooldown: 0.1
+  DashAxisSnapAngle: 30
+  WallSlideStartMax: 2.857143
+  WallSlideTime: 1.2
+  ClimbUpSpeed: 6.4285717
+  ClimbDownSpeed: 11.428572
+  ClimbMaxStamina: 110
+  ClimbUpCost: 45.454544
+  ClimbStillCost: 10
+  ClimbJumpCost: 27.5
+  ClimbTiredThreshold: 20
+  ClimbJumpBoostTime: 0.2
+  WallJumpForceTime: 0.16
+  WallJumpHSpeed: 18.57143
+  ClimbHopX: 14.285715
+  ClimbHopY: 17.142859
+  ClimbHopForceTime: 0.2
+  SuperJumpH: 37.14286
+  SuperWallJumpSpeed: 22.857143
+  SuperWallJumpH: 24.285715
+  SuperWallJumpVarTime: 0.25
+  SingleSwingGravity: 32
   SwingGravity: 25
   SwingInitialBoost: 5
   SwingForceMultiplier: 28
   SwingStickReleaseThreshold: 0.2
-  MaxSwingSpeed: 28
+  MaxSwingSpeed: 32
   SwingCollisionRadius: 0.5
   MaxWallAngle: 45
-  TerminalVelocity: -32
-  AirControlMultiplier: 1
-  AirAcceleration: 60
-  AirDrag: 24
-  AirOverspeedReduce: 20
-  MomentumDecay: 5
+  GrappleFlightReduce: 20
   WallSpeedRetentionTime: 0.06
   DashDistance: 5
-  DashDuration: 0.14
+  DashDuration: 0.15
   DashImpactMultiplier: 0.5
-  DashEndMomentumMultiplier: 0.34
   DashMaterialSpeedMultiplier: 0.5
   SlingshotSwapMinSpeed: 20
   HyperEnabled: 1
-  HyperSpeedX: 36
+  HyperSpeedX: 46.428574
   HyperJumpYMultiplier: 0.5
   HyperRefillDelay: 0.08
   HyperMinAxis: 0.3
@@ -46,30 +75,17 @@ MonoBehaviour:
   MovingNodeCarryDecayTime: 0.6
   MovingNodeInertia: 0.6
   MovingNodeMaxPivotAccel: 60
-  MaxSlingshotSpeed: 65
+  MaxSlingshotSpeed: 73
   SlingshotLaunchDuration: 0.01
   SlingshotGrappleLockout: 0.25
   SlingshotAnticipationDuration: 0.08
   SlingshotAnticipationSpeed: 12
-  ClimbSpeed: 8
-  WallJumpForce: {x: 11, y: 14}
-  ClimbVerticalJumpVelocity: 14
-  MaxWallStamina: 6
-  StaminaWarningThreshold: 1.5
   StaminaFlashHzAtThreshold: 7
   StaminaFlashHzAtZero: 12
   StaminaFlashAmount: 0.7
   WallSnapRaycastDistance: 2
   WallSnapSafetyOffset: 0.02
   WallClimbContactTolerance: 0.15
-  LedgeClimbHoldTime: 0.1
-  LedgeClimbSafetyOffset: 0.05
-  LedgeClimbDuration: 0.2
-  WallSlideMaxSpeed: 3
-  WallSlideFriction: 10
-  WallSlideJumpForce: {x: 11, y: 13}
-  MaxWallSlideTime: 2
-  WallJumpInputLockoutTime: 0.1
   WallJumpCheckDistance: 0.125
   DualSpringStiffness: 40
   DualSpringDamping: 5.5
@@ -77,10 +93,6 @@ MonoBehaviour:
   DualSwingCollisionRadius: 0.4
   HitStopDuration: 0.05
   NodeCoincidenceThreshold: 0.5
-  FallGravityMultiplier: 1.5
-  JumpEndEarlyGravityMultiplier: 3
-  ApexThreshold: 3.5
-  ApexHangGravityMultiplier: 0.5
   CoyoteTimeDuration: 0.1
   JumpBufferDuration: 0.1
   CeilingCornerCorrection: 0.25

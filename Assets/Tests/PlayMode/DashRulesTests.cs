@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 
 namespace RockTheGame.Tests.PlayMode
 {
-    /// <summary>docs/bozulmamali-davranislar.md D1, D2 ve D4.</summary>
+    /// <summary>docs/bozulmamali-davranislar.md D1–D7.</summary>
     public class DashRulesTests : PlayerRuleTestBase
     {
         [UnityTest]
@@ -29,6 +29,8 @@ namespace RockTheGame.Tests.PlayMode
             Player.UseDash();
 
             yield return LandOnFloor();
+            // D2 v2: dash'ten sonraki DashRefillCooldown içinde değmek yenilemez; yerde durulursa bekleme bitince yenilenir.
+            yield return WaitFixedSteps(Mathf.CeilToInt(Player.Stats.DashRefillCooldown / Time.fixedDeltaTime) + 1);
 
             Assert.IsTrue(Player.HasDashCharge);
         }
@@ -131,6 +133,94 @@ namespace RockTheGame.Tests.PlayMode
 
             AssertInAir();
             Assert.IsFalse(Player.HasDashCharge);
+        }
+
+        // ---- v2 (CM15) ----
+
+        [UnityTest]
+        public IEnumerator D3_Respawn_StartsWithDashCharge()
+        {
+            Player.UseDash();
+            Assert.IsFalse(Player.HasDashCharge);
+
+            yield return ResetPlayerAt(Origin);
+
+            Assert.IsTrue(Player.HasDashCharge, "respawn (ve oyun başı) dash hakkı dolu");
+        }
+
+        /// <summary>Dash'i aynı karede başlatır (Update beklemeden), hit-stop bitince ilk dash adımına kadar bekler.</summary>
+        private IEnumerator DashAndWaitFirstStep(Vector2 stick, Vector2? stickDuringHitStop = null)
+        {
+            Input.LeftStick = stick;
+            Input.IsDashPressed = true;
+            ApplyInputNow();
+            Input.IsDashPressed = false;
+            Assert.IsInstanceOf<DashState>(Player.CurrentState, "Dash baslamadi");
+            if (stickDuringHitStop.HasValue) Input.LeftStick = stickDuringHitStop.Value;
+
+            yield return WaitForHitStopEnd();
+            yield return WaitFixedSteps(1);
+            Assert.IsInstanceOf<DashState>(Player.CurrentState, "dash hala surmeli");
+        }
+
+        [UnityTest]
+        public IEnumerator D5_SlightlyTiltedStick_DashesExactlyOnTheAxis()
+        {
+            yield return DashAndWaitFirstStep(new Vector2(1f, 0.25f)); // ~14°: yapışma açısı içinde
+
+            Assert.AreEqual(0f, Player.Velocity.y, 1e-3f, $"çapraz olmamalı, hız {Player.Velocity}");
+            Assert.AreEqual(Player.Stats.DashSpeed, Player.Velocity.x, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator D5_NeutralStick_DashesFacingDirection()
+        {
+            float facing = Player.FacingDirection.x;
+            yield return DashAndWaitFirstStep(Vector2.zero);
+
+            Assert.AreEqual(0f, Player.Velocity.y, 1e-3f);
+            Assert.AreEqual(facing * Player.Stats.DashSpeed, Player.Velocity.x, 0.01f, "bakılan yön");
+        }
+
+        [UnityTest]
+        public IEnumerator D6_StickTurnedDuringHitStop_DashGoesThere()
+        {
+            Assert.Greater(Player.Stats.HitStopDuration, 0f, "bu test hit-stop ister");
+            yield return DashAndWaitFirstStep(Vector2.right, stickDuringHitStop: Vector2.up);
+
+            Assert.AreEqual(0f, Player.Velocity.x, 1e-3f, $"basış anındaki yön değil, hız {Player.Velocity}");
+            Assert.AreEqual(Player.Stats.DashSpeed, Player.Velocity.y, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator D7_DashPressedWithoutCharge_FiresWhenChargeArrivesWithinBuffer()
+        {
+            yield return WaitForAir();
+            Player.UseDash();
+
+            yield return PressDash();
+            AssertInAir("hak yokken dash atılmamalı");
+
+            Player.ResetDash();
+            yield return null;
+            yield return null;
+
+            Assert.IsInstanceOf<DashState>(Player.CurrentState, "buffer'daki dash hak gelince atılmalı");
+        }
+
+        [UnityTest]
+        public IEnumerator D7_BufferExpires_LateChargeDoesNotDash()
+        {
+            yield return WaitForAir();
+            Player.UseDash();
+
+            yield return PressDash();
+            yield return new WaitForSeconds(Player.Stats.DashBufferTime + 0.1f);
+            Player.ResetDash();
+            yield return null;
+            yield return null;
+
+            AssertInAir("buffer bitmişti");
         }
     }
 }

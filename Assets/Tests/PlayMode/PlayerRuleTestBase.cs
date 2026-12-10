@@ -31,6 +31,10 @@ namespace RockTheGame.Tests.PlayMode
         protected PlayerController Player { get; private set; }
         protected FakeInput Input { get; private set; }
 
+        // Testlerdeki zıplamalar tuşa dokunarak yapılır ve tam zıplama bekler: kısa zıplama testte kapalı
+        // (açık halini AirEntryRulesTests.H1_ShortHopEnabled_ReleasedIsLower ölçer), sonunda asset'in değeri geri yüklenir.
+        private bool _shortHopEnabled;
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {
@@ -50,6 +54,9 @@ namespace RockTheGame.Tests.PlayMode
             Assert.IsNotNull(inputField, "PlayerController.Input alani bulunamadi");
             inputField.SetValue(Player, Input);
 
+            _shortHopEnabled = Player.Stats.ShortHopEnabled;
+            Player.Stats.ShortHopEnabled = false;
+
             yield return WaitForHitStopEnd();
             yield return ResetPlayerAt(Origin);
         }
@@ -57,6 +64,7 @@ namespace RockTheGame.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            Player.Stats.ShortHopEnabled = _shortHopEnabled;
             Input.Clear();
             foreach (var go in _spawned)
                 if (go != null) Object.Destroy(go);
@@ -170,7 +178,18 @@ namespace RockTheGame.Tests.PlayMode
         // yardımcı coroutine'den dönüş de bir kare (dolayısıyla fizik adımı) harcayabilir.
 
         /// <summary>Update'i beklemeden o anki durumun girdisini işler.</summary>
-        protected void ApplyInputNow() => Player.CurrentState.UpdateState();
+        protected void ApplyInputNow()
+        {
+            // PlayerController.Update'teki dash basış mandalı (D7 buffer'ı): durum doğrudan çağrılınca da işlesin.
+            if (Input.IsDashPressed)
+            {
+                var field = typeof(PlayerController).GetField("<DashBufferTimer>k__BackingField",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.IsNotNull(field, "PlayerController.DashBufferTimer alani bulunamadi");
+                field.SetValue(Player, Player.Stats.DashBufferTime);
+            }
+            Player.CurrentState.UpdateState();
+        }
 
         /// <summary>Var olan node'a sag kolla ayni anda tutunur: araya kare ve fizik adimi girmez.</summary>
         protected void GrabNowWithRight(GameObject node)
@@ -262,14 +281,24 @@ namespace RockTheGame.Tests.PlayMode
         {
             SpawnWall(Player.PlayerRigidbody.position.x + WallTouchOffset);
             Input.IsRightBumperHeld = true;
-            yield return WaitForState<New_Scripts.Player.States.WallClimbingState>();
+            yield return WaitForState<New_Scripts.Player.States.ClimbState>();
         }
 
         protected IEnumerator SlideOnRightWall()
         {
             SpawnWall(Player.PlayerRigidbody.position.x + WallTouchOffset);
             Input.LeftStick = Vector2.right;
-            yield return WaitForState<New_Scripts.Player.States.WallSlidingState>();
+            yield return WaitForWallSlide();
+        }
+
+        /// <summary>Kayma CM9'dan beri NormalState'in bayrağı (W11), ayrı durum değil.</summary>
+        protected IEnumerator WaitForWallSlide()
+        {
+            float deadline = Time.unscaledTime + Timeout;
+            while (!Player.IsWallSliding && Time.unscaledTime < deadline)
+                yield return null;
+
+            Assert.IsTrue(Player.IsWallSliding, $"Duvarda kaymaya baslanmadi; durum {Player.CurrentState.GetType().Name}");
         }
 
         protected IEnumerator TouchLaunchPad()

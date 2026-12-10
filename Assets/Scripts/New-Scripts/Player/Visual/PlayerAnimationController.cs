@@ -105,8 +105,8 @@ namespace New_Scripts.Player.Visual
 
             animator.SetBool(IsSwingingHash, currentState is SwingingState || currentState is DualSwingingState);
             animator.SetBool(IsDashingHash, isDashing);
-            animator.SetBool(IsWallClimbingHash, currentState is WallClimbingState);
-            animator.SetBool(IsWallSlidingHash, currentState is WallSlidingState);
+            animator.SetBool(IsWallClimbingHash, currentState is ClimbState);
+            animator.SetBool(IsWallSlidingHash, currentState is NormalState { IsWallSliding: true });
             animator.SetBool(IsGravityFlippingHash, _gravityVisual != null && _gravityVisual.IsFlipping);
         }
 

@@ -4,19 +4,18 @@ using UnityEngine;
 namespace New_Scripts.Player.States
 {
     /// <summary>
-    /// Karakterin duvara tutunma, tirmanma, duvardan ziplama limitlerini ve yuzey hizalama (snap) islemlerini ScriptableObject uzerinden yoneten durum sinifi.
+    /// Duvara tutunma (Celeste StClimb; W1, W10, W12): iki bumper'dan herhangi biri basılıyken tutulur, stick dijital
+    /// yukarı/aşağı ClimbUpSpeed/ClimbDownSpeed, dayanıklılık yapılana göre harcanır (ClimbMath). Bitince düşer, kilit yok.
     /// </summary>
-    public class WallClimbingState : IPlayerState
+    public class ClimbState : IPlayerState
     {
         private readonly PlayerController context;
         private readonly PlayerStatsSO stats;
         private readonly int wallDirection; 
         
-        private bool warningTriggered;
-        private float ledgeClimbTimer;
         private bool isLedgeDetected;
 
-        public WallClimbingState(PlayerController context, int wallDirection)
+        public ClimbState(PlayerController context, int wallDirection)
         {
             this.context = context;
             this.stats = context.Stats;
@@ -26,7 +25,6 @@ namespace New_Scripts.Player.States
         public void EnterState()
         {
             context.PhysicsHandler.ClingingWallDirection = wallDirection;
-            warningTriggered = context.CurrentWallStamina <= stats.StaminaWarningThreshold;
             context.Velocity = Vector2.zero; 
             
             Vector2 direction = wallDirection == -1 ? Vector2.left : Vector2.right;
@@ -54,59 +52,30 @@ namespace New_Scripts.Player.States
 
         public void UpdateState()
         {
-            context.ConsumeWallStamina(Time.deltaTime);
-
-            if (!warningTriggered && context.CurrentWallStamina <= stats.StaminaWarningThreshold)
-            {
-                warningTriggered = true;
-                // Ileride UI barini kirmizi yapip yanip sondurmek istersen cagriyi buraya ekleyebilirsin.
-            }
-
-            if (context.CurrentWallStamina <= 0f)
-            {
-                context.TransitionToState(new NormalState(context, Vector2.zero,
-                    AirEntry.WallDrop(CurrentCarrierVelocity(), wallClimbLockout: 0.5f)));
-                return;
-            }
-
-            // Check ledge climb
-            var ledgeResult = context.CheckLedge(wallDirection);
-            isLedgeDetected = ledgeResult.LedgeDetected;
-            if (isLedgeDetected)
-            {
-                // Stick ekran-yönlü; kenardan çıkış yerçekimine karşı yöndedir (ters yerçekiminde stick aşağı).
-                if (context.Input.LeftStick.y * context.GravitySign > 0.5f)
-                {
-                    ledgeClimbTimer += Time.deltaTime;
-                    context.LedgeHoldTimerProgress = ledgeClimbTimer;
-                    if (ledgeClimbTimer >= stats.LedgeClimbHoldTime)
-                    {
-                        context.TransitionToState(new LedgeClimbState(context, context.PlayerRigidbody.position, ledgeResult.ClimbTarget));
-                        return;
-                    }
-                }
-                else
-                {
-                    ledgeClimbTimer = 0f;
-                    context.LedgeHoldTimerProgress = 0f;
-                }
-            }
-            else
-            {
-                ledgeClimbTimer = 0f;
-                context.LedgeHoldTimerProgress = 0f;
-            }
-
             CheckInputTransitions();
         }
 
         public void FixedUpdateState()
         {
-            float inputY = context.Input.LeftStick.y;
-            if (isLedgeDetected && inputY * context.GravitySign > 0f)
+            // Stick ekran-yönlü; "yukarı" yerçekimine karşı. Dijital, Celeste gibi.
+            int moveUp = RunMath.MoveX(context.Input.LeftStick.y * context.GravitySign, stats.MoveXThreshold);
+
+            // W15: kenarda (tepesi güvenli: CheckLedge ölüm katmanını eler) yukarı tırmanmak climb hop'tur.
+            isLedgeDetected = context.CheckLedge(wallDirection).LedgeDetected;
+            if (ClimbMath.ShouldHop(isLedgeDetected, moveUp))
             {
-                inputY = 0f; // Lock upward climbing when at a ledge
+                ClimbHop();
+                return;
             }
+
+            // W1: dayanıklılık yapılana göre; W12: bitince düşer, tutunma kilidi yok (yere inene kadar tutunamaz).
+            context.ConsumeWallStamina(ClimbMath.CostPerSecond(moveUp, stats.ClimbUpCost, stats.ClimbStillCost) * Time.fixedDeltaTime);
+            if (context.CurrentWallStamina <= 0f)
+            {
+                context.TransitionToState(new NormalState(context, Vector2.zero, AirEntry.WallDrop(CurrentCarrierVelocity())));
+                return;
+            }
+
             // Duvar tolerans icinde uzaklastiysa (hareketli duvar, hizasiz collider) bu adimda duvara yapis.
             float pullX = 0f;
             if (context.TryMeasureWallGap(wallDirection, out float gap))
@@ -115,12 +84,13 @@ namespace New_Scripts.Player.States
                     stats.WallClimbContactTolerance, Time.fixedDeltaTime);
             }
 
-            context.Velocity = new Vector2(pullX, inputY * stats.ClimbSpeed);
+            float up = ClimbMath.Velocity(moveUp, stats.ClimbUpSpeed, stats.ClimbDownSpeed);
+            context.Velocity = new Vector2(pullX, up * context.GravitySign);
         }
 
         private void CheckInputTransitions()
         {
-            if (context.Input.IsDashPressed && context.HasDashCharge)
+            if (context.WantsDash)
             {
                 context.TransitionToState(new DashState(context, context.Input.LeftStick));
                 return;
@@ -128,13 +98,23 @@ namespace New_Scripts.Player.States
 
             if (context.JumpBufferTimer > 0f)
             {
+                // W5: stick duvardan uzaksa duvar zıplaması (kayarkenkiyle aynı yol), değilse tırmanma zıplaması.
+                int moveX = RunMath.MoveX(context.Input.LeftStick.x, stats.MoveXThreshold);
+                if (ClimbMath.IsWallJump(moveX, wallDirection))
+                {
+                    NormalState.PerformWallJump(context, wallDirection);
+                    return;
+                }
+
                 context.ConsumeJumpBuffer();
+                // W1: tırmanma zıplaması bütçenin 1/4'ü; yerdeyken bedava (Celeste).
+                if (!context.IsGrounded) context.ConsumeWallStamina(stats.ClimbJumpCost);
                 if (context.Audio != null) context.Audio.PlayJump();
                 if (context.VibrationSettings != null && HapticManager.Instance != null)
                 {
                     HapticManager.Instance.Vibrate(context.VibrationSettings.Jump);
                 }
-                Vector2 jumpVelocity = new Vector2(0f, stats.ClimbVerticalJumpVelocity * context.GravitySign);
+                Vector2 jumpVelocity = new Vector2(0f, stats.JumpSpeed * context.GravitySign);
                 
                 IMovingSurface movingSurface = wallDirection == -1 
                     ? context.PhysicsHandler.CurrentLeftMovingSurface 
@@ -147,16 +127,14 @@ namespace New_Scripts.Player.States
                 else carriedVelocity = surfaceAddition;
 
                 context.TransitionToState(new NormalState(context, jumpVelocity,
-                    AirEntry.ClimbJump(boostedSurface: bypassJumpGravity, carriedVelocity)));
+                    AirEntry.ClimbJump(carriedVelocity, ClimbMath.WallBoostDirection(moveX, wallDirection), stats.ClimbJumpBoostTime)));
                 return;
             }
 
-            bool isBumperHeld = wallDirection == -1 ? context.Input.IsLeftBumperHeld : context.Input.IsRightBumperHeld;
-            if (!isBumperHeld)
+            // W10: iki bumper'dan herhangi biri tutar; ikisi de bırakılınca düşer (kilit yok).
+            if (!context.Input.IsLeftBumperHeld && !context.Input.IsRightBumperHeld)
             {
-                // Oyuncu bumper'i biraktı: 0.2 sn tekrar tutunma kilidi.
-                context.TransitionToState(new NormalState(context, Vector2.zero,
-                    AirEntry.WallDrop(CurrentCarrierVelocity(), wallClimbLockout: 0.2f)));
+                context.TransitionToState(new NormalState(context, Vector2.zero, AirEntry.WallDrop(CurrentCarrierVelocity())));
                 return;
             }
 
@@ -169,6 +147,17 @@ namespace New_Scripts.Player.States
             }
         }
 
+        /// <summary>
+        /// W15 (Celeste ClimbHop): yukarı ClimbHopY, duvara doğru ClimbHopX. Yatay hız gövde duvarın üstüne çıkınca verilir
+        /// (NormalState hop bekleme), ClimbHopForceTime boyunca yatay stick boş sayılır (hava sürtünmesi çalışır, Celeste forceMoveX = 0). Kontrol kilitlenmez: dash ve kanca iptal eder.
+        /// </summary>
+        private void ClimbHop()
+        {
+            Vector2 velocity = new Vector2(0f, stats.ClimbHopY * context.GravitySign);
+            context.TransitionToState(new NormalState(context, velocity,
+                AirEntry.ClimbHop(wallDirection, wallDirection * stats.ClimbHopX, stats.ClimbHopForceTime, CurrentCarrierVelocity())));
+        }
+
         private Vector2 CurrentCarrierVelocity()
         {
             return SurfaceCarry.Velocity(context.PhysicsHandler.CurrentCarrier, Time.fixedDeltaTime);
@@ -178,7 +167,6 @@ namespace New_Scripts.Player.States
         {
             context.PhysicsHandler.ClingingWallDirection = 0;
             context.LatestLedgeResult = default;
-            context.LedgeHoldTimerProgress = 0f;
             context.UIController.StopStaminaWarning();
 
             if (HapticManager.Instance != null)

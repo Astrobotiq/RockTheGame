@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using New_Scripts.Player;
 using New_Scripts.Player.Nodes.Spiral;
 using New_Scripts.Player.States;
 using NUnit.Framework;
@@ -200,7 +201,10 @@ namespace RockTheGame.Tests.PlayMode
 
         // CCW: sag tarafta yukselirken (H2 ile ayni nokta).
         private bool RisingOnRight(Vector2 anchor) =>
-            Player.PlayerRigidbody.position.x > anchor.x && Player.Velocity.y > 2f * Player.Stats.ApexThreshold;
+            Player.PlayerRigidbody.position.x > anchor.x && Player.Velocity.y > RisingReleaseSpeed;
+
+        // Eski 2 × ApexThreshold: birakis noktasi CM5 oncesiyle ayni kalsin.
+        private const float RisingReleaseSpeed = 4f;
 
         // CCW: tabanda saga giderken; hiz neredeyse tamamen yatay.
         private bool AtBottomMovingRight(Vector2 anchor) =>
@@ -215,22 +219,21 @@ namespace RockTheGame.Tests.PlayMode
             Input.IsJumpHeld = true;
             yield return ReleaseWhen(spiral, RisingOnRight, (v, t) => { });
 
-            // H2: tus basili olsa da yukselis kesik (JumpEndEarlyGravityMultiplier); SP8 yercekimini degistirmez.
-            float baseStep = Player.Stats.Gravity * Time.fixedDeltaTime;
+            // H2 v2: ortak tek kural (JumpMath.GravityStep), zipalama tutmasi yok; SP8 yercekimini degistirmez.
+            var s = Player.Stats;
             float before = Player.Velocity.y;
-            float multiplier = float.NaN;
+            int checkedSteps = 0;
             for (int i = 0; i < 30 && Player.IsInNormalAir; i++)
             {
                 yield return new WaitForFixedUpdate();
+                if (!Player.IsInNormalAir) break;
                 float now = Player.Velocity.y;
-                if (before > Player.Stats.ApexThreshold)
-                {
-                    multiplier = (now - before) / baseStep;
-                    break;
-                }
+                float expected = JumpMath.GravityStep(before, s.MaxFall, s.CoreGravity, s.HalfGravThreshold, true, Time.fixedDeltaTime);
+                Assert.AreEqual(expected, now, 0.01f, $"spiral birakisi H2 ortak kuraliyla dusmeli (adim {i})");
+                checkedSteps++;
                 before = now;
             }
-            Assert.AreEqual(Player.Stats.JumpEndEarlyGravityMultiplier, multiplier, 0.01f, "spiral birakisi H2 gibi kesik yukselmeli");
+            Assert.Greater(checkedSteps, 5, "yeterli hava adimi olculemedi");
         }
 
         [UnityTest]
@@ -258,7 +261,7 @@ namespace RockTheGame.Tests.PlayMode
             yield return ReleaseWhen(spiral, AtBottomMovingRight,
                 (v, t) => { startX = Player.Velocity.x; releaseTime = Time.fixedTime; });
 
-            Assert.Greater(startX, Player.Stats.MoveSpeed * Player.Stats.AirControlMultiplier, "kurulum: hava sinirinin ustunde");
+            Assert.Greater(startX, Player.Stats.MaxRun, "kurulum: hava sinirinin ustunde");
 
             // Birakistan itibaren oyun zamaniyla say: birakis ile bu satir arasinda adim gecmis olabilir.
             float checkUntil = releaseTime + Player.Stats.SpiralExitHoldTime - 2f * Time.fixedDeltaTime;

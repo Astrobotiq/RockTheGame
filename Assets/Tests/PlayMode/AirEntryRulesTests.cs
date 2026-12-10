@@ -11,14 +11,16 @@ using UnityEngine.TestTools;
 namespace RockTheGame.Tests.PlayMode
 {
     /// <summary>
-    /// docs/bozulmamali-davranislar.md H1-H4: havaya hangi yoldan girildiyse o yerçekimi kuralı.
-    /// Her fizik adımındaki dikey hız değişimi taban adıma (Gravity x fixedDeltaTime) bölünerek çarpan ölçülür.
+    /// docs/bozulmamali-davranislar.md H1-H2 (v2, 10 Aralık 2026): zıplama yüksekliği tuştan bağımsız, bütün havaya
+    /// girişlerde tek yerçekimi kuralı. Her fizik adımındaki dikey hız <see cref="JumpMath.GravityStep"/> ile karşılaştırılır;
+    /// hızın değişmediği adımlar zıplama tutmasıdır (ya da düşüş sınırı) ve atlanır.
     /// </summary>
     public class AirEntryRulesTests : PlayerRuleTestBase
     {
-        private const float MultiplierTolerance = 0.01f;
+        private const float StepTolerance = 0.01f;
 
-        private float BaseStep => Player.Stats.Gravity * Time.fixedDeltaTime;
+        // Eski 2 × ApexThreshold: swing bırakış noktası CM5 öncesiyle aynı kalsın.
+        private const float RisingReleaseSpeed = 4f;
 
         /// <summary>Oyuncu havadayken her fizik adımından sonraki dikey hızı kaydeder.</summary>
         private IEnumerator SampleAirborne(List<float> samples, int maxSteps = 120)
@@ -32,62 +34,99 @@ namespace RockTheGame.Tests.PlayMode
             }
         }
 
-        /// <summary>Önceki hızı koşulu sağlayan ilk adımın çarpanı.</summary>
-        private float MultiplierWhere(List<float> samples, Func<float, bool> before, string what)
+        /// <summary>H2: hızın değiştiği her adım ortak kuralla aynı (stick boş, tuştan bağımsız: holdsJump hep açık).</summary>
+        private void AssertSingleGravityRule(List<float> s, string what, int minSteps = 5)
         {
-            for (int i = 1; i < samples.Count; i++)
+            var stats = Player.Stats;
+            int checkedSteps = 0;
+            // Son örnek yere değdiği adım olabilir (çarpışma hızı keser): ölçülmez.
+            for (int i = 1; i < s.Count - 1; i++)
             {
-                float prev = samples[i - 1];
-                float next = samples[i];
-                if (before(prev) && Math.Sign(prev) == Math.Sign(next))
-                    return (next - prev) / BaseStep;
+                if (Mathf.Abs(s[i] - s[i - 1]) < 1e-4f) continue;
+                float expected = JumpMath.GravityStep(s[i - 1], stats.MaxFall, stats.CoreGravity, stats.HalfGravThreshold,
+                    true, Time.fixedDeltaTime);
+                Assert.AreEqual(expected, s[i], StepTolerance, $"{what}: adım {i}; ölçülen hızlar: {string.Join(", ", s)}");
+                checkedSteps++;
             }
-            Assert.Fail($"{what} adımı yok; ölçülen hızlar: {string.Join(", ", samples)}");
-            return 0f;
+            Assert.GreaterOrEqual(checkedSteps, minSteps, $"{what}: yeterli adım yok; ölçülen hızlar: {string.Join(", ", s)}");
         }
 
-        private float Rising(List<float> s) =>
-            MultiplierWhere(s, vy => vy > Player.Stats.ApexThreshold, "yükseliş (tepeden uzak)");
+        /// <summary>Hızın sabit kaldığı ilk adımların sayısı (zıplama tutması).</summary>
+        private static int HoldSteps(List<float> s)
+        {
+            int n = 0;
+            while (n + 1 < s.Count && Mathf.Abs(s[n + 1] - s[0]) < 1e-4f) n++;
+            return n;
+        }
 
-        private float NearApexRising(List<float> s) =>
-            MultiplierWhere(s, vy => vy > 0f && vy < Player.Stats.ApexThreshold, "tepeye yakın yükseliş");
-
-        private float Falling(List<float> s) =>
-            MultiplierWhere(s, vy => vy < 0f, "düşüş");
-
-        private IEnumerator JumpFromFloor(bool jumpHeld, List<float> samples)
+        private IEnumerator JumpFromFloor(bool jumpHeld, List<float> samples, List<float> heights = null)
         {
             yield return LandOnFloor();
             yield return WaitForHitStopEnd();
             Input.IsJumpHeld = jumpHeld;
+            // Yükseklik zeminden ölçülür: havaya geçişin hangi adımda görüldüğü ölçüyü kaydırmasın.
+            float startY = Player.PlayerRigidbody.position.y;
             yield return PressJump();
             yield return WaitForAir();
-            yield return SampleAirborne(samples);
+            samples.Add(Player.Velocity.y);
+            for (int i = 0; i < 120 && Player.IsInNormalAir; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (!Player.IsInNormalAir) break;
+                samples.Add(Player.Velocity.y);
+                heights?.Add(Player.PlayerRigidbody.position.y - startY);
+            }
         }
 
-        [UnityTest]
-        public IEnumerator H1_GroundJump_HeldButton_FullRiseApexHangAndFastFall()
+        private static float Max(List<float> values)
         {
-            var s = new List<float>();
-            yield return JumpFromFloor(true, s);
-
-            Assert.AreEqual(1f, Rising(s), MultiplierTolerance, "basılı yükseliş");
-            Assert.AreEqual(Player.Stats.ApexHangGravityMultiplier, NearApexRising(s), MultiplierTolerance, "tepede asılı kalma");
-            Assert.AreEqual(Player.Stats.FallGravityMultiplier, Falling(s), MultiplierTolerance, "düşüş");
+            float max = float.MinValue;
+            foreach (float v in values) max = Mathf.Max(max, v);
+            return max;
         }
 
         [UnityTest]
-        public IEnumerator H1_GroundJump_ReleasedButton_CutsRise()
+        public IEnumerator H1_GroundJump_TapAndHold_SameHeight_AndSingleRule()
         {
-            var s = new List<float>();
-            yield return JumpFromFloor(false, s);
+            var held = new List<float>();
+            var heldHeights = new List<float>();
+            yield return JumpFromFloor(true, held, heldHeights);
 
-            Assert.AreEqual(Player.Stats.JumpEndEarlyGravityMultiplier, Rising(s), MultiplierTolerance, "bırakılmış yükseliş");
-            Assert.AreEqual(Player.Stats.FallGravityMultiplier, Falling(s), MultiplierTolerance, "düşüş");
+            var tapped = new List<float>();
+            var tappedHeights = new List<float>();
+            yield return JumpFromFloor(false, tapped, tappedHeights);
+
+            Assert.AreEqual(Max(heldHeights), Max(tappedHeights), 0.02f, "dokunmak ve basılı tutmak aynı yükseklik");
+            Assert.Greater(HoldSteps(tapped), 5, "tuş bırakılsa da zıplama tutması sürmeli");
+            AssertSingleGravityRule(held, "basılı");
+            AssertSingleGravityRule(tapped, "dokunma");
         }
 
         [UnityTest]
-        public IEnumerator H2_SwingRelease_IgnoresJumpButton()
+        public IEnumerator H1_ShortHopEnabled_ReleasedIsLower()
+        {
+            bool shortHop = Player.Stats.ShortHopEnabled;
+            try
+            {
+                Player.Stats.ShortHopEnabled = true;
+                var held = new List<float>();
+                var heldHeights = new List<float>();
+                yield return JumpFromFloor(true, held, heldHeights);
+
+                var tapped = new List<float>();
+                var tappedHeights = new List<float>();
+                yield return JumpFromFloor(false, tapped, tappedHeights);
+
+                Assert.Less(Max(tappedHeights), Max(heldHeights) * 0.6f, "kısa zıplama açıkken bırakılan tuş alçak zıplar");
+            }
+            finally
+            {
+                Player.Stats.ShortHopEnabled = shortHop;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator H2_SwingRelease_SingleRule()
         {
             var anchor = Origin + new Vector2(3f, 0f);
             Input.IsJumpHeld = true;
@@ -95,7 +134,7 @@ namespace RockTheGame.Tests.PlayMode
 
             // Dibi geçip karşı tarafta yükselirken bırak.
             float deadline = Time.unscaledTime + Timeout;
-            while (!(Player.PlayerRigidbody.position.x > anchor.x && Player.Velocity.y > 2f * Player.Stats.ApexThreshold)
+            while (!(Player.PlayerRigidbody.position.x > anchor.x && Player.Velocity.y > RisingReleaseSpeed)
                    && Player.CurrentState is SwingingState && Time.unscaledTime < deadline)
                 yield return new WaitForFixedUpdate();
             Assert.IsInstanceOf<SwingingState>(Player.CurrentState, $"bırakma noktasına varılmadı, hız {Player.Velocity}");
@@ -105,14 +144,12 @@ namespace RockTheGame.Tests.PlayMode
             var s = new List<float>();
             yield return SampleAirborne(s);
 
-            float cut = Player.Stats.JumpEndEarlyGravityMultiplier;
-            Assert.AreEqual(cut, Rising(s), MultiplierTolerance, "tuş basılı olsa da yükseliş kesik");
-            Assert.AreEqual(cut, NearApexRising(s), MultiplierTolerance, "tepede asılı kalma yok");
-            Assert.AreEqual(Player.Stats.FallGravityMultiplier, Falling(s), MultiplierTolerance, "düşüş");
+            Assert.AreEqual(0, HoldSteps(s), "kanca bırakışında zıplama tutması yok");
+            AssertSingleGravityRule(s, "swing bırakışı");
         }
 
         [UnityTest]
-        public IEnumerator H2_LaunchPad_IgnoresJumpButton()
+        public IEnumerator H2_LaunchPad_SingleRule()
         {
             Input.IsJumpHeld = true;
             yield return TouchLaunchPad();
@@ -121,8 +158,7 @@ namespace RockTheGame.Tests.PlayMode
             var s = new List<float>();
             yield return SampleAirborne(s, 20);
 
-            Assert.AreEqual(Player.Stats.JumpEndEarlyGravityMultiplier, Rising(s), MultiplierTolerance,
-                "tuş basılı olsa da yükseliş kesik");
+            AssertSingleGravityRule(s, "launch pad");
         }
 
         /// <summary>Zıplama boost'u olan, kendisi hareket etmeyen yüzey.</summary>
@@ -134,28 +170,25 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator H3_BoostSurfaceJump_SofterCutRise_NoApexHang()
+        public IEnumerator H2_BoostSurfaceJump_SameRule_WithHold()
         {
             var floor = SpawnFloor(Player.PlayerRigidbody.position.y - 1f);
             floor.AddComponent<BoostSurface>();
             yield return WaitForGround();
             yield return WaitForHitStopEnd();
 
-            Input.IsJumpHeld = true;
+            Input.IsJumpHeld = false;
             yield return PressJump();
             yield return WaitForAir();
             var s = new List<float>();
             yield return SampleAirborne(s);
 
-            // Boost'lu yüzeyden zıplama (AirEntry.Jump(true)) endEarlyGravityMultiplier 0.5 veriyor.
-            float soft = Player.Stats.JumpEndEarlyGravityMultiplier * 0.5f;
-            Assert.AreEqual(soft, Rising(s), MultiplierTolerance, "tuş basılı olsa da yumuşak kesik yükseliş");
-            Assert.AreEqual(soft, NearApexRising(s), MultiplierTolerance, "tepede asılı kalma yok");
-            Assert.AreEqual(Player.Stats.FallGravityMultiplier, Falling(s), MultiplierTolerance, "düşüş");
+            Assert.Greater(HoldSteps(s), 5, "boost'lu yüzeyden zıplamada da tutma var");
+            AssertSingleGravityRule(s, "boost'lu yüzey");
         }
 
         [UnityTest]
-        public IEnumerator H4_DashEnd_ConstantGravity()
+        public IEnumerator H2_DashEnd_SingleRule()
         {
             Input.IsJumpHeld = true;
             Input.LeftStick = Vector2.up;
@@ -167,9 +200,7 @@ namespace RockTheGame.Tests.PlayMode
             var s = new List<float>();
             yield return SampleAirborne(s);
 
-            Assert.AreEqual(1f, Rising(s), MultiplierTolerance, "yükseliş");
-            Assert.AreEqual(1f, NearApexRising(s), MultiplierTolerance, "tepe");
-            Assert.AreEqual(1f, Falling(s), MultiplierTolerance, "düşüş hızlanmamalı");
+            AssertSingleGravityRule(s, "dash sonu");
         }
     }
 }

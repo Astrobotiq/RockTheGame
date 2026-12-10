@@ -410,7 +410,7 @@ namespace RockTheGame.Tests.PlayMode
             var rig = SpawnPair(new Vector2(body.xMax + 0.03f, body.center.y - 1.5f), new Vector2(body.xMin + 40f, body.yMin));
 
             Input.IsRightBumperHeld = true;
-            yield return WaitForState<WallClimbingState>();
+            yield return WaitForState<ClimbState>();
             yield return WaitFixedSteps(20);
 
             AssertNothingMoved(rig, "duvar tırmanmak");
@@ -587,7 +587,7 @@ namespace RockTheGame.Tests.PlayMode
             float full = Player.Stats.DashSpeed;
             Assert.IsTrue(trace.Speeds.Exists(v => Mathf.Abs(v - full * 0.5f) < 0.1f), "malzemede yavaşlamalı");
             Assert.AreEqual(full, trace.Speeds[trace.Speeds.Count - 1], 0.1f, "çıkınca tam hıza dönmeli");
-            Assert.AreEqual(full * Player.Stats.DashEndMomentumMultiplier, trace.ExitVelocity.x, 0.1f, "çıkış hızı normal");
+            Assert.AreEqual(Player.Stats.EndDashSpeed, trace.ExitVelocity.x, 0.1f, "çıkış hızı normal");
             Assert.AreEqual(0, trace.SolidOverlaps, "oyuncu katı hücreye gömülmemeli");
         }
 
@@ -624,7 +624,8 @@ namespace RockTheGame.Tests.PlayMode
 
             float highest = Player.PlayerRigidbody.position.y;
             int solidOverlaps = 0;
-            for (int i = 0; i < 40; i++)
+            int steps = Mathf.CeilToInt(0.8f / Time.fixedDeltaTime); // 0.8 sn, adım süresinden bağımsız
+            for (int i = 0; i < steps; i++)
             {
                 yield return new WaitForFixedUpdate();
                 highest = Mathf.Max(highest, Player.PlayerRigidbody.position.y);

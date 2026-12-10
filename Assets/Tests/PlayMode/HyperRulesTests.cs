@@ -66,8 +66,7 @@ namespace RockTheGame.Tests.PlayMode
         private float ExpectedHyperUp()
         {
             var s = Player.Stats;
-            float v = s.JumpVelocity * s.HyperJumpYMultiplier;
-            return s.CelesteVariableJump ? PlayerStatsSO.HoldJumpSpeed(v, Mathf.Abs(s.Gravity), s.VarJumpTime) : v;
+            return s.JumpSpeed * s.HyperJumpYMultiplier;
         }
 
         // Sensörler yalnızca fizik adımında yenilenir: ışınlanmadan sonra bayat "yerde" bilgisine güvenilmez.
@@ -113,7 +112,8 @@ namespace RockTheGame.Tests.PlayMode
         {
             yield return StandOnFloor();
 
-            foreach (float angle in new[] { 20f, 45f, 70f })
+            // D5 (CM8a): çapraz dilim yataydan 30°–60° (DashAxisSnapAngle 30); dışındaki açılar eksene yapışır.
+            foreach (float angle in new[] { 35f, 45f, 55f })
             {
                 yield return ResetOnFloor();
                 float rad = angle * Mathf.Deg2Rad;
@@ -211,7 +211,7 @@ namespace RockTheGame.Tests.PlayMode
             Assert.AreEqual(Player.Stats.HyperSpeedX, Player.Velocity.x, 1e-3f);
             Assert.IsTrue(Player.HasDashCharge);
             Assert.IsTrue(Player.CanSlingshot);
-            Assert.AreEqual(Player.Stats.MaxWallStamina, Player.CurrentWallStamina);
+            Assert.AreEqual(Player.Stats.ClimbMaxStamina, Player.CurrentWallStamina);
         }
 
         [UnityTest]
@@ -228,8 +228,9 @@ namespace RockTheGame.Tests.PlayMode
             AssertNoHyper();
         }
 
+        // HY9 (v2): yerde yatay dash + zıplama super'dır (eski HY5b "yatay dash'te hyper yok" yerine).
         [UnityTest]
-        public IEnumerator HY5b_HorizontalDash_NoHyper()
+        public IEnumerator HY9_GroundHorizontalDashJump_IsSuper()
         {
             yield return StandOnFloor();
 
@@ -238,7 +239,28 @@ namespace RockTheGame.Tests.PlayMode
             StartDeadline();
             while (DashRunning()) yield return new WaitForFixedUpdate();
 
-            AssertNoHyper();
+            Assert.Less(_lastElapsed + 1e-4f, Player.Stats.DashDuration, "zıplama dash'i kesmeli");
+            Assert.AreEqual(Player.Stats.SuperJumpH, Player.Velocity.x, 1e-3f, "yatay super hızı");
+            Assert.AreEqual(Player.Stats.JumpSpeed, Player.Velocity.y, 1e-3f, "dikey normal zıplama");
+            Assert.Greater(Player.Stats.SuperJumpH, Player.Stats.DashSpeed, "super dash'ten hızlı");
+        }
+
+        // HY10: duvarın yanında yukarı dash + zıplama wallbounce'tur: dışarı ve normal zıplamadan yüksek.
+        [UnityTest]
+        public IEnumerator HY10_UpDashNextToWall_Jump_IsWallbounce()
+        {
+            yield return StandOnFloor();
+            SpawnWall(Player.PlayerRigidbody.position.x + 0.5f + Player.Stats.WallJumpCheckDistance * 0.5f);
+            yield return WaitFixedSteps(2);
+
+            DashNow(Vector2.up);
+            FillJumpBuffer();
+            StartDeadline();
+            while (DashRunning()) yield return new WaitForFixedUpdate();
+
+            Assert.AreEqual(-Player.Stats.SuperWallJumpH, Player.Velocity.x, 1e-3f, "duvardan dışarı");
+            Assert.AreEqual(Player.Stats.SuperWallJumpSpeed, Player.Velocity.y, 1e-3f);
+            Assert.Greater(Player.Stats.SuperWallJumpSpeed, Player.Stats.JumpSpeed, "normal zıplamadan yüksek");
         }
 
         [UnityTest]
@@ -270,7 +292,7 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator HY7_AfterHyperLanding_HorizontalSpeedIsRunSpeed()
+        public IEnumerator HY7_AfterHyperLanding_SpeedIsKept_ThenDecaysOnGround()
         {
             yield return StandOnFloor();
 
@@ -290,9 +312,14 @@ namespace RockTheGame.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
             }
 
-            float runSpeed = 0.5f * Player.Stats.MoveSpeed;
+            // HY7 v2 / K4: inişte hız kesilmez; yerde, stick aynı yönde (yarım eğik = tam, K1) RunReduce ile söner.
+            float runSpeed = Player.Stats.MaxRun;
             Assert.Greater(previousX, runSpeed + 1f, "kurulum: inis oncesi hiz kosudan buyuk olmali");
-            Assert.AreEqual(runSpeed, Player.Velocity.x, 1e-3f);
+            float landedX = Player.Velocity.x;
+            Assert.AreEqual(previousX, landedX, 0.01f, "iniste yatay hiz kesilmemeli");
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(landedX - Player.Stats.RunReduce * Time.fixedDeltaTime, Player.Velocity.x, 0.01f,
+                "yerde sinir ustundeki hiz RunReduce ile sonmeli");
         }
 
         [UnityTest]

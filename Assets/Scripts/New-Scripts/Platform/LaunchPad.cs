@@ -402,31 +402,15 @@ namespace New_Scripts.Platform
             Vector2 currentPos = startPos;
             Vector2 currentVel = direction.normalized * launchSpeed;
 
-            float gravity = playerStats.Gravity;
-            float fallGravityMult = playerStats.FallGravityMultiplier;
-            float jumpEarlyGravityMult = playerStats.JumpEndEarlyGravityMultiplier;
-            float terminalVel = playerStats.TerminalVelocity;
-            float airDrag = playerStats.AirDrag;
+            float airDrag = playerStats.RunAccel * playerStats.AirMult; // stick boşken havada durma ivmesi (K2)
 
             Vector2 lastPos = currentPos;
 
             for (int i = 0; i < trajectorySteps; i++)
             {
-                // Dikey hıza göre yerçekimi çarpanını belirle
-                float gravityMultiplier = 1f;
-                if (currentVel.y < 0f)
-                {
-                    gravityMultiplier = fallGravityMult;
-                }
-                else if (currentVel.y > 0f)
-                {
-                    gravityMultiplier = jumpEarlyGravityMult;
-                }
-
-                // Yerçekimini uygula
-                float gravityStep = gravity * gravityMultiplier * stepDeltaTime;
-                currentVel.y += gravityStep;
-                currentVel.y = Mathf.Max(currentVel.y, terminalVel);
+                // Oyuncuyla aynı tek yerçekimi kuralı (H2), stick boş.
+                currentVel.y = JumpMath.GravityStep(currentVel.y, playerStats.MaxFall, playerStats.CoreGravity,
+                    playerStats.HalfGravThreshold, true, stepDeltaTime);
 
                 // Sürtünmeyi uygula (tuş girdisi olmadan)
                 currentVel.x = Mathf.MoveTowards(currentVel.x, 0f, airDrag * stepDeltaTime);

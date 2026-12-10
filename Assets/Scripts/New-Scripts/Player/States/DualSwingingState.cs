@@ -80,7 +80,7 @@ namespace New_Scripts.Player.States
                                        * (0.5f * stats.MovingNodeLaunchMultiplier);
                 context.LeftAnchor = null;
                 context.RightAnchor = null;
-                context.TransitionToState(new NormalState(context, currentVelocity, AirEntry.Fall(nodeVelocity, stats.MovingNodeCarryDecayTime)));
+                context.TransitionToState(new NormalState(context, currentVelocity, AirEntry.DualRelease(nodeVelocity, stats.MovingNodeCarryDecayTime)));
                 return;
             }
 

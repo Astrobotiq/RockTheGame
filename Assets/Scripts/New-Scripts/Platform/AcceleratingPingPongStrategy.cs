@@ -205,13 +205,11 @@ namespace New_Scripts.Platform
             Vector2 currentPos = startPos;
             
             // Initial velocity = base player jump velocity (upwards) + platform velocity boosted
-            Vector2 currentVel = new Vector2(0f, playerStats.JumpVelocity) + platformVelocity * jumpBoostMultiplier;
-
-            float gravity = playerStats.Gravity;
-            float fallGravityMult = playerStats.FallGravityMultiplier;
-            float jumpEarlyGravityMult = playerStats.JumpEndEarlyGravityMultiplier;
-            float terminalVel = playerStats.TerminalVelocity;
-            float airDrag = playerStats.AirDrag;
+            Vector2 currentVel = new Vector2(0f, playerStats.JumpSpeed) + platformVelocity * jumpBoostMultiplier;
+            // Oyuncu gibi: boost dahil yukarı hız JumpHoldTime boyunca tutulur (H1).
+            float holdSpeed = currentVel.y;
+            float holdTimer = holdSpeed > 0f ? playerStats.JumpHoldTime : 0f;
+            float airDrag = playerStats.RunAccel * playerStats.AirMult; // stick boşken havada durma ivmesi (K2)
 
             Vector2 lastPos = currentPos;
             float maxHeight = startPos.y;
@@ -219,22 +217,14 @@ namespace New_Scripts.Platform
 
             for (int i = 0; i < trajectorySteps; i++)
             {
-                // Determine gravity multiplier
-                float gravityMultiplier = 1f;
-                if (currentVel.y < 0f)
+                // Oyuncuyla aynı tek yerçekimi kuralı (H2), stick boş.
+                currentVel.y = JumpMath.GravityStep(currentVel.y, playerStats.MaxFall, playerStats.CoreGravity,
+                    playerStats.HalfGravThreshold, true, stepDeltaTime);
+                if (holdTimer > 0f)
                 {
-                    gravityMultiplier = fallGravityMult;
+                    currentVel.y = JumpMath.HoldStep(currentVel.y, holdSpeed);
+                    holdTimer -= stepDeltaTime;
                 }
-                else if (currentVel.y > 0f)
-                {
-                    // Since bypassJumpGravity is true, endEarlyGravityMultiplier is 0.5f
-                    gravityMultiplier = jumpEarlyGravityMult * 0.5f;
-                }
-
-                // Apply gravity
-                float gravityStep = gravity * gravityMultiplier * stepDeltaTime;
-                currentVel.y += gravityStep;
-                currentVel.y = Mathf.Max(currentVel.y, terminalVel);
 
                 // Apply air drag (without input)
                 currentVel.x = Mathf.MoveTowards(currentVel.x, 0f, airDrag * stepDeltaTime);

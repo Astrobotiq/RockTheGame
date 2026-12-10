@@ -29,7 +29,7 @@ namespace New_Scripts.Flower
         [Range(0f, 20f)] public float bodyMaxDipDeg = 6f;
         [Tooltip("Hızla büyüyen kuvvetin tabanı: bu orandan (|v| / referans) aşağısı kıskaçlanır.")]
         [Range(0f, 1f)] public float bodySpeedFloor = 0.3f;
-        [Tooltip("Hız referansı (b/sn). 0 ise PlayerStatsSO.MoveSpeed kullanılır.")]
+        [Tooltip("Hız referansı (b/sn). 0 ise PlayerStatsSO.MaxRun kullanılır.")]
         public float bodySpeedReference;
 
         [Header("Dash rüzgârı (dash çiçeğin yakınından geçerken yapraklar savrulup sallanır)")]

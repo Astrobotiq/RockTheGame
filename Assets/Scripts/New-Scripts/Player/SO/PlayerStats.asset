@@ -51,12 +51,12 @@ MonoBehaviour:
   SuperWallJumpSpeed: 22.857143
   SuperWallJumpH: 24.285715
   SuperWallJumpVarTime: 0.25
-  SingleSwingGravity: 32
+  SingleSwingGravity: 128.57144
   SwingGravity: 25
   SwingInitialBoost: 5
-  SwingForceMultiplier: 28
+  SwingForceMultiplier: 112
   SwingStickReleaseThreshold: 0.2
-  MaxSwingSpeed: 32
+  MaxSwingSpeed: 34
   SwingCollisionRadius: 0.5
   MaxWallAngle: 45
   GrappleFlightReduce: 20
@@ -101,8 +101,8 @@ MonoBehaviour:
   SwingHopUpwardSpeed: 12
   SwingHopDuration: 0.15
   GravityFlipVisualDuration: 0.15
-  SpiralDriveAccel: 60
-  SpiralOpposeAccel: 45
+  SpiralDriveAccel: 180
+  SpiralOpposeAccel: 150
   SpiralInputInfluence: 0.4
   SpiralOverspeedDecay: 0
   SpiralBlockedRatio: 0.25

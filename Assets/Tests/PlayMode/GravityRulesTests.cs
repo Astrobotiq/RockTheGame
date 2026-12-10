@@ -558,7 +558,8 @@ namespace RockTheGame.Tests.PlayMode
 
         // ---- GF6: yerçekimi node'u ----
 
-        private static readonly Vector2 FlipNodePosition = Origin + new Vector2(0f, 1.5f);
+        // 3 birimlik ip: kısa ipte yüksek hızda sarkacın adım adım izdüşümü enerji kaybeder (KY0, KY3'te SwingMath).
+        private static readonly Vector2 FlipNodePosition = Origin + new Vector2(0f, 3f);
 
         private GameObject SpawnFlipNode(GravityZone zone)
         {
@@ -572,10 +573,12 @@ namespace RockTheGame.Tests.PlayMode
             return node;
         }
 
-        /// <summary>Node'un altından yüksek teğet hızla tutunur: ip etrafında tam tur atacak kadar.</summary>
+        /// <summary>Node'un altından yüksek teğet hızla tutunur: ip etrafında tam tur atacak kadar.
+        /// Tam tur için dipte en az √(5·g·L) gerekir; hız sallanma yerçekiminden türetilir (KY0'da 32 → 128.6).</summary>
         private void StartLoopingSwing()
         {
-            Player.Velocity = new Vector2(20f, 0f);
+            float rope = Vector2.Distance(Player.PlayerRigidbody.position, FlipNodePosition);
+            Player.Velocity = new Vector2(1.3f * Mathf.Sqrt(5f * Player.Stats.SingleSwingGravity * rope), 0f);
             StartSwingFrom(FlipNodePosition);
         }
 
@@ -583,7 +586,8 @@ namespace RockTheGame.Tests.PlayMode
         {
             for (int i = 0; i < 150 && zone.Current != expected; i++)
                 yield return new WaitForFixedUpdate();
-            Assert.AreEqual(expected, zone.Current, "Tam turda bölge çevrilmeli");
+            Assert.AreEqual(expected, zone.Current,
+                $"Tam turda bölge çevrilmeli (oyuncu {Player.PlayerRigidbody.position}, hız {Player.Velocity}, yerçekimi {Player.GravitySign}, durum {Player.CurrentState?.GetType().Name})");
         }
 
         // G12: oda bölgesinin içinde node etrafında 360° → bölge ve GravitySign döner, ip kopmaz.

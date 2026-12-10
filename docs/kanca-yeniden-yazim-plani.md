@@ -27,6 +27,7 @@ KA'nın kanca uçuşu bu farkı kapatmak için konmuş bir istisna. Fark kalkars
 - Sallanmada ve havada aynı yerçekimi olduğu için **bırakış tutarlıdır**: tepeye vardığın yükseklik, sallanırken çıkabileceğin yükseklikle aynı (h = v²/2g). Bugün sarkaç hafif, hava ağır olduğu için bırakış her zaman yayın vaat ettiğinden alçak.
 - Hız sınırı istenen yüksekliğe göre seçilir: `MaxSwingSpeed` ≈ 34 → bırakış tepesi ~4.5 birim (bugün dik bırakış 3.8). Sınır yalnızca pompalamayı keser; yüksekten düşerek girilen hız korunur (fizik).
 - Pompalama küçük bir düzeltme: ivmesi yerçekimiyle orantılı kalır (başlangıç `SwingForceMultiplier` 28 × 4 = 112), ama hız asıl girişten gelir.
+- **Enerji korunmalı (KY0 bulgusu):** sarkaç bugün her adımda hızı ipe teğet izdüşürüyor; adım başına dönülen açı büyüdükçe (kısa ip, yüksek hız) hız kaybı artıyor: 1.5 birimlik ipte 40 hızda adım başına ~%9 (eski 32 yerçekimi ve 20 hızda ~%2.4). `SwingMath` açısal hız ya da alt adımlarla enerjiyi korumalı; EditMode testi: sürtünmesiz tam turda hız kaybı < %1.
 - **Giriş hızı korunur**: kancaya girerken hızın teğet kısmı salınımın hızıdır (bugün de böyle; dash'le kancaya girmek hızlı salınım verir). Radyal kısım ip tarafından atılır.
 
 ### 2. Swing: çıkış zıplamayla

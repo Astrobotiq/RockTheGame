@@ -43,7 +43,7 @@
 
 ### Kanca yeniden yazımı: çekirdekle aynı dil (docs/kanca-yeniden-yazim-plani.md; KY1 kararına bağlı, KY yolu seçilirse KA3–KA8 iptal)
 
-- [ ] **KY0: Kanca ön deneme değerleri** #code - sarkaç yerçekimi 32 → 128.6, `MaxSwingSpeed` 32 → 34, `SwingForceMultiplier` 28 → 112, spiral ivmeleri 60/45 → 180/150; swing/spiral PlayMode; his notu, due 2026-12-11
+- [x] ~~**KY0: Kanca ön deneme değerleri** #code~~ (2026-12-10) - sarkaç yerçekimi 32 → 128.6, `MaxSwingSpeed` 32 → 34, `SwingForceMultiplier` 28 → 112, spiral ivmeleri 60/45 → 180/150; swing/spiral PlayMode; his notu, due 2026-12-11 — asset'e yazıldı; EditMode 1288/1288; PlayMode Swing 10/10, Spiral 31/31, MovingNode 19/19, Flower 6/6, Slingshot 8/8, DashJar 4/4, Gravity 46/46 (G12 kurulumu: tam tur hızı yerçekiminden türetildi, ip 1.5 → 3). **Bulgu:** kısa ipte yüksek hızda sarkacın adım adım izdüşümü enerji kaybediyor (1.5 ipte 40 hızda adım başına ~%9) → KY3'te `SwingMath` enerjiyi korumalı
 - [ ] **KY1: Hızlı sallanma gamepad testi ve yol kararı** #test - beğenildiyse KY yolu (KA3–KA8 iptal), beğenilmediyse değerler geri ve KA yolu; yerden kanca sorusuna ilk izlenim, due 2026-12-11
 - [ ] **KY2: Kanca kural listesi v3 taslağı** #code - S, L, M, SP maddeleri: zıplamayla bırakış, sapan nişanı ve tekniği, zincir; onaya, due 2026-12-12
 - [ ] **KY3: Swing çekirdeği: dünya yerçekimi** #code - `CoreGravity` tek kaynak, saf `SwingMath` (sarkaç adımı, giriş hızı, EditMode testli), due 2026-12-12

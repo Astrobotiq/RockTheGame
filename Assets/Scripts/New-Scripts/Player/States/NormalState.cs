@@ -56,6 +56,8 @@ namespace New_Scripts.Player.States
         private float _airBrakeHoldTimer;
         // Kanca uçuşu (KA2): MaxRun üstündeki yatay hız GrappleFlightReduce ile söner; hız sınıra inince ya da yere inince kalkar.
         private bool _grappleFlight;
+        // Celeste AutoJump: zıplama tutması ve tepe yarım yerçekimi tuştan bağımsız (yukarı oda geçişi); yere inince biter.
+        private bool _autoJump;
         public bool IsInGrappleFlight => !IsOnGround && _grappleFlight;
         // Zıplama tutması (H1): JumpHoldTime boyunca yukarı hız sabit; ShortHopEnabled açıkken yalnızca tuş basılıyken.
         private float _varJumpTimer;
@@ -136,6 +138,7 @@ namespace New_Scripts.Player.States
             IsOnGround = true;
             IsSlingshotFlight = false;
             _grappleFlight = false;
+            _autoJump = false;
 
             Vector2 currentVelocity = _context.Velocity;
             currentVelocity.y = 0f;
@@ -186,6 +189,7 @@ namespace New_Scripts.Player.States
             _wallSpeedRetention = default;
             _airBrakeHoldTimer = entry.AirBrakeHoldTime;
             _grappleFlight = entry.GrappleFlight;
+            _autoJump = entry.AutoJump;
             _varJumpTimer = 0f;
             _varJumpSpeed = 0f;
 
@@ -520,7 +524,7 @@ namespace New_Scripts.Player.States
         private void ApplyCustomGravity()
         {
             float dt = Time.fixedDeltaTime;
-            bool holdsJump = JumpMath.HoldsJump(_stats.ShortHopEnabled, _context.Input.IsJumpHeld);
+            bool holdsJump = _autoJump || JumpMath.HoldsJump(_stats.ShortHopEnabled, _context.Input.IsJumpHeld);
             float up = Up(_currentVelocity.y);
             bool stickTowardGravity = RunMath.MoveX(Up(_context.Input.LeftStick.y), _stats.MoveXThreshold) == -1;
 

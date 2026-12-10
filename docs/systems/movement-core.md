@@ -61,6 +61,7 @@ Havaya her geçiş (`new NormalState(context, hız, AirEntry.X())` ya da yerden 
 |---|---|---|---|---|
 | Yerden zıplama, coyote zıplaması | `Jump` | var | | H1 |
 | Kenardan yürüyerek düşme | `WalkOff` | yok | coyote açılır | H1 |
+| Yukarı oda geçişi | `RoomTransitionUp` | var, **tuştan bağımsız** (Celeste `AutoJump`, yere inene kadar) | `JumpSpeed`; kısa zıplama açıkken de tam yükseklik, yoksa oyuncu yeni odanın kenarından geri düşer | H1 |
 | Duvar zıplaması | `WallJump` | var | `WallJumpForceTime` yatay kilit (stick boşsa yok) | W5, W13 |
 | Tırmanma zıplaması | `ClimbJump` | var | stick boşsa iade penceresi (`WallBoostDirection/Time`) | W5, W14 |
 | Climb hop | `ClimbHop` | yok | hop bekleme, `NeutralInputTime` | W15 |

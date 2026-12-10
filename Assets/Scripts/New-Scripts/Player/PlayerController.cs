@@ -628,7 +628,7 @@ namespace New_Scripts.Player
                 case TransitionDirection.Up:
                     // Yukarı geçişte tam zıplama (tutmalı) verilir: odanın kenarından yukarı çıkılsın.
                     TransitionToState(new NormalState(this,
-                        new Vector2(_preTransitionVelocity.x, Stats.JumpSpeed), AirEntry.Jump()));
+                        new Vector2(_preTransitionVelocity.x, Stats.JumpSpeed), AirEntry.RoomTransitionUp()));
                     break;
 
                 case TransitionDirection.Right:

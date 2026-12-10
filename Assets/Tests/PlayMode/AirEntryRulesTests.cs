@@ -102,6 +102,35 @@ namespace RockTheGame.Tests.PlayMode
             AssertSingleGravityRule(tapped, "dokunma");
         }
 
+        // Yukarı oda geçişi (Celeste BeforeUpTransition / AutoJump): kısa zıplama açıkken ve tuş basılı değilken de
+        // tam zıplama yüksekliği; yoksa oyuncu yeni odanın kenarından geri düşer (2026-12-10 geliştirici bildirimi).
+        [UnityTest]
+        public IEnumerator H1_RoomTransitionUp_FullJumpWithoutButton()
+        {
+            bool shortHop = Player.Stats.ShortHopEnabled;
+            try
+            {
+                Player.Stats.ShortHopEnabled = true;
+                Input.IsJumpHeld = false;
+                Teleport(Origin + new Vector2(0f, 20f));
+                float startY = Player.PlayerRigidbody.position.y;
+                Player.FreezeForTransition();
+                Player.UnfreezeFromTransition(New_Scripts.LevelChange.TransitionDirection.Up);
+
+                float apex = startY;
+                for (int i = 0; i < 60; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    apex = Mathf.Max(apex, Player.PlayerRigidbody.position.y);
+                }
+                Assert.Greater(apex - startY, 3.5f, "yukarı geçiş tuşsuz da tam zıplama yüksekliği vermeli (~3.8)");
+            }
+            finally
+            {
+                Player.Stats.ShortHopEnabled = shortHop;
+            }
+        }
+
         [UnityTest]
         public IEnumerator H1_ShortHopEnabled_ReleasedIsLower()
         {

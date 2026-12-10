@@ -82,5 +82,14 @@ namespace RockTheGame.Tests.EditMode
             Assert.IsFalse(AirEntry.LaunchPad().GrappleFlight);
             Assert.IsFalse(AirEntry.WallDrop(default).GrappleFlight);
         }
+
+        [Test]
+        public void RoomTransitionUp_IsAutoJump_OthersNot()
+        {
+            Assert.IsTrue(AirEntry.RoomTransitionUp().AutoJump);
+            Assert.IsTrue(AirEntry.RoomTransitionUp().VariableJump);
+            Assert.IsFalse(AirEntry.Jump().AutoJump);
+            Assert.IsFalse(AirEntry.Fall().AutoJump);
+        }
     }
 }

@@ -50,12 +50,16 @@ namespace New_Scripts.Player.States
         public readonly float JumpHoldTime;
         /// <summary>Kanca uçuşu (KA2): MaxRun üstündeki yatay hız RunMath.GrappleFlightStep ile söner. Kancadan gönüllü çıkışlar verir.</summary>
         public readonly bool GrappleFlight;
+        /// <summary>Zıplama tutması tuştan bağımsız (Celeste AutoJump): kısa zıplama açıkken de tam zıplama, yere inene kadar.
+        /// Yalnızca <see cref="RoomTransitionUp"/> verir.</summary>
+        public readonly bool AutoJump;
 
         private AirEntry(float grappleLockout = 0f, float coyote = 0f, float horizontalLockout = 0f,
             Vector2 carriedVelocity = default, bool variableJump = false, float carriedDecayTime = 0f, float airBrakeHoldTime = 0f,
             bool isHyper = false, int wallBoostDirection = 0, float wallBoostTime = 0f, int hopWaitDirection = 0,
-            float hopWaitSpeed = 0f, float neutralInputTime = 0f, float jumpHoldTime = 0f, bool grappleFlight = false)
+            float hopWaitSpeed = 0f, float neutralInputTime = 0f, float jumpHoldTime = 0f, bool grappleFlight = false, bool autoJump = false)
         {
+            AutoJump = autoJump;
             GrappleFlight = grappleFlight;
             JumpHoldTime = jumpHoldTime;
             NeutralInputTime = neutralInputTime;
@@ -72,6 +76,9 @@ namespace New_Scripts.Player.States
             AirBrakeHoldTime = airBrakeHoldTime;
             IsHyper = isHyper;
         }
+
+        /// <summary>Yukarı oda geçişi (Celeste BeforeUpTransition): tam zıplama, tuş basılı olmasa da tutulur (AutoJump).</summary>
+        public static AirEntry RoomTransitionUp() => new AirEntry(variableJump: true, autoJump: true);
 
         /// <summary>Yerden zıplama (boost'lu yüzeyde de; yüzey hızı çağıranın verdiği hıza eklidir).</summary>
         public static AirEntry Jump() => new AirEntry(variableJump: true);

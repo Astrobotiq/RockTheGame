@@ -136,19 +136,24 @@ namespace New_Scripts.Player
             HyperJumpYMultiplier = CelesteReference.DuckSuperJumpYMult;
         }
 
-        [Header("Swinging")]
-        [Tooltip("Tek kanca sallanmasının ve hop'unun yerçekimi (b/sn², pozitif). Hareket yerçekiminden (CoreGravity) ayrı: CM5'te eski türetilmiş 32 korundu.")]
-        public float SingleSwingGravity = 32f;
+        [Header("Dual Swinging")]
+        [Tooltip("Çift kanca yerçekimi (b/sn², pozitif). Tek kanca CoreGravity ile sallanır; çift kanca eski yumuşak hissini korur.")]
         public float SwingGravity = 25f;
-        public float SwingInitialBoost = 5f;
+        public float DualSpringStiffness = 40f;
+        public float DualSpringDamping = 5.5f;
+        public float DualSwingForceMultiplier = 20f;
+        public float DualSwingCollisionRadius = 0.4f;
+
+        [Header("Swinging")]
         public float SwingForceMultiplier = 10f;
         [Tooltip("Sallanırken stick X bunun altına inince bırakılmış sayılır; dönüş yönü yeniden okunur.")]
         public float SwingStickReleaseThreshold = 0.2f;
         public float MaxSwingSpeed = 17f;
-        public float SwingCollisionRadius = 0.5f;
+        [Tooltip("Sallanma vitesi (SV): vites 1–4 için k. Sarkaç yerçekimi × k, MaxSwingSpeed × √k, pompa × k.")]
+        public float[] SwingGearScales = { 0.25f, 0.5f, 0.75f, 1f };
+        [Tooltip("Oyun açılışındaki sallanma vitesi (1–4).")]
+        public int SwingGearDefault = 4;
         public float MaxWallAngle = 45f;
-        [Tooltip("Kanca uçuşu (KA2): kancadan çıkınca MaxRun üstündeki yatay hızın sönme ivmesi (b/sn², AirMult'suz); stick boş da olsa ileri de olsa. Ters stick normal fren. Eski hava kuralı ~20.")]
-        public float GrappleFlightReduce = 20f;
         
         [Header("Airborne & Gravity")]
         [Tooltip("Havada duvara carpinca yatay hiz sifirlanir; duvar bu sure (sn) icinde biterse hiz geri verilir (kose cikisi). 0 = geri verme.")]
@@ -190,8 +195,12 @@ namespace New_Scripts.Player
         public float MovingNodeMaxPivotAccel = 60f;
 
         [Header("Slingshot")]
-        public float MaxSlingshotSpeed = 40f;
-        public float SlingshotLaunchDuration = 0.2f;
+        [Tooltip("Sapan fırlatış hızı (b/sn): sapan büyük bir dash'tir, yerçekimsiz ve sabit hızlı (L7, KY7).")]
+        public float SlingDashSpeed = 55f;
+        [Tooltip("Sapan fırlatış süresi (sn); fizik adımının tam katı olmalı. Yol = hız × süre.")]
+        public float SlingDashDuration = 0.3f;
+        [Tooltip("Fırlatış bitince havaya geçiş hızı (b/sn); yerçekimine karşı bileşen EndDashUpMult katı (L7).")]
+        public float SlingEndSpeed = 35f;
         public float SlingshotGrappleLockout = 0.25f;
         [Tooltip("Sapan firlatilmadan once geriye dogru cekilme suresi.")]
         public float SlingshotAnticipationDuration = 0.1f;
@@ -214,12 +223,6 @@ namespace New_Scripts.Player
         [Tooltip("Havadayken duvar bu mesafe (birim) icindeyse ziplama duvar ziplamasi olur; temas ve stick sart degil, yukselirken de. Celeste 3 px = 0.375. 0 = kapali.")]
         public float WallJumpCheckDistance = 0.375f;
         
-        [Header("Dual Swinging")]
-        public float DualSpringStiffness = 25f;
-        public float DualSpringDamping = 5f;
-        public float DualSwingForceMultiplier = 15f;
-        public float DualSwingCollisionRadius = 0.4f;
-        
         [Header("Core Systems")]
         public float HitStopDuration = 0.15f;
         public float NodeCoincidenceThreshold = 0.5f;
@@ -234,14 +237,6 @@ namespace New_Scripts.Player
         [Tooltip("Dash'te yatay hareket bir koseye bu kadar (birim) yakinsa dikey kaydirip gecirir. Celeste 4 px = 0.5; 0.5 gamepad'de fazla kaygan geldi. 0 = kapali.")]
         public float DashCornerCorrection = 0.25f;
         
-        [Header("Swing Hop Settings")]
-        [Tooltip("Yerden swing'e geçerken node'a doğru yatay zıplama hızı")]
-        public float SwingHopForwardSpeed = 8f;
-        [Tooltip("Yerden swing'e geçerken dikey zıplama hızı")]
-        public float SwingHopUpwardSpeed = 12f;
-        [Tooltip("Sıçramanın ne kadar süreceği (Bu süre bitince sarkaç başlar)")]
-        public float SwingHopDuration = 0.15f;
-
         [Header("Gravity Flip")]
         [Tooltip("Yerçekimi dönünce görselin yarım takla süresi (sn). Fizik anında döner.")]
         public float GravityFlipVisualDuration = 0.15f;

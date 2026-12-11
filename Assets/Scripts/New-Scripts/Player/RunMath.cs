@@ -25,20 +25,6 @@ namespace New_Scripts.Player
             return Mathf.MoveTowards(velocityX, target, rate * dt);
         }
 
-        /// <summary>
-        /// Kanca uçuşu (KA2, docs/kanca-ayar-plani.md): <paramref name="maxRun"/> üstündeki yatay hız stick boşken ya da aynı
-        /// yöndeyken <paramref name="flightReduce"/> ile (AirMult'suz, son değer) <paramref name="maxRun"/>'a doğru söner. Stick
-        /// ters yöndeyse ya da hız sınırın altındaysa normal <see cref="Step"/> çalışır (ters stick fren yapar).
-        /// </summary>
-        public static float GrappleFlightStep(float velocityX, int moveX, float maxRun, float accel, float reduce, float mult,
-            float flightReduce, float dt)
-        {
-            int dir = (int)Mathf.Sign(velocityX);
-            if (Mathf.Abs(velocityX) <= maxRun || moveX == -dir)
-                return Step(velocityX, moveX, maxRun, accel, reduce, mult, dt);
-            return Mathf.MoveTowards(velocityX, dir * maxRun, flightReduce * dt);
-        }
-
         /// <summary>Bu adım hızı düşürür mü (stick boş ya da sınır üstünde aynı yön); spiral çıkışının fren tutması (SP8) bunu atlar.</summary>
         public static bool IsBraking(float velocityX, int moveX, float maxRun) =>
             moveX == 0 || (Mathf.Abs(velocityX) > maxRun && (int)Mathf.Sign(velocityX) == moveX);

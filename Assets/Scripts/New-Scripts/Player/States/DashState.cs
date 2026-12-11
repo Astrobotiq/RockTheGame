@@ -17,6 +17,9 @@ namespace New_Scripts.Player.States
         private float _dashTimer;
         private bool _resisted;
 
+        /// <summary>Dash'in (8 yöne oturmuş, hit-stop sonrası okunmuş) yönü.</summary>
+        public Vector2 Direction => _dashDirection;
+
         /// <summary>Dash'in fizik adımında sayılan süresi (sn); hit-stop sayılmaz.</summary>
         public float Elapsed => _dashTimer;
 

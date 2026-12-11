@@ -71,19 +71,6 @@ namespace RockTheGame.Tests.EditMode
         }
 
         [Test]
-        public void KA2_GrappleExits_AreGrappleFlight_OthersNot()
-        {
-            Assert.IsTrue(AirEntry.SwingRelease().GrappleFlight);
-            Assert.IsTrue(AirEntry.DualRelease().GrappleFlight);
-            Assert.IsTrue(AirEntry.SlingshotLaunch(0.25f).GrappleFlight);
-            Assert.IsTrue(AirEntry.SpiralRelease(default, 0f, 0.45f).GrappleFlight);
-            Assert.IsFalse(AirEntry.Fall().GrappleFlight);
-            Assert.IsFalse(AirEntry.Jump().GrappleFlight);
-            Assert.IsFalse(AirEntry.LaunchPad().GrappleFlight);
-            Assert.IsFalse(AirEntry.WallDrop(default).GrappleFlight);
-        }
-
-        [Test]
         public void RoomTransitionUp_IsAutoJump_OthersNot()
         {
             Assert.IsTrue(AirEntry.RoomTransitionUp().AutoJump);

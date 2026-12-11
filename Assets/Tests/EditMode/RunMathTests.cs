@@ -78,33 +78,5 @@ namespace RockTheGame.Tests.EditMode
             for (int i = 0; i < steps; i++) v = RunMath.Step(v, moveX, MaxRun, Accel, Reduce, mult, Dt);
             return v;
         }
-
-        // ---- Kanca uçuşu (KA2) ----
-        private const float FlightReduce = 20f, AirMult = 0.65f;
-
-        private static float Flight(float v, int moveX) =>
-            RunMath.GrappleFlightStep(v, moveX, MaxRun, Accel, Reduce, AirMult, FlightReduce, Dt);
-
-        [TestCase(0)]
-        [TestCase(1)]
-        public void KA2_Overspeed_DecaysAtFlightReduce_NeutralOrForward(int moveX)
-        {
-            Assert.AreEqual(30f - FlightReduce * Dt, Flight(30f, moveX), 1e-4f);
-            Assert.AreEqual(-30f + FlightReduce * Dt, Flight(-30f, -moveX), 1e-4f);
-        }
-
-        [Test]
-        public void KA2_OppositeStick_BrakesNormally()
-        {
-            Assert.AreEqual(RunMath.Step(30f, -1, MaxRun, Accel, Reduce, AirMult, Dt), Flight(30f, -1), 1e-4f);
-            Assert.Less(Flight(30f, -1), Flight(30f, 0));
-        }
-
-        [Test]
-        public void KA2_StopsAtMaxRun_ThenNormalRule()
-        {
-            Assert.AreEqual(MaxRun, Flight(MaxRun + 0.1f, 0), 1e-4f);
-            Assert.AreEqual(RunMath.Step(5f, 0, MaxRun, Accel, Reduce, AirMult, Dt), Flight(5f, 0), 1e-4f);
-        }
     }
 }

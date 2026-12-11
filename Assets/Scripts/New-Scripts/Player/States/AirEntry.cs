@@ -17,10 +17,9 @@ namespace New_Scripts.Player.States
     /// | ClimbHop            | yok             | hop bekleme, nötr girdi, taşıma         | W15      |
     /// | Hyper               | var             | IsHyper (super de)                      | HY       |
     /// | Wallbounce          | var (kendi süresi) |                                      | HY10     |
-    /// | SwingRelease, SlingshotLaunch | yok   | taşıma (sönümlü), kanca uçuşu (KA2), slingshot kanca kilidi | H2, L5 |
+    /// | SwingRelease, SlingshotLaunch | yok   | taşıma (sönümlü), slingshot kanca kilidi | S10, L5 |
     /// | LaunchPad           | yok             |                                         | H2       |
-    /// | SpiralRelease       | yok             | AirBrakeHoldTime boyunca fren yok, sonra kanca uçuşu | SP5, SP8 |
-    /// | DualRelease         | yok             | taşıma, kanca uçuşu                     | H2, KA2  |
+    /// | SpiralRelease       | yok             | AirBrakeHoldTime boyunca havada fren yok | SP5, SP8 |
     /// | Fall, WallDrop      | yok             | taşıma                                  | H2, W12  |
     /// </summary>
     public readonly struct AirEntry
@@ -48,8 +47,6 @@ namespace New_Scripts.Player.States
         public readonly float NeutralInputTime;
         /// <summary>Zıplama tutma süresi (sn); 0 = JumpHoldTime. Wallbounce kendi süresini verir (HY10).</summary>
         public readonly float JumpHoldTime;
-        /// <summary>Kanca uçuşu (KA2): MaxRun üstündeki yatay hız RunMath.GrappleFlightStep ile söner. Kancadan gönüllü çıkışlar verir.</summary>
-        public readonly bool GrappleFlight;
         /// <summary>Zıplama tutması tuştan bağımsız (Celeste AutoJump): kısa zıplama açıkken de tam zıplama, yere inene kadar.
         /// Yalnızca <see cref="RoomTransitionUp"/> verir.</summary>
         public readonly bool AutoJump;
@@ -57,10 +54,9 @@ namespace New_Scripts.Player.States
         private AirEntry(float grappleLockout = 0f, float coyote = 0f, float horizontalLockout = 0f,
             Vector2 carriedVelocity = default, bool variableJump = false, float carriedDecayTime = 0f, float airBrakeHoldTime = 0f,
             bool isHyper = false, int wallBoostDirection = 0, float wallBoostTime = 0f, int hopWaitDirection = 0,
-            float hopWaitSpeed = 0f, float neutralInputTime = 0f, float jumpHoldTime = 0f, bool grappleFlight = false, bool autoJump = false)
+            float hopWaitSpeed = 0f, float neutralInputTime = 0f, float jumpHoldTime = 0f, bool autoJump = false)
         {
             AutoJump = autoJump;
-            GrappleFlight = grappleFlight;
             JumpHoldTime = jumpHoldTime;
             NeutralInputTime = neutralInputTime;
             HopWaitDirection = hopWaitDirection;
@@ -108,25 +104,19 @@ namespace New_Scripts.Player.States
             new AirEntry(neutralInputTime: neutralInputTime, carriedVelocity: carriedVelocity,
                 hopWaitDirection: hopWaitDirection, hopWaitSpeed: hopWaitSpeed);
 
-        /// <summary>Tek kancayı bırakma: tutma yok (H2), kanca uçuşu (KA2).
+        /// <summary>Tek kancayı tetikle bırakma (S10): tutma yok, normal hava kuralı (S11).
         /// Hareketli node'dan bırakınca node'un hızı <paramref name="carriedVelocity"/> ile taşınır.</summary>
         public static AirEntry SwingRelease(Vector2 carriedVelocity = default, float carriedDecayTime = 0f) =>
-            new AirEntry(carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime, grappleFlight: true);
-
-        /// <summary>Çift kancada iki tetiği birden bırakma: tutma yok, kanca uçuşu (KA2), node hızlarının ortalaması taşınır.</summary>
-        public static AirEntry DualRelease(Vector2 carriedVelocity = default, float carriedDecayTime = 0f) =>
-            new AirEntry(carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime, grappleFlight: true);
+            new AirEntry(carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
 
         /// <summary>Spiral node'dan gönüllü bırakış (SP8, docs/spiral-cikis-hizi.md): SwingRelease kuralı, ayrıca
         /// <paramref name="airBrakeHoldTime"/> boyunca havada fren yok. Yerçekimi değişmez.</summary>
         public static AirEntry SpiralRelease(Vector2 carriedVelocity, float carriedDecayTime, float airBrakeHoldTime) =>
-            new AirEntry(carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime, airBrakeHoldTime: airBrakeHoldTime,
-                grappleFlight: true);
+            new AirEntry(carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime, airBrakeHoldTime: airBrakeHoldTime);
 
         /// <summary>Slingshot fırlatışının sonu ya da erken bırakma (L5): tutma yok, kanca kilidi.</summary>
         public static AirEntry SlingshotLaunch(float grappleLockout, Vector2 carriedVelocity = default, float carriedDecayTime = 0f) =>
-            new AirEntry(grappleLockout: grappleLockout, carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime,
-                grappleFlight: true);
+            new AirEntry(grappleLockout: grappleLockout, carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
 
         /// <summary>Launch pad: tutma yok (H2).</summary>
         public static AirEntry LaunchPad() => new AirEntry();

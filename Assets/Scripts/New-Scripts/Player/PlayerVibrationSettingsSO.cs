@@ -29,5 +29,9 @@ namespace New_Scripts.Player
         public RumbleProfile SpiralReverse;
         [Tooltip("Spiralden tetiği bırakarak hızlı çıkış (SP8). Kısa, HighImpact'ten hafif.")]
         public RumbleProfile SpiralRelease;
+
+        [Header("Sallanma vitesi (SV2)")]
+        [Tooltip("Vites kolunun tutamağı bir çentik kayınca. Kısa.")]
+        public RumbleProfile SwingGearShift;
     }
 }

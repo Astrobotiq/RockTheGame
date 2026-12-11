@@ -4,7 +4,7 @@
 
 ## Tasarım niyeti
 
-Toplanabilirler hareket setini ödüllendirir ve ek bir meydan okuma katmanı ekler: bazı ananaslar yere basmadan tek nefeste toplanmalı, anahtar parçaları kapıları açar ya da kapatır, slingshot yenileyici havada ikinci bir slingshot imkânı verir. Checkpoint'ten sonra toplananlar ölünce kaybolur, checkpoint'e ulaşınca kalıcı olur. Ananasın oyun içindeki amacı henüz belli değil (GDD §12 madde 4).
+Toplanabilirler hareket setini ödüllendirir ve ek bir meydan okuma katmanı ekler: bazı ananaslar yere basmadan tek nefeste toplanmalı, anahtar parçaları kapıları açar ya da kapatır, slingshot yenileyici havada ikinci bir slingshot imkânı verir. Checkpoint'ten sonra toplananlar ölünce kaybolur, checkpoint'e ulaşınca kalıcı olur. Ananasın oyun içinde bir amacı yok ve olması da gerekmiyor: Celeste'in çilekleri gibi yalnızca ek meydan okuma (karar 2026-12-11, GDD §12 madde 4).
 
 ## Ortak çekirdek: `Collectible` + efekt bileşenleri
 
@@ -116,7 +116,7 @@ Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers
 ## Bilinen kenar durumlar ve GDD ile farklar
 
 1. **Kozmetik göz şekli oyunda yok.** GDD §6.2 listeliyor; efekt sınıfı yazılmış ama hiçbir prefab ya da sahne kullanmıyor. Kullanılsa bile ölümde ya da oturumlar arasında saklanmıyor.
-2. **Ananasın amacı yok** (GDD §12.4). `TotalCoins`'i yalnızca sayaç arayüzü ve iki log satırı okuyor. Save sistemi olmadığı için oturumdan oturuma da taşınmıyor.
+2. **Ananasın amacı yok, bilerek** (GDD §12.4, karar 2026-12-11). `TotalCoins`'i yalnızca sayaç arayüzü ve iki log satırı okuyor. Save sistemi olmadığı için oturumdan oturuma da taşınmıyor.
 3. **Ölüm sıfırlaması `IResettable` kullanmıyor.** Toplanabilirler, anahtar yöneticisi, parça yöneticisi ve envanter `PlayerHealth.OnDeath`'i kendileri dinliyor. Hepsi `FindFirstObjectByType<PlayerHealth>()` ile bağlanıyor ve ölüm anında (iris kapanmadan) çalışıyor. Ayrıntı: [`death-respawn.md`](death-respawn.md) madde 2.
 4. **Serbest peri her zaman yeniden doğuyor.** 3 sn sonra aynı yerde (hedefinin etrafında) tekrar alınabilir; aynı noktada döngü kurulabilir. Kavanozdaki peri ise kavanoz kırılmadan alınamaz ve kırılan kavanoz ölene kadar geri gelmez.
 5. **`KeyShardEffect` boş.** Parçanın anahtar olduğunu bildiren şey efekt değil, parçanın bir `RoomKeyManager` listesinde olması.

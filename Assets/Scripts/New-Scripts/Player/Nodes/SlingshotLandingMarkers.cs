@@ -47,9 +47,13 @@ namespace New_Scripts.Player.Nodes
 
             if (_player.CurrentState is SlingshotState)
             {
+                // Kollar fırlatış başında node'u bırakır (kanca v3, L7): node yalnızca tutulurken okunur, sonra hatırlanır.
                 Transform node = _player.LeftAnchorNode != null ? _player.LeftAnchorNode : _player.RightAnchorNode;
-                _inSlingshot = node != null && node.IsChildOf(transform);
-                if (_inSlingshot) _node = node;
+                if (node != null)
+                {
+                    _inSlingshot = node.IsChildOf(transform);
+                    if (_inSlingshot) _node = node;
+                }
                 _tracking = false;
                 return;
             }

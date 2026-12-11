@@ -41,7 +41,7 @@ namespace New_Scripts.Multiplayer.Ghost
             }
             if (player.Stats != null)
             {
-                source.Gravity = player.Stats.SingleSwingGravity;
+                source.Gravity = player.Stats.CoreGravity; // tek kanca dünya yerçekimiyle sallanır (S5)
                 source.SwingGravity = player.Stats.SwingGravity;
                 source.SpringStiffness = player.Stats.DualSpringStiffness;
             }

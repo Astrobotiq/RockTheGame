@@ -82,11 +82,11 @@ Hareket Celeste gibi oynar (2026-12-10 yeniden yazımı, [`hareket-yeniden-yazim
 - **Dash teknikleri.** Yere değerken dash'i zıplamayla kesmek: çapraz aşağı dash'ten hyper/wavedash, yatay dash'ten super; duvar dibinde yukarı dash + zıplama wallbounce.
 
 **Kanca ailesi (oyunun kalbi)**
-- **Tek kanca (swing).** Bir tetikle en uygun kanca noktasını (node) yakalarsın ve sarkaç gibi sallanırsın. Yerdeyken kancaya doğru küçük bir sıçrama yapar, sonra sallanmaya başlarsın.
-- **Çift kanca (dual swing).** İki farklı noktaya aynı anda tutunursan, yay gibi gerilen ve savrulan bir hareket elde edersin.
-- **Slingshot.** İki kancayı **aynı noktaya** bağlarsan karakter önce geri gerilir, sonra büyük bir hızla fırlar. Havada bir kez kullanılır; yere inince ya da özel bir toplanabilirle yenilenir.
+- **Tek kanca (swing).** Bir tetikle en uygun kanca noktasını (node) yakalarsın ve zıplayışınla aynı yerçekimiyle sarkaç gibi sallanırsın; sallanma enerjiyi korur, stick pompalar. Kancadan **yalnızca tetiği bırakarak** çıkılır (zıplama tuşu sallanırken bir şey yapmaz), sonrası normal havadır. Yerdeyken kanca bir **gevşek iptir**: sıçrama yok, yerde koşmaya devam edersin; yerden ayrılıp (zıplama, kenardan düşme) ip gerilince sallanma başlar.
+- **Çift kanca.** Sallanırken öbür kolla başka bir noktayı yakalarsan iki kol da tutar: iki yaylı ip arasında yumuşak sallanırsın. Bir tetiği bırakınca öbür kolla devam edersin; her tutunuş dash hakkını yeniler.
+- **Slingshot (sapan).** Öbür kolu **aynı noktaya** bağlarsan karakter kısa bir gerilmeyle geri çekilir, sonra **yönlü bir büyük dash** gibi fırlar: tutunduğun yerden node'un merkezine doğru, yerçekimsiz sabit hız ve sabit sürede, her seferinde aynı mesafe. Havada bir kez kullanılır (hak yoksa ikinci kol hiçbir şey yapmaz); yere inince ya da özel bir toplanabilirle yenilenir.
 - **Dönen node.** Bazı noktalar etrafında tam 360° döndüğünde ödül verir (örneğin hız patlaması).
-- **Spiral node.** Tek kancayla tutununca oyuncuyu kendi yönünde döndürür; stick hızı değiştirir ama dönüşü durdurmaz. Doğru anda bırakmak fırlatır. Ters dönen türü her 360°'de yön değiştirir.
+- **Spiral node.** Tek kolla tutununca oyuncuyu kendi yönünde döndürür; stick hızı değiştirir ama dönüşü durdurmaz. Doğru anda bırakmak fırlatır. Ters dönen türü her 360°'de yön değiştirir.
 
 **Duvar**
 - **Tırmanma.** Bumper'ı basılı tutarak duvara tutunur ve tırmanırsın. Dayanıklılık yapılana göre harcanır (sabit tutunma ~11 sn, yukarı tırmanma ~2.4 sn), azalırken karakter kırmızıya yanıp söner, yere inince dolar. Bitince kayarsın; hiçbir şey seni kilitlemez.
@@ -140,7 +140,7 @@ Her odanın kendi checkpoint'i ve gerekirse kendi kamera ayarı (yakınlık/uzak
 - Düşman yok. Tehlike her zaman ortamdan gelir.
 
 **Toplanabilirler**
-- **Ananas/altın**: toplanan ödül; bazıları yere basmadan tek nefeste toplanmalıdır.
+- **Ananas/altın**: toplanan ödül; bazıları yere basmadan tek nefeste toplanmalıdır. Oyunda bir işe yaramaz, yalnızca ek meydan okumadır (§12 madde 4).
 - **Gitar penaları (anahtar)**: her biri kapının kendi rengindeki telini koparır; hepsi toplanınca kapı açılır (ya da kapanır).
 - **Slingshot yenileyici (peri)**: havada slingshot hakkını geri verir. Bir node'un etrafında döner ya da yanında süzülür; toplanınca birkaç saniye sonra yeniden belirir. Bazı yerlerde zincirle asılı bir **cam kavanozun** içindedir: kavanoz yalnızca dash ile kırılır ve hakkı hemen yeniler (dash ile slingshot arasında bağ). Yerçekimi node'u olan odalarda yerçekimini çevirmek zinciri koparır, kavanoz düşüp kırılır ve peri serbest kalır (hak bu yolla yenilenmez, periye dokunmak gerekir).
 - **Kozmetik**: karakterin göz şeklini değiştirir.
@@ -245,7 +245,7 @@ Bunlar için Play Mode'da oyun içi kameradan (oyuncu ve HUD dahil, `source=scre
 ## 10. Teknik özet
 
 - **Motor:** Unity 6000.3, URP 2D, Cysharp UniTask, DOTween, New Input System.
-- **Oyuncu:** Kinematik karakter; durum makinesi (yer/hava ve duvar kayması tek durumda, dash, swing, dual swing, slingshot, tırmanma, oda geçişi).
+- **Oyuncu:** Kinematik karakter; durum makinesi (yer/hava ve duvar kayması tek durumda, dash, swing (çift kanca dahil), slingshot, tırmanma, oda geçişi).
 - **Veri:** Karakter ayarları tek bir ScriptableObject'te (`PlayerStatsSO`); ses, titreşim ve toplanabilirler de ScriptableObject tabanlı.
 - **Sinyaller:** Sistemler arası iletişim olay kanallarıyla (ScriptableObject) yapılır.
 - **Aktif kod:** `Assets/Scripts/New-Scripts/` (`RockTheGame.Runtime` ve `RockTheGame.Editor` assembly'leri). `Assets/Scripts/` altındaki diğer dosyalar eski prototiptir ve kullanılmaz.
@@ -278,7 +278,7 @@ Bunlar için Play Mode'da oyun içi kameradan (oyuncu ve HUD dahil, `source=scre
 1. **Assist / yardım modu** olacak mı? Hem hardcore hem orta seviye hedeflendiği için bu önemli bir karar.
 2. **Hamster topu** koruyucusu yapılacak mı? Yapılırsa tek vuruşta ölüm felsefesini ve zorluk dengesini değiştirir.
 3. ~~**Çok oyunculu:** yarış mı, yalnızca birlikte oynama mı?~~ Karar verildi (6 Kasım 2026): ikisi de var, oyuncular birbirini engellemez (§9).
-4. **Toplanabilirlerin amacı:** ananas/altın neye yarıyor? Şu an yalnızca sayaç gibi görünüyor.
+4. ~~**Toplanabilirlerin amacı:** ananas/altın neye yarıyor?~~ Karar verildi (11 Aralık 2026): bir amacı olması gerekmiyor. Celeste'in çilekleri gibi yalnızca isteğe bağlı ek meydan okuma sunar. Ananasın yerine gelecek obje araştırılıyor (kaset ya da yıldız; `docs/ui-research/toplanabilir/`).
 5. **60 odalık zorluk ve mekanik tanıtım eğrisi**: hangi dünyada hangi mekanik tanıtılacak?
 
 **Riskler**

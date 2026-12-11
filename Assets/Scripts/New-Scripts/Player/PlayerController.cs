@@ -213,6 +213,7 @@ namespace New_Scripts.Player
             if (!TryGetComponent(out _gravityTracker)) _gravityTracker = gameObject.AddComponent<GravityZoneTracker>();
             CurrentWallStamina = Stats.ClimbMaxStamina;
             ResetWallSlideTime();
+            SwingGear.Configure(Stats.SwingGearScales, Stats.SwingGearDefault);
 
             TransitionToState(new NormalState(this, Vector2.zero, AirEntry.Fall()));
         }
@@ -293,6 +294,39 @@ namespace New_Scripts.Player
         public bool TryCastGrapple(Vector2 direction, out Vector2 hitPoint, out Transform node)
         {
             return nodeDetector.TryFindBestNode(direction, PlayerRigidbody.position, out hitPoint, out node);
+        }
+
+        /// <summary>Kanca atışının sonucu (<see cref="CastArm"/>).</summary>
+        public enum ArmCastResult
+        {
+            /// <summary>Node bulunamadı, hiçbir şey olmadı.</summary>
+            Miss,
+            /// <summary>Öbür kol boştu: kol tek kanca olarak bağlandı.</summary>
+            Single,
+            /// <summary>İki kol da bağlı: başka node'lar ya da aynı node ve sapan hakkı yok (L4). Çağıran çift kancaya geçer.</summary>
+            Dual,
+            /// <summary>Öbür kolun node'u ve sapan hakkı var: bu kol bağlandı, çağıran sapana geçer (L1).</summary>
+            Sling
+        }
+
+        /// <summary>
+        /// Kolu stick yönündeki node'a atar. Öbür kolun node'una denk gelirse ve hak varsa sapan; hak yoksa ya da
+        /// başka node'sa çift kanca (L4).
+        /// </summary>
+        public ArmCastResult CastArm(ActiveArm arm, Vector2 aimStick)
+        {
+            if (!TryCastGrapple(aimStick, out Vector2 hitPoint, out Transform node)) return ArmCastResult.Miss;
+
+            Vector2? other = arm == ActiveArm.Left ? RightAnchor : LeftAnchor;
+            ArmCastResult result = ArmCastResult.Single;
+            if (other.HasValue)
+            {
+                bool sameNode = Vector2.Distance(hitPoint, other.Value) < Stats.NodeCoincidenceThreshold;
+                result = sameNode && CanSlingshot ? ArmCastResult.Sling : ArmCastResult.Dual;
+            }
+
+            AttachAnchor(arm, hitPoint, node);
+            return result;
         }
 
         /// <summary>Kolu bir node'a bağlar: anchor her fizik adımında node'un konumunu izler.</summary>
@@ -421,12 +455,6 @@ namespace New_Scripts.Player
             Vector2 delta = current - anchor.Value;
             anchor = current;
             return delta;
-        }
-
-        public bool CheckNodeCoincidence()
-        {
-            if (!LeftAnchor.HasValue || !RightAnchor.HasValue) return false;
-            return Vector2.Distance(LeftAnchor.Value, RightAnchor.Value) < Stats.NodeCoincidenceThreshold;
         }
 
         public void NotifyImpact(Vector3 velocity)

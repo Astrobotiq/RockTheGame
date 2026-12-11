@@ -1,6 +1,6 @@
 # Bozulmamalı davranışlar
 
-*5 Kasım 2026'da geliştiriciyle yapılan soru-cevaptan derlendi; 10 Aralık 2026'da Celeste tarzı hareket yeniden yazımı için güncellendi (v2, [`hareket-yeniden-yazim-plani.md`](hareket-yeniden-yazim-plani.md); kalkan kurallar: W6, H3, H4). Oyuncu hareketi için yazılacak testlerin kaynağı bu liste: test, kodun bugün ne yaptığını değil, burada yazanı korur.*
+*5 Kasım 2026'da geliştiriciyle yapılan soru-cevaptan derlendi; 10 Aralık 2026'da Celeste tarzı hareket yeniden yazımı için güncellendi (v2, [`hareket-yeniden-yazim-plani.md`](hareket-yeniden-yazim-plani.md); kalkan kurallar: W6, H3, H4). Oyuncu hareketi için yazılacak testlerin kaynağı bu liste: test, kodun bugün ne yaptığını değil, burada yazanı korur. Aynı gün kanca için v3 ([`kanca-yeniden-yazim-plani.md`](kanca-yeniden-yazim-plani.md), KY2 onayı): KY görevleri tamamlandı (2026-12-10), v3 maddelerinin hepsi kodda ve testli; hangi kural hangi testte: o belgenin sonundaki tablo.*
 
 Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabilirler. Korunan şey kuraldır. Bilinçli bir kuralı değiştirmeden önce önce bu dosya güncellenir.
 
@@ -35,6 +35,14 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | S2 | Çarpılan yüzey daha dikse (örneğin duvar) kanca kopar ve karakter havaya geçer. |
 | S3 | Sallanırken dash atılamaz. |
 | S4 | Sallanırken duvara tutunulamaz. |
+| S5 | Sarkaç dünya yerçekimiyle (`CoreGravity`) sallanır (test vitesi (SV, `docs/sallanma-vitesi-plani.md`) sarkaç yerçekimini geçici değiştirebilir; varsayılan vites 4 bu kuraldır). Bırakışın tepesi, salınımın o hızla çıkabileceği yükseklikle aynıdır (v²/2g, ±%5). *(10 Aralık 2026, kanca v3)* |
+| S6 | Sarkaç enerji korur: girdisiz tam turda hız kaybı %1'in altındadır, ip boyundan ve hızdan bağımsız. *(10 Aralık 2026, kanca v3)* |
+| S7 | Kancaya girerken hızın ipe teğet bileşeni korunur, ip doğrultusundaki bileşen atılır. *(10 Aralık 2026, kanca v3)* |
+| S8 | Stick'le pompalamak hızı yalnızca `MaxSwingSpeed`'e kadar artırır; yerçekimiyle kazanılan hız kesilmez. *(10 Aralık 2026, kanca v3)* |
+| S9 | Sallanırken zıplama tuşu bir şey yapmaz; kancadan yalnızca tetiği bırakarak çıkılır (S10). *(10 Aralık 2026, kanca v3; aynı gün denendi: zıplayarak bırakış beğenilmedi, kaldırıldı)* |
+| S10 | Tetiği bırakmak zıplamasız bırakıştır: teğet hız, tutma yok. *(10 Aralık 2026, kanca v3)* |
+| S11 | Kancadan sonra havada normal hava kuralı geçer (K2–K3, H2); kancaya özel yatay ya da yerçekimi kuralı yoktur. *(10 Aralık 2026, kanca v3)* |
+| S12 | Yerden kancada sıçrama yoktur: ip yerde gevşektir, oyuncu yerde serbestçe koşar; yerden ayrıldığı an (zıplama, kenardan düşme) salınım başlar. *(10 Aralık 2026, kanca v3)* |
 
 ## Slingshot
 
@@ -43,8 +51,29 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | L1 | Hak, gerilme başlar başlamaz harcanır; gerilme sırasında tetikler bırakılsa bile geri gelmez. |
 | L2 | Hak yalnızca yere inmek, slingshot yenileyici (peri), cam kavanozu dash ile kırmak, launch pad ve respawn ile yenilenir. Hyper, dash `HyperRefillDelay`'i geçtikten sonra yapıldıysa yere iniş sayılır *(1 Aralık 2026, deneme, geliştirici onayı bekliyor)*. |
 | L3 | Kancaya tutunmak slingshot hakkını yenilemez. |
-| L4 | Hak yoksa aynı node'a iki kolla tutunmak çift kanca olur. |
-| L5 | Slingshot çıkışı zıplama tuşundan bağımsızdır: tuşu basılı tutmak fırlatışı uzatmaz. *(16 Kasım 2026)* |
+| L4 | Hak yoksa aynı node'a iki kolla tutunmak çift kanca olur. *(11 Aralık 2026, geliştirici kararı: çift kanca geri geldi)* |
+| L5 | Fırlatış zıplama tuşundan bağımsızdır: tuş fırlatışı uzatmaz, kesmez, bir teknik vermez. *(16 Kasım 2026; kanca v3'te sapan tekniği (L8) önerildi, 10 Aralık 2026'da geliştirici kararıyla çıkarıldı)* |
+| L6 | Fırlatış yönü, gerilme bittiği an oyuncunun konumundan node'un merkezine çizilen çizgidir: sapan node'un merkezinden geçerek gider. Stick yönü değiştirmez (sol stick sol kolun nişanı da olduğu için stick'le yön seçmek sapanı yamuk atıyordu). *(10 Aralık 2026 kanca v3; 11 Aralık 2026 geliştirici kararı: önce 8 yön, sonra serbest stick denendi, ikisi de kalktı)* |
+| L7 | Fırlatış yerçekimsiz, sabit hız ve sabit sürelidir: aynı yöne her fırlatış aynı mesafeyi alır (±0.1). Bitince `SlingEndSpeed` ile normal havaya geçer (yukarı bileşen × `EndDashUpMult`); bir yüzeye çarparsa fırlatış o an biter. *(10 Aralık 2026, kanca v3)* |
+| ~~L8~~ | *Kalktı (10 Aralık 2026, geliştirici kararı): sapan tekniği (fırlatışı zıplamayla kesmek) yapılmayacak; swing'den zıplayarak çıkış (eski S9) da beğenilmemişti.* |
+
+## Çift kanca (zincirin yerine)
+
+Sallanırken öbür tetik + öbür stick başka bir node'u yakalarsa iki kol da tutar (yaylı çift kanca, `SwingGravity` 25); tek tetiği bırakmak öbür kolla tek kancaya düşürür, ikisini bırakmak S10–S11 ile havaya geçer. *(11 Aralık 2026, geliştirici kararı: çift kanca geri geldi; zincir kalktı)*
+
+| ID | Kural |
+|---|---|
+| ~~Z1~~ | *Kalktı (11 Aralık 2026): zincir yerine çift kanca.* |
+| Z2 | Çift kancaya tutunmak dash hakkını yeniler (D2); slingshot hakkını yenilemez (L3). |
+| ~~Z3~~ | *Kalktı (11 Aralık 2026): iki kol farklı node'ları tutabilir.* |
+| C1 | Öbür kol başka bir node'u yakalarsa (havadaki gevşek ipten de) iki kol da tutar. *(11 Aralık 2026)* |
+| C2 | Tek tetiği bırakmak öbür kolla tek kancaya düşürür. |
+| C3 | İki tetiği birden bırakmak hızı koruyarak havaya geçirir (S10–S11). |
+| C4 | Gevşek iplerle oyuncu `SwingGravity` ile düşer; dünya yerçekimi ve sallanma vitesi etkilemez. |
+| C5 | Gergin ipler oyuncuyu yay gibi taşır; girdisiz sönümlenip durur. |
+| C6 | İki stick'in X ortalaması yana pompalar. |
+| C7 | Dik yüzeye çarpınca iki kanca da kopar. |
+| C8 | Bir kolun node'u kapanırsa öbür kolla tek kanca sürer, itme hıza eklenir. |
 
 ## Duvar
 
@@ -88,7 +117,7 @@ Yerçekimi değerleri `PlayerStats.asset`'ten okunur. v2'de bütün girişler ay
 | M1 | Kanca anchor'ı tutunulan node'u her fizik adımında izler (bir adım geriden). Node pasifleşirse anchor son konumda kalır, kanca kopmaz. Respawn node bağlantısını siler; ham nokta atanan anchor sabittir. *(17 Kasım 2026)* |
 | M2 | Tek kancada oyuncu node'la birlikte ilerler ve ip boyu korunur. Node oyuncuyu dik bir yüzeye götürürse S2 geçerli: kanca kopar. *(17 Kasım 2026; atalet sonrası "node'un altında kalır"dan değişti)* |
 | M3 | Hareket eden node'dan tek kancayı bırakınca node'un hızı × `MovingNodeLaunchMultiplier` (1), oyuncunun o anki salınım hızının üstüne eklenir. *(17 Kasım 2026)* |
-| M4 | Çift kancada oyuncu node'larla birlikte ilerler; iki tetik birden bırakılınca dünyaya göre hız korunur (ortalama node hızı aktarılır). Biri sabit biri hareketli node'da hız sonlu kalır. *(17 Kasım 2026)* |
+| M4 | Çift kancada oyuncu node'larla birlikte ilerler; iki tetik birden bırakılınca dünyaya göre hız korunur (ortalama node hızı aktarılır). Biri sabit biri hareketli node'da hız sonlu kalır. *(17 Kasım 2026; 11 Aralık 2026, geliştirici kararı: çift kanca geri geldi)* |
 | M5 | Hareket eden node'dan slingshot çıkışında node hızı geçer. *(17 Kasım 2026)* |
 | M6 | Node'un ivmesi salınıma geçer: duran node kalkınca oyuncu (tek ya da çift kancada) geride kalıp sallanır. *(17 Kasım 2026)* |
 | M7 | Hareket eden node'u yakalayan oyuncu node'un hızını anında almaz; dünyaya göre hızı korunur, ip onu çeker. *(17 Kasım 2026)* |
@@ -104,10 +133,11 @@ Yerçekimi değerleri `PlayerStats.asset`'ten okunur. v2'de bütün girişler ay
 | SP2 | Spiralin tersine giderek tutunan oyuncu yavaşlar, durur ve spiral yönüne döner; dönüş anlık değildir. *(17 Kasım 2026)* |
 | SP3 | Stick spiralin hızını değiştirir ama dönüşü durdurmaz, çevirmez. *(17 Kasım 2026)* |
 | SP4 | Spiral oyuncuyu bir yüzeye bastırırsa kanca kopar; oyuncu takılı kalmaz. *(17 Kasım 2026)* |
-| SP5 | Spiralden tek kancayı bırakınca oyuncu H2'nin ortak kuralıyla havaya geçer; SP8 ayrıca geçerli. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
-| SP6 | Çift kancada motor çalışmaz; aynı spirale iki kol normal slingshot'tır. *(17 Kasım 2026)* |
+| SP5 | Spiralden bırakınca S10–S11 geçerli; SP8 ayrıca. *(10 Aralık 2026, kanca v3)* *(önce H2'nin ortak kuralı)* |
+| SP6 | Çift kancada motor çalışmaz; aynı spirale iki kol normal slingshot'tır. *(17 Kasım 2026; 11 Aralık 2026, geliştirici kararı: çift kanca geri geldi)* |
 | SP7 | Ters dönen spiral, tutunurken kendi yönünde `reverseEveryDegrees` (360°) dönünce yön değiştirir ve tutundukça her seferinde tekrarlar; bırakınca ilk yönüne döner. Normal spiral hiç yön değiştirmez. *(17 Kasım 2026)* |
 | SP8 | Spiralden tetiği bırakarak çıkış, bırakış hızından hızlıdır (spin teğetinde itme + kısa süre havada fren yok). Yalnızca spiral node'a özel; kopma, çift kanca, slingshot ve respawn'da verilmez; spinin tersine ya da çok yavaşken verilmez. *(20 Kasım 2026)* |
+| ~~SP9~~ | *Kalktı (10 Aralık 2026): zıplayarak bırakış (eski S9) kaldırıldı.* |
 
 ## Yerçekimi
 
@@ -162,11 +192,11 @@ Peri ve cam kavanoz ([`collectibles.md`](systems/collectibles.md), tasarım: [`.
 
 ## Düzeltilen sapmalar
 
-- **S1 ve S2, 20° ve üstü eğimler (5 Kasım 2026):** Tek kanca çarpışmayı 0.5 yarıçaplı daireyle arıyordu. Oyuncunun 1x1 kutusunun köşesi yüzeye önce değiyor, daire yüzeye ulaşamıyor ve karakter sallanmada takılı kalıyordu; 50° ve 60°'de kanca da kopmuyordu. Artık arama oyuncunun kendi kutusuyla yapılıyor. Çift kanca hâlâ 0.4 yarıçaplı daire kullanıyor ve eğimde test edilmedi.
+- **S1 ve S2, 20° ve üstü eğimler (5 Kasım 2026):** Tek kanca çarpışmayı 0.5 yarıçaplı daireyle arıyordu. Oyuncunun 1x1 kutusunun köşesi yüzeye önce değiyor, daire yüzeye ulaşamıyor ve karakter sallanmada takılı kalıyordu; 50° ve 60°'de kanca da kopmuyordu. Artık arama oyuncunun kendi kutusuyla yapılıyor. *(Çift kanca KY10'da kalktı, bu kural artık yalnızca tek kolla sallanma için.)*
 
 ## Testler
 
-`Assets/Tests/PlayMode/`: `DashRulesTests`, `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`, `GravityRulesTests`, `FairyJarRulesTests`, `HyperRulesTests`; K1–K6 için `MovementRulesTests` (CM15'te yazılacak). **v2 kuralları henüz test edilmiyor:** mevcut testlerin bir kısmı eski kuralları ölçüyor ve CM15'te yeniden yazılacak (liste `hareket-yeniden-yazim-plani.md` §5.1). D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre bantları `PlayerStatsSanityTests`'te (v2'de his bütçesi bantlarına dönüşecek). Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
+`Assets/Tests/PlayMode/`: `DashRulesTests`, `RunRulesTests` (K1–K6), `SwingRulesTests`, `SlingshotRulesTests`, `WallRulesTests`, `ToleranceRulesTests`, `AirEntryRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`, `GravityRulesTests`, `FairyJarRulesTests`, `HyperRulesTests`; kancayla ilgili ek: `FlowerNodeRulesTests`, `SwingTutorialTests`, `DashJarTutorialTests`. Saf kurallar EditMode'da: `SwingMathTests` (S5–S8), `SlingMathTests` (L6, L7), `RunMathTests`, `JumpMathTests`, `DashDirectionTests`, `ClimbMathTests`, `HyperDashMathTests`, `CornerCorrectionMathTests`. D3, `Assets/Tests/EditMode/PlayerStartStateTests` içinde. Süre ve his bandı kontrolleri `PlayerStatsSanityTests`'te. Kanca maddelerinin (S, Z, L, M, SP, D2, H1, H2) test tablosu: [`kanca-yeniden-yazim-plani.md`](kanca-yeniden-yazim-plani.md) sonu. Testler gerçek `NewScene`'i yükler, oyuncuyu odalardan uzak bir alana taşır ve girdiyi taklit eder; oyun hissini ölçmezler.
 
 ## Henüz kural olmayanlar
 

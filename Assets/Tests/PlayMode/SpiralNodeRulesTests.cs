@@ -95,14 +95,26 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SP2b_GroundGrabAgainstSpin_ReversesAfterHop()
+        public IEnumerator SP2b_GroundGrabAgainstSpin_ReversesAfterJump()
         {
-            yield return LandOnFloor();
+            // Zemin oyuncunun 0.4 sağında biter: yerden atılan ipin boyu yerdeki mesafedir, düz zeminde salınımın dibi
+            // zemine değer (S1). Kenardan zıplayınca dip boşlukta kalır.
+            float topY = Player.PlayerRigidbody.position.y - 1f;
+            SpawnBox("Ledge", new Vector2(Player.PlayerRigidbody.position.x + 0.4f - 15f, topY - 0.5f), new Vector2(30f, 1f), 0f);
+            yield return WaitForGround();
             yield return WaitForHitStopEnd();
-            // Node neredeyse ustte, biraz sagda: hop saga gider ve oyuncuyu node'un altindan CCW'ye sokar.
-            var spiral = SpawnSpiral(Player.PlayerRigidbody.position + new Vector2(1f, 4f), SpinDirection.Clockwise);
+            // S12 (kanca v3): yerden kanca sıçramasız, ip gevşek. Node yukarıda, kenarın ötesinde; oyuncu sağa zıplar,
+            // ip gerilince node'un altından CCW'ye (spinin tersine) girer. Dönüş dairesinin dibi kenara değmez.
+            var spiral = SpawnSpiral(Player.PlayerRigidbody.position + new Vector2(2.5f, 4f), SpinDirection.Clockwise);
             Vector2 anchor = spiral.transform.position;
-            yield return GrabExistingWithRight(spiral.gameObject);
+            Input.RightStick = (anchor - Player.PlayerRigidbody.position).normalized;
+            Input.IsRightTriggerHeld = true;
+            yield return WaitFixedSteps(2);
+            Assert.IsNotNull(Player.RightAnchor, "yerden spirale tutunmalı");
+            Input.LeftStick = Vector2.right;
+            yield return PressJump();
+            yield return WaitForState<SwingingState>();
+            Input.LeftStick = Vector2.zero;
 
             int steps = 0;
             while (TangentialSpeed(anchor) > -1f && steps < 125 && Player.CurrentState is SwingingState)

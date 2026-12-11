@@ -335,8 +335,9 @@ namespace New_Scripts.Player.Visual
                 IsClimbing = player.CurrentState is ClimbState,
                 GravitySign = gravity,
                 Hold = hold,
-                // Tek kanca Gravity ile, çift kanca SwingGravity ile sallanır.
-                TensionGravity = hold == ArmHold.Dual ? player.Stats.SwingGravity : player.Stats.SingleSwingGravity,
+                // Tek kanca dünya yerçekimiyle (S5, sallanma vitesiyle ölçekli), çift kanca SwingGravity ile sallanır.
+                TensionGravity = hold == ArmHold.Dual ? player.Stats.SwingGravity
+                    : SwingMath.GearGravity(player.Stats.CoreGravity, SwingGear.Scale),
                 RopeLength = player.ArmRopeLength(arm) ?? 0f,
                 SpringStiffness = player.Stats.DualSpringStiffness,
             };

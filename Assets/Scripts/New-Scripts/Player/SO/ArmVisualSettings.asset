@@ -34,6 +34,26 @@ MonoBehaviour:
   <ArmColor>k__BackingField: {r: 1, g: 0.40392157, b: 0.21176471, a: 1}
   <OutlineColor>k__BackingField: {r: 0.16862746, g: 0.078431375, b: 0.0627451, a: 1}
   <OutlineExtra>k__BackingField: 0.083
+  <TensionReference>k__BackingField: 2.5
+  <SagPerLength>k__BackingField: 0.13
+  <SagMax>k__BackingField: 0.95
+  <SagStiffness>k__BackingField: 180
+  <SagDamping>k__BackingField: 9
+  <BowPerSpeed>k__BackingField: 0.05
+  <BowMax>k__BackingField: 0.6
+  <BowRefLength>k__BackingField: 4
+  <DragBowStiffness>k__BackingField: 120
+  <DragBowDamping>k__BackingField: 9
+  <GrabWhipAmplitude>k__BackingField: 0.38
+  <ReleaseWhipAmplitude>k__BackingField: 0.3
+  <WhipDecay>k__BackingField: 0.13
+  <WhipTravel>k__BackingField: 0.22
+  <WaveLife>k__BackingField: 0.35
+  <WhipCycles>k__BackingField: 3
+  <WhipWidth>k__BackingField: 0.22
+  <BulgeAmount>k__BackingField: 0.24
+  <BulgeTravel>k__BackingField: 0.16
+  <BulgeLength>k__BackingField: 0.09
   <OpenHand>k__BackingField: {fileID: 21300000, guid: 8af00a10871a1d94793ad128f0a0ef22, type: 3}
   <OpenHandPalm>k__BackingField: {fileID: 21300000, guid: c17456f594750504f874ded2070ac4a7, type: 3}
   <ClosedHand>k__BackingField: {fileID: 21300000, guid: 927217d8f5bbbdb4b96ae1175bda4139, type: 3}

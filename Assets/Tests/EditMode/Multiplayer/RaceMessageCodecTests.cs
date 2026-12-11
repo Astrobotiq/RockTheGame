@@ -223,10 +223,10 @@ namespace RockTheGame.Tests.Multiplayer
         }
 
         [Test]
-        public void ProtocolVersion_IsNine_AfterCelesteMovement()
+        public void ProtocolVersion_IsTen_AfterGrappleRewrite()
         {
-            // 8: yerçekimi + haklar (HG4); 9: Celeste hareketi (CM14), mesaj biçimi aynı.
-            Assert.AreEqual(9, New_Scripts.Multiplayer.RaceProtocol.Version);
+            // 8: yerçekimi + haklar (HG4); 9: Celeste hareketi (CM14); 10: yeni sallanma, sapan büyük dash (KY); mesaj biçimi aynı.
+            Assert.AreEqual(10, New_Scripts.Multiplayer.RaceProtocol.Version);
         }
 
         [Test]

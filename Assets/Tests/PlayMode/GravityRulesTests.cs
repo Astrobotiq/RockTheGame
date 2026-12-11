@@ -558,8 +558,7 @@ namespace RockTheGame.Tests.PlayMode
 
         // ---- GF6: yerçekimi node'u ----
 
-        // 3 birimlik ip: kısa ipte yüksek hızda sarkacın adım adım izdüşümü enerji kaybeder (KY0, KY3'te SwingMath).
-        private static readonly Vector2 FlipNodePosition = Origin + new Vector2(0f, 3f);
+                private static readonly Vector2 FlipNodePosition = Origin + new Vector2(0f, 3f);
 
         private GameObject SpawnFlipNode(GravityZone zone)
         {
@@ -578,7 +577,7 @@ namespace RockTheGame.Tests.PlayMode
         private void StartLoopingSwing()
         {
             float rope = Vector2.Distance(Player.PlayerRigidbody.position, FlipNodePosition);
-            Player.Velocity = new Vector2(1.3f * Mathf.Sqrt(5f * Player.Stats.SingleSwingGravity * rope), 0f);
+            Player.Velocity = new Vector2(1.3f * Mathf.Sqrt(5f * Player.Stats.CoreGravity * rope), 0f);
             StartSwingFrom(FlipNodePosition);
         }
 

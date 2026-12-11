@@ -51,15 +51,21 @@ MonoBehaviour:
   SuperWallJumpSpeed: 22.857143
   SuperWallJumpH: 24.285715
   SuperWallJumpVarTime: 0.25
-  SingleSwingGravity: 128.57144
   SwingGravity: 25
-  SwingInitialBoost: 5
+  DualSpringStiffness: 40
+  DualSpringDamping: 5.5
+  DualSwingForceMultiplier: 20
+  DualSwingCollisionRadius: 0.4
   SwingForceMultiplier: 112
   SwingStickReleaseThreshold: 0.2
   MaxSwingSpeed: 34
-  SwingCollisionRadius: 0.5
+  SwingGearScales:
+  - 0.25
+  - 0.5
+  - 0.75
+  - 1
+  SwingGearDefault: 4
   MaxWallAngle: 45
-  GrappleFlightReduce: 20
   WallSpeedRetentionTime: 0.06
   DashDistance: 5
   DashDuration: 0.15
@@ -75,8 +81,9 @@ MonoBehaviour:
   MovingNodeCarryDecayTime: 0.6
   MovingNodeInertia: 0.6
   MovingNodeMaxPivotAccel: 60
-  MaxSlingshotSpeed: 73
-  SlingshotLaunchDuration: 0.01
+  SlingDashSpeed: 55
+  SlingDashDuration: 0.3
+  SlingEndSpeed: 35
   SlingshotGrappleLockout: 0.25
   SlingshotAnticipationDuration: 0.08
   SlingshotAnticipationSpeed: 12
@@ -87,19 +94,12 @@ MonoBehaviour:
   WallSnapSafetyOffset: 0.02
   WallClimbContactTolerance: 0.15
   WallJumpCheckDistance: 0.125
-  DualSpringStiffness: 40
-  DualSpringDamping: 5.5
-  DualSwingForceMultiplier: 20
-  DualSwingCollisionRadius: 0.4
   HitStopDuration: 0.05
   NodeCoincidenceThreshold: 0.5
   CoyoteTimeDuration: 0.1
   JumpBufferDuration: 0.1
   CeilingCornerCorrection: 0.25
   DashCornerCorrection: 0.25
-  SwingHopForwardSpeed: 10
-  SwingHopUpwardSpeed: 12
-  SwingHopDuration: 0.15
   GravityFlipVisualDuration: 0.15
   SpiralDriveAccel: 180
   SpiralOpposeAccel: 150

@@ -54,11 +54,12 @@ namespace New_Scripts.Player.States
         private WallSpeedRetention _wallSpeedRetention;
         // Spiral çıkışı (SP8): kalan süre boyunca havadaki fren uygulanmaz (AirEntry.AirBrakeHoldTime).
         private float _airBrakeHoldTimer;
-        // Kanca uçuşu (KA2): MaxRun üstündeki yatay hız GrappleFlightReduce ile söner; hız sınıra inince ya da yere inince kalkar.
-        private bool _grappleFlight;
+        // S12: yerden kanca. İp gevşek: yerdeyken boyu o anki mesafe, havada sabit; mesafe boya ulaşınca salınım başlar.
+        private bool _tethered;
+        private float _tetherLength;
+        public bool IsTethered => _tethered;
         // Celeste AutoJump: zıplama tutması ve tepe yarım yerçekimi tuştan bağımsız (yukarı oda geçişi); yere inince biter.
         private bool _autoJump;
-        public bool IsInGrappleFlight => !IsOnGround && _grappleFlight;
         // Zıplama tutması (H1): JumpHoldTime boyunca yukarı hız sabit; ShortHopEnabled açıkken yalnızca tuş basılıyken.
         private float _varJumpTimer;
         private float _varJumpSpeed;
@@ -103,6 +104,8 @@ namespace New_Scripts.Player.States
 
         public void ExitState()
         {
+            // İp salınıma ya da kanca durumuna geçmeden bu durumdan çıkılırsa (dash, tırmanma ...) bırakılır.
+            if (_tethered) ReleaseTether();
             _context.GravityChanged -= OnGravityChanged;
             SetWallSlide(0);
         }
@@ -137,7 +140,6 @@ namespace New_Scripts.Player.States
             SetWallSlide(0);
             IsOnGround = true;
             IsSlingshotFlight = false;
-            _grappleFlight = false;
             _autoJump = false;
 
             Vector2 currentVelocity = _context.Velocity;
@@ -145,7 +147,8 @@ namespace New_Scripts.Player.States
             _context.Velocity = currentVelocity;
 
             _context.LeftAnchor = null;
-            _context.RightAnchor = null;
+            // S12: yerden atılmış gevşek ip zıplayıp inince de kalır (tetik basılıyken).
+            if (!_tethered) _context.RightAnchor = null;
             _context.RefillOnLand();
 
             if (Time.timeSinceLevelLoad > 0.1f)
@@ -188,7 +191,6 @@ namespace New_Scripts.Player.States
             _maxFall = _stats.MaxFall;
             _wallSpeedRetention = default;
             _airBrakeHoldTimer = entry.AirBrakeHoldTime;
-            _grappleFlight = entry.GrappleFlight;
             _autoJump = entry.AutoJump;
             _varJumpTimer = 0f;
             _varJumpSpeed = 0f;
@@ -217,6 +219,7 @@ namespace New_Scripts.Player.States
 
         private void FixedUpdateGround()
         {
+            UpdateTether();
             _context.RefillDashOnGround();
             // K1–K3: dijital koşu, hedefe ivmeyle; yere inişte gelen hız kesilmez, buradan söner (K4).
             int moveX = IsEditorArmPosing ? 0 : RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold);
@@ -248,16 +251,52 @@ namespace New_Scripts.Player.States
             }
         }
 
+        /// <summary>S12: yerden yalnızca sağ tetik; sıçrama yok, ip gevşek bağlanır ve oyuncu yerde serbest kalır.</summary>
         private void CheckGroundGrappleInput()
         {
-            if (_context.Input.IsRightTriggerHeld && !_context.RightAnchor.HasValue)
+            if (_tethered || !_context.Input.IsRightTriggerHeld || _context.RightAnchor.HasValue) return;
+            if (_context.TryCastGrapple(_context.Input.RightStick, out Vector2 hitPoint, out Transform node))
             {
-                if (_context.TryCastGrapple(_context.Input.RightStick, out Vector2 hitPoint, out Transform node))
-                {
-                    _context.AttachAnchor(ActiveArm.Right, hitPoint, node);
-                    _context.TransitionToState(new SwingingState(_context, ActiveArm.Right, wasGrounded: true));
-                }
+                _context.AttachAnchor(ActiveArm.Right, hitPoint, node);
+                _tethered = true;
+                _tetherLength = Vector2.Distance(_context.PlayerRigidbody.position, hitPoint);
             }
+        }
+
+        /// <summary>
+        /// S12: gevşek ip. Tetik bırakılınca ip kopar. Yerdeyken boyu o anki mesafe (oyuncu serbestçe koşar); havada
+        /// sabittir ve mesafe boya ulaşınca salınım başlar. Salınıma geçildiyse true.
+        /// </summary>
+        private bool UpdateTether()
+        {
+            if (!_tethered) return false;
+            if (!_context.Input.IsRightTriggerHeld || !_context.RightAnchor.HasValue)
+            {
+                ReleaseTether();
+                return false;
+            }
+
+            Vector2 fromAnchor = _context.PlayerRigidbody.position - _context.RightAnchor.Value;
+            float distance = fromAnchor.magnitude;
+            if (IsOnGround)
+            {
+                _tetherLength = distance;
+                return false;
+            }
+
+            // İp ancak boyuna ulaşmışken ve oyuncu node'dan uzaklaşıyorken gerilir: kalkış anında mesafe boya eşittir,
+            // node'a doğru zıplayan oyuncu gevşek ipte yükselir.
+            bool movingAway = Vector2.Dot(_context.Velocity, fromAnchor) > 0f;
+            if (distance < _tetherLength - 0.001f || !movingAway) return false;
+            _tethered = false;
+            _context.TransitionToState(new SwingingState(_context, ActiveArm.Right));
+            return true;
+        }
+
+        private void ReleaseTether()
+        {
+            _tethered = false;
+            _context.RightAnchor = null;
         }
 
         private void CheckLeaveGround()
@@ -319,6 +358,7 @@ namespace New_Scripts.Player.States
 
         private void FixedUpdateAir()
         {
+            if (UpdateTether()) return;
             DecrementTimers();
 
             if (_context.IsGrounded && Up(_currentVelocity.y) <= 0.01f)
@@ -559,13 +599,8 @@ namespace New_Scripts.Player.States
             // Spiral çıkışı (SP8): tutma süresinde fren yok; stick'le hızlanma ve ters yöne basma çalışır.
             if (_airBrakeHoldTimer > 0f && RunMath.IsBraking(_currentVelocity.x, moveX, _stats.MaxRun)) return;
 
-            // Kanca uçuşu (KA2): sınır üstü hız stick'ten bağımsız yavaş söner; ters stick normal fren.
-            if (_grappleFlight && Mathf.Abs(_currentVelocity.x) <= _stats.MaxRun) _grappleFlight = false;
-            _currentVelocity.x = _grappleFlight
-                ? RunMath.GrappleFlightStep(_currentVelocity.x, moveX, _stats.MaxRun, _stats.RunAccel, _stats.RunReduce,
-                    _stats.AirMult, _stats.GrappleFlightReduce, Time.fixedDeltaTime)
-                : RunMath.Step(_currentVelocity.x, moveX, _stats.MaxRun, _stats.RunAccel, _stats.RunReduce,
-                    _stats.AirMult, Time.fixedDeltaTime);
+            _currentVelocity.x = RunMath.Step(_currentVelocity.x, moveX, _stats.MaxRun, _stats.RunAccel, _stats.RunReduce,
+                _stats.AirMult, Time.fixedDeltaTime);
         }
 
         // Duvara carpan yatay hiz sifirlanir; duvar WallSpeedRetentionTime icinde biterse geri verilir (PF-4).
@@ -598,35 +633,18 @@ namespace New_Scripts.Player.States
 
         private void AttemptGrappleTransition(Vector2 direction, ActiveArm arm)
         {
-            if (_context.TryCastGrapple(direction, out Vector2 hitPoint, out Transform node))
-            {
-                _context.AttachAnchor(arm, hitPoint, node);
+            PlayerController.ArmCastResult result = _context.CastArm(arm, direction);
+            if (result == PlayerController.ArmCastResult.Miss) return;
 
-                EvaluateFinalGrappleState();
-            }
-        }
+            // Gevşek ip artık gerçek bir kol: kanca durumu onu kullanır, ExitState bırakmasın.
+            _tethered = false;
 
-        private void EvaluateFinalGrappleState()
-        {
-            if (_context.LeftAnchor.HasValue && _context.RightAnchor.HasValue)
-            {
-                if (_context.CheckNodeCoincidence() && _context.CanSlingshot)
-                {
-                    _context.TransitionToState(new SlingshotState(_context));
-                }
-                else
-                {
-                    _context.TransitionToState(new DualSwingingState(_context));
-                }
-            }
-            else if (_context.LeftAnchor.HasValue)
-            {
-                _context.TransitionToState(new SwingingState(_context, ActiveArm.Left));
-            }
-            else if (_context.RightAnchor.HasValue)
-            {
-                _context.TransitionToState(new SwingingState(_context, ActiveArm.Right));
-            }
+            if (result == PlayerController.ArmCastResult.Sling)
+                _context.TransitionToState(new SlingshotState(_context));
+            else if (result == PlayerController.ArmCastResult.Dual)
+                _context.TransitionToState(new DualSwingingState(_context));
+            else
+                _context.TransitionToState(new SwingingState(_context, arm));
         }
 
         private void ProcessWallInteraction()

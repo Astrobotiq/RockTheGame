@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-10 (CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -33,7 +33,7 @@ Yer ve hava tek durumdur: `NormalState` (Celeste `StNormal`). Yerde olmak `IsOnG
 - Girdi dijital: `|LeftStick.x| ≥ MoveXThreshold` ise `MoveX` ±1, değilse 0. Stick'in eğikliği hızı değiştirmez.
 - Yatay hız hedefe (`MoveX × MaxRun`) `RunAccel` ile yaklaşır: 0.09 sn'de tam hız, durmak da aynı ivmeyle.
 - Hız `MaxRun`'ın üstündeyken ve stick aynı yöndeyse `RunReduce` kullanılır: ileri basmak fazla hızı bırakmaktan yavaş söndürür.
-- Havada ivmeler `AirMult` (0.65) katı. Kancadan çıkınca **kanca uçuşu** (KA2): `MaxRun` üstündeki hız stick'ten bağımsız `GrappleFlightReduce` (20) ile söner, ters stick fren yapar (`RunMath.GrappleFlightStep`; ayrıntı [`grapple.md`](grapple.md)).
+- Havada ivmeler `AirMult` (0.65) katı. Kancadan gelen momentum da bu kuralla söner (S11); kancaya özel hava kuralı yok.
 - Yere inişte yatay hız kesilmez, normal kuralla söner (hyper ve kanca momentumu korunur).
 - Yer ve hava aynı saf fonksiyon: `RunMath.Step` (`RunMathTests`).
 
@@ -67,10 +67,11 @@ Havaya her geçiş (`new NormalState(context, hız, AirEntry.X())` ya da yerden 
 | Climb hop | `ClimbHop` | yok | hop bekleme, `NeutralInputTime` | W15 |
 | Hyper / wavedash, super | `Hyper` | var | iz efekti | HY |
 | Wallbounce | `Wallbounce` | var, `SuperWallJumpVarTime` (0.25) | | HY10 |
-| Swing bırakma, çift kancada iki tetiği bırakma, slingshot çıkışı | `SwingRelease`, `DualRelease`, `SlingshotLaunch` | yok | **kanca uçuşu** (`GrappleFlightReduce`, KA2), taşınan hız (sönümlü), slingshot kanca kilidi | H2, L5 |
+| Swing'i tetikle bırakma (kancadan tek çıkış; zıplama tuşu bir şey yapmaz) | `SwingRelease` | yok | taşınan hız (sönümlü) | S9–S11 |
+| Slingshot çıkışı (büyük dash bitince, `SlingEndSpeed`) | `SlingshotLaunch` | yok | taşınan hız (sönümlü), slingshot kanca kilidi | L5, L7 |
 | Launch pad | `LaunchPad` | yok | | H2, L5 |
-| Spiral node'dan bırakış | `SpiralRelease` | yok | `SpiralExitHoldTime` boyunca havada fren yok, sonra kanca uçuşu | SP5, SP8 |
-| Dash sonu, kanca kopması, respawn | `Fall` | yok | | H2 |
+| Spiral node'dan tetikle bırakış | `SpiralRelease` | yok | `SpiralExitHoldTime` boyunca havada fren yok | SP5, SP8 |
+| Dash sonu, kanca kopması (duvara çarpma, hareketli node), çiçeğin bırakması, respawn | `Fall` (çiçek: `SwingRelease`) | yok | | H2 |
 | Duvardan bırakma, dayanıklılık bitmesi | `WallDrop` | yok | duvarın hızı taşınır, coyote yok, kilit yok | W9, W12 |
 
 Fabrikaların parametreleri `AirEntryTests`'te, kural testleri `AirEntryRulesTests`'te.
@@ -86,7 +87,7 @@ Fabrikaların parametreleri `AirEntryTests`'te, kural testleri `AirEntryRulesTes
 
 ### Dash (D1–D7)
 
-- **Hak:** `HasDashCharge`, tek bool. Yenileyenler: yere inmek, tek ya da çift kancaya tutunmak, launch pad, respawn, hyper/super (koşullu, aşağıda). Sahne açılışında dolu. **Yenileme beklemesi** (D2): dash başladıktan sonra `DashRefillCooldown` (0.1 sn) içinde yere değmek yenilemez; yerde durulursa bekleme bitince yenilenir.
+- **Hak:** `HasDashCharge`, tek bool. Yenileyenler: yere inmek, kancaya tutunmak (tek ya da çift; `SwingingState` ve `DualSwingingState` girişi), launch pad, respawn, hyper/super (koşullu, aşağıda). Sahne açılışında dolu. **Yenileme beklemesi** (D2): dash başladıktan sonra `DashRefillCooldown` (0.1 sn) içinde yere değmek yenilemez; yerde durulursa bekleme bitince yenilenir.
 - **Yön, 8 yön** (D5): stick bir eksene `DashAxisSnapAngle` (30°) yakınsa tam o eksen, değilse çapraz. Eğiklik önemsiz; |stick| < 0.1 ise baktığı yön. Saf `DashDirection.Snap8` (`DashDirectionTests`).
 - **Hit-stop ve yön okuma** (D6): her dash `HitStopDuration` (0.05 sn) donarak başlar. Yön hit-stop bittikten sonraki ilk fizik adımında stick'ten yeniden okunur; stick o an boşsa basış anındaki yön kalır.
 - **Hareket:** `DashSpeed = DashDistance / DashDuration` (5 / 0.15 = 33.3), yerçekimsiz, sabit yön. Süre fizik adımının tam katı olmalı (9 adım, `PlayerStatsSanityTests`). Dash zamanlayıcısı fizik adımında ilerler; hit-stop dash süresinden yemez.
@@ -164,7 +165,7 @@ Asset'teki gerçek değerler; koddaki varsayılanlar farklı olabilir, asset esa
 
 ## Bilinen kenar durumlar ve GDD ile farklar
 
-1. **Dar bir durumda taç rengi yanlış kalıyor.** `ResetDash()` rengi sıfırlamaz; yer, tek kanca ve launch pad sıfırlar, `DualSwingingState` sıfırlamaz. Duvarda kayarken iki tetiğe aynı karede basılıp doğrudan dual swing'e girilirse hak gelir, taç gri kalır.
+1. ~~Dar bir durumda taç rengi yanlış kalıyordu~~ (`DualSwingingState` sıfırlamıyordu). Çift kanca KY10'da (2026-12-10) kalktı; zincirdeki her tutunuş `SwingingState` girişinde `ResetDash` çağırır.
 2. **Hit-stop yalnızca dash başlangıcında ve slingshot fırlatışında var**; çarpma tabanlı hit-stop yok (GDD 2026-12-10'da buna göre düzeltildi).
 3. **Tek yönlü platformdan aşağı inilemiyor.** "Drop through" yok.
 4. **Basma girdileri `Update`'te tüketiliyor** (zıplama ve dash buffer'ları sayesinde kaybolmuyor). Yeni bir basma girdisi fizik adımında okunacaksa ayrı mandal gerekir.

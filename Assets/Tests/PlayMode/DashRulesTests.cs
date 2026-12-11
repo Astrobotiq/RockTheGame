@@ -46,7 +46,7 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator D2_GrabbingTheSecondHook_RefillsDash()
+        public IEnumerator D2_GrabbingSecondHook_RefillsDash()
         {
             yield return GrabWithRight(Origin + new Vector2(3f, 4f));
             Player.UseDash();
@@ -57,7 +57,7 @@ namespace RockTheGame.Tests.PlayMode
             Input.IsLeftTriggerHeld = true;
             yield return WaitForState<DualSwingingState>();
 
-            Assert.IsTrue(Player.HasDashCharge);
+            Assert.IsTrue(Player.HasDashCharge, "çift kancaya tutunmak dash hakkını yeniler");
         }
 
         [UnityTest]

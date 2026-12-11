@@ -56,6 +56,8 @@ namespace RockTheGame.Tests.PlayMode
 
             _shortHopEnabled = Player.Stats.ShortHopEnabled;
             Player.Stats.ShortHopEnabled = false;
+            // Sallanma vitesi (SV): testler varsayılan vites 4'te koşar; vites testleri kendi kurar, TearDown geri alır.
+            SwingGear.Reset();
 
             yield return WaitForHitStopEnd();
             yield return ResetPlayerAt(Origin);
@@ -65,6 +67,7 @@ namespace RockTheGame.Tests.PlayMode
         public IEnumerator TearDown()
         {
             Player.Stats.ShortHopEnabled = _shortHopEnabled;
+            SwingGear.Reset();
             Input.Clear();
             foreach (var go in _spawned)
                 if (go != null) Object.Destroy(go);

@@ -116,9 +116,20 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void Sling_DurationIsWholeFixedSteps_AndFasterThanDash()
+        {
+            // L7: sapan sabit mesafe gider; süre adımın katı değilse bir adım fazla sürer.
+            float steps = _stats.SlingDashDuration / UnityEngine.Time.fixedDeltaTime;
+            Assert.AreEqual(UnityEngine.Mathf.Round(steps), steps, 0.01f,
+                $"SlingDashDuration ({_stats.SlingDashDuration}) fizik adımının tam katı olmalı");
+            Assert.Greater(_stats.SlingDashSpeed, _stats.DashSpeed, "sapan dash'ten hızlı (büyük dash)");
+            Assert.Greater(_stats.SlingEndSpeed, _stats.SlingshotSwapMinSpeed, "sapan uçuşu takas bloğu malzemesini taşıyabilmeli");
+        }
+
+        [Test]
         public void SpiralMotor_GuaranteesLoop()
         {
-            Assert.IsTrue(New_Scripts.Player.Nodes.Spiral.SpiralDriveMath.GuaranteesLoop(_stats.SpiralDriveAccel, _stats.SpiralOpposeAccel, _stats.SingleSwingGravity),
+            Assert.IsTrue(New_Scripts.Player.Nodes.Spiral.SpiralDriveMath.GuaranteesLoop(_stats.SpiralDriveAccel, _stats.SpiralOpposeAccel, _stats.CoreGravity),
                 "Spiral ivmeleri |Gravity| değerinden büyük olmalı; yoksa spiral her ip boyunda tam tur attıramaz");
         }
     }

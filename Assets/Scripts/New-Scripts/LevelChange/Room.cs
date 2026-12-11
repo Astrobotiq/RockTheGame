@@ -46,6 +46,16 @@ namespace New_Scripts.LevelChange
         public GameObject DynamicContent => dynamicContent;
         
         public Checkpoint InitialCheckpoint => initialCheckpoint;
+
+        /// <summary>Girişe en yakın checkpoint (odanın altındakiler); yoksa null.</summary>
+        public Checkpoint FindNearestCheckpoint(Vector2 entry)
+        {
+            var checkpoints = GetComponentsInChildren<Checkpoint>(true);
+            var points = new List<Vector2>(checkpoints.Length);
+            foreach (var c in checkpoints) points.Add(c.transform.position);
+            int index = RoomGraph.NearestIndex(entry, points);
+            return index < 0 ? null : checkpoints[index];
+        }
         
         public List<Room> NeighborRooms => neighborRooms;
 
@@ -117,8 +127,7 @@ namespace New_Scripts.LevelChange
             if (dynamicContent != null)
                 dynamicContent.SetActive(true);
 
-            foreach (var trigger in triggers)
-                trigger.Enable();
+            // Kapı tetikleyicileri artık açılmaz: geçişi RoomTracker oda sınırından verir (OG3).
             
             if (useRoomCameraOverride && New_Scripts.Player.CameraController.Instance != null)
             {

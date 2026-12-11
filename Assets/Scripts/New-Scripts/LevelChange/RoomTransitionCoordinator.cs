@@ -28,6 +28,9 @@ namespace New_Scripts.LevelChange
 
         private bool isTransitioning = false;
 
+        /// <summary>Geçiş sürüyor mu (RoomTracker ikinci geçiş başlatmasın).</summary>
+        public bool IsTransitioning => isTransitioning;
+
         private void Awake()
         {
             cameraHandler = GetComponent<ICameraTransitionHandler>();

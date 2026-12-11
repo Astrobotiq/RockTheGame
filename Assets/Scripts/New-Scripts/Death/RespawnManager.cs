@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using New_Scripts.LevelChange;
 using New_Scripts.Player;
 using UnityEngine;
 
@@ -97,6 +98,7 @@ namespace New_Scripts.Death
             }
 
             _playerHealth.transform.position = _currentRespawnPoint.position;
+            SnapToRespawnRoom(_currentRespawnPoint.position);
         
             if (_playerController != null)
             {
@@ -115,6 +117,23 @@ namespace New_Scripts.Death
             }
         }
         
+        /// <summary>
+        /// Respawn noktası güncel odanın dışındaysa kamera kaymadan o odaya geçilir
+        /// (LevelBootstrapper.SetupLevel sırası: kamera snap, sonra TransitionToRoom).
+        /// </summary>
+        private static void SnapToRespawnRoom(Vector2 point)
+        {
+            var manager = FindFirstObjectByType<RoomManager>(FindObjectsInactive.Include);
+            if (manager == null) return;
+
+            Room room = manager.FindRoomAt(point);
+            if (room == null || room == manager.CurrentRoom) return;
+
+            if (CameraController.Instance is ICameraTransitionHandler camera && room.RoomBounds != null)
+                camera.SnapToRoomBounds(room.RoomBounds, point, room.OverrideCameraSize, room.OverrideDynamicZoom);
+            manager.TransitionToRoom(room);
+        }
+
         public void OverrideInitialSpawnPoint(Transform newSpawnPoint)
         {
             _initialSpawnPoint = newSpawnPoint;

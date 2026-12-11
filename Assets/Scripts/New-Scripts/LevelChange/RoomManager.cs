@@ -15,6 +15,12 @@ namespace New_Scripts.LevelChange
 
         public event Action<Room> CurrentRoomChanged;
 
+        private readonly List<RoomShape> _shapes = new List<RoomShape>();
+        private readonly Dictionary<int, Room> _byId = new Dictionary<int, Room>();
+
+        /// <summary>Sınırı olan odaların şekilleri (Awake'te bir kez hesaplanır).</summary>
+        public IReadOnlyList<RoomShape> Shapes => _shapes;
+
         private void Awake()
         {
             // Liste doluysa onu kullan; boşsa sahnedeki tüm odaları kendimiz bul.
@@ -22,12 +28,39 @@ namespace New_Scripts.LevelChange
                 rooms = new List<Room>(FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None));
 
             BuildGraph();
+
+            // Yeni odada elle bağlantı gerekmesin: izleyici yoksa kendimiz ekleriz.
+            if (GetComponent<RoomTracker>() == null)
+                gameObject.AddComponent<RoomTracker>();
+        }
+
+        /// <summary>Kimliğe göre oda (sınırı olanlar); yoksa null.</summary>
+        public Room GetRoom(int id) => _byId.TryGetValue(id, out Room room) ? room : null;
+
+        /// <summary>Noktayı içeren oda; birden çoksa en derin olan. Yoksa null.</summary>
+        public Room FindRoomAt(Vector2 point)
+        {
+            Room best = null;
+            float bestDepth = -1f;
+            foreach (var shape in _shapes)
+            {
+                if (!RoomGraph.Contains(shape, point)) continue;
+                float depth = RoomGraph.Depth(shape, point);
+                if (depth > bestDepth && _byId.TryGetValue(shape.Id, out Room room))
+                {
+                    bestDepth = depth;
+                    best = room;
+                }
+            }
+            return best;
         }
 
         private void BuildGraph()
         {
-            var byId = new Dictionary<int, Room>();
-            var shapes = new List<RoomShape>();
+            var byId = _byId;
+            var shapes = _shapes;
+            byId.Clear();
+            shapes.Clear();
             foreach (var room in rooms)
             {
                 if (room == null) continue;

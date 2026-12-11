@@ -106,6 +106,13 @@ namespace New_Scripts.Collectible
             _ghost.transform.localScale = _ghostScale * scale;
         }
 
+        // Oda uyursa Update durur: büyüyen kopya ekranda asılı kalmasın.
+        private void OnDisable()
+        {
+            _popTime = -1f;
+            if (_ghost != null) _ghost.gameObject.SetActive(false);
+        }
+
         private void OnDestroy()
         {
             if (_ghost != null) Destroy(_ghost.gameObject);

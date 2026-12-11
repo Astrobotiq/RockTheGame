@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DG.Tweening;
+using New_Scripts.Audio;
 using New_Scripts.Death;
 using New_Scripts.Player;
 using New_Scripts.Player.IFramePauseable;
@@ -58,6 +59,17 @@ namespace New_Scripts.Collectible
         [Header("Yıldız görseli")]
         [Tooltip("Birleşme 'şap' titreşimi.")]
         [SerializeField] private StarVibrationSettingsSO vibration;
+
+        [Header("Ses")]
+        [SerializeField] private AudioCuePlayEventChannelSO sfxPlayChannel;
+        [Tooltip("Parça toplama notası; perdesi toplanma sırasıyla yükselir (parça prefab'ının kendi cue'su boş kalır).")]
+        [SerializeField] private AudioCueSO pieceNoteCue;
+        [Tooltip("Parçalar yuvaya oturunca 'şap'.")]
+        [SerializeField] private AudioCueSO snapCue;
+        [Tooltip("Bütün yıldız açılınca.")]
+        [SerializeField] private AudioCueSO mergeCue;
+        [Tooltip("Erken inişte parçalar geri uçarken.")]
+        [SerializeField] private AudioCueSO flybackCue;
 
         private PlayerController player;
         private PlayerHealth playerHealth;
@@ -196,6 +208,7 @@ namespace New_Scripts.Collectible
             if (shard != null && !followingShards.Contains(shard))
             {
                 followingShards.Add(shard);
+                PlayCue(pieceNoteCue, StarNoteMath.Pitch(followingShards.Count - 1));
 
                 // Eğer tüm parçalar toplandıysa bulmaca tamamlandı
                 if (followingShards.Count >= shards.Count)
@@ -242,6 +255,7 @@ namespace New_Scripts.Collectible
             // Liste üzerinde işlem yaparken listenin değişmesini engellemek için kopyala
             var shardsToReset = new List<Collectible>(followingShards);
             followingShards.Clear();
+            PlayCue(flybackCue);
 
             foreach (var shard in shardsToReset)
             {
@@ -342,6 +356,7 @@ namespace New_Scripts.Collectible
                 .AppendCallback(() =>
                 {
                     if (vibration != null) FairyVibrationSettingsSO.Play(vibration.mergeSnap);
+                    PlayCue(snapCue);
                 })
                 .AppendInterval(snap)
                 .AppendCallback(() =>
@@ -350,10 +365,19 @@ namespace New_Scripts.Collectible
                         if (shard != null) shard.gameObject.SetActive(false);
 
                     if (targetCoin == null) return;
+                    PlayCue(mergeCue);
                     targetCoin.gameObject.SetActive(true);
                     if (targetCoin.VisualObject != null && targetCoin.VisualObject.TryGetComponent(out StickerShine star))
                         star.PlayBurst(sweep);
                 });
+        }
+
+        private void PlayCue(AudioCueSO cue, float pitch = 1f)
+        {
+            if (sfxPlayChannel == null || cue == null) return;
+            AudioCuePlayParams parameters = AudioCuePlayParams.Default; // 2D: kamera uzaklığı sesi kısmasın
+            parameters.PitchMultiplier = pitch;
+            sfxPlayChannel.RaisePlayEvent(cue, parameters);
         }
 
         private void HandlePlayerDeath()

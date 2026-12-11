@@ -54,6 +54,9 @@ namespace New_Scripts.Player.Nodes.Rotation
         private float _startAngle = 0f;
         private bool _isClockwise = true;
 
+        /// <summary>Tam tur tamamlanıp efekt çalıştığında (kolun ödül şişkinliği).</summary>
+        public event System.Action Triggered;
+
         public float TargetDegrees => targetDegrees;
 
         public float Progress => _currentProgress;
@@ -163,6 +166,7 @@ namespace New_Scripts.Player.Nodes.Rotation
             _hasTriggeredThisConnection = true;
 
             _rotationEffect?.OnFullRotationCompleted();
+            Triggered?.Invoke();
             
             if (progressRingRenderer != null)
             {

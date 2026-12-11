@@ -1,3 +1,5 @@
+using New_Scripts.Player.Nodes.Rotation;
+using New_Scripts.Player.Nodes.Spiral;
 using New_Scripts.Player.States;
 using New_Scripts.UI.Theme;
 using UnityEngine;
@@ -107,7 +109,8 @@ namespace New_Scripts.Player.Visual
             _punch.Velocity = 0f;
         }
 
-        private enum WaveKind { Grab, Release, Snap }
+        /// <summary>Reverse yalnız kamçı (ters dönen spiral), Reward yalnız yumru (tam tur node).</summary>
+        private enum WaveKind { Grab, Release, Snap, Reverse, Reward }
 
         private struct Wave
         {
@@ -136,6 +139,24 @@ namespace New_Scripts.Player.Visual
         private Vector3[] _points;
 
         private bool _initialized;
+
+        private static readonly int TensionId = Shader.PropertyToID("_Tension");
+        private static readonly int DotColorId = Shader.PropertyToID("_DotColor");
+        private static readonly int DotSpacingId = Shader.PropertyToID("_DotSpacing");
+        private static readonly int DotMaxRadiusId = Shader.PropertyToID("_DotMaxRadius");
+        private static readonly int TensionGainId = Shader.PropertyToID("_TensionGain");
+        private static readonly int ShoulderFalloffId = Shader.PropertyToID("_ShoulderFalloff");
+        private static readonly int DotBaseId = Shader.PropertyToID("_DotBase");
+
+        // Yüzey katmanları (halftone yük, süpürme izi) yalnız oyuncu kolunda; hayaletinki null kalır.
+        private MaterialPropertyBlock _block;
+        private ArmSmear _smear;
+        private float _tension;
+
+        // Tutulan node'un olayları; bırakınca ayrılınır.
+        private Transform _eventNode;
+        private SpiralNode _spiralNode;
+        private FullRotationNode _rotationNode;
 
         private void Awake()
         {
@@ -179,10 +200,29 @@ namespace New_Scripts.Player.Visual
 
             _punch = new UiSpring(settings.PunchStiffness, settings.PunchDamping);
             _handRenderer = hand.GetComponent<SpriteRenderer>();
-            if (player != null) _playerCollider = player.GetComponent<Collider2D>();
+            if (player != null)
+            {
+                _playerCollider = player.GetComponent<Collider2D>();
+                if (settings.LineMaterial != null)
+                {
+                    // textureMode Stretch: uv.x omuzdan (0) ele (1).
+                    line.sharedMaterial = settings.LineMaterial;
+                    line.textureMode = LineTextureMode.Stretch;
+                    _block = new MaterialPropertyBlock();
+                    _smear = new ArmSmear(transform, outlineLine);
+                }
+            }
 
             SnapTo(armController != null ? armController.transform.position : transform.position);
         }
+
+        private void OnDisable()
+        {
+            _smear?.Clear();
+            BindNodeEvents(null);
+        }
+
+        private void OnDestroy() => _smear?.Dispose();
 
         private void SnapTo(Vector2 p)
         {
@@ -211,6 +251,25 @@ namespace New_Scripts.Player.Visual
             _waves[slot] = new Wave { Active = true, Kind = kind };
         }
 
+        private void BindNodeEvents(Transform node)
+        {
+            if (node == _eventNode) return;
+            _eventNode = node;
+
+            if (!ReferenceEquals(_spiralNode, null)) _spiralNode.Reversed -= OnSpiralReversed;
+            if (!ReferenceEquals(_rotationNode, null)) _rotationNode.Triggered -= OnRotationTriggered;
+
+            _spiralNode = node != null ? node.GetComponentInParent<SpiralNode>() : null;
+            _rotationNode = node != null ? node.GetComponentInParent<FullRotationNode>() : null;
+
+            if (_spiralNode != null) _spiralNode.Reversed += OnSpiralReversed;
+            if (_rotationNode != null) _rotationNode.Triggered += OnRotationTriggered;
+        }
+
+        private void OnSpiralReversed() => AddWave(WaveKind.Reverse);
+
+        private void OnRotationTriggered() => AddWave(WaveKind.Reward);
+
         private void AgeWaves(float dt)
         {
             for (int i = 0; i < _waves.Length; i++)
@@ -226,21 +285,29 @@ namespace New_Scripts.Player.Visual
             float sum = 0f;
             foreach (Wave w in _waves)
             {
-                if (!w.Active) continue;
-                float amplitude = w.Kind == WaveKind.Grab ? settings.GrabWhipAmplitude
-                    : w.Kind == WaveKind.Release ? settings.ReleaseWhipAmplitude : settings.SnapWhipAmplitude;
+                if (!w.Active || w.Kind == WaveKind.Reward) continue;
+                float amplitude = w.Kind switch
+                {
+                    WaveKind.Grab => settings.GrabWhipAmplitude,
+                    WaveKind.Release => settings.ReleaseWhipAmplitude,
+                    WaveKind.Reverse => settings.ReverseWhipAmplitude,
+                    _ => settings.SnapWhipAmplitude
+                };
                 sum += ArmShapeMath.WhipOffset(s, w.Age, w.Kind == WaveKind.Release, amplitude, settings.WhipDecay,
                     settings.WhipTravel, settings.WaveLife, settings.WhipCycles, settings.WhipWidth);
             }
             return sum;
         }
 
-        /// <summary>Tutunmada omuzdan ele, bırakmada elden omuza yumru; gerilmede yok.</summary>
+        private static bool HasBulge(WaveKind kind) =>
+            kind == WaveKind.Grab || kind == WaveKind.Release || kind == WaveKind.Reward;
+
+        /// <summary>Tutunmada omuzdan ele, bırakmada ve tam tur ödülünde elden omuza yumru; diğerlerinde yok.</summary>
         private void UpdateWidth()
         {
             bool any = false;
             foreach (Wave w in _waves)
-                any |= w.Active && w.Kind != WaveKind.Snap;
+                any |= w.Active && HasBulge(w.Kind);
 
             if (!any)
             {
@@ -259,8 +326,10 @@ namespace New_Scripts.Player.Visual
                 float extra = 0f;
                 foreach (Wave w in _waves)
                 {
-                    if (!w.Active || w.Kind == WaveKind.Snap) continue;
-                    extra += ArmShapeMath.BulgeWidth(s, w.Age, w.Kind == WaveKind.Release, settings.BulgeAmount,
+                    if (!w.Active || !HasBulge(w.Kind)) continue;
+                    bool reward = w.Kind == WaveKind.Reward;
+                    extra += ArmShapeMath.BulgeWidth(s, w.Age, reward || w.Kind == WaveKind.Release,
+                        reward ? settings.RotationRewardBulge : settings.BulgeAmount,
                         settings.BulgeTravel, settings.WaveLife, settings.BulgeLength);
                 }
                 _bulgeWidth.MoveKey(i, new Keyframe(s, _width.Evaluate(s) + extra));
@@ -276,21 +345,22 @@ namespace New_Scripts.Player.Visual
             float gravityAlong = ArmShapeMath.GravityAlong(normal, pose.GravitySign);
             Vector2 anchor = pose.Anchor.Value;
             float sag = 0f;
+            _tension = 1f; // sapan ve diğerleri hep gergin
 
             if (pose.Hold == ArmHold.Swing)
             {
-                float tension = ArmShapeMath.SwingTension01(pose.BodyPosition, anchor, pose.Velocity,
+                _tension = ArmShapeMath.SwingTension01(pose.BodyPosition, anchor, pose.Velocity,
                     pose.TensionGravity, pose.GravitySign, settings.TensionReference);
-                sag = ArmShapeMath.SagTarget(tension, length, gravityAlong, settings.SagPerLength, settings.SagMax);
+                sag = ArmShapeMath.SagTarget(_tension, length, gravityAlong, settings.SagPerLength, settings.SagMax);
             }
 
             if (pose.Hold == ArmHold.Dual && pose.RopeLength > 0f)
             {
                 float distance = Vector2.Distance(pose.BodyPosition, anchor);
                 float slack = ArmShapeMath.Slack(pose.RopeLength, distance);
-                float tension = ArmShapeMath.DualTension01(pose.RopeLength, distance, pose.SpringStiffness,
+                _tension = ArmShapeMath.DualTension01(pose.RopeLength, distance, pose.SpringStiffness,
                     pose.TensionGravity, settings.TensionReference);
-                sag = ArmShapeMath.SlackSagTarget(slack, tension, length, gravityAlong,
+                sag = ArmShapeMath.SlackSagTarget(slack, _tension, length, gravityAlong,
                     settings.SlackSag, settings.SlackLoosePerLength, settings.SlackSagMax);
                 if (ArmShapeMath.SlackSnapped(ref _slackArmed, slack, settings.SnapArmSlack, settings.SnapFireSlack))
                     AddWave(WaveKind.Snap);
@@ -309,7 +379,43 @@ namespace New_Scripts.Player.Visual
 
         private void LateUpdate()
         {
-            if (player != null) Draw(ReadPose(), Time.deltaTime);
+            if (player == null) return;
+            ArmPose pose = ReadPose();
+            float dt = Time.deltaTime;
+            BindNodeEvents(pose.Anchor.HasValue ? pose.AnchorNode : null);
+            Draw(pose, dt);
+            DrawSurface(pose, dt);
+        }
+
+        /// <summary>Halftone yük ve süpürme izi; çizimden sonra, bu karenin yüküyle.</summary>
+        private void DrawSurface(in ArmPose pose, float dt)
+        {
+            if (_block == null) return;
+
+            float progress = pose.Anchor.HasValue
+                ? ArmShapeMath.ExtendProgress(_elapsed, settings.ExtendDuration) : 0f;
+            _block.SetFloat(TensionId, pose.Anchor.HasValue ? _tension * progress : 0f);
+            _block.SetColor(DotColorId, settings.DotColor);
+            _block.SetFloat(DotSpacingId, settings.DotSpacing);
+            _block.SetFloat(DotMaxRadiusId, settings.DotMaxRadius);
+            _block.SetFloat(TensionGainId, settings.DotTensionGain);
+            _block.SetFloat(ShoulderFalloffId, settings.DotShoulderFalloff);
+            _block.SetFloat(DotBaseId, settings.DotBase);
+            line.SetPropertyBlock(_block);
+
+            // Uzanırken iz yok; oda geçişinde omuz ışınlanır, eski konumlardan yelpaze açılmasın.
+            if (progress < 1f || player.CurrentState is PlayerTransitionState)
+            {
+                _smear.Clear();
+                return;
+            }
+
+            Vector2 anchor = pose.Anchor.Value;
+            float strength = ArmShapeMath.SmearStrength(
+                ArmShapeMath.AngularSpeed(pose.BodyPosition, anchor, pose.Velocity),
+                settings.SmearMinAngularSpeed, settings.SmearFullAngularSpeed);
+            _smear.Step(anchor, pose.Shoulder, strength * settings.SmearAlpha, dt, settings.SmearDuration,
+                settings.ArmColor);
         }
 
         /// <summary>Oyuncudan okunan tek yer; çizim bundan sonrasında yalnızca pozu bilir.</summary>
@@ -366,6 +472,7 @@ namespace New_Scripts.Player.Visual
                     Rest(_sag);
                     Rest(_drag);
                     _slackArmed = false;
+                    _smear?.Clear();
                 }
                 _elapsed += dt;
                 progress = ArmShapeMath.ExtendProgress(_elapsed, settings.ExtendDuration);

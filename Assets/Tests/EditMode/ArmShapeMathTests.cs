@@ -344,6 +344,25 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void AngularSpeed_CountsOnlyPerpendicularVelocity()
+        {
+            // Gövde anchor'ın 2 birim altında: teğet hız 6 → 3 rad/sn, ip boyunca hız sayılmaz.
+            Assert.AreEqual(3f, ArmShapeMath.AngularSpeed(new Vector2(0, -2), Vector2.zero, new Vector2(6, 0)), Tol);
+            Assert.AreEqual(3f, ArmShapeMath.AngularSpeed(new Vector2(0, -2), Vector2.zero, new Vector2(-6, 4)), Tol);
+            Assert.AreEqual(0f, ArmShapeMath.AngularSpeed(new Vector2(0, -2), Vector2.zero, new Vector2(0, 8)), Tol);
+            Assert.AreEqual(0f, ArmShapeMath.AngularSpeed(Vector2.zero, Vector2.zero, new Vector2(6, 0)), Tol);
+        }
+
+        [Test]
+        public void SmearStrength_OffBelowThreshold_FullAboveFullSpeed()
+        {
+            Assert.AreEqual(0f, ArmShapeMath.SmearStrength(0.5f, 0.9f, 2.1f), Tol);
+            Assert.AreEqual(0f, ArmShapeMath.SmearStrength(0.9f, 0.9f, 2.1f), Tol);
+            Assert.AreEqual(0.5f, ArmShapeMath.SmearStrength(1.5f, 0.9f, 2.1f), Tol);
+            Assert.AreEqual(1f, ArmShapeMath.SmearStrength(5f, 0.9f, 2.1f), Tol);
+        }
+
+        [Test]
         public void ShouldSnap_NormalSway_IsFalse()
         {
             Assert.IsFalse(ArmShapeMath.ShouldSnap(Vector2.zero, new Vector2(1, 0), 0.6f));

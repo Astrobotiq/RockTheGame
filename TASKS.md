@@ -47,12 +47,6 @@
 
 ### Tutunan kol: çubuktan lastiğe (docs/kol-gorseli-plani.md, mockup https://claude.ai/artifact/7QWjhN2XG7LVkSPxtgRKmF; yalnızca çizim, fizik aynı)
 
-- [ ] **KV4: Şekil ve olay katmanları gamepad testi** #test - tek/çift kanca, slingshot, spiral, ters spiral, tam tur, hareketli node, ters yerçekimi: kol node'u gösteriyor mu, tepede sarkma yanıltıyor mu, dalga spam mı; `feel-notlari.md`
-- [ ] **KV5: Halftone yük** #code - `RisoDot` nokta fonksiyonuyla kol shader'ı, dünya uzayına kilitli noktalar yük arttıkça elden omza tırmanır, MPB `_Tension`; CRT'de ≥3–4 px, kontur çizgisi değişmez; önce/sonra çekim
-- [ ] **KV6: Süpürme izi** #code - açısal hız eşiği üstünde anchor'dan omuz izine soluk turuncu yelpaze mesh'i, kolun altında, `PlayerOutline` biti yok; `grapple.md` + `player-outline.md`
-- [ ] **KV7: Yüzey katmanları gözle ve gamepad testi** #test - halftone seviye arka planında ve CRT'de okunuyor mu, spiralde sürekli iz yorucu mu, altı katman birlikte fazla mı; `feel-notlari.md`
-- [ ] **KV8: Dönen node olayları kolda** #code - `SpiralNode.Reversed` anında tutan kolda kamçı dalgası; `FullRotationNode`'a `Triggered` olayı, 360° dolunca elden omuza şişkinlik; KV3 altyapısı, değerler SO'da
-- [ ] **KV9: Dönen node olayları ve spiral yayı gamepad testi** #test - ters spiralde dalga kanatlarla aynı anda mı, oda 17 kapısında ödül şişkinliği fark ediliyor mu; sürüklenme yayı yalnız spiralde güçlensin mi kararı; `feel-notlari.md`
 
 ### Steam sayfası hazırlığı (docs/steam-sayfasi-plani.md; amaç wishlist, sayfa açılana kadar paylaşım yok)
 
@@ -195,6 +189,12 @@
 
 ## Done
 
+- [x] ~~**KV8: Dönen node olayları kolda** #code~~ (2026-12-11) - ters spiralde kamçı, tam turda elden omuza şişkinlik; değerler güçlendirildi (`ReverseWhipAmplitude` 0.8, `RotationRewardBulge` 0.5)
+- [x] ~~**KV9: Dönen node olayları ve spiral yayı gamepad testi** #test~~ (2026-12-11) - kullanıcı kapattı
+- [x] ~~**KV4: Şekil ve olay katmanları gamepad testi** #test~~ (2026-12-11) - kullanıcı kapattı
+- [x] ~~**KV5: Halftone yük** #code~~ (2026-12-11) - `ArmHalftone.shader`, ortak `RisoCircle.cginc`, değerler `ArmVisualSettingsSO`; yalnız oyuncu kolu. EditMode 1323/1323, PlayMode 306/306.
+- [x] ~~**KV6: Süpürme izi** #code~~ (2026-12-11) - `ArmSmear.cs`, kolun altında, kontur biti yok; `grapple.md` + `player-outline.md`.
+- [x] ~~**KV7: Yüzey katmanları gözle ve gamepad testi** #test~~ (2026-12-11) - kullanıcı kapattı
 - [x] ~~**GA3: Güvenli alan gamepad testi** #test~~ (2026-12-11) - kullanıcı oda 27'de gamepad ile test etti ve tamam dedi; ayrıca bulgu iletilmedi
 ### Sallanma vitesi (docs/sallanma-vitesi-plani.md; SV5 Active'te)
 

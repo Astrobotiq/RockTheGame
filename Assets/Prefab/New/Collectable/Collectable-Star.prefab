@@ -194,7 +194,7 @@ MonoBehaviour:
   visualObject: {fileID: 1911803247366276153}
   collectibleCollider: {fileID: 5072476338377327590}
   sfxPlayChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
-  collectSoundCue: {fileID: 11400000, guid: 47edb3ae4ce305b418438f7038aea3ce, type: 2}
+  collectSoundCue: {fileID: 0}
 --- !u!114 &4976735338968231113
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -270,3 +270,5 @@ MonoBehaviour:
   vibration: {fileID: 11400000, guid: 248b76236951c7949b6ba3951324edc6, type: 2}
   shine: {fileID: 6832506103712920246}
   isPiece: 0
+  sfxPlayChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
+  starCue: {fileID: 11400000, guid: 0c090b336ee115449a16a32c5ebff232, type: 2}

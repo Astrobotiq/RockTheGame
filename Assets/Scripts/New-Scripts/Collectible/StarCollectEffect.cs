@@ -1,3 +1,4 @@
+using New_Scripts.Audio;
 using New_Scripts.Player;
 using New_Scripts.Player.IFramePauseable;
 using New_Scripts.UI.Theme;
@@ -18,6 +19,9 @@ namespace New_Scripts.Collectible
         [Tooltip("Görselin sahibi (Collectible.visualObject).")]
         [SerializeField] private StickerShine shine;
         [SerializeField] private bool isPiece;
+        [SerializeField] private AudioCuePlayEventChannelSO sfxPlayChannel;
+        [Tooltip("Bütün yıldızın toplama sesi. 2D çalınır (Collectible'ın cue'su 3D çaldığı için boş). Parça notasını yönetici çalar.")]
+        [SerializeField] private AudioCueSO starCue;
 
         private StickerShine _ghost;
         private Transform _hudAnchor;
@@ -31,6 +35,7 @@ namespace New_Scripts.Collectible
             Sparks(position, isPiece ? settings.pieceSparkCount : settings.sparkCount);
             if (vibration != null) FairyVibrationSettingsSO.Play(isPiece ? vibration.pieceCollect : vibration.starCollect);
             if (isPiece) return;
+            if (sfxPlayChannel != null && starCue != null) sfxPlayChannel.RaisePlayEvent(starCue);
             Pop();
             MotesToHud(position);
         }

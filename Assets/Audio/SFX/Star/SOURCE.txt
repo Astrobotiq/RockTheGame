@@ -1,0 +1,7 @@
+Yıldız toplanabiliri sesleri (2026-12-11). Hepsi Freesound, CC0; dosyalar HQ mp3 önizlemesi (orijinaller giriş ister).
+Adaylar: docs/ses-arastirmasi/yildiz-sesleri.html
+
+Star-Gem.mp3   Gem Sparkle, Qvantor            https://freesound.org/people/Qvantor/sounds/878614/   (toplama, birleşme)
+Star-Note.mp3  UI Hover Glass Ping, Qvantor    https://freesound.org/people/Qvantor/sounds/878247/   (parça notası)
+Star-Snap.mp3  Cartoon Bubble Pop, Qvantor     https://freesound.org/people/Qvantor/sounds/882269/   (şap)
+Star-Back.mp3  harp glissando, PhonosUPF       https://freesound.org/people/PhonosUPF/sounds/490831/ (geri uçuş)

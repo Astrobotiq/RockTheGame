@@ -105,6 +105,11 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   vibration: {fileID: 11400000, guid: 248b76236951c7949b6ba3951324edc6, type: 2}
+  sfxPlayChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}
+  pieceNoteCue: {fileID: 11400000, guid: 8304fc2874e8e124bbe6401a3898a369, type: 2}
+  snapCue: {fileID: 11400000, guid: 90b219dc95179b94fb95f247b5cf86a5, type: 2}
+  mergeCue: {fileID: 11400000, guid: ec3bd9ca563cf1a4ca5456c0f3b424f1, type: 2}
+  flybackCue: {fileID: 11400000, guid: acb026981a648084488ac769fdf517ab, type: 2}
 --- !u!1001 &2220779601150968596
 PrefabInstance:
   m_ObjectHideFlags: 0

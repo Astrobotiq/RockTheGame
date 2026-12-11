@@ -61,7 +61,7 @@ Plan ve seçim: [`../yildiz-toplanabilir-plani.md`](../yildiz-toplanabilir-plani
 - **Toplama (`StarCollectEffect`):** parıltılar (`FairyFx`), titreşim; bütün yıldızda ayrıca büyüyüp kaybolan kopya ve sayaca uçan damlalar. Hit-stop yok.
 - **Ayarlar:** `Collectible/SO/StarStickerSettings.asset`; titreşim `Assets/Vibration/StarVibrationSettings.asset`. Hepsi başlangıç önerisi, gamepad testiyle doğrulanmadı.
 - **Boy ve toplama alanı:** görsel ≈ 1,6–1,7 birim; yıldızın toplama alanı ananastaki gibi ≈ 1 × 1, parçalarınki 1,6 × 1,6.
-- **Ses:** henüz eski `pickupCoin`; adaylar [`../ses-arastirmasi/yildiz-sesleri.html`](../ses-arastirmasi/yildiz-sesleri.html).
+- **Ses** (`Assets/Audio/SO/Star/`, klipler ve kaynaklar `Assets/Audio/SFX/Star/SOURCE.txt`, hepsi 2D, CC0): toplama ve birleşme Gem Sparkle (ayrı cue), parça notası Glass Ping (toplanma sırasıyla majör pentatonik tırmanır, `StarNoteMath`), "şap" Bubble Pop, geri uçuş harp glissando. Yıldız ve parça prefab'larında `Collectible.collectSoundCue` bilerek boş (o yol 3D çalıp kısıyor). Kulakla ayarlanmadı.
 
 ## Peri ve cam kavanoz
 

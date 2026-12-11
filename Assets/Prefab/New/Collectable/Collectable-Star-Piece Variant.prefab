@@ -59,7 +59,7 @@ PrefabInstance:
     - target: {fileID: 3942497410242437136, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
       propertyPath: collectSoundCue
       value: 
-      objectReference: {fileID: 11400000, guid: 47edb3ae4ce305b418438f7038aea3ce, type: 2}
+      objectReference: {fileID: 0}
     - target: {fileID: 5072476338377327590, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
       propertyPath: m_Size.x
       value: 1.6

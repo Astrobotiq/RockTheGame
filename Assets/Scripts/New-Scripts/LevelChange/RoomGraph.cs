@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace New_Scripts.LevelChange
+{
+    /// <summary>Bir odanın sınırı: kimlik + eksene hizalı dikdörtgenler (ek alanlar dahil).</summary>
+    public readonly struct RoomShape
+    {
+        public readonly int Id;
+        public readonly IReadOnlyList<Rect> Areas;
+
+        public RoomShape(int id, IReadOnlyList<Rect> areas)
+        {
+            Id = id;
+            Areas = areas;
+        }
+    }
+
+    public enum ExitMarkerMode { Wall, NoTransition, ToRoom }
+
+    /// <summary>Oda komşuluğu, hedef seçimi ve çıkış yönü: MonoBehaviour'dan bağımsız saf mantık.</summary>
+    public static class RoomGraph
+    {
+        /// <summary>Bu kadar boşluk bitişik sayılır.</summary>
+        public const float AdjacencyTolerance = 0.5f;
+
+        public static bool Contains(RoomShape room, Vector2 p)
+        {
+            if (room.Areas == null) return false;
+            for (int i = 0; i < room.Areas.Count; i++)
+                if (room.Areas[i].Contains(p)) return true;
+            return false;
+        }
+
+        /// <summary>İçerdiği alanların kenarına en büyük uzaklık; dışındaysa 0.</summary>
+        public static float Depth(RoomShape room, Vector2 p)
+        {
+            float best = 0f;
+            if (room.Areas == null) return best;
+            for (int i = 0; i < room.Areas.Count; i++)
+            {
+                var r = room.Areas[i];
+                if (!r.Contains(p)) continue;
+                float d = Mathf.Min(Mathf.Min(p.x - r.xMin, r.xMax - p.x), Mathf.Min(p.y - r.yMin, r.yMax - p.y));
+                if (d > best) best = d;
+            }
+            return best;
+        }
+
+        // Eksen başına boşluk: negatifse o eksende çakışıyor.
+        private static void Gaps(Rect a, Rect b, out float dx, out float dy)
+        {
+            dx = Mathf.Max(a.xMin - b.xMax, b.xMin - a.xMax);
+            dy = Mathf.Max(a.yMin - b.yMax, b.yMin - a.yMax);
+        }
+
+        private static bool AreAdjacent(Rect a, Rect b)
+        {
+            Gaps(a, b, out float dx, out float dy);
+            // Yalnız köşe değen çiftler komşu değil: en az bir eksende gerçek çakışma gerekir.
+            return dx <= AdjacencyTolerance && dy <= AdjacencyTolerance && (dx < 0f || dy < 0f);
+        }
+
+        public static Dictionary<int, List<int>> BuildNeighbors(IReadOnlyList<RoomShape> rooms)
+        {
+            var result = new Dictionary<int, List<int>>();
+            for (int i = 0; i < rooms.Count; i++)
+                if (!result.ContainsKey(rooms[i].Id)) result[rooms[i].Id] = new List<int>();
+
+            for (int i = 0; i < rooms.Count; i++)
+            for (int j = i + 1; j < rooms.Count; j++)
+            {
+                if (rooms[i].Id == rooms[j].Id || !ShapesAdjacent(rooms[i], rooms[j])) continue;
+                AddUnique(result[rooms[i].Id], rooms[j].Id);
+                AddUnique(result[rooms[j].Id], rooms[i].Id);
+            }
+            return result;
+        }
+
+        private static void AddUnique(List<int> list, int id)
+        {
+            if (!list.Contains(id)) list.Add(id);
+        }
+
+        private static bool ShapesAdjacent(RoomShape a, RoomShape b)
+        {
+            if (a.Areas == null || b.Areas == null) return false;
+            for (int i = 0; i < a.Areas.Count; i++)
+            for (int j = 0; j < b.Areas.Count; j++)
+                if (AreAdjacent(a.Areas[i], b.Areas[j])) return true;
+            return false;
+        }
+
+        /// <summary>İki komşu odanın ortak kenarı (en uzun parça). from → to artan eksen yönünde.</summary>
+        public static bool TryGetSharedEdge(RoomShape a, RoomShape b, out Vector2 from, out Vector2 to, out TransitionDirection dirFromA)
+        {
+            from = to = Vector2.zero;
+            dirFromA = TransitionDirection.Right;
+            if (a.Areas == null || b.Areas == null) return false;
+
+            float bestLen = 0f;
+            bool found = false;
+            for (int i = 0; i < a.Areas.Count; i++)
+            for (int j = 0; j < b.Areas.Count; j++)
+            {
+                Rect ra = a.Areas[i], rb = b.Areas[j];
+                Gaps(ra, rb, out float dx, out float dy);
+                float overlapY = Mathf.Min(ra.yMax, rb.yMax) - Mathf.Max(ra.yMin, rb.yMin);
+                float overlapX = Mathf.Min(ra.xMax, rb.xMax) - Mathf.Max(ra.xMin, rb.xMin);
+
+                bool vertical = overlapY > 0f && dx <= AdjacencyTolerance;
+                bool horizontal = overlapX > 0f && dy <= AdjacencyTolerance;
+                if (!vertical && !horizontal) continue;
+
+                // İkisi de olursa (çakışma) daha uzun kenar kazanır.
+                bool useVertical = vertical && (!horizontal || overlapY >= overlapX);
+                float len = useVertical ? overlapY : overlapX;
+                if (found && len <= bestLen) continue;
+
+                found = true;
+                bestLen = len;
+                if (useVertical)
+                {
+                    bool right = rb.center.x >= ra.center.x;
+                    float x = right ? ra.xMax : ra.xMin;
+                    from = new Vector2(x, Mathf.Max(ra.yMin, rb.yMin));
+                    to = new Vector2(x, Mathf.Min(ra.yMax, rb.yMax));
+                    dirFromA = right ? TransitionDirection.Right : TransitionDirection.Left;
+                }
+                else
+                {
+                    bool up = rb.center.y >= ra.center.y;
+                    float y = up ? ra.yMax : ra.yMin;
+                    from = new Vector2(Mathf.Max(ra.xMin, rb.xMin), y);
+                    to = new Vector2(Mathf.Min(ra.xMax, rb.xMax), y);
+                    dirFromA = up ? TransitionDirection.Up : TransitionDirection.Down;
+                }
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// p güncel odanın dışındaysa geçilecek odanın Id'si; geçiş yoksa -1.
+        /// Nokta güncel odanın içindeyken hiçbir aday aranmaz (dikişte titreme olmaz).
+        /// </summary>
+        public static int PickTarget(int currentId, Vector2 p, IReadOnlyList<RoomShape> rooms,
+            ExitMarkerMode? marker = null, int markerTargetId = -1)
+        {
+            for (int i = 0; i < rooms.Count; i++)
+                if (rooms[i].Id == currentId && Contains(rooms[i], p)) return -1;
+
+            if (marker.HasValue)
+            {
+                if (marker.Value == ExitMarkerMode.ToRoom) return markerTargetId;
+                return -1; // Wall ve NoTransition
+            }
+
+            int best = -1;
+            float bestDepth = -1f;
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                if (rooms[i].Id == currentId || !Contains(rooms[i], p)) continue;
+                float d = Depth(rooms[i], p);
+                if (d > bestDepth)
+                {
+                    bestDepth = d;
+                    best = rooms[i].Id;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>Oyuncunun güncel odanın hangi kenarından çıktığı. Eşitlikte hızın büyük ekseni.</summary>
+        public static TransitionDirection ExitDirection(RoomShape current, Vector2 p, Vector2 velocity)
+        {
+            float bestSq = float.MaxValue;
+            float ox = 0f, oy = 0f;
+            if (current.Areas != null)
+            {
+                for (int i = 0; i < current.Areas.Count; i++)
+                {
+                    var r = current.Areas[i];
+                    float dx = p.x < r.xMin ? p.x - r.xMin : (p.x > r.xMax ? p.x - r.xMax : 0f);
+                    float dy = p.y < r.yMin ? p.y - r.yMin : (p.y > r.yMax ? p.y - r.yMax : 0f);
+                    float sq = dx * dx + dy * dy;
+                    if (sq < bestSq)
+                    {
+                        bestSq = sq;
+                        ox = dx;
+                        oy = dy;
+                    }
+                }
+            }
+
+            float ax = Mathf.Abs(ox), ay = Mathf.Abs(oy);
+            bool horizontal;
+            if (Mathf.Abs(ax - ay) < 0.01f)
+            {
+                if (Mathf.Abs(velocity.x) == Mathf.Abs(velocity.y)) horizontal = true;
+                else horizontal = Mathf.Abs(velocity.x) > Mathf.Abs(velocity.y);
+                if (horizontal) return (ox != 0f ? ox : velocity.x) >= 0f ? TransitionDirection.Right : TransitionDirection.Left;
+                return (oy != 0f ? oy : velocity.y) >= 0f ? TransitionDirection.Up : TransitionDirection.Down;
+            }
+
+            horizontal = ax > ay;
+            if (horizontal) return ox >= 0f ? TransitionDirection.Right : TransitionDirection.Left;
+            return oy >= 0f ? TransitionDirection.Up : TransitionDirection.Down;
+        }
+
+        /// <summary>Girişe en yakın noktanın indeksi; liste boşsa -1.</summary>
+        public static int NearestIndex(Vector2 entry, IReadOnlyList<Vector2> points)
+        {
+            int best = -1;
+            float bestSq = float.MaxValue;
+            for (int i = 0; points != null && i < points.Count; i++)
+            {
+                float sq = (points[i] - entry).sqrMagnitude;
+                if (sq < bestSq)
+                {
+                    bestSq = sq;
+                    best = i;
+                }
+            }
+            return best;
+        }
+    }
+}

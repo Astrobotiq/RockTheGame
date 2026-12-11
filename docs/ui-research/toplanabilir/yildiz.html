@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yıldız toplanabiliri: yönler</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --sky:#71BAEA; --red:#FC1E00; --muted:#4E4A4E; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding:20px 16px 8px; max-width:1340px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:22px; letter-spacing:.04em; text-transform:uppercase; }
+  p { margin:4px 0; color:#cfc6b0; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; padding:10px 16px; max-width:1340px; margin:0 auto; align-items:center;
+         position:sticky; top:0; z-index:5; background:var(--ink); border-bottom:3px solid #2a2030; }
+  button, label.tog { background:var(--paper); color:var(--ink); border:0; padding:8px 12px; font-weight:700; cursor:pointer; font-size:13px; text-transform:uppercase; letter-spacing:.03em; }
+  button.big { background:var(--red); color:var(--paper); font-size:14px; padding:9px 14px; }
+  button.alt { background:#FCAE04; }
+  label.tog { display:flex; gap:6px; align-items:center; }
+  label.tog input { accent-color: var(--red); }
+  select { font:700 12px "Segoe UI", sans-serif; border:2px solid var(--ink); background:#fff8e6; color:var(--ink); padding:2px 4px; }
+  .grid { display:grid; grid-template-columns:1fr; gap:18px; padding:14px 16px 16px; max-width:1340px; margin:0 auto; }
+  .panel { background:#000; border:3px solid var(--paper); position:relative; }
+  .panel h2 { margin:0; padding:8px 10px; background:var(--paper); color:var(--ink); font-size:15px; text-transform:uppercase; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .panel h2 small { font-weight:600; opacity:.7; }
+  .panel h2 .sub { display:flex; gap:6px; align-items:center; font-size:12px; text-transform:none; font-weight:700; }
+  .views { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px,1fr)); }
+  .stage { position:relative; }
+  .stage + .stage { border-left:3px solid var(--paper); }
+  canvas { display:block; width:100%; height:auto; }
+  canvas.px { image-rendering:pixelated; }
+  .close canvas { cursor:grab; touch-action:none; }
+  .close canvas:active { cursor:grabbing; }
+  .lbl { position:absolute; right:6px; bottom:6px; background:rgba(20,12,28,.82); color:var(--paper); font:700 11px/1 monospace; padding:4px 6px; pointer-events:none; text-transform:uppercase; letter-spacing:.04em; z-index:2; }
+  .crt::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:linear-gradient(rgba(0,0,0,.30) 0 34%, transparent 34%);
+    background-size:100% calc(100% / 120);
+    box-shadow: inset 0 0 50px rgba(0,0,0,.45); }
+  .desc { padding:8px 10px 10px; font-size:13px; color:#cfc6b0; border-top:3px solid var(--paper);
+          display:grid; grid-template-columns:repeat(auto-fit, minmax(290px,1fr)); gap:4px 18px; }
+  .desc p { margin:2px 0; }
+  .desc b { color:var(--paper); }
+  .note { max-width:1340px; margin:0 auto; padding:0 16px 30px; font-size:13px; color:#a9a08c; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Yıldız toplanabiliri: 10 yön</h1>
+  <p>Ananasın yerine aday. <b>Tek toplama:</b> havada tek bir beş köşeli yıldız durur, dokununca +1 (HUD sayacı). Toplanabilirin başka bir amacı yok; Celeste çileği gibi yalnızca ek meydan okuma. <b>Tek nefeste bulmacası:</b> yıldızın 5 kolu havada dağınık durur, toplanan kollar oyuncunun etrafında döner (yarıçap 1,2 birim). Yere basmadan hepsi alınırsa ilk inişte kollar uçup merkezde birleşir ve bütün yıldız belirir (sonra ayrıca toplanır). Erken inersen kollar kavis çizerek yerlerine döner.</p>
+  <p>Her panelde solda <b>oyun ölçeği</b>: ortho 12, 480×360 CRT tamponunun 200×120 px'lik kırpımı, en yakın komşu ile ×3. 1 birim = 15 CRT px; bütün yıldız ~1,6 birim (≈24 CRT px), tek kol ~0,5 birim. Sağda <b>yakın plan</b> (~6,7×): fareyle sürükle, obje yayla izler ve hızına göre eğilir. Malzeme fikri camsı malzeme referansından geliyor (renkli yarı saydam cam, içten ışık, parlak kenar, gökkuşağı); halftone baskı diliyle karıştırıldı.</p>
+  <p><b>Dürüst not:</b> yıldız platformerlarda çok yaygın bir toplanabilir. Şekil tek başına ayırt etmiyor; fark malzemeden ve toplama/birleşme anından gelmeli. Panelleri buna göre karşılaştır.</p>
+  <p>Kısayollar: Boşluk = Topla · 1 = başarılı bulmaca · 2 = erken in · P = dondur. Ses için önce sayfaya bir kez tıkla.</p>
+</header>
+
+<div class="bar">
+  <label class="tog">Zemin
+    <select id="bg">
+      <option value="shapes" selected>Shapes (açık)</option>
+      <option value="hatch">Tarama (mavi)</option>
+      <option value="sky">Düz gökyüzü</option>
+    </select></label>
+  <button class="big" id="bCollect">Topla</button>
+  <button class="alt" id="bOk">Parça bulmacası (başarılı)</button>
+  <button class="alt" id="bFail">Erken in (başarısız)</button>
+  <label class="tog"><input type="checkbox" id="auto" checked> Otomatik döngü</label>
+  <label class="tog"><input type="checkbox" id="move"> Hareket</label>
+  <label class="tog"><input type="checkbox" id="node" checked> Node göster</label>
+  <label class="tog"><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label class="tog"><input type="checkbox" id="sound"> Ses</label>
+  <label class="tog">Hız <input type="range" id="speed" min="0.2" max="2" step="0.1" value="1"></label>
+  <label class="tog"><input type="checkbox" id="pause"> Dondur</label>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="note">Not: oyun ölçeğindeki çizim tarayıcının yumuşatmasıyla düşük çözünürlükte yapılıp büyütüldü; Unity'deki sprite/shader sonucuna yakın ama birebir değil. Kobalt spiral node örnek boyda (çap 1,5 birim) sağ üstte dönüyor, zeminde kırmızı diken var. Peri bu sayfada yok; karışma riski açıklamalarda.</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ================= palet / matematik =================
+const C = { ink:'#140C1C', paper:'#F1E6C7', red:'#FC1E00', yellow:'#FCAE04', blue:'#597DCE', navy:'#30346D',
+            teal:'#289AA4', sky:'#71BAEA', pink:'#FF51DE', cobalt:'#2343c8' };
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const sat = v => clamp(v, 0, 1);
+const lerp = (a, b, t) => a + (b - a) * t;
+const lerp2 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+const lerpAng = (a, b, t) => a + ((((b - a + Math.PI) % TAU) + TAU) % TAU - Math.PI) * t;
+const qb = (a, c, b, t) => { const s = 1 - t; return [s * s * a[0] + 2 * s * t * c[0] + t * t * b[0], s * s * a[1] + 2 * s * t * c[1] + t * t * b[1]]; };
+const ease = {
+  out: t => 1 - Math.pow(1 - t, 3),
+  inOut: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  back: t => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+};
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rgba(h, a) { const c = hexRgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+function mixHex(a, b, t) { const x = hexRgb(a), y = hexRgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+const hsl = (h, s, l, a = 1) => `hsla(${((h % 360) + 360) % 360},${s}%,${l}%,${a})`;
+function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return (s % 100000) / 100000; }; }
+const ZERO = [0, 0];
+
+// ================= yıldız geometrisi =================
+// Bütün yıldız: dış yarıçap SR (genişlik ~1,9·SR ≈ 1,6 birim). Parçalar: 5 kol (uç + iki iç köşe üçgeni). Ortadaki beşgen birleşmede belirir.
+const SR = 0.84, INNER = 0.5, NP = 5;
+const STAR_UNIT = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? INNER : 1; STAR_UNIT.push([Math.cos(a) * r, Math.sin(a) * r]); }
+const ARMS = []; for (let k = 0; k < NP; k++) {
+  const tip = STAR_UNIT[2 * k], r = STAR_UNIT[(2 * k + 1) % 10], l = STAR_UNIT[(2 * k + 9) % 10];
+  const c = [(tip[0] + r[0] + l[0]) / 3, (tip[1] + r[1] + l[1]) / 3];
+  ARMS.push({ c, loc: [tip, r, l].map(p => [p[0] - c[0], p[1] - c[1]]) });
+}
+const PENT = [1, 3, 5, 7, 9].map(i => STAR_UNIT[i]);
+function roundPoly(ctx, pts, radii, dx = 0, dy = 0) {
+  const n = pts.length; ctx.beginPath();
+  ctx.moveTo((pts[n - 1][0] + pts[0][0]) / 2 + dx, (pts[n - 1][1] + pts[0][1]) / 2 + dy);
+  for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; ctx.arcTo(a[0] + dx, a[1] + dy, b[0] + dx, b[1] + dy, Math.max(0, radii[i])); }
+  ctx.closePath();
+}
+function tf(loc, x, y, R, rot) { const co = Math.cos(rot), si = Math.sin(rot); return loc.map(p => [x + (p[0] * co - p[1] * si) * R, y + (p[0] * si + p[1] * co) * R]); }
+// Şekil: kol ya da bütün yıldız. x,y = kolun ağırlık merkezi / yıldızın merkezi.
+function makeShape(kind, x, y, s, rot, k) {
+  const R = SR * s, star = kind === 'star';
+  const pts = tf(star ? STAR_UNIT : ARMS[k].loc, x, y, R, rot);
+  const radii = star ? STAR_UNIT.map((p, i) => i % 2 ? R * 0.08 : R * 0.2) : [R * 0.2, R * 0.05, R * 0.05];
+  return { kind, k: star ? -1 : k, vi: star ? NP : k, x, y, s, rot, R: star ? R : R * 0.42, SRs: R, pts, radii,
+    path(ctx, dx = 0, dy = 0) { roundPoly(ctx, pts, radii, dx, dy); },
+    inner(ctx, f) { roundPoly(ctx, pts.map(p => [x + (p[0] - x) * f, y + (p[1] - y) * f]), radii.map(r => r * f)); } };
+}
+// Kolun yıldız içindeki yeri (birleşmiş hâl) ve yıldız merkezi
+const homeArm = (tg, k) => xf([ARMS[k].c[0] * SR, ARMS[k].c[1] * SR], tg);
+function starCenterOfArm(sh) { const c = ARMS[sh.k].c, R = SR * sh.s, co = Math.cos(sh.rot), si = Math.sin(sh.rot); return [sh.x - (c[0] * co - c[1] * si) * R, sh.y - (c[0] * si + c[1] * co) * R]; }
+
+// ================= yerleşimler =================
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+const LAYOUT = {
+  game:  { kind: 'game', W: 200 / 15, H: 8, u: 15, bw: 200, bh: 120, onePx: 1 / 15, dot: 0.14,
+           ground: 6.9, py: 6.2, rest: 7.4, target: [10.2, 3.0], hud: [0.55, 0.5], hudS: 1, orbitR: 1.2, k: 1, motion: 1,
+           node: [12.55, 1.2], nodeR: 0.75 },
+  close: { kind: 'close', W: 6, H: 3.6, u: 100 * DPR, bw: 600 * DPR, bh: 360 * DPR, onePx: 1 / 100, dot: 0.07,
+           ground: 3.25, py: 2.45, rest: 1.0, target: [3.0, 1.4], hud: [0.42, 0.32], hudS: 0.62, orbitR: 0.85, k: 0.45, motion: 0.45,
+           node: [5.8, 0.5], nodeR: 0.75 },
+};
+const W = (v, w) => Math.max(w, v.lay.onePx);
+
+// ================= durum =================
+let T = 0, count = 0;
+const seq = { kind: 'idle', t0: 0, prev: 0, plan: null, fromSky: false };
+const CYCLE = ['success', 'collect', 'fail'];
+let cycleIdx = 0;
+let SKY = null, PLANS = null;
+const COLLECT = { tc: 0.42, hs: 0.09 };
+COLLECT.end = COLLECT.tc + COLLECT.hs + 1.85;
+COLLECT.events = [{ t: COLLECT.tc, type: 'ding' }, { t: COLLECT.tc + COLLECT.hs + 0.62, type: 'count' }];
+const opt = { move: false, node: true, bg: 'shapes', auto: true };
+
+// ================= bulmaca planı =================
+function buildSky() {
+  const yPat = [0.95, 0.1, 1.25, 0.35, 1.05];
+  const g = [], c = [];
+  for (let k = 0; k < NP; k++) { const f = k / (NP - 1); g.push([2.6 + f * 5.2, 1.9 + yPat[k]]); c.push([0.75 + f * 3.9, 0.55 + yPat[k] * 0.5]); }
+  return { game: g, close: c };
+}
+function catmull(p0, p1, p2, p3, t) {
+  const t2 = t * t, t3 = t2 * t;
+  const f = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+  return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
+}
+function pathAt(K, Tm, t) {
+  const n = K.length;
+  if (t <= Tm[0]) return K[0];
+  if (t >= Tm[n - 1]) return K[n - 1];
+  let i = 0; while (t > Tm[i + 1]) i++;
+  const u = (t - Tm[i]) / (Tm[i + 1] - Tm[i]);
+  return catmull(K[Math.max(0, i - 1)], K[i], K[i + 1], K[Math.min(n - 1, i + 2)], u);
+}
+function buildPlan(ok) {
+  const kc = ok ? NP : 3;
+  const sg = SKY.game, sc = SKY.close;
+  const KG = [[1.0, 6.2], [1.75, 4.1]], KC = [[0.35, 2.45], [0.6, 1.7]];
+  for (let k = 0; k < kc; k++) { KG.push(sg[k]); KC.push(sc[k]); }
+  const lg = sg[kc - 1], lc = sc[kc - 1];
+  if (ok) { KG.push([lg[0] + 0.8, 4.4], [lg[0] + 1.4, 6.2]); KC.push([lc[0] + 0.3, 1.85], [lc[0] + 0.5, 2.45]); }
+  else { KG.push([lg[0] + 0.7, lg[1] + 1.8], [lg[0] + 1.2, 6.2]); KC.push([lc[0] + 0.3, lc[1] + 0.7], [lc[0] + 0.55, 2.45]); }
+  const Tm = [0.6];
+  for (let i = 0; i < KG.length - 1; i++) {
+    const d = Math.hypot(KG[i + 1][0] - KG[i][0], KG[i + 1][1] - KG[i][1]);
+    Tm.push(Tm[i] + Math.max(0.16, d / 7.5 * (i === 0 ? 0.75 : 1)));
+  }
+  const P = { ok, kc, knots: { game: KG, close: KC }, times: Tm, collectT: [], dep: [], events: [] };
+  for (let k = 0; k < kc; k++) { P.collectT[k] = Tm[2 + k]; P.events.push({ t: Tm[2 + k], type: 'note', n: k }); }
+  P.tLand = Tm[Tm.length - 1];
+  // kol -> gökteki yuva (x sırasına göre, uçuşlar kesişmesin)
+  const order = ARMS.map((a, i) => i).sort((a, b) => ARMS[a].c[0] - ARMS[b].c[0] || ARMS[a].c[1] - ARMS[b].c[1]);
+  P.slotOf = []; order.forEach((i, k) => P.slotOf[i] = k);
+  if (ok) {
+    P.events.push({ t: P.tLand, type: 'land' });
+    let last = 0;
+    for (let k = 0; k < NP; k++) { P.dep[k] = P.tLand + 0.12 + k * 0.08; const pt = P.dep[k] + 0.5; last = Math.max(last, pt); P.events.push({ t: pt, type: 'plop', n: k }); }
+    P.tFuse = last + 0.2;
+    P.events.push({ t: P.tFuse, type: 'chord' });
+    P.end = P.tFuse + 1.5;
+  } else {
+    P.events.push({ t: P.tLand, type: 'gliss' });
+    for (let k = 0; k < kc; k++) P.dep[k] = P.tLand + 0.1 + k * 0.07;
+    P.end = P.tLand + 0.1 + (kc - 1) * 0.07 + 0.85 + 0.9;
+  }
+  return P;
+}
+function rebuild() { SKY = buildSky(); PLANS = { ok: buildPlan(true), bad: buildPlan(false) }; }
+
+// ================= sahne değerlendirme (zamanın saf fonksiyonu) =================
+function figPose(lay, t) {
+  const [tx, ty] = lay.target, m = lay.motion;
+  if (opt.move) return { x: tx + m * 1.3 * Math.sin(t * 1.4), y: ty + m * 0.4 * Math.sin(t * 2.3), rot: 0.14 * Math.sin(t * 1.4 + 0.8), s: 1 };
+  return { x: tx, y: ty + 0.07 * Math.sin(t * 2.1), rot: 0.04 * Math.sin(t * 1.2), s: 1 };
+}
+function restPlayer(lay, t) {
+  if (lay.kind === 'close' || !opt.move) return { x: lay.rest, y: lay.py, vx: 0, vy: 0 };
+  return { x: lay.rest + 1.5 * Math.sin(t * 1.2), y: lay.py, vx: 1.8 * Math.cos(t * 1.2), vy: 0, run: true };
+}
+function xf(p, tg) { const c = Math.cos(tg.rot), s = Math.sin(tg.rot); return [tg.x + (p[0] * c - p[1] * s) * tg.s, tg.y + (p[0] * s + p[1] * c) * tg.s]; }
+function skyPos(lay, k) {
+  const b = SKY[lay.kind][k];
+  let x = b[0], y = b[1] + 0.06 * Math.sin(T * 2 + k * 1.7);
+  if (opt.move) { x += lay.motion * 0.3 * Math.sin(T * 1.3 + k); y += lay.motion * 0.15 * Math.sin(T * 1.9 + k * 2); }
+  return [x, y];
+}
+const skyRot = k => hash(k + 3) * TAU + 0.3 * Math.sin(T * 1.1 + k);
+function baseScene(tg) { return { pieces: [], star: null, flash: 0, fuseAge: -1, white: 0, fig: tg, alpha: 1, fx: [], player: null, bump: 1, shake: [0, 0], orbiting: false, orbitC: null }; }
+function evalIdle(lay) {
+  const tg = figPose(lay, T), sc = baseScene(tg);
+  sc.star = { ...tg };
+  if (lay.kind === 'game') { const r = restPlayer(lay, T); sc.player = { ...r, air: false, land: 9 }; }
+  return sc;
+}
+function evalPuzzle(lay, P, t) {
+  const tg = figPose(lay, T), sc = baseScene(tg);
+  const K = P.knots[lay.kind], Tm = P.times;
+  const pp = pathAt(K, Tm, t), pn = pathAt(K, Tm, t + 0.02);
+  sc.player = { x: pp[0], y: pp[1], vx: (pn[0] - pp[0]) / 0.02, vy: (pn[1] - pp[1]) / 0.02, air: t > Tm[0] && t < P.tLand, land: t - P.tLand };
+  sc.orbitC = pp;
+  if (!seq.fromSky && t < 0.35) sc.alpha = sat(t / 0.35);
+  const orbit = (tt, k) => { const q = pathAt(K, Tm, tt), a = 4.2 * tt + k * TAU / NP; return [q[0] + Math.cos(a) * lay.orbitR, q[1] + Math.sin(a) * lay.orbitR * 0.88]; };
+  const fused = P.ok && t >= P.tFuse;
+  for (let k = 0; k < NP; k++) {
+    const slot = P.slotOf[k], sky = skyPos(lay, slot), tc = P.collectT[slot];
+    const pc = { k, x: sky[0], y: sky[1], s: 1, rot: skyRot(k), phase: 'sky', age: t };
+    if (tc === undefined || t < tc) {
+      if (!seq.fromSky) pc.s = t < 0.45 ? 0.5 + 0.5 * ease.back(sat(t / 0.45)) : 1;
+    } else if (t < P.tLand || t < P.dep[slot]) {
+      const u = sat((t - tc) / 0.2), o = orbit(t, slot), q = lerp2(sky, o, ease.out(u));
+      pc.x = q[0]; pc.y = q[1]; pc.phase = 'orbit'; pc.age = t - tc; pc.s = 0.9 + 0.45 * Math.exp(-(t - tc) * 9);
+      pc.rot = lerpAng(skyRot(k), t * 3 + k, ease.out(u)); sc.orbiting = true;
+      if (t - tc < 0.45) sc.fx.push({ type: 'burst', x: sky[0], y: sky[1], age: t - tc, size: 0.75 * lay.k + 0.3, seed: k });
+    } else if (P.ok) {
+      if (fused) continue;                 // birleşti: kollar bütün yıldıza dönüştü
+      const d = P.dep[slot], u = sat((t - d) / 0.5), from = orbit(d, slot), to = homeArm(tg, k);
+      const ctrl = [(from[0] + to[0]) / 2, Math.min(from[1], to[1]) - 1.4 * lay.k];
+      const q = qb(from, ctrl, to, ease.inOut(u));
+      pc.x = q[0]; pc.y = q[1]; pc.age = t - (d + 0.5);
+      if (u < 1) { pc.phase = 'fly'; pc.s = 0.9 + 0.1 * u; pc.rot = lerpAng(d * 3 + k, tg.rot, ease.inOut(u)); }
+      else {
+        pc.phase = 'placed'; pc.rot = tg.rot;
+        pc.s = 1 + 0.22 * Math.exp(-pc.age * 8) * Math.cos(pc.age * 24);
+        const pull = sat((t - (P.tFuse - 0.12)) / 0.12);  // birleşmeden hemen önce kollar merkeze çekilir
+        if (pull > 0) { const c = [tg.x, tg.y]; const q2 = lerp2(to, c, 0.12 * pull); pc.x = q2[0]; pc.y = q2[1]; pc.s *= 1 - 0.06 * pull; }
+        if (pc.age < 0.3) sc.fx.push({ type: 'ring', x: to[0], y: to[1], age: pc.age, size: 0.4, seed: k });
+      }
+    } else {
+      const d = P.dep[slot], u = sat((t - d) / 0.85), from = orbit(d, slot);
+      const ctrl = [(from[0] + sky[0]) / 2, Math.min(from[1], sky[1]) - 2.3 * lay.k];
+      const q = qb(from, ctrl, sky, ease.inOut(u));
+      pc.x = q[0]; pc.y = q[1]; pc.age = t - d; pc.rot = lerpAng(d * 3 + k, skyRot(k), ease.inOut(u));
+      pc.phase = u < 1 ? 'return' : 'sky'; pc.s = 0.9 + 0.1 * u;
+      if (u >= 1 && pc.age - 0.85 < 0.3) sc.fx.push({ type: 'ring', x: sky[0], y: sky[1], age: pc.age - 0.85, size: 0.4, seed: k });
+    }
+    sc.pieces.push(pc);
+  }
+  if (fused) {
+    const f = t - P.tFuse;
+    sc.fuseAge = f;
+    sc.star = { ...tg, s: 1 + 0.25 * Math.exp(-f * 7) * Math.cos(f * 22) };
+    sc.flash = Math.exp(-f * 3.2) * sat(f / 0.04);
+    if (f < 0.7) sc.fx.push({ type: 'ring', x: tg.x, y: tg.y, age: f, size: 1.7, seed: 9, big: true });
+    if (f < 0.5) sc.fx.push({ type: 'burst', x: tg.x, y: tg.y, age: f, size: 1.4 * lay.k + 0.4, seed: 5 });
+  }
+  if (lay.kind === 'game' && t > P.tLand && t - P.tLand < 0.35) sc.fx.push({ type: 'dust', x: pp[0], y: lay.ground, age: t - P.tLand, size: 0.6, seed: 3 });
+  return sc;
+}
+function evalCollect(lay, t) {
+  const { tc, hs } = COLLECT;
+  const te = t < tc ? t : (t < tc + hs ? tc : t - hs);
+  const Te = seq.t0 + te;
+  const P0 = restPlayer(lay, seq.t0), C0 = figPose(lay, seq.t0 + tc);
+  let tg = figPose(lay, Te), alpha = 1, white = 0;
+  const hud = lay.hud, k = lay.k, sEnd = 0.21 * lay.hudS / SR;
+  const sc = baseScene(tg);
+  let pl;
+  if (te < tc) {
+    const u = te / tc, e = ease.inOut(u);
+    pl = { x: lerp(P0.x, C0.x, e), y: lerp(P0.y, C0.y, u) - 1.1 * k * Math.sin(Math.PI * u), air: true };
+  } else {
+    const tau = te - tc;
+    if (tau < 0.16) {
+      const e = ease.out(tau / 0.16);
+      tg = { x: C0.x, y: C0.y - 0.4 * k * e, rot: C0.rot, s: 1 + 0.35 * e };
+      white = t < tc + hs ? 1 : Math.exp(-tau * 14);
+    } else if (tau < 0.62) {
+      const u = ease.inOut((tau - 0.16) / 0.46), from = [C0.x, C0.y - 0.4 * k];
+      const ctrl = [lerp(from[0], hud[0], 0.35), Math.min(from[1], hud[1]) - 1.0 * k];
+      const q = qb(from, ctrl, hud, u);
+      tg = { x: q[0], y: q[1], rot: C0.rot + u * TAU * 0.4, s: lerp(1.35, sEnd, u) };
+    } else if (tau < 1.3) { alpha = 0; }
+    else { const u = sat((tau - 1.3) / 0.4); tg = { ...figPose(lay, Te) }; tg.s = 0.5 + 0.5 * ease.back(u); alpha = u; }
+    const land = [C0.x + 0.7 * k, lay.py];
+    if (tau < 0.55) { const u = tau / 0.55, q = qb([C0.x, C0.y], [C0.x + 0.4 * k, C0.y - 0.7 * k], land, u); pl = { x: q[0], y: q[1], air: true }; }
+    else { const r = restPlayer(lay, Te), u = ease.inOut(sat((tau - 0.55) / 0.8)); pl = { x: lerp(land[0], r.x, u), y: lay.py, air: false, land: tau - 0.55, run: u > 0 && u < 1 }; }
+    const b = tau - 0.62;
+    if (b >= 0 && b < 0.5) sc.bump = 1 + 0.7 * Math.exp(-b * 8) * Math.cos(b * 18);
+    if (tau < 0.6) sc.fx.push({ type: 'burst', x: C0.x, y: C0.y, age: tau, size: 1.5 * k + 0.3, seed: 1, big: true });
+    if (b >= 0 && b < 0.4) sc.fx.push({ type: 'ring', x: hud[0], y: hud[1], age: b, size: 0.7 * lay.hudS, seed: 2 });
+    if (tau < 0.25) { const a = 0.1 * k * (1 - tau / 0.25); sc.shake = [a * Math.sin(tau * 95), a * Math.cos(tau * 80)]; }
+  }
+  sc.fig = tg; sc.alpha = alpha; sc.white = white; sc.star = { ...tg };
+  pl.vx = 0; pl.vy = pl.air ? -2 : 0; if (pl.land === undefined) pl.land = 9;
+  sc.player = pl;
+  return sc;
+}
+function evalScene(lay) {
+  const t = T - seq.t0;
+  switch (seq.kind) {
+    case 'collect': return evalCollect(lay, t);
+    case 'success': return evalPuzzle(lay, PLANS.ok, t);
+    case 'fail': return evalPuzzle(lay, PLANS.bad, t);
+    case 'scatter': return evalPuzzle(lay, PLANS.bad, PLANS.bad.end);
+    default: return evalIdle(lay);
+  }
+}
+
+// ================= akış =================
+function start(kind) {
+  seq.fromSky = (seq.kind === 'fail' || seq.kind === 'scatter') && kind === 'success';
+  seq.kind = kind; seq.t0 = T; seq.prev = 0;
+  seq.plan = kind === 'success' ? PLANS.ok : kind === 'fail' ? PLANS.bad : kind === 'collect' ? COLLECT : null;
+  const ci = CYCLE.indexOf(kind); if (ci >= 0) cycleIdx = (ci + 1) % CYCLE.length;
+}
+function seqEnd() {
+  switch (seq.kind) {
+    case 'idle': return opt.auto ? 1.4 : Infinity;
+    case 'scatter': return opt.auto ? 0.6 : Infinity;
+    case 'collect': return COLLECT.end;
+    default: return seq.plan.end;
+  }
+}
+function stepSeq(dt) {
+  if (dt <= 0) return;
+  const t = T - seq.t0;
+  if (seq.plan) for (const e of seq.plan.events) if (e.t > seq.prev && e.t <= t) fire(e);
+  seq.prev = t;
+  if (t > seqEnd()) {
+    if (opt.auto) start(CYCLE[cycleIdx]);
+    else start(seq.kind === 'fail' ? 'scatter' : 'idle');
+  }
+}
+
+// ================= ses (WebAudio sentez) =================
+let AC = null;
+function ac() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+function tone(f, dur, type, gain, delay = 0, f2) {
+  const a = ac(), t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function fire(e) {
+  if (e.type === 'count') count++;
+  if (!$('sound').checked) return;
+  try {
+    switch (e.type) {
+      case 'note': tone(PENTA[e.n], 0.4, 'triangle', 0.16); tone(PENTA[e.n] * 2, 0.25, 'sine', 0.05); break;
+      case 'plop': tone(700 + e.n * 40, 0.09, 'sine', 0.08, 0, 260); break;
+      case 'chord': [0, 2, 4, 5, 7].forEach((n, i) => tone(PENTA[n], 1.4, 'triangle', 0.08, i * 0.05)); tone(PENTA[7] * 2, 0.9, 'sine', 0.04, 0.25); break;
+      case 'gliss': tone(PENTA[3], 0.8, 'triangle', 0.15, 0, 196); tone(PENTA[5], 0.7, 'sine', 0.05, 0.05, 260); break;
+      case 'land': tone(140, 0.12, 'sine', 0.12, 0, 70); break;
+      case 'ding': tone(1318.5, 0.35, 'triangle', 0.14); tone(1975.5, 0.5, 'sine', 0.08, 0.06); break;
+      case 'count': tone(1567.98, 0.18, 'square', 0.04); break;
+    }
+  } catch (err) { /* ses yoksa sessiz geç */ }
+}
+
+// ================= çizim yardımcıları =================
+function glowDot(ctx, x, y, r, col, a) {
+  if (a <= 0.003 || r <= 0) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+// Ben-Day nokta tarama: geçerli klip içinde, fn(x,y) -> 0..1 nokta boyu
+function halftone(ctx, v, x0, y0, x1, y1, fn, col) {
+  const s = v.lay.dot; ctx.fillStyle = col; ctx.beginPath();
+  let row = 0;
+  for (let y = y0; y <= y1 + s; y += s * 0.87, row++) for (let x = x0 + (row % 2) * s * 0.5; x <= x1 + s; x += s) {
+    const r = fn(x, y) * s * 0.58; if (r < s * 0.07) continue;
+    ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU);
+  }
+  ctx.fill();
+}
+function sparkle(ctx, v, x, y, r, col, ink = true) {
+  if (r <= 0.002) return;
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? r * 0.28 : r; k ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + rr, y); }
+  ctx.closePath();
+  if (ink) { ctx.lineWidth = W(v, r * 0.35); ctx.strokeStyle = C.ink; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.fillStyle = col; ctx.fill();
+}
+function skyTwinkle(ctx, v, sh, col) {
+  if (sh.ph !== 'sky' && sh.kind !== 'star') return;
+  const tw = Math.pow(Math.max(0, Math.sin(T * 2.1 + (sh.k + 1) * 1.9)), 14);
+  if (tw < 0.05) return;
+  const tip = sh.pts[0];
+  sparkle(ctx, v, tip[0], tip[1], 0.22 * sh.s * tw, col);
+}
+// Cam malzeme: kırılma + gövde gradyanı + halftone gölge + iç ışık + rim + kayan speküler + kromatik sapma
+function glassShape(ctx, v, vs, sh, o) {
+  const x = sh.x, y = sh.y, R = sh.R;
+  if (R < 0.01) return;
+  const vel = vs.vel[sh.vi] || ZERO, sp = vs.sp[sh.vi] || [x, y];
+  const kx = clamp(vel[0] * 0.045, -0.5, 0.5), ky = clamp(vel[1] * 0.045, -0.5, 0.5), spd = Math.hypot(vel[0], vel[1]);
+  ctx.lineJoin = 'round';
+  if (o.ink) { sh.path(ctx); ctx.strokeStyle = o.inkCol || C.ink; ctx.lineWidth = 2 * W(v, (o.inkW || 0.06) * Math.sqrt(sh.s)); ctx.stroke(); }
+  ctx.save();
+  sh.path(ctx); ctx.clip();
+  if (o.refract !== false) {               // iç kırılma: arkadaki zemin büyütülmüş, harekete ters kaymış
+    const m = o.mag || 1.7, bu = v.lay.u, sw = 2 * R / m * bu;
+    const cx = (sp[0] - kx * R * 1.4) * bu, cy = (sp[1] - ky * R * 1.4) * bu;
+    ctx.drawImage(v.bg, cx - sw / 2, cy - sw / 2, sw, sw, x - R, y - R, 2 * R, 2 * R);
+  }
+  if (o.fill) o.fill(ctx, sh);
+  else {
+    const al = o.alpha ?? 0.55;
+    const g = ctx.createRadialGradient(x - R * 0.3, y - R * 0.35, R * 0.05, x, y, R * 1.1);
+    g.addColorStop(0, rgba(o.light || '#ffffff', o.lightA ?? 0.6));
+    g.addColorStop(0.45, rgba(o.tint, al));
+    g.addColorStop(1, rgba(o.deep || mixHex(o.tint, C.ink, 0.35), Math.min(1, al + 0.25)));
+    ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+  }
+  if (o.dots) halftone(ctx, v, x - R, y - R, x + R, y + R, (px, py) => sat(((px - x) * 0.7 + (py - y) * 0.7) / R * 0.95 + 0.05), o.dots);
+  if (o.core) {
+    const cg = ctx.createRadialGradient(x, y, 0, x, y, R * (o.coreR || 0.7));
+    cg.addColorStop(0, rgba('#ffffff', o.coreA ?? 1)); cg.addColorStop(0.35, rgba(o.core, o.coreA ?? 1)); cg.addColorStop(1, rgba(o.core, 0));
+    ctx.fillStyle = cg; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+  }
+  // iç rim: kalın yuvarlatılmış kenarda parlak çizgi (klip içinde yarısı görünür)
+  sh.path(ctx);
+  const rc = o.rim || '#ffffff', rg = ctx.createLinearGradient(x - R, y - R, x + R, y + R);
+  rg.addColorStop(0, rgba(rc, 0.95)); rg.addColorStop(0.5, rgba(rc, 0.12)); rg.addColorStop(1, rgba(rc, 0.5));
+  ctx.lineWidth = 2 * W(v, (o.rimW || 0.065) * sh.s); ctx.strokeStyle = rg; ctx.stroke();
+  // kayan speküler
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.beginPath();
+  ctx.ellipse(x - R * 0.28 + kx * R * 0.8, y - R * 0.3 + ky * R * 0.6, R * 0.2 * (1 + Math.abs(kx) * 0.7), R * 0.075, -0.6 + kx * 0.6, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  if (spd > 0.6 && o.chroma !== false) {   // kenarda kromatik sapma, hızla artar
+    const a = sat((spd - 0.6) / 6) * 0.65, off = W(v, 0.025) * (1 + spd * 0.12), sx = Math.sign(vel[0] || 1), sy = Math.sign(vel[1] || 1) * 0.5;
+    ctx.lineWidth = W(v, 0.03);
+    ctx.strokeStyle = `rgba(255,40,90,${a})`; sh.path(ctx, -off * sx, -off * sy); ctx.stroke();
+    ctx.strokeStyle = `rgba(40,220,255,${a})`; sh.path(ctx, off * sx, off * sy); ctx.stroke();
+  }
+}
+function whiteSil(ctx, shapes, a) {
+  if (a <= 0.01) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#ffffff';
+  for (const sh of shapes) { sh.path(ctx); ctx.fill(); }
+  ctx.restore();
+}
+function bboxOf(shapes, pad) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const s of shapes) for (const p of s.pts) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
+}
+function burstPath(ctx, x, y, r0, r1, n, rot) {
+  ctx.beginPath();
+  for (let k = 0; k < n * 2; k++) { const a = rot + k / (n * 2) * TAU, r = k % 2 ? r0 : r1 * (0.85 + 0.15 * hash(k)); k ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  ctx.closePath();
+}
+
+// ================= arka planlar =================
+const BGCOL = ['#E55D40', '#F57A8E', '#1FB7B2', '#FDD98A', '#AD6A9C', '#0A0A0A'];
+function wobblyShape(c, type, x, y, s, rot, R) {
+  c.beginPath();
+  const pts = [];
+  if (type === 0) for (let k = 0; k < 44; k++) { const a = k / 44 * TAU; const r = s * (1 + 0.025 * Math.sin(a * 7 + rot) + 0.02 * (R() - 0.5)); pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
+  else {
+    const n = type === 1 ? 3 : 4, corners = [];
+    for (let k = 0; k < n; k++) { const a = rot + k / n * TAU; corners.push([x + Math.cos(a) * s * 1.15, y + Math.sin(a) * s * 1.15]); }
+    for (let k = 0; k < n; k++) { const a = corners[k], b = corners[(k + 1) % n]; for (let j = 0; j < 12; j++) { const q = lerp2(a, b, j / 12); pts.push([q[0] + (R() - 0.5) * s * 0.035, q[1] + (R() - 0.5) * s * 0.035]); } }
+  }
+  pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
+}
+function buildBackdrop(kind, mode) {
+  const lay = LAYOUT[kind], cv = document.createElement('canvas'); cv.width = lay.bw; cv.height = lay.bh;
+  const c = cv.getContext('2d'), u = lay.u, Wd = lay.W, Hd = lay.H;
+  c.setTransform(u, 0, 0, u, 0, 0);
+  const R = rng(kind === 'game' ? 77 : 1931);
+  if (mode === 'shapes') {
+    const base = '#F2EFE8'; c.fillStyle = base; c.fillRect(0, 0, Wd, Hd);
+    const n = Math.round(Wd * Hd / 14) + 2;
+    for (let i = 0; i < n; i++) {
+      c.fillStyle = mixHex(base, BGCOL[(i * 5 + 1) % 6], 0.35);
+      wobblyShape(c, i % 3, R() * Wd, R() * Hd * 0.9, (kind === 'game' ? 1.0 : 0.9) + R() * 1.5, R() * TAU, R); c.fill();
+    }
+    for (let i = 0; i < Wd * Hd * 0.9; i++) { const s = 0.08 + R() * 0.15; c.fillStyle = mixHex(base, BGCOL[Math.floor(R() * 6)], 0.35); c.fillRect(R() * Wd, R() * Hd, s, s); }
+    for (let i = 0; i < Wd * Hd / 14; i++) {
+      const x = R() * Wd, y = R() * Hd, cs = 0.14; c.fillStyle = mixHex(base, BGCOL[Math.floor(R() * 6)], 0.35);
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if ((a + b) % 2 === 0) c.fillRect(x + a * cs, y + b * cs, cs, cs);
+    }
+  } else if (mode === 'hatch') {
+    c.fillStyle = C.sky; c.fillRect(0, 0, Wd, Hd);
+    c.strokeStyle = mixHex(C.sky, '#3FAE5A', 0.38); c.lineWidth = 0.05;
+    c.beginPath();
+    for (let d = -Hd; d < Wd + Hd; d += 0.34) { c.moveTo(d, 0); c.lineTo(d + Hd, Hd); c.moveTo(d, Hd); c.lineTo(d + Hd, 0); }
+    c.stroke();
+  } else { c.fillStyle = C.sky; c.fillRect(0, 0, Wd, Hd); }
+  // zemin şeridi (platform)
+  c.fillStyle = C.ink; c.fillRect(0, lay.ground, Wd, Hd - lay.ground);
+  c.fillStyle = C.navy; c.beginPath();
+  for (let y = lay.ground + 0.2, r = 0; y < Hd; y += 0.18, r++) for (let x = (r % 2) * 0.09; x < Wd; x += 0.18) { const rr = 0.05 * sat((y - lay.ground) / 0.9); c.moveTo(x + rr, y); c.arc(x, y, rr, 0, TAU); }
+  c.fill();
+  c.fillStyle = C.paper; c.fillRect(0, lay.ground, Wd, Math.max(0.07, lay.onePx));
+  if (kind === 'game') {                   // kırmızı diken (karışma kontrolü)
+    for (let x = 11.3; x < Wd - 0.2; x += 0.42) {
+      c.beginPath(); c.moveTo(x, lay.ground); c.lineTo(x + 0.21, lay.ground - 0.46); c.lineTo(x + 0.42, lay.ground); c.closePath();
+      c.fillStyle = C.red; c.fill(); c.lineWidth = 1 / 15; c.strokeStyle = C.ink; c.stroke();
+    }
+  }
+  return cv;
+}
+const BG = { game: {}, close: {} };
+function bgFor(kind) { const m = opt.bg; if (!BG[kind][m]) BG[kind][m] = buildBackdrop(kind, m); return BG[kind][m]; }
+
+// kobalt spiral node örneği (B2 "Nokta ve Çizgi")
+function buildNode(kind) {
+  const lay = LAYOUT[kind], Rp = lay.nodeR * lay.u, S = Math.ceil(Rp * 2) + 2;
+  const cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const c = cv.getContext('2d'), img = c.createImageData(S, S), d = img.data;
+  const lc = hexRgb(C.cobalt), pc = hexRgb('#eeeac7'), dc = hexRgb('#ffd21f');
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = (x + 0.5 - S / 2) / Rp, dy = (y + 0.5 - S / 2) / Rp, r = Math.hypot(dx, dy);
+    if (r > 1) continue;
+    const a = Math.atan2(dy, dx), t = r * 3 - a / TAU, f = t - Math.floor(t);
+    const col = r < 0.07 ? dc : (f < 0.5 ? lc : pc);
+    const fade = r < 0.55 ? 1 : Math.pow(1 - (r - 0.55) / 0.45, 0.9);
+    const i = (y * S + x) * 4; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * fade;
+  }
+  c.putImageData(img, 0, 0);
+  return cv;
+}
+const NODE = {};
+function mkLayer(kind) { const l = LAYOUT[kind], cv = document.createElement('canvas'); cv.width = l.bw; cv.height = l.bh; return { cv, ctx: cv.getContext('2d') }; }
+const LAYER = {}, TMP = {};   // paneller sırayla çizdiği için tür başına tek kopya yeter
+
+// ================= oyuncu / vekil / HUD / efekt =================
+function playerShapes(ctx) {
+  ctx.beginPath(); ctx.ellipse(0, 0.08, 0.4, 0.34, 0, 0, TAU);
+  ctx.moveTo(-0.16, -0.2); ctx.lineTo(-0.44, -0.68); ctx.lineTo(-0.25, -0.52); ctx.lineTo(-0.12, -0.72); ctx.lineTo(0, -0.53);
+  ctx.lineTo(0.12, -0.72); ctx.lineTo(0.25, -0.52); ctx.lineTo(0.44, -0.68); ctx.lineTo(0.16, -0.2); ctx.closePath();
+  ctx.moveTo(-0.14, 0.36); ctx.lineTo(-0.38, 0.7); ctx.lineTo(-0.18, 0.62); ctx.lineTo(0, 0.72); ctx.lineTo(0.18, 0.62); ctx.lineTo(0.38, 0.7); ctx.lineTo(0.14, 0.36); ctx.closePath();
+}
+function drawPlayer(ctx, v, p) {
+  ctx.save(); ctx.translate(p.x, p.y);
+  let sx = 1, sy = 1;
+  const sp = Math.hypot(p.vx || 0, p.vy || 0);
+  if (p.air) { sy = 1 + Math.min(0.16, sp * 0.012); sx = 1 / sy; }
+  else if (p.land >= 0 && p.land < 0.25) { const k = Math.sin(p.land / 0.25 * Math.PI) * 0.2; sy = 1 - k; sx = 1 + k; }
+  const bob = p.run ? Math.abs(Math.sin(T * 12)) * 0.06 : 0;
+  ctx.translate(0, 0.7 - bob); ctx.scale(sx, sy); ctx.translate(0, -0.7);
+  if (p.run || p.air) ctx.rotate(clamp((p.vx || 0) * 0.03, -0.18, 0.18));
+  const Pw = W(v, 0.07), Kw = W(v, 0.065);
+  ctx.lineJoin = 'round';
+  playerShapes(ctx); ctx.lineWidth = 2 * (Pw + Kw); ctx.strokeStyle = C.ink; ctx.stroke(); ctx.fillStyle = C.ink; ctx.fill();
+  playerShapes(ctx); ctx.lineWidth = 2 * Pw; ctx.strokeStyle = C.paper; ctx.stroke(); ctx.fillStyle = C.paper; ctx.fill();
+  ctx.fillStyle = '#FF9BEA'; playerShapes(ctx); ctx.fill();
+  ctx.fillStyle = C.pink; ctx.beginPath(); ctx.ellipse(0, 0.08, 0.4, 0.34, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = rgba(C.ink, 0.45); ctx.lineWidth = W(v, 0.03); ctx.beginPath();
+  ctx.moveTo(-0.08, -0.25); ctx.lineTo(-0.12, -0.6); ctx.moveTo(0.08, -0.25); ctx.lineTo(0.12, -0.6);
+  ctx.moveTo(-0.06, 0.42); ctx.lineTo(-0.1, 0.62); ctx.moveTo(0.06, 0.42); ctx.lineTo(0.1, 0.62); ctx.stroke();
+  const f = clamp((p.vx || 0) * 0.04, -0.08, 0.08);
+  ctx.fillStyle = C.ink; ctx.fillRect(-0.16 + f, 0, 0.09, 0.13); ctx.fillRect(0.07 + f, 0, 0.09, 0.13);
+  ctx.restore();
+}
+function drawProxy(ctx, v, p, sc) {
+  if (sc.orbiting && sc.orbitC) {
+    ctx.save(); ctx.setLineDash([0.06, 0.06]); ctx.strokeStyle = rgba(C.ink, 0.35); ctx.lineWidth = W(v, 0.015);
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, v.lay.orbitR, v.lay.orbitR * 0.88, 0, 0, TAU); ctx.stroke(); ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(p.x, p.y, 0.11, 0, TAU); ctx.fillStyle = C.paper; ctx.fill();
+  ctx.lineWidth = 0.03; ctx.strokeStyle = C.ink; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p.x - 0.18, p.y); ctx.lineTo(p.x + 0.18, p.y); ctx.moveTo(p.x, p.y - 0.18); ctx.lineTo(p.x, p.y + 0.18);
+  ctx.lineWidth = 0.02; ctx.stroke();
+  ctx.fillStyle = C.pink; ctx.beginPath(); ctx.arc(p.x, p.y, 0.05, 0, TAU); ctx.fill();
+}
+function drawHud(ctx, v, sc, o) {
+  const [hx, hy] = v.lay.hud, S = v.lay.hudS;
+  ctx.save();
+  ctx.fillStyle = rgba(C.ink, 0.85); ctx.strokeStyle = C.paper; ctx.lineWidth = W(v, 0.05 * S);
+  ctx.beginPath(); ctx.rect(hx - 0.36 * S, hy - 0.3 * S, 1.55 * S, 0.6 * S); ctx.fill(); ctx.stroke();
+  const sh = makeShape('star', hx, hy, 0.24 * S * sc.bump / SR, 0, 0);
+  sh.path(ctx); ctx.lineWidth = W(v, 0.05 * S); ctx.strokeStyle = C.paper; ctx.stroke(); ctx.fillStyle = o.icon; ctx.fill();
+  ctx.fillStyle = C.paper; ctx.font = `bold ${0.42 * S}px monospace`; ctx.textBaseline = 'middle';
+  ctx.fillText('×' + count, hx + 0.3 * S, hy + 0.03 * S);
+  ctx.restore();
+}
+function drawFx(ctx, v, sc, o) {
+  const cols = o.spark;
+  for (const e of sc.fx) {
+    if (e.type === 'burst') {
+      const life = e.big ? 0.6 : 0.45, a = sat(e.age / life), n = e.big ? 10 : 7;
+      for (let k = 0; k < n; k++) {
+        const ang = k / n * TAU + e.seed * 1.3 + hash(k + e.seed * 7) * 0.5, dist = e.size * (0.35 + 0.65 * hash(k * 3 + e.seed)) * ease.out(a);
+        sparkle(ctx, v, e.x + Math.cos(ang) * dist, e.y + Math.sin(ang) * dist, (e.big ? 0.16 : 0.11) * (1 - a), cols[k % cols.length]);
+      }
+      if (e.big && a < 0.3) glowDot(ctx, e.x, e.y, 0.9 * e.size, '#ffffff', 0.8 * (1 - a / 0.3));
+    } else if (e.type === 'ring') {
+      const life = e.big ? 0.7 : 0.35, a = sat(e.age / life), r = e.size * (0.3 + 0.7 * ease.out(a));
+      ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, TAU);
+      ctx.lineWidth = W(v, (e.big ? 0.12 : 0.07) * (1 - a)) + W(v, 0.03); ctx.strokeStyle = rgba(C.ink, 0.6 * (1 - a)); ctx.stroke();
+      ctx.lineWidth = W(v, (e.big ? 0.08 : 0.045) * (1 - a)); ctx.strokeStyle = rgba(cols[0], 1 - a); ctx.stroke();
+    } else if (e.type === 'dust') {
+      const a = sat(e.age / 0.35);
+      for (let k = -1; k <= 1; k += 2) { ctx.beginPath(); ctx.arc(e.x + k * (0.2 + 0.5 * a), e.y - 0.12, 0.13 * (1 - a), 0, TAU); ctx.fillStyle = rgba(C.paper, 1 - a); ctx.fill(); }
+    }
+  }
+}
+
+// ================= SEÇENEKLER =================
+// Her seçenek: body(ctx, v, vs, sh, sc) bir kolu ya da bütün yıldızı çizer; back/front isteğe bağlı; draw tümünü ezebilir (Y4).
+const OPTS = [];
+
+// ---------- Y1 Cam boncuk ----------
+OPTS.push({
+  code: 'Y1', name: 'Cam boncuk', tag: 'camsı temel', icon: '#FCAE04', spark: ['#FCAE04', '#ffffff', '#FFD24A', '#FF8A3D'],
+  desc: {
+    imza: 'Kalın, köşeleri yuvarlatılmış kehribar-sarı şeker camı yıldız: arkadaki zemin içinden bükülerek görünür, alt köşede nokta tarama gölgesi, kalın kenarda beyaz rim, harekete göre kayan speküler leke ve hızda kromatik sapma. Kollar da aynı camdan; birleşmede kollar "çınlayarak" kaynaşır, merkez beyaz ışır, üç ince halka yayılır.',
+    arti: 'Camsı malzeme referansına en yakın seçenek. 24 px\'te bile "cam şeker" olarak okunuyor, kollar tek başına da obje gibi.',
+    eksi: 'Sarı yıldız türün en sıradan hâli; ayırt edicilik kırılma ve rime kalıyor, bunlar oyun ölçeğinde 1–2 piksel. Mürekkep kontur olmadan Shapes\'te cam solar.',
+    ok: 'Shapes: ince mürekkep kontur taşıyor, iyi. Mavi zemin: sarı cam çok iyi. Sivri silüet node\'un dairesinden ayrı. Yuvarlatılmış köşe + parlak sarı, perinin yıldız iziyle orta risk (iz küçük ve geçici, yıldız büyük ve sabit).',
+  },
+  body(ctx, v, vs, sh, sc) {
+    const fz = sh.kind === 'star' && sc.fuseAge >= 0 ? Math.exp(-sc.fuseAge * 4) : 0;
+    glassShape(ctx, v, vs, sh, { tint: '#FCAE04', deep: '#B85A00', ink: true, alpha: 0.58, dots: rgba('#7a3300', 0.45),
+      core: sh.kind === 'star' ? '#FFF2B0' : null, coreA: 0.35 + 0.65 * fz, coreR: 0.55 + 0.4 * fz });
+    skyTwinkle(ctx, v, sh, '#ffffff');
+  },
+  front(ctx, v, sc) {
+    if (sc.fuseAge < 0 || sc.fuseAge > 0.9) return;
+    const f = sc.fuseAge, s = sc.star;
+    for (let i = 0; i < 3; i++) {                    // çınlama halkaları
+      const a = sat((f - i * 0.1) / 0.6); if (a <= 0 || a >= 1) continue;
+      ctx.beginPath(); ctx.arc(s.x, s.y, SR * (0.6 + 1.4 * ease.out(a)), 0, TAU);
+      ctx.lineWidth = W(v, 0.035 * (1 - a)); ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - a)})`; ctx.stroke();
+    }
+    if (f < 0.5) { const sh = makeShape('star', s.x, s.y, s.s, s.rot, 0); sh.pts.forEach((p, i) => { if (i % 2 === 0) sparkle(ctx, v, p[0], p[1], 0.2 * (1 - f / 0.5), '#ffffff'); }); }
+  },
+});
+
+// ---------- Y2 Gökkuşağı cam yıldız ----------
+OPTS.push({
+  code: 'Y2', name: 'Gökkuşağı cam yıldız', tag: 'akan renk', icon: '#FF9BEA', spark: ['#ffffff', '#FCAE04', '#71BAEA', '#FF7A3D'],
+  desc: {
+    imza: 'Yarı saydam cam yıldızın içinden sürekli akan gökkuşağı gradyanı ve kayan beyaz ışık çizgileri; hızlanınca akış hızlanır. Dönen kollar arkalarında ince gökkuşağı izi bırakır. Birleşmede merkezden renkli bir dalga halkası yayılır.',
+    arti: 'Sıradan sarı yıldızdan en çok ayrışan seçeneklerden: "bu oyunun yıldızı" kimliği malzemeden geliyor. Camsı gökkuşağı referansını doğrudan taşıyor.',
+    eksi: 'Gökkuşağı 24 px\'te bantlaşabilir, CRT\'de renkler çamurlaşma riski taşıyor. Renk sürekli aktığı için tek bir "toplanabilir rengi" yok.',
+    ok: 'Mürekkep kontur sayesinde iki zeminde de seçiliyor. Gökkuşağı kırmızı ve pembe de içeriyor ama sürekli aktığı için tehlike ya da oyuncu sanılmaz. Perinin yıldız izi renkliyse en çok bununla karışır: orta–yüksek risk. Node ile düşük.',
+  },
+  body(ctx, v, vs, sh, sc) {
+    // dönen kolun gökkuşağı izi
+    if (sh.ph === 'orbit' || sh.ph === 'fly' || sh.ph === 'return') {
+      const h = vs.hist[sh.vi];
+      if (h && h.length > 2) for (let j = 1; j < h.length; j++) {
+        ctx.beginPath(); ctx.moveTo(h[j - 1][0], h[j - 1][1]); ctx.lineTo(h[j][0], h[j][1]); ctx.lineCap = 'round';
+        ctx.lineWidth = W(v, 0.14 * (1 - j / h.length)); ctx.strokeStyle = hsl(j * 36 - T * 200, 95, 60, 0.85 * (1 - j / h.length)); ctx.stroke();
+      }
+    }
+    const flow = T * 0.7 + vs.holo * 1.5;
+    glassShape(ctx, v, vs, sh, { ink: true, mag: 1.5, fill: (c, s) => {
+      const R = s.SRs, a = flow * 0.6, dx = Math.cos(a) * R, dy = Math.sin(a) * R;
+      const g = c.createLinearGradient(s.x - dx, s.y - dy, s.x + dx, s.y + dy);
+      for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, hsl(i * 60 + flow * 120, 95, 62, 0.66));
+      c.fillStyle = g; c.fillRect(s.x - R, s.y - R, 2 * R, 2 * R);
+      c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = R * 0.12; c.beginPath();
+      for (let i = -2; i <= 2; i++) { const o = ((flow * 0.8 + i * 0.45) % 2.25) - 1.1; c.moveTo(s.x + o * R - R, s.y + R); c.lineTo(s.x + o * R + R, s.y - R); }
+      c.stroke();
+      const sf = sc.fuseAge >= 0 && s.kind === 'star' ? Math.exp(-sc.fuseAge * 3) : 0;
+      if (sf > 0) { c.fillStyle = `rgba(255,255,255,${0.6 * sf})`; c.fillRect(s.x - R, s.y - R, 2 * R, 2 * R); }
+    } });
+    skyTwinkle(ctx, v, sh, '#ffffff');
+  },
+  front(ctx, v, sc) {
+    if (sc.fuseAge < 0 || sc.fuseAge > 0.8) return;
+    const a = sat(sc.fuseAge / 0.8), s = sc.star, r = SR * (0.7 + 1.8 * ease.out(a));
+    for (let k = 0; k < 12; k++) {
+      ctx.beginPath(); ctx.arc(s.x, s.y, r, k / 12 * TAU + a * 2, (k + 1) / 12 * TAU + a * 2);
+      ctx.lineWidth = W(v, 0.14 * (1 - a)); ctx.strokeStyle = hsl(k * 30 + T * 120, 95, 60, 1 - a); ctx.stroke();
+    }
+  },
+});
+
+// ---------- Y3 Prizma yıldız ----------
+OPTS.push({
+  code: 'Y3', name: 'Prizma yıldız', tag: 'kristal', icon: '#BFEFFF', spark: ['#ffffff', '#BFEFFF', '#FCAE04', '#FF9BEA'],
+  desc: {
+    imza: 'Yüzeyli (faceted) buz kristali: ışık yönü hareketle döner, yüzeyler sırayla gökkuşağı parlar, çevreye küçük renkli kostik lekeler saçar. Her kol iki yüzeyli bir kristal parça. Birleşmede merkezden altı prizma ışını fışkırır.',
+    arti: 'Hareketi güzel taşıyor, "değerli taş" hissi; 24 px\'te yüzey kırılması artık birkaç piksel olarak görünüyor.',
+    eksi: 'Elmas/kristal toplanabilirler de türde yaygın. Kostik lekeler Shapes\'in renkli serpintileriyle karışıyor; ışık açısına göre bazen sönük kalıyor.',
+    ok: 'Açık zeminde mürekkep kontur sayesinde orta. Mavi zeminde buz mavisi gövde zemine yaklaşıyor, kontur şart. Node ile düşük. Gökkuşağı kostikler perinin yıldız iziyle en çok karışan unsur: yüksek risk.',
+  },
+  body(ctx, v, vs, sh, sc) {
+    const phi = T * 0.7 + vs.holo * 3 + (vs.vel[sh.vi] || ZERO)[0] * 0.08 + sh.vi * 0.4;
+    const p = sh.pts, cx = sh.x, cy = sh.y;
+    sh.path(ctx); ctx.lineJoin = 'round'; ctx.lineWidth = 2 * W(v, 0.06); ctx.strokeStyle = C.ink; ctx.stroke();
+    const tris = [];
+    if (sh.kind === 'star') for (let k = 0; k < 10; k++) tris.push([[cx, cy], p[k], p[(k + 1) % 10], k]);
+    else { const m = lerp2(p[1], p[2], 0.5); tris.push([p[0], p[1], m, 0], [p[0], m, p[2], 1]); }
+    ctx.save(); sh.path(ctx); ctx.clip();
+    for (const [a, b, c, k] of tris) {
+      const na = Math.atan2((a[1] + b[1] + c[1]) / 3 - cy, (a[0] + b[0] + c[0]) / 3 - cx) + (sh.kind === 'arm' ? k * 1.2 : 0);
+      let br = 0.5 + 0.5 * Math.cos(na - phi); br = k % 2 ? br * 0.75 : br;
+      const spec = Math.pow(br, 6);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath();
+      ctx.fillStyle = spec > 0.35 ? hsl(k * 36 + phi * 60, 90, 70 + spec * 20) : hsl(198 + (k % 2) * 12, 45 + br * 30, 40 + br * 42);
+      ctx.fill(); ctx.lineWidth = W(v, 0.012); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.stroke();
+    }
+    glowDot(ctx, cx, cy, sh.R * 0.35, '#ffffff', 0.8);
+    ctx.restore();
+    // kostik lekeler
+    const spd = Math.hypot(...(vs.vel[sh.vi] || ZERO)), n = sh.kind === 'star' ? 5 : 2;
+    for (let c = 0; c < n; c++) {
+      const a = phi * 1.3 + c * TAU / n, d = sh.R * (1.55 + 0.3 * Math.sin(T * 2 + c));
+      const br = Math.pow(0.5 + 0.5 * Math.cos(a * 2 - phi), 3) * (0.55 + sat(spd / 4) * 0.45);
+      if (br < 0.08) continue;
+      const qx = cx + Math.cos(a) * d, qy = cy + Math.sin(a) * d, tx = -Math.sin(a), ty = Math.cos(a), rr = Math.max(0.04, v.lay.onePx * 0.7);
+      [0, 55, 190, 285].forEach((hh, j) => { ctx.beginPath(); ctx.arc(qx + tx * (j - 1.5) * rr * 1.6, qy + ty * (j - 1.5) * rr * 1.6, rr, 0, TAU); ctx.fillStyle = hsl(hh, 100, 55, br); ctx.fill(); });
+    }
+    skyTwinkle(ctx, v, sh, '#ffffff');
+  },
+  front(ctx, v, sc) {
+    if (sc.flash <= 0) return;
+    const s = sc.star;
+    for (let k = 0; k < 6; k++) {
+      const a = k / 6 * TAU + T * 0.4, L = 2.6 * ease.out(1 - sc.flash * 0.5);
+      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + Math.cos(a) * L, s.y + Math.sin(a) * L);
+      ctx.lineWidth = W(v, 0.22 * sc.flash); ctx.strokeStyle = hsl(k * 60, 95, 65, 0.8 * sc.flash); ctx.stroke();
+    }
+  },
+});
+
+// ---------- Y4 Holografik sticker ----------
+const GLIT = []; { const R = rng(99); for (let i = 0; i < 26; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.85; GLIT.push([Math.cos(a) * r, Math.sin(a) * r, R()]); } }
+OPTS.push({
+  code: 'Y4', name: 'Holografik sticker', tag: 'oyuncuyla aynı dil', icon: '#E6E0F5', spark: ['#ffffff', '#BFEFFF', '#FFC7F2', '#FCAE04'], sub: true,
+  desc: {
+    imza: 'K2 kâğıt kenar + mürekkep çizgili die-cut çıkartma yıldız. Gümüşi holografik folyo üstüne basılı küçük sarı yıldız: obje hareket ettikçe hızına ve yönüne göre gökkuşağı parıltısı kayar, renk yanardöner; durunca sakinleşir. Kollar ayrı küçük çıkartmalar; birleşmede yerine "şap" diye yapışırlar, bütün yıldız olur ve baştan sona tek bir holo dalgası geçer.',
+    arti: 'Oyuncunun K2 sticker konturuyla aynı dil; iki zeminde de en tutarlı okunan seçenek. Parıltı hıza bağlı, hareket juice\'u kendiliğinden geliyor (Hareket aç / sürükle). Parıltı tipi başlıktan değişir: gökkuşağı bandı / glitter / tarama çizgili holo.',
+    eksi: 'Holo sticker yıldız da tanıdık bir görüntü; ayırt ediciliği K2 çerçeve ve hıza bağlı davranış taşıyor. Duran ekran görüntüsünde folyo gümüşi gri ve sönük: etkisi ancak harekette görülür. Kâğıt kenar yıldızı ~2 px şişirir.',
+    ok: 'Shapes\'te mürekkep çizgi, mavide kâğıt kenar taşıyor: en güvenli kontrast. Oyuncuyla aynı kontur olduğu için "oyuncunun parçası" sanılma riski düşük–orta (renk ve silüet farklı). Node yuvarlak, sticker sivri: karışmaz. Holo gökkuşağı peri iziyle hafif karışabilir.',
+  },
+  draw(ctx, v, sc, vs, shapes) {
+    const mode = v.panel.subSel ? v.panel.subSel.value : 'band';
+    const Pw = W(v, 0.085), Kw = W(v, 0.06);
+    const sil = (c, e) => { c.lineJoin = 'round'; for (const sh of shapes) { sh.path(c); c.fill(); if (e > 0) { c.lineWidth = 2 * e; c.stroke(); } } };
+    ctx.fillStyle = ctx.strokeStyle = C.ink; sil(ctx, Pw + Kw);
+    ctx.fillStyle = ctx.strokeStyle = C.paper; sil(ctx, Pw);
+    // folyo ayrı katmanda: maske -> source-atop
+    const L2 = TMP[v.kind], tc = L2.ctx;
+    tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'source-over'; tc.globalAlpha = 1; tc.clearRect(0, 0, L2.cv.width, L2.cv.height);
+    tc.setTransform(ctx.getTransform());
+    tc.fillStyle = '#ffffff'; sil(tc, 0);
+    tc.globalCompositeOperation = 'source-atop';
+    const bb = bboxOf(shapes, 0.3);
+    const gb = tc.createLinearGradient(bb[0], bb[1], bb[2], bb[3]);
+    gb.addColorStop(0, '#E9E5F3'); gb.addColorStop(0.35, '#C9D3EE'); gb.addColorStop(0.65, '#EAD9F1'); gb.addColorStop(1, '#D3ECE6');
+    tc.fillStyle = gb; tc.fillRect(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]);
+    const ph = vs.holo + vs.drag.tilt * 0.8;
+    const sweep = sc.fuseAge >= 0 && sc.fuseAge < 0.7 ? sc.fuseAge / 0.7 : -1;   // birleşmede zorunlu holo dalgası
+    const Ig = sweep >= 0 ? 1 : vs.I;
+    tc.fillStyle = hsl(ph * 300, 90, 70, 0.12 + 0.25 * Ig); tc.fillRect(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1]);
+    for (const sh of shapes) { sh.inner(tc, 0.56); tc.fillStyle = rgba(C.yellow, 0.92); tc.fill(); }   // basılı sarı
+    const band = (cx, cy, span, phase, I) => {
+      const th = -0.9 + vs.drag.tilt, dx = Math.cos(th), dy = Math.sin(th);
+      const pos = (((phase % 1) + 1) % 1 * 2 - 1) * span, bw = span * 0.55, px = cx + dx * pos, py = cy + dy * pos;
+      const g = tc.createLinearGradient(px - dx * bw, py - dy * bw, px + dx * bw, py + dy * bw), a = 0.12 + 0.88 * I;
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.18, hsl(330, 100, 70, a * 0.8)); g.addColorStop(0.34, hsl(50, 100, 65, a));
+      g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(0.66, hsl(180, 100, 62, a)); g.addColorStop(0.82, hsl(270, 100, 70, a * 0.8)); g.addColorStop(1, 'rgba(255,255,255,0)');
+      tc.fillStyle = g; tc.fillRect(cx - span * 1.2, cy - span * 1.2, span * 2.4, span * 2.4);
+    };
+    const shI = sh => Math.max(sat(0.08 + Math.hypot(...(vs.vel[sh.vi] || ZERO)) / 3.2), sweep >= 0 ? 1 : 0);
+    if (mode === 'band') {
+      for (const sh of shapes) {
+        const span = sh.SRs * (sh.kind === 'star' ? 1.1 : 0.6);
+        const phs = sweep >= 0 ? sweep : ph * 0.6 + sh.vi * 0.37;
+        band(sh.x, sh.y, span, phs, shI(sh));
+        if (sh.kind === 'star') band(sh.x, sh.y, span, phs + 0.5, shI(sh) * 0.45);
+      }
+    } else if (mode === 'glitter') {
+      for (const sh of shapes) {
+        const I = shI(sh), R = sh.kind === 'star' ? sh.SRs : sh.R * 1.2;
+        for (const [gx, gy, s] of GLIT) {
+          const b = Math.pow(Math.max(0, Math.sin((sweep >= 0 ? sweep * 4 : ph) * 9 + s * TAU)), 8) * (0.2 + 0.9 * I);
+          if (b < 0.05) continue;
+          const x = sh.x + gx * R, y = sh.y + gy * R;
+          tc.beginPath(); tc.arc(x, y, Math.max(v.lay.onePx * 0.6, 0.035), 0, TAU); tc.fillStyle = hsl(s * 360 + ph * 200, 100, 75, b); tc.fill();
+          if (b > 0.5) sparkle(tc, v, x, y, 0.1 * b, '#ffffff', false);
+        }
+      }
+    } else {
+      const th = -0.9 + vs.drag.tilt, dx = Math.cos(th), dy = Math.sin(th), sp = v.kind === 'game' ? 0.135 : 0.055;
+      const cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2, span = Math.hypot(bb[2] - bb[0], bb[3] - bb[1]) / 2 + 0.2;
+      tc.lineWidth = sp * 0.5;
+      for (let s = -span; s <= span; s += sp) {
+        const px = cx + dx * s, py = cy + dy * s;
+        tc.beginPath(); tc.moveTo(px - dy * span, py + dx * span); tc.lineTo(px + dy * span, py - dx * span);
+        tc.strokeStyle = hsl(s * 160 + ph * 360, 95, 62, 0.18 + 0.6 * Ig * (0.5 + 0.5 * Math.sin(s * 3 - (sweep >= 0 ? sweep * 12 : ph * 6)))); tc.stroke();
+      }
+    }
+    tc.lineJoin = 'round';
+    for (const sh of shapes) { sh.inner(tc, 0.56); tc.lineWidth = W(v, 0.03); tc.strokeStyle = C.ink; tc.stroke(); }   // basılı mürekkep
+    tc.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L2.cv, 0, 0); ctx.restore();
+    if (sc.flash > 0) whiteSil(ctx, shapes, sc.flash * 0.3);
+  },
+});
+
+// ---------- Y5 Koyu cam + iç ışık ----------
+OPTS.push({
+  code: 'Y5', name: 'Koyu cam + iç ışık', tag: 'açık zemin için', icon: '#FCAE04', spark: ['#FCAE04', '#FFE07A', '#ffffff', '#30346D'],
+  desc: {
+    imza: 'Füme lacivert cam gövde, içinde nabız gibi ışıyan sarı-beyaz çekirdek, ince altın kenar ve çevresine sızan sıcak ışık. Her kolun kendi küçük çekirdeği var; birleşmede beş çekirdek merkezde tek bir çekirdeğe akar ve parlar.',
+    arti: 'Açık Shapes zemininde en yüksek kontrast: koyu gövde her renkli şeklin üstünde ayrışıyor. Sarı yıldız klişesinden ayrışan, "gece yıldızı" gibi değerli bir görünüm.',
+    eksi: 'Şekerli, neşeli dilden uzak; ağır ve ciddi. Mavi zeminde lacivert gövde zeminle akraba, kontrastı çekirdek ve altın kenar taşıyor.',
+    ok: 'Shapes: çok iyi. Mavi zemin: orta–iyi. Koyu lacivert, kobalt node ile aynı renk ailesinde; silüet sivri olduğu için karışma düşük–orta. Dikenle ve asitle karışmaz. Peri iziyle düşük (iz parlak, bu koyu).',
+  },
+  body(ctx, v, vs, sh, sc) {
+    const fz = sh.kind === 'star' && sc.fuseAge >= 0 ? Math.exp(-sc.fuseAge * 3) : 0;
+    const pulse = 0.8 + 0.2 * Math.sin(T * 3 + sh.vi) + fz;
+    glowDot(ctx, sh.x, sh.y, sh.R * 2.0, '#FFD34A', 0.22 * pulse);
+    glassShape(ctx, v, vs, sh, { tint: '#2a2660', alpha: 0.86, light: '#6a6ac0', lightA: 0.35, deep: '#100a20', mag: 1.3,
+      core: '#FFD34A', coreA: Math.min(1, pulse), coreR: (sh.kind === 'star' ? 0.55 : 0.75) + 0.4 * fz, rim: '#FFE07A', rimW: 0.05 });
+    sh.path(ctx); ctx.lineWidth = W(v, 0.04); ctx.strokeStyle = C.yellow; ctx.stroke();
+    skyTwinkle(ctx, v, sh, '#FFE07A');
+  },
+  front(ctx, v, sc) { if (sc.flash > 0) glowDot(ctx, sc.star.x, sc.star.y, SR * 1.8, '#ffffff', sc.flash * 0.85); },
+});
+
+// ---------- Y6 Ben-Day baskı ----------
+OPTS.push({
+  code: 'Y6', name: 'Ben-Day baskı', tag: 'ucuz ve okunur temel', icon: '#FCAE04', spark: ['#FCAE04', '#FC1E00', '#ffffff', '#597DCE'],
+  desc: {
+    imza: 'Camsız düz çizgi roman baskısı: sarı dolgu, alt köşede kırmızı nokta tarama, hafif kaymış mavi baskı gölgesi, kalın mürekkep, kâğıt rengi parıltı çizgisi. Birleşmede arkada çizgi roman patlaması ve hız çizgileri.',
+    arti: 'En ucuz ve en okunur temel; halftone diline tam oturuyor. Karşılaştırma için referans.',
+    eksi: 'Camsı malzeme referansından hiçbir şey taşımıyor. Sarı çizgi roman yıldızı türün en sıradan hâli; ayırt edicilik zayıf. Durağan, "ışıyor" hissi yalnızca twinkle ve patlamada.',
+    ok: 'İki zeminde de iyi (kalın mürekkep + sarı). Kırmızı noktalar tehlike rengi ama küçük ve sarının içinde: risk düşük. Node ve periyle düşük. Shapes\'in soluk sarı şekilleriyle ton yakın, mürekkep ayırıyor.',
+  },
+  back(ctx, v, sc) {
+    if (sc.flash <= 0) return;
+    const f = sc.flash, s = sc.star, r = 1.5 * (0.6 + 0.4 * ease.back(sat((1 - f) * 4)));
+    burstPath(ctx, s.x, s.y, r * 0.7, r, 14, T * 0.5);
+    ctx.lineWidth = 2 * W(v, 0.06); ctx.strokeStyle = rgba(C.ink, f); ctx.stroke(); ctx.fillStyle = rgba('#FFF1B0', f); ctx.fill();
+    ctx.lineWidth = W(v, 0.05); ctx.strokeStyle = rgba(C.ink, f * 0.8); ctx.beginPath();
+    for (let k = 0; k < 16; k++) { const a = k / 16 * TAU + 0.1, r1 = r * 1.1, r2 = r * (1.35 + 0.2 * hash(k)); ctx.moveTo(s.x + Math.cos(a) * r1, s.y + Math.sin(a) * r1); ctx.lineTo(s.x + Math.cos(a) * r2, s.y + Math.sin(a) * r2); }
+    ctx.stroke();
+  },
+  body(ctx, v, vs, sh) {
+    const R = sh.R, x = sh.x, y = sh.y, off = Math.max(0.06, v.lay.onePx);
+    sh.path(ctx, off, off); ctx.fillStyle = C.blue; ctx.fill();
+    sh.path(ctx); ctx.fillStyle = C.yellow; ctx.fill();
+    ctx.save(); sh.path(ctx); ctx.clip();
+    halftone(ctx, v, x - R, y - R, x + R, y + R, (px, py) => sat(((px - x) * 0.6 + (py - y) * 0.8) / R * 0.9 + 0.1), C.red);
+    ctx.restore();
+    sh.path(ctx); ctx.lineJoin = 'round'; ctx.lineWidth = W(v, 0.075); ctx.strokeStyle = C.ink; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - R * 0.3, y - R * 0.05); ctx.lineTo(x - R * 0.1, y - R * 0.4);
+    ctx.lineCap = 'round'; ctx.lineWidth = W(v, R * 0.12); ctx.strokeStyle = C.paper; ctx.stroke(); ctx.lineCap = 'butt';
+    skyTwinkle(ctx, v, sh, '#ffffff');
+  },
+});
+
+// ---------- Y7 Vitray yıldız ----------
+const VIT = ['#289AA4', '#597DCE', '#9B6BDF', '#FF8A3D', '#45B8C8'];
+OPTS.push({
+  code: 'Y7', name: 'Vitray yıldız', tag: 'kollar ayrı cam', icon: '#289AA4', spark: ['#FCAE04', '#289AA4', '#9B6BDF', '#ffffff'],
+  desc: {
+    imza: 'Her kol ayrı renkte cam parçası, kalın kurşun (mürekkep) çizgiyle çevrili; ortada sarı cam beşgen. Bulmacada kollar ayrı camlar olarak dolaşır; birleşmede yerlerine oturur, merkezdeki sarı cam dolarken kurşun çizgiler kapanır ve içinden ışık geçer.',
+    arti: 'Yıldız şekli tanıdık ama renkli cam bölmeleri onu bu oyuna özgü yapıyor; Bauhaus renk alanlarıyla akraba. Kolların ayrı renkte olması bulmacada her parçayı tek tek okunur kılıyor.',
+    eksi: 'Beş renk + kurşun çizgi, 24 px\'te kalabalık; uzaktan "çok renkli leke" olabilir. Kollar tek tek farklı renk olduğu için toplanabilirin tek bir kimlik rengi yok.',
+    ok: 'Kurşun mürekkep iki zeminde de tutuyor. Renkli camlar Shapes\'in soluk renkli şekilleriyle aynı dili konuşuyor: zemine karışma riski orta. Mavi/teal kollar mavi zeminde zayıflar. Node ve periyle düşük.',
+  },
+  body(ctx, v, vs, sh, sc) {
+    if (sh.kind === 'arm') {
+      glassShape(ctx, v, vs, sh, { tint: VIT[sh.k], ink: true, inkW: 0.075, alpha: 0.66, rimW: 0.05 });
+      skyTwinkle(ctx, v, sh, '#ffffff');
+      return;
+    }
+    const tg = { x: sh.x, y: sh.y, rot: sh.rot, s: sh.s };
+    const p = sc.fuseAge >= 0 ? sat(sc.fuseAge / 0.4) : 1, fl = sc.flash;
+    // dış kurşun (bütün silüet)
+    sh.path(ctx); ctx.lineJoin = 'round'; ctx.lineWidth = 2 * W(v, 0.075); ctx.strokeStyle = C.ink; ctx.stroke();
+    for (let k = 0; k < NP; k++) {
+      const h = homeArm(tg, k), a = makeShape('arm', h[0], h[1], sh.s, sh.rot, k); a.vi = NP;
+      glassShape(ctx, v, vs, a, { tint: VIT[k], alpha: 0.66, rimW: 0.05, chroma: false });
+    }
+    const pent = tf(PENT, sh.x, sh.y, SR * sh.s, sh.rot);
+    ctx.beginPath(); pent.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
+    ctx.fillStyle = rgba(C.yellow, 0.85 * p); ctx.fill();
+    glowDot(ctx, sh.x, sh.y, SR * sh.s * 0.5, '#FFF6CF', 0.5 * p + 0.5 * fl);
+    // iç kurşun çizgiler: birleşmede kapanır
+    ctx.lineWidth = W(v, 0.075 * (0.3 + 0.7 * p)); ctx.strokeStyle = C.ink; ctx.stroke();
+    if (fl > 0) { sh.path(ctx); ctx.fillStyle = `rgba(255,255,255,${0.45 * fl})`; ctx.fill(); }
+  },
+});
+
+// ---------- Y8 Jöle cam ----------
+OPTS.push({
+  code: 'Y8', name: 'Jöle cam', tag: 'en canlı', icon: '#FF7A45', spark: ['#FF7A45', '#FCAE04', '#ffffff', '#FFD24A'],
+  desc: {
+    imza: 'Turuncu yumuşak şeker camı: hızına göre gittiği yöne esner, durunca titreyerek toparlanır, içinde kabarcıklar ve üstte büyük parlak leke. Kollar yerine "plop" diye oturur; birleşmede bütün yıldız jöle gibi sallanır.',
+    arti: 'En canlı his; karakterin bayram şekeri kimliğiyle akraba. Davranış (esneme, titreme) sıradan yıldızdan ayrıştırıyor ve 24 px\'te esneme artık görülebiliyor.',
+    eksi: 'Çok yuvarlatılmış köşeler yıldızı biraz çiçeğe/damlaya yaklaştırıyor. Turuncu, kol ve çiçek turuncusuna yakın.',
+    ok: 'Mürekkep kontur sayesinde iki zeminde de iyi. Yuvarlak köşeler silüeti yumuşatır ama beş uç belirgin: node riski düşük. Yeşil kullanılmadı (asitle karışır). Turuncu, kırmızı dikenden yeterince ayrı.',
+  },
+  body(ctx, v, vs, sh, sc) {
+    const vel = vs.vel[sh.vi] || ZERO, sp = Math.hypot(vel[0], vel[1]), ang = Math.atan2(vel[1], vel[0]);
+    const stretch = 1 + Math.min(0.4, sp * 0.045);
+    let w = 0;
+    if (sh.ph === 'placed' || sh.ph === 'orbit') w = sh.age < 0.9 ? 0.3 * Math.exp(-sh.age * 5) * Math.sin(sh.age * 22) : 0;
+    if (sh.kind === 'star' && sc.fuseAge >= 0 && sc.fuseAge < 1.2) w += 0.32 * Math.exp(-sc.fuseAge * 4) * Math.sin(sc.fuseAge * 20);
+    w += 0.03 * Math.sin(T * 4 + sh.vi);
+    ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(ang); ctx.scale(stretch * (1 + w), (1 - w * 0.8) / stretch); ctx.rotate(-ang); ctx.translate(-sh.x, -sh.y);
+    const s2 = { ...sh, radii: sh.radii.map((r, i) => sh.kind === 'star' ? (i % 2 ? r * 1.2 : r * 1.8) : r * 1.6) };
+    s2.path = (c, dx = 0, dy = 0) => roundPoly(c, sh.pts, s2.radii, dx, dy);
+    glassShape(ctx, v, vs, s2, { tint: '#FF7A45', deep: '#B8361A', ink: true, alpha: 0.72, rimW: 0.08, chroma: false, light: '#FFE0C8', lightA: 0.5 });
+    const R = sh.R;
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.beginPath(); ctx.arc(sh.x + R * 0.22, sh.y + R * 0.18, R * 0.08, 0, TAU); ctx.arc(sh.x + R * 0.02, sh.y + R * 0.35, R * 0.05, 0, TAU); ctx.fill();
+    ctx.restore();
+    skyTwinkle(ctx, v, sh, '#ffffff');
+  },
+});
+
+// ---------- Y9 Neon kenarlı cam ----------
+OPTS.push({
+  code: 'Y9', name: 'Neon kenarlı cam', tag: 'tabela', icon: '#FFE36A', spark: ['#FFE36A', '#5FF3FF', '#ffffff', '#FFE36A'],
+  desc: {
+    imza: 'Şeffaf cam gövde, koyu tüp kılıfı içinde yanan sarı neon kenar. Kollar sönük neon parçalarıdır; birleşmede neon kontur cızırdayarak (titreyerek) yanar, sonra hafif uğuldar.',
+    arti: 'Birleşme anı çok net, "açıldı" hissi güçlü. Tabela dili; karanlık odalarda çok iyi çalışır.',
+    eksi: 'Neon yıldız da yaygın bir görüntü. Açık zeminde neon ancak koyu kılıfla okunuyor, kılıf figürü ağırlaştırıyor. Şeffaf gövde küçükte görünmez; yıldızı yalnızca kenar taşıyor, içi boş kalıyor.',
+    ok: 'Shapes: kılıf sayesinde orta–iyi. Mavi zemin: sarı neon iyi. Neon parıltı peri iziyle karışabilir (orta). Node ile düşük.',
+  },
+  body(ctx, v, vs, sh, sc) {
+    let lit = sh.kind === 'star' ? 1 : 0.55;
+    if (sh.kind === 'star' && sc.fuseAge >= 0 && sc.fuseAge < 0.45) lit = hash(Math.floor(T * 26)) > 0.35 ? 1 : 0.15;
+    else if (sh.kind === 'star') lit = 0.9 + 0.1 * Math.sin(T * 50);
+    lit = Math.min(1.4, lit + sc.flash);
+    sh.path(ctx); ctx.lineJoin = 'round'; ctx.lineWidth = W(v, 0.18); ctx.strokeStyle = C.ink; ctx.stroke();
+    glassShape(ctx, v, vs, sh, { tint: '#d9f7ff', alpha: 0.22, lightA: 0.3, mag: 1.4, rimW: 0.03 });
+    sh.path(ctx);
+    ctx.lineWidth = W(v, 0.16); ctx.strokeStyle = rgba('#FFE36A', 0.28 * lit); ctx.stroke();
+    ctx.lineWidth = W(v, 0.065); ctx.strokeStyle = rgba('#FFE36A', Math.min(1, 0.4 + 0.6 * lit)); ctx.stroke();
+    ctx.lineWidth = W(v, 0.022); ctx.strokeStyle = rgba('#FFFDE8', Math.min(1, lit)); ctx.stroke();
+    skyTwinkle(ctx, v, sh, '#FFE36A');
+  },
+});
+
+// ---------- Y10 Kandinsky noktası (bilerek node'a yakın) ----------
+const KAN = ['#FCAE04', '#FC1E00', '#2343c8', '#289AA4', '#30346D'];
+OPTS.push({
+  code: 'Y10', name: 'Kandinsky noktası', tag: 'risk örneği', icon: '#2343c8', spark: ['#2343c8', '#FCAE04', '#FC1E00', '#ffffff'],
+  desc: {
+    imza: 'Bilerek node diline yakın: yıldız yerine renkli dilimlerden oluşan daire, içinde kâğıt halka, çevresinde dönen kobalt yay. Parçalar beş daire dilimi; birleşince tam daire olur.',
+    arti: 'Oyunun Bauhaus dilinin en saf hâli; yıldız klişesinden tamamen kurtuluyor.',
+    eksi: 'Yuvarlak nokta + kobalt yay = kanca node\'u. Oyuncu "buna kanca atılır mı" diye düşünür, tek nefeste bulmacasında rotayı yanlış okutur. Karşılaştırma için var, önerilmez.',
+    ok: 'Kontrast iyi, anlam kötü: node ile karışma çok yüksek. Kırmızı dilim dikenle renk paylaşıyor.',
+  },
+  body(ctx, v, vs, sh) {
+    const isStar = sh.kind === 'star', c = isStar ? [sh.x, sh.y] : starCenterOfArm(sh), r = SR * 0.8 * sh.s;
+    const ks = isStar ? [0, 1, 2, 3, 4] : [sh.k];
+    for (const k of ks) {
+      const a = -Math.PI / 2 + k * TAU / NP + sh.rot;
+      ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.arc(c[0], c[1], r, a - Math.PI / 5, a + Math.PI / 5); ctx.closePath();
+      ctx.fillStyle = KAN[k]; ctx.fill(); ctx.lineWidth = W(v, 0.05); ctx.strokeStyle = C.ink; ctx.lineJoin = 'round'; ctx.stroke();
+    }
+    if (isStar) {
+      ctx.beginPath(); ctx.arc(c[0], c[1], r * 1.3, T * 1.5, T * 1.5 + 4); ctx.lineWidth = W(v, 0.06); ctx.strokeStyle = C.cobalt; ctx.stroke();
+      ctx.beginPath(); ctx.arc(c[0], c[1], r * 0.42, 0, TAU); ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = W(v, 0.04); ctx.strokeStyle = C.ink; ctx.stroke();
+      ctx.beginPath(); ctx.arc(c[0], c[1], r * 0.14, 0, TAU); ctx.fillStyle = C.ink; ctx.fill();
+    }
+  },
+});
+
+// ================= paneller =================
+const grid = $('grid');
+const panels = [];
+function makeView(panel, canvas, kind) {
+  const lay = LAYOUT[kind];
+  const v = { kind, lay, panel, opt: panel.opt, fc: 0, vs: { prev: [], vel: [], sp: [], hist: [], seen: [], v: [0, 0], speed: 0, holo: 0, I: 0.1,
+    drag: { down: false, px: 0, py: 0, x: 0, y: 0, vx: 0, vy: 0, tilt: 0 } } };
+  for (let i = 0; i <= NP; i++) { v.vs.vel.push([0, 0]); v.vs.hist.push([]); v.vs.seen.push(-9); }
+  if (kind === 'game') {
+    v.cv = document.createElement('canvas'); v.cv.width = lay.bw; v.cv.height = lay.bh; v.ctx = v.cv.getContext('2d');
+    canvas.width = lay.bw * 3; canvas.height = lay.bh * 3; v.dctx = canvas.getContext('2d'); v.dctx.imageSmoothingEnabled = false;
+  } else {
+    canvas.width = lay.bw; canvas.height = lay.bh; v.cv = canvas; v.ctx = canvas.getContext('2d');
+    const toWorld = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * lay.W, (e.clientY - r.top) / r.height * lay.H]; };
+    canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); const [x, y] = toWorld(e); Object.assign(v.vs.drag, { down: true, px: x, py: y }); });
+    canvas.addEventListener('pointermove', e => { if (!v.vs.drag.down) return; const [x, y] = toWorld(e); v.vs.drag.px = x; v.vs.drag.py = y; });
+    const up = () => { v.vs.drag.down = false; };
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  }
+  return v;
+}
+OPTS.forEach(o => {
+  const el = document.createElement('div'); el.className = 'panel';
+  const sub = o.sub ? `<span class="sub">Parıltı tipi <select><option value="band" selected>Gökkuşağı bandı</option><option value="glitter">Glitter noktaları</option><option value="scan">Tarama çizgili holo</option></select></span>` : '';
+  el.innerHTML = `<h2><span>${o.code} ${o.name}</span>${sub}<small>${o.tag}</small></h2>
+    <div class="views">
+      <div class="stage game crt"><canvas class="px"></canvas><span class="lbl">Oyun ölçeği · ortho 12</span></div>
+      <div class="stage close"><canvas></canvas><span class="lbl">Yakın plan · sürükle</span></div>
+    </div>
+    <div class="desc">
+      <p><b>İmza:</b> ${o.desc.imza}</p>
+      <p><b>Artı:</b> ${o.desc.arti}</p>
+      <p><b>Eksi:</b> ${o.desc.eksi}</p>
+      <p><b>Okunurluk:</b> ${o.desc.ok}</p>
+    </div>`;
+  grid.appendChild(el);
+  const panel = { el, opt: o, visible: true, subSel: el.querySelector('h2 select') };
+  const cvs = el.querySelectorAll('canvas');
+  panel.game = makeView(panel, cvs[0], 'game');
+  panel.close = makeView(panel, cvs[1], 'close');
+  panels.push(panel);
+});
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { const p = panels.find(q => q.el === e.target); if (p) p.visible = e.isIntersecting; }), { rootMargin: '120px' });
+  panels.forEach(p => io.observe(p.el));
+}
+
+// ================= görünüm güncelle / çiz =================
+function sceneShapes(sc) {
+  const out = [];
+  for (const p of sc.pieces) { const sh = makeShape('arm', p.x, p.y, p.s, p.rot, p.k); sh.ph = p.phase; sh.age = p.age; out.push(sh); }
+  if (sc.star) { const s = sc.star, sh = makeShape('star', s.x, s.y, s.s, s.rot, 0); sh.ph = 'whole'; sh.age = 99; out.push(sh); }
+  return out;
+}
+function updateVS(v, shapes, dt) {
+  const vs = v.vs, d = vs.drag, lay = v.lay;
+  v.fc++;
+  if (v.kind === 'close' && dt > 0) {
+    const tx = d.down ? d.px - lay.target[0] : 0, ty = d.down ? d.py - lay.target[1] : 0;
+    const k = 110, c = 13;
+    d.vx += (k * (tx - d.x) - c * d.vx) * dt; d.vy += (k * (ty - d.y) - c * d.vy) * dt;
+    d.x += d.vx * dt; d.y += d.vy * dt;
+    const tt = clamp(d.vx * 0.05, -0.45, 0.45); d.tilt += (tt - d.tilt) * Math.min(1, dt * 14);
+  }
+  const ax = lay.target[0], ay = lay.target[1], ct = Math.cos(d.tilt), sn = Math.sin(d.tilt);
+  let mvx = 0, mvy = 0, ms = 0;
+  for (const sh of shapes) {
+    const i = sh.vi, lx = sh.x - ax, ly = sh.y - ay;
+    const sx = ax + d.x + lx * ct - ly * sn, sy = ay + d.y + lx * sn + ly * ct;
+    vs.sp[i] = [sx, sy];
+    const p = vs.prev[i], cont = vs.seen[i] === v.fc - 1;   // önceki karede de vardıysa hız hesapla
+    if (!cont) { vs.vel[i] = [0, 0]; vs.hist[i].length = 0; }
+    else if (p && dt > 0) {
+      const dx = sx - p[0], dy = sy - p[1];
+      if (dx * dx + dy * dy > 2.25) { vs.vel[i] = [0, 0]; vs.hist[i].length = 0; }
+      else {
+        const kk = 1 - Math.exp(-dt * 14); let vx = dx / dt, vy = dy / dt; const m = Math.hypot(vx, vy);
+        if (m > 30) { vx *= 30 / m; vy *= 30 / m; }
+        vs.vel[i][0] += (vx - vs.vel[i][0]) * kk; vs.vel[i][1] += (vy - vs.vel[i][1]) * kk;
+      }
+    }
+    vs.seen[i] = v.fc;
+    if (dt > 0 || !p || !cont) vs.prev[i] = [sx, sy];
+    if (dt > 0) { const h = vs.hist[i]; h.unshift([sh.x, sh.y]); if (h.length > 10) h.pop(); }
+    mvx += vs.vel[i][0]; mvy += vs.vel[i][1]; ms += Math.hypot(vs.vel[i][0], vs.vel[i][1]);
+  }
+  const N = shapes.length;
+  if (N) { mvx /= N; mvy /= N; ms /= N; }
+  vs.v = [mvx, mvy]; vs.speed = ms;
+  if (dt > 0) {
+    vs.holo += (mvx * 0.22 + mvy * 0.1 + ms * 0.05) * dt + 0.01 * dt;
+    const tI = sat(0.08 + ms / 3.2);
+    vs.I += (tI - vs.I) * Math.min(1, dt * (tI > vs.I ? 10 : 2.5));
+  }
+}
+function renderView(v, sc, shapes, rawDt) {
+  const ctx = v.ctx, lay = v.lay, u = lay.u, o = v.opt;
+  v.bg = bgFor(v.kind);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(v.bg, 0, 0);
+  ctx.setTransform(u, 0, 0, u, sc.shake[0] * u, sc.shake[1] * u);
+  if (opt.node) {
+    const sp = NODE[v.kind] || (NODE[v.kind] = buildNode(v.kind)), R = lay.nodeR;
+    ctx.save(); ctx.translate(lay.node[0], lay.node[1]); ctx.rotate(T * 0.8); ctx.drawImage(sp, -R, -R, 2 * R, 2 * R); ctx.restore();
+  }
+  updateVS(v, sc.alpha > 0.001 ? shapes : [], rawDt);
+  const d = v.vs.drag;
+  ctx.save();
+  if (v.kind === 'close') { const [ax, ay] = lay.target; ctx.translate(ax + d.x, ay + d.y); ctx.rotate(d.tilt); ctx.translate(-ax, -ay); }
+  if (sc.player) { if (v.kind === 'game') drawPlayer(ctx, v, sc.player); else drawProxy(ctx, v, sc.player, sc); }
+  if (sc.alpha > 0.001 && shapes.length) {
+    let octx = ctx;
+    if (sc.alpha < 0.999) { const Ly = LAYER[v.kind]; octx = Ly.ctx; octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, Ly.cv.width, Ly.cv.height); octx.setTransform(ctx.getTransform()); }
+    octx.save();
+    if (o.draw) o.draw(octx, v, sc, v.vs, shapes);
+    else { if (o.back) o.back(octx, v, sc, v.vs); for (const sh of shapes) { octx.save(); o.body(octx, v, v.vs, sh, sc); octx.restore(); } if (o.front) o.front(octx, v, sc, v.vs); }
+    octx.restore();
+    whiteSil(octx, shapes, sc.white);
+    if (octx !== ctx) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = sc.alpha; ctx.drawImage(LAYER[v.kind].cv, 0, 0); ctx.restore(); }
+  }
+  drawFx(ctx, v, sc, o);
+  ctx.restore();
+  ctx.setTransform(u, 0, 0, u, 0, 0);
+  drawHud(ctx, v, sc, o);
+  if (v.kind === 'game') { v.dctx.imageSmoothingEnabled = false; v.dctx.drawImage(v.cv, 0, 0, v.dctx.canvas.width, v.dctx.canvas.height); }
+}
+
+// ================= kontroller =================
+['game', 'close'].forEach(k => { LAYER[k] = mkLayer(k); TMP[k] = mkLayer(k); });
+function readOpts() { opt.move = $('move').checked; opt.node = $('node').checked; opt.bg = $('bg').value; opt.auto = $('auto').checked; }
+$('bCollect').addEventListener('click', () => { ac(); start('collect'); });
+$('bOk').addEventListener('click', () => { start('success'); });
+$('bFail').addEventListener('click', () => { start('fail'); });
+$('crt').addEventListener('change', e => document.querySelectorAll('.stage.game').forEach(s => s.classList.toggle('crt', e.target.checked)));
+$('sound').addEventListener('change', e => { if (e.target.checked) ac(); });
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type === 'range')) return;
+  if (e.code === 'Space') { e.preventDefault(); start('collect'); }
+  else if (e.code === 'Digit1') start('success');
+  else if (e.code === 'Digit2') start('fail');
+  else if (e.code === 'KeyP') { const p = $('pause'); p.checked = !p.checked; }
+});
+
+// ================= döngü =================
+rebuild();
+start('idle');
+let last = performance.now();
+function frame(ms) {
+  const raw = Math.min(0.05, Math.max(0, (ms - last) / 1000)); last = ms;
+  readOpts();
+  const dt = $('pause').checked ? 0 : raw * parseFloat($('speed').value);
+  T += dt;
+  stepSeq(dt);
+  const scG = evalScene(LAYOUT.game), scC = evalScene(LAYOUT.close);
+  const shG = sceneShapes(scG), shC = sceneShapes(scC);
+  for (const p of panels) {
+    if (!p.visible) continue;
+    renderView(p.game, scG, shG, raw);
+    renderView(p.close, scC, shC, raw);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__yz = { panels, get T() { return T; }, start };
+})();
+</script>
+</body>
+</html>

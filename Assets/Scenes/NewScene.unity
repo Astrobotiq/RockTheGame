@@ -3203,7 +3203,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.UI.Hud.HudCounterPanel
   inventory: {fileID: 11400000, guid: bc8ba2a516137434c8f09b92c9a80d3d, type: 2}
-  pineappleIcon: {fileID: 21300000, guid: 8366d3cf13fe0f443b3cc9fe76fdf777, type: 3}
+  pineappleIcon: {fileID: 21300000, guid: fa106102f5b5145449080bcf601f2024, type: 3}
   keyIcon: {fileID: 21300000, guid: e803d05883a6ca74d981a4469197fd22, type: 3}
   keyMissingIcon: {fileID: 21300000, guid: 225d883689783354f8450dbf8e862f05, type: 3}
   showSeconds: 2.5

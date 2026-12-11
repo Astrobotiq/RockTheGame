@@ -151,6 +151,21 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void TryGetOpening_SkipsWall()
+        {
+            bool ok = RoomGraph.TryGetOpening(new Vector2(10, 0), new Vector2(10, 10), p => p.y < 6f, out var mid);
+            Assert.That(ok);
+            Assert.That(mid.x, Is.EqualTo(10f));
+            Assert.That(mid.y, Is.EqualTo(8f).Within(0.3f));
+        }
+
+        [Test]
+        public void TryGetOpening_AllBlocked_ReturnsFalse()
+        {
+            Assert.That(RoomGraph.TryGetOpening(new Vector2(0, 0), new Vector2(0, 10), p => true, out _), Is.False);
+        }
+
+        [Test]
         public void NearestIndex_PicksClosest()
         {
             var pts = new List<Vector2> { new Vector2(0, 0), new Vector2(5, 0), new Vector2(20, 0) };

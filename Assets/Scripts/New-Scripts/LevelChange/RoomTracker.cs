@@ -42,7 +42,8 @@ namespace New_Scripts.LevelChange
             if (!_player.gameObject.activeInHierarchy || _player.IsPaused) return;
             if (_player.CurrentState is PlayerTransitionState) return;
 
-            Vector2 p = _player.PlayerCollider.bounds.center;
+            // collider.bounds ışınlamadan sonra bir fizik senkronuna kadar eski konumu verir; transform her zaman günceldir.
+            Vector2 p = _player.transform.TransformPoint(_player.PlayerCollider.offset);
             if (!_manager.TryGetShape(current.RoomId, out RoomShape currentShape)) return;
             if (RoomGraph.Contains(currentShape, p)) return; // sınırın içinde: işaret/aday aranmaz
 

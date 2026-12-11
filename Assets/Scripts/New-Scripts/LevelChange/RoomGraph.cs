@@ -208,6 +208,36 @@ namespace New_Scripts.LevelChange
             return oy >= 0f ? TransitionDirection.Up : TransitionDirection.Down;
         }
 
+        /// <summary>
+        /// Kenar boyunca 0,25 birimde bir örnekler; kapalı olmayan en uzun parçanın ortasını verir
+        /// (kenarın ortası duvarın içine düşebilir). Hepsi kapalıysa false.
+        /// </summary>
+        public static bool TryGetOpening(Vector2 from, Vector2 to, Func<Vector2, bool> isBlocked, out Vector2 mid)
+        {
+            const float step = 0.25f;
+            mid = default;
+            float length = Vector2.Distance(from, to);
+            int count = Mathf.Max(1, Mathf.CeilToInt(length / step));
+
+            int bestStart = -1, bestLen = 0, runStart = -1;
+            for (int i = 0; i <= count; i++)
+            {
+                Vector2 p = Vector2.Lerp(from, to, (float)i / count);
+                if (!isBlocked(p))
+                {
+                    if (runStart < 0) runStart = i;
+                    int len = i - runStart + 1;
+                    if (len > bestLen) { bestLen = len; bestStart = runStart; }
+                }
+                else runStart = -1;
+            }
+            if (bestStart < 0) return false;
+
+            float t = (bestStart + (bestLen - 1) * 0.5f) / count;
+            mid = Vector2.Lerp(from, to, t);
+            return true;
+        }
+
         /// <summary>Girişe en yakın noktanın indeksi; liste boşsa -1.</summary>
         public static int NearestIndex(Vector2 entry, IReadOnlyList<Vector2> points)
         {

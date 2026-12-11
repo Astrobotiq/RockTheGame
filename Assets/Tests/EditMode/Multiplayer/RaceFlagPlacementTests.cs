@@ -8,7 +8,7 @@ using UnityEngine;
 namespace RockTheGame.Tests.Multiplayer
 {
     /// <summary>
-    /// Bayrak işaretinin varsayılan yeri ve yerleştirme komutu: bir sonraki odaya giden geçişin hemen önü,
+    /// Bayrak işaretinin varsayılan yeri ve yerleştirme komutu: bir sonraki odayla ortak kenarın açık kısmının hemen önü,
     /// yoksa oda merkezi; yalnız eksik odalar doldurulur. docs/superpowers/plans/2026-11-06-mp5-flags.md → Task 2.
     /// </summary>
     public class RaceFlagPlacementTests
@@ -38,19 +38,6 @@ namespace RockTheGame.Tests.Multiplayer
             return room;
         }
 
-        private static void AddTrigger(Room from, Room to, TransitionDirection direction, Vector2 center, Vector2 size)
-        {
-            var go = new GameObject($"Transition-{to.RoomId}");
-            go.transform.SetParent(from.transform, false);
-            go.transform.position = center;
-            var trigger = go.AddComponent<RoomTransitionTrigger>();
-            go.GetComponent<BoxCollider2D>().size = size;
-            var so = new SerializedObject(trigger);
-            so.FindProperty("targetRoom").objectReferenceValue = to;
-            so.FindProperty("direction").enumValueIndex = (int)direction;
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
         [Test]
         public void InFrontOf_EachDirection_BacksOffFromEntrySide()
         {
@@ -66,18 +53,17 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void PlaceMissing_UsesTriggerToNextRoom_NotTheWayBack()
         {
-            var previous = MakeRoom(1, Vector2.zero, Vector2.one);
-            var room = MakeRoom(2, new Vector2(50f, 0f), new Vector2(40f, 20f));
-            var next = MakeRoom(3, new Vector2(100f, 0f), Vector2.one);
-            AddTrigger(room, previous, TransitionDirection.Left, new Vector2(31f, 0f), new Vector2(1f, 4f));
-            AddTrigger(room, next, TransitionDirection.Right, new Vector2(69f, 2f), new Vector2(1f, 4f));
+            var previous = MakeRoom(1, new Vector2(10f, 0f), new Vector2(40f, 20f)); // x -10..30, sol komşu
+            var room = MakeRoom(2, new Vector2(50f, 0f), new Vector2(40f, 20f));      // x 30..70
+            var next = MakeRoom(3, new Vector2(80f, 0f), new Vector2(20f, 20f));      // x 70..90, sağ komşu
 
-            var report = RaceFlagPlacer.PlaceMissing(new[] { room });
+            var report = RaceFlagPlacer.PlaceMissing(new[] { previous, room, next });
 
-            Assert.AreEqual(1, report.Created.Count);
-            Assert.IsFalse(report.Created[0].UsedFallback);
+            var placement = report.Created.Find(c => c.Room == room);
+            Assert.IsNotNull(placement);
+            Assert.IsFalse(placement.UsedFallback);
             var point = room.GetComponentInChildren<RaceFlagPoint>();
-            Assert.AreEqual(new Vector3(68.5f - RaceFlagPlacement.Margin, 2f, 0f), point.transform.position);
+            Assert.AreEqual(new Vector3(70f - RaceFlagPlacement.Margin, 0f, 0f), point.transform.position);
         }
 
         private void MakeGround(Vector2 center, Vector2 size)
@@ -92,14 +78,13 @@ namespace RockTheGame.Tests.Multiplayer
         public void PlaceMissing_HorizontalExit_SnapsDownToGroundWithinReach()
         {
             var room = MakeRoom(2, new Vector2(50f, 0f), new Vector2(40f, 20f));
-            var next = MakeRoom(3, new Vector2(100f, 0f), Vector2.one);
-            AddTrigger(room, next, TransitionDirection.Right, new Vector2(69f, 2f), new Vector2(1f, 4f));
-            MakeGround(new Vector2(60f, -1f), new Vector2(30f, 2f)); // üst yüzey y = 0
+            var next = MakeRoom(3, new Vector2(80f, 0f), new Vector2(20f, 20f));
+            MakeGround(new Vector2(60f, -1f), new Vector2(30f, 2f)); // üst yüzey y = 0; kenarın (x=70) altını kapatır
 
-            RaceFlagPlacer.PlaceMissing(new[] { room });
+            RaceFlagPlacer.PlaceMissing(new[] { room, next });
 
             var p = room.GetComponentInChildren<RaceFlagPoint>().transform.position;
-            Assert.AreEqual(68.5f - RaceFlagPlacement.Margin, p.x, 1e-4f);
+            Assert.AreEqual(70f - RaceFlagPlacement.Margin, p.x, 1e-4f);
             Assert.AreEqual(0f, p.y, 1e-3f);
         }
 
@@ -107,13 +92,13 @@ namespace RockTheGame.Tests.Multiplayer
         public void PlaceMissing_GroundTooFar_StaysAtTriggerHeight()
         {
             var room = MakeRoom(2, new Vector2(50f, 0f), new Vector2(40f, 40f));
-            var next = MakeRoom(3, new Vector2(100f, 0f), Vector2.one);
-            AddTrigger(room, next, TransitionDirection.Right, new Vector2(69f, 2f), new Vector2(1f, 4f));
+            var next = MakeRoom(3, new Vector2(80f, 0f), new Vector2(20f, 40f));
             MakeGround(new Vector2(60f, -1f - RaceFlagPlacement.MaxGroundDrop - 5f), new Vector2(30f, 2f));
 
-            RaceFlagPlacer.PlaceMissing(new[] { room });
+            RaceFlagPlacer.PlaceMissing(new[] { room, next });
 
-            Assert.AreEqual(2f, room.GetComponentInChildren<RaceFlagPoint>().transform.position.y, 1e-4f);
+            // Kenarın açık kısmı zeminin üstünden tepeye kadar; işaret orada kalır, 6 birimden uzak zemine inmez.
+            Assert.Greater(room.GetComponentInChildren<RaceFlagPoint>().transform.position.y, -1f - RaceFlagPlacement.MaxGroundDrop);
         }
 
         [Test]
@@ -147,10 +132,8 @@ namespace RockTheGame.Tests.Multiplayer
         public void PlaceFinish_GoesToLastMainPathRoom_NotSideRoom_AndOnlyOnce()
         {
             var r1 = MakeRoom(1, Vector2.zero, new Vector2(10f, 10f));
-            var r2 = MakeRoom(2, new Vector2(20f, 0f), new Vector2(10f, 10f));
-            var side = MakeRoom(3, new Vector2(0f, 20f), new Vector2(10f, 10f)); // oda 1'den açılan yan oda (2'den gelinmiyor)
-            AddTrigger(r1, r2, TransitionDirection.Right, new Vector2(5f, 0f), new Vector2(1f, 4f));
-            AddTrigger(r1, side, TransitionDirection.Up, new Vector2(0f, 5f), new Vector2(4f, 1f));
+            var r2 = MakeRoom(2, new Vector2(10f, 0f), new Vector2(10f, 10f));   // oda 1'in sağında, bitişik
+            var side = MakeRoom(3, new Vector2(0f, 10f), new Vector2(10f, 10f)); // oda 1'in üstünde (2'ye yalnız köşeden değer, komşu değil)
             var rooms = new[] { r1, r2, side };
 
             var placed = RaceFlagPlacer.PlaceFinishIfMissing(rooms);
@@ -158,7 +141,7 @@ namespace RockTheGame.Tests.Multiplayer
             Assert.AreEqual(r2, placed, "ana yolun son odası: bir öncekinden girilen en büyük kimlik");
             Assert.IsNotNull(r2.GetComponentInChildren<RaceFinishPoint>());
             Assert.IsNull(side.GetComponentInChildren<RaceFinishPoint>());
-            Assert.AreEqual(new Vector3(20f, 0f, 0f), r2.GetComponentInChildren<RaceFinishPoint>().transform.position);
+            Assert.AreEqual(new Vector3(10f, 0f, 0f), r2.GetComponentInChildren<RaceFinishPoint>().transform.position);
 
             Assert.IsNull(RaceFlagPlacer.PlaceFinishIfMissing(rooms), "zaten varsa ikincisi konmaz");
             Assert.AreEqual(1, Object.FindObjectsByType<RaceFinishPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);

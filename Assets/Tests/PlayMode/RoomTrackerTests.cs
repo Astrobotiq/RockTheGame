@@ -21,6 +21,7 @@ namespace RockTheGame.Tests.PlayMode
         private RoomManager _roomManager;
         private RoomTracker _tracker;
         private RoomTransitionCoordinator _coordinator;
+        private readonly System.Collections.Generic.List<RoomExitMarker> _markers = new System.Collections.Generic.List<RoomExitMarker>();
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -50,7 +51,15 @@ namespace RockTheGame.Tests.PlayMode
         public IEnumerator TearDown()
         {
             if (!_player.gameObject.activeSelf) _player.gameObject.SetActive(true);
+            foreach (var marker in _markers)
+                if (marker != null) Object.Destroy(marker.gameObject);
+            _markers.Clear();
             yield return null;
+
+            // Sıradaki test temiz başlasın: bekleyen geçiş bitsin, oyuncu oda 1'e dönsün (izleyici sonradan geçiş başlatmasın).
+            yield return WaitIdle();
+            PlaceIn(RoomById(1));
+            yield return WaitIdle();
         }
 
         private static Room RoomById(int id)
@@ -148,6 +157,92 @@ namespace RockTheGame.Tests.PlayMode
 
             Assert.AreEqual(1, _roomManager.CurrentRoom.RoomId, "respawn odası güncel oda olmalı");
             Assert.IsFalse(everTransitioned, "kamera kayması (geçiş) olmamalı");
+        }
+
+        // ---- Çıkış işaretleri (OG4) ----
+
+        private RoomExitMarker MakeMarker(Room parent, Vector2 center, ExitMarkerMode mode, Room target = null, Checkpoint cp = null)
+        {
+            var go = new GameObject("TestMarker");
+            go.transform.SetParent(parent.transform, true);
+            go.transform.position = center;
+            go.AddComponent<BoxCollider2D>().size = new Vector2(8f, 8f);
+            var marker = go.AddComponent<RoomExitMarker>();
+            marker.Configure(mode, target, cp);
+            Physics2D.SyncTransforms();
+            _markers.Add(marker);
+            return marker;
+        }
+
+        private static void ResetCheckpoint(Checkpoint c) =>
+            typeof(Checkpoint).GetField("_isActivated", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(c, false);
+
+        [UnityTest]
+        public IEnumerator MarkerNoTransition_BlocksTransition()
+        {
+            Room one = RoomById(1), two = RoomById(2);
+            PlaceIn(one);
+            yield return WaitIdle();
+
+            Vector2 inTwo = two.InitialCheckpoint.transform.position;
+            var marker = MakeMarker(one, inTwo, ExitMarkerMode.NoTransition);
+            Teleport(inTwo);
+            _tracker.Evaluate();
+            yield return new WaitForSeconds(0.3f);
+
+            bool transitioned = _coordinator.IsTransitioning;
+            int current = _roomManager.CurrentRoom.RoomId;
+            Object.Destroy(marker.gameObject);
+            Assert.IsFalse(transitioned);
+            Assert.AreEqual(1, current);
+        }
+
+        [UnityTest]
+        public IEnumerator MarkerToRoom_ForcesTarget()
+        {
+            Room one = RoomById(1), two = RoomById(2), three = RoomById(3);
+            PlaceIn(one);
+            yield return WaitIdle();
+
+            Vector2 inTwo = two.InitialCheckpoint.transform.position;
+            var marker = MakeMarker(one, inTwo, ExitMarkerMode.ToRoom, three);
+            // Üçe geçilince oyuncu hâlâ 2'nin içinde olduğundan izleyici sonra 2'ye döner; ilk değişim ölçülür.
+            int firstChange = -1;
+            void OnChanged(Room r) { if (firstChange < 0) firstChange = r.RoomId; }
+            _roomManager.CurrentRoomChanged += OnChanged;
+            Teleport(inTwo);
+            _tracker.Evaluate();
+
+            float t = 0f;
+            while (firstChange < 0 && t < Timeout) { t += Time.deltaTime; yield return null; }
+            _roomManager.CurrentRoomChanged -= OnChanged;
+            int current = firstChange;
+            Object.Destroy(marker.gameObject);
+            Assert.AreEqual(3, current);
+        }
+
+        [UnityTest]
+        public IEnumerator MarkerCheckpoint_OverridesNearest()
+        {
+            Room one = RoomById(1), two = RoomById(2);
+            PlaceIn(one);
+            yield return WaitIdle();
+
+            Vector2 inTwo = two.InitialCheckpoint.transform.position;
+            Checkpoint nearest = two.FindNearestCheckpoint(inTwo);
+            Checkpoint other = RoomById(5).InitialCheckpoint;
+            ResetCheckpoint(nearest);
+            ResetCheckpoint(other);
+
+            var marker = MakeMarker(one, inTwo, ExitMarkerMode.ToRoom, two, other);
+            Teleport(inTwo);
+            _tracker.Evaluate();
+
+            float t = 0f;
+            while (_roomManager.CurrentRoom == one && t < Timeout) { t += Time.deltaTime; yield return null; }
+            Object.Destroy(marker.gameObject);
+            Assert.IsTrue(IsActivated(other), "işaretin checkpoint'i etkinleşmeli");
+            Assert.IsFalse(IsActivated(nearest), "en yakın checkpoint etkinleşmemeli");
         }
     }
 }

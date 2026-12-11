@@ -47,6 +47,14 @@ namespace New_Scripts.LevelChange
         
         public Checkpoint InitialCheckpoint => initialCheckpoint;
 
+        /// <summary>Noktayı içeren çıkış işareti (odanın altındakiler); yoksa null.</summary>
+        public RoomExitMarker FindExitMarker(Vector2 point)
+        {
+            foreach (var marker in GetComponentsInChildren<RoomExitMarker>(false))
+                if (marker.Contains(point)) return marker;
+            return null;
+        }
+
         /// <summary>Girişe en yakın checkpoint (odanın altındakiler); yoksa null.</summary>
         public Checkpoint FindNearestCheckpoint(Vector2 entry)
         {

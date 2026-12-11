@@ -1,3 +1,4 @@
+using New_Scripts.Death;
 using New_Scripts.Player;
 using New_Scripts.Player.States;
 using UnityEngine;
@@ -42,18 +43,27 @@ namespace New_Scripts.LevelChange
             if (_player.CurrentState is PlayerTransitionState) return;
 
             Vector2 p = _player.PlayerCollider.bounds.center;
-            int targetId = RoomGraph.PickTarget(current.RoomId, p, _manager.Shapes);
+            if (!_manager.TryGetShape(current.RoomId, out RoomShape currentShape)) return;
+            if (RoomGraph.Contains(currentShape, p)) return; // sınırın içinde: işaret/aday aranmaz
+
+            RoomExitMarker marker = current.FindExitMarker(p);
+            int targetId = RoomGraph.PickTarget(current.RoomId, p, _manager.Shapes,
+                marker != null ? marker.Mode : (ExitMarkerMode?)null,
+                marker != null && marker.TargetRoom != null ? marker.TargetRoom.RoomId : -1);
             if (targetId < 0) return;
 
             Room target = _manager.GetRoom(targetId);
             if (target == null) return;
 
-            TransitionDirection direction = RoomGraph.ExitDirection(current.Shape, p, _player.Velocity);
+            TransitionDirection direction = RoomGraph.ExitDirection(currentShape, p, _player.Velocity);
             _coordinator.ExecuteTransition(
                 _player, target, target.RoomBounds, p, direction,
                 target.OverrideCameraSize, target.OverrideDynamicZoom);
 
-            target.FindNearestCheckpoint(p)?.ActivateCheckpoint();
+            Checkpoint checkpoint = marker != null && marker.CheckpointOverride != null
+                ? marker.CheckpointOverride
+                : target.FindNearestCheckpoint(p);
+            if (checkpoint != null) checkpoint.ActivateCheckpoint();
         }
     }
 }

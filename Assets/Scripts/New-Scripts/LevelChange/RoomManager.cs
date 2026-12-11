@@ -21,6 +21,10 @@ namespace New_Scripts.LevelChange
         /// <summary>Sınırı olan odaların şekilleri (Awake'te bir kez hesaplanır).</summary>
         public IReadOnlyList<RoomShape> Shapes => _shapes;
 
+        private readonly Dictionary<int, RoomShape> _shapeById = new Dictionary<int, RoomShape>();
+
+        public bool TryGetShape(int id, out RoomShape shape) => _shapeById.TryGetValue(id, out shape);
+
         private void Awake()
         {
             // Liste doluysa onu kullan; boşsa sahnedeki tüm odaları kendimiz bul.
@@ -61,12 +65,14 @@ namespace New_Scripts.LevelChange
             var shapes = _shapes;
             byId.Clear();
             shapes.Clear();
+            _shapeById.Clear();
             foreach (var room in rooms)
             {
                 if (room == null) continue;
                 RoomShape shape = room.Shape;
                 if (shape.Areas.Count == 0) continue; // sınırı olmayan oda grafiğe girmez
                 shapes.Add(shape);
+                _shapeById[room.RoomId] = shape;
                 byId[room.RoomId] = room;
             }
 

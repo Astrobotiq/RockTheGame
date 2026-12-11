@@ -15,7 +15,7 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 | [`death-respawn.md`](death-respawn.md) | Ölüm anı, respawn dizisi, neyin sıfırlandığı, checkpoint'ler | §5.3 |
 | [`platforms.md`](platforms.md) | Sürücü + strateji, taşıma, tetiklenen/kırılan/tek yönlü platform, launch pad, wrapping | §6.2 |
 | [`hazards.md`](hazards.md) | Diken, asit, hareketli/hızlanan/dönen/akan ölümcül nesneler | §6.2 |
-| [`collectibles.md`](collectibles.md) | Ananas, anahtar-kapı, slingshot yenileyici, tek nefeste ananas, envanter | §5.3, §6.2 |
+| [`collectibles.md`](collectibles.md) | Yıldız, anahtar-kapı, slingshot yenileyici, tek nefeste yıldız, envanter | §5.3, §6.2 |
 | [`swing-tutorial.md`](swing-tutorial.md) | Oda 5 ilk node: zıpla, zaman yavaşlar ve tepede durur, kolu çevir, ateşle, tutun; akış, zaman yazımı, ipuçları, ölçümler | §5.2, UI |
 | [`dash-jar-tutorial.md`](dash-jar-tutorial.md) | Oda 6 kavanoz: tepede zaman durur, kavanoza dash at, hak yenilenince slingshot at; akış, güvenceler, ipuçları | §6.2, UI |
 | [`pause.md`](pause.md) | Start ile duraklat/devam, `timeScale`, ses/titreşim, çok oyunculuda kapalı | §11 |

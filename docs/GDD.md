@@ -140,7 +140,7 @@ Her odanın kendi checkpoint'i ve gerekirse kendi kamera ayarı (yakınlık/uzak
 - Düşman yok. Tehlike her zaman ortamdan gelir.
 
 **Toplanabilirler**
-- **Ananas/altın**: toplanan ödül; bazıları yere basmadan tek nefeste toplanmalıdır. Oyunda bir işe yaramaz, yalnızca ek meydan okumadır (§12 madde 4).
+- **Yıldız** (holografik sticker; kod adlarında "coin"): toplanan ödül; bazıları yere basmadan tek nefeste toplanmalıdır. Oyunda bir işe yaramaz, yalnızca ek meydan okumadır (§12 madde 4).
 - **Gitar penaları (anahtar)**: her biri kapının kendi rengindeki telini koparır; hepsi toplanınca kapı açılır (ya da kapanır).
 - **Slingshot yenileyici (peri)**: havada slingshot hakkını geri verir. Bir node'un etrafında döner ya da yanında süzülür; toplanınca birkaç saniye sonra yeniden belirir. Bazı yerlerde zincirle asılı bir **cam kavanozun** içindedir: kavanoz yalnızca dash ile kırılır ve hakkı hemen yeniler (dash ile slingshot arasında bağ). Yerçekimi node'u olan odalarda yerçekimini çevirmek zinciri koparır, kavanoz düşüp kırılır ve peri serbest kalır (hak bu yolla yenilenmez, periye dokunmak gerekir).
 - **Kozmetik**: karakterin göz şeklini değiştirir.
@@ -189,7 +189,7 @@ Teknik olarak diyalog satırları yazılıyor gibi görünür, sırayla ya da ra
 ![Oda 9: büyük node, dikenler](moodboard/level_09.png)
 ![Oda 16: çoklu node ve fırlatma pedleri](moodboard/level_16.png)
 
-**Görsel dil.** Düz gökyüzü mavisi arka plan; pembe kremalı turuncu zemin; koyu boru dekoru; gökkuşağı halkalı, parlayan kanca node'ları; parlak yeşil asit şeritleri; kırmızı fırlatma pedleri; gümüş dikenler; turuncu ananas.
+**Görsel dil.** Düz gökyüzü mavisi arka plan; pembe kremalı turuncu zemin; koyu boru dekoru; gökkuşağı halkalı, parlayan kanca node'ları; parlak yeşil asit şeritleri; kırmızı fırlatma pedleri; gümüş dikenler; holografik çıkartma yıldız.
 
 **Hedeflerle tutarlı olanlar**
 
@@ -278,7 +278,7 @@ Bunlar için Play Mode'da oyun içi kameradan (oyuncu ve HUD dahil, `source=scre
 1. **Assist / yardım modu** olacak mı? Hem hardcore hem orta seviye hedeflendiği için bu önemli bir karar.
 2. **Hamster topu** koruyucusu yapılacak mı? Yapılırsa tek vuruşta ölüm felsefesini ve zorluk dengesini değiştirir.
 3. ~~**Çok oyunculu:** yarış mı, yalnızca birlikte oynama mı?~~ Karar verildi (6 Kasım 2026): ikisi de var, oyuncular birbirini engellemez (§9).
-4. ~~**Toplanabilirlerin amacı:** ananas/altın neye yarıyor?~~ Karar verildi (11 Aralık 2026): bir amacı olması gerekmiyor. Celeste'in çilekleri gibi yalnızca isteğe bağlı ek meydan okuma sunar. Ananasın yerine gelecek obje araştırılıyor (kaset ya da yıldız; `docs/ui-research/toplanabilir/`).
+4. ~~**Toplanabilirlerin amacı:** ananas/altın neye yarıyor?~~ Karar verildi (11 Aralık 2026): bir amacı olması gerekmiyor. Celeste'in çilekleri gibi yalnızca isteğe bağlı ek meydan okuma sunar. Ananasın yerine holografik sticker yıldız geldi (`docs/yildiz-toplanabilir-plani.md`).
 5. **60 odalık zorluk ve mekanik tanıtım eğrisi**: hangi dünyada hangi mekanik tanıtılacak?
 
 **Riskler**

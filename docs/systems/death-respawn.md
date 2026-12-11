@@ -77,7 +77,7 @@ Asit öldürünce kafa asitte kalır, ölümler arasında birikir.
 | Hareketli platformlar ve tuzaklar (`PlatformController`) | Sıfırlanır | `IResettable` |
 | Tetiklenen platformlar (`TriggeredPlatformController`) | Sıfırlanır | `IResettable` |
 | Sınırdan sınıra akan nesneler (`WrappingPlatformManager`) | Sıfırlanır | `IResettable` |
-| Checkpoint sonrası toplanan ananas/altın, anahtar parçaları | Geri gelir | `Collectible`, `OnDeath`'i kendisi dinler |
+| Checkpoint sonrası toplanan yıldızlar, anahtar parçaları | Geri gelir | `Collectible`, `OnDeath`'i kendisi dinler |
 | Envanterdeki geçici altın sayısı | Geri alınır | `CollectibleInventorySO.Revert` |
 | Anahtarlarla açılan/kapanan kapı | Eski hâline döner (anahtarlar kalıcı değilse) | `RoomKeyManager` |
 | Süreli yeniden doğan toplanabilirler (örn. slingshot yenileyici) | Hemen geri gelir | `Collectible.respawnsAfterDelay` |

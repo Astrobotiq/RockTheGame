@@ -101,10 +101,14 @@ namespace New_Scripts.LevelChange
 
         private static Rect BoxToRect(BoxCollider2D box)
         {
-            Bounds b = box.bounds; // dünya AABB'si; döndürülmemiş kutuda tam dikdörtgen
-            return new Rect(b.min.x, b.min.y, b.size.x, b.size.y);
+            // bounds fizik adımına kadar sıfır dönebilir (yeni eklenen kutu, editör): boyut ve konumdan hesapla.
+            Transform t = box.transform;
+            Vector3 center = t.TransformPoint(box.offset);
+            Vector3 scale = t.lossyScale;
+            Vector2 size = new Vector2(box.size.x * Mathf.Abs(scale.x), box.size.y * Mathf.Abs(scale.y));
+            return new Rect(center.x - size.x * 0.5f, center.y - size.y * 0.5f, size.x, size.y);
         }
-        
+
         public bool OverrideDynamicZoom => useRoomCameraOverride && cameraOverrideSettings != null && cameraOverrideSettings.overrideZoom;
         public float OverrideCameraSize => (useRoomCameraOverride && cameraOverrideSettings != null) ? cameraOverrideSettings.cameraSize : 8f;
 

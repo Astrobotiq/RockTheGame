@@ -1,3 +1,5 @@
+using New_Scripts.Audio;
+using New_Scripts.Clockwork;
 using New_Scripts.Player;
 using New_Scripts.Player.States;
 using New_Scripts.UI.Theme;
@@ -38,10 +40,20 @@ namespace New_Scripts.LevelDesign
         [Tooltip("Vites 4'te sarkacın tam salınım süresi (sn). Diğer vitesler √k ile yavaşlar.")]
         [SerializeField] private float basePeriod = 1.24f;
 
+        [Header("Tik")]
+        [SerializeField] private AudioCueSO tickCue;
+        [SerializeField] private AudioCuePlayEventChannelSO sfxChannel;
+        [Tooltip("Sol uçtaki 'tak' perdesi.")]
+        [SerializeField] private float takPitch = 0.85f;
+        [Tooltip("Oyuncu kola bu kadar yakınken tik tam ses.")]
+        [SerializeField] private float tickFullDistance = 6f;
+        [Tooltip("Bu uzaklıktan sonra tik hiç çalmaz (yan odalar uyanık kalır).")]
+        [SerializeField] private float tickSilentDistance = 20f;
+
         [Header("Ray")]
         [Tooltip("Vites 1'in çentik merkezinin yerel y'si.")]
-        [SerializeField] private float firstNotchY = 2f;
-        [SerializeField] private float notchSpacing = 1.4f;
+        [SerializeField] private float firstNotchY = 2.8f;
+        [SerializeField] private float notchSpacing = 1.3f;
 
         [Header("His")]
         [SerializeField] private Color selectedColor = new Color32(0xFC, 0xAE, 0x04, 255);
@@ -161,8 +173,25 @@ namespace New_Scripts.LevelDesign
             if (pendulum == null) return;
             float target = SwingMath.GearPeriod(basePeriod, SwingGear.Scale);
             _period = Mathf.Lerp(_period, target, 1f - Mathf.Exp(-8f * dt));
+            float previous = Mathf.Cos(_phase);
             _phase = Mathf.Repeat(_phase + dt * 2f * Mathf.PI / _period, 2f * Mathf.PI);
             pendulum.localRotation = Quaternion.Euler(0f, 0f, swingAngle * Mathf.Sin(_phase));
+            // cos işaret değiştirdi = sarkaç bir uca vardı; sin > 0 sol uç (z ekseninde artı açı).
+            if (previous * Mathf.Cos(_phase) < 0f) Tick(Mathf.Sin(_phase) > 0f ? takPitch : 1f);
+        }
+
+        private void Tick(float pitch)
+        {
+            if (_player == null || tickCue == null || sfxChannel == null) return;
+            float distance = Vector2.Distance(_player.transform.position, pendulum.position);
+            float level = ClockPulseMath.TickVolume(distance, tickFullDistance, tickSilentDistance);
+            if (level <= 0f) return;
+
+            AudioCuePlayParams playParams = AudioCuePlayParams.Default;
+            playParams.Position = pendulum.position;
+            playParams.VolumeMultiplier = level;
+            playParams.PitchMultiplier = pitch;
+            sfxChannel.RaisePlayEvent(tickCue, playParams);
         }
 
         private void Place()

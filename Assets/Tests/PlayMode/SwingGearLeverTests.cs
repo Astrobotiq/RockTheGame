@@ -1,4 +1,5 @@
 using System.Collections;
+using New_Scripts.Audio;
 using New_Scripts.LevelDesign;
 using New_Scripts.Player;
 using NUnit.Framework;
@@ -11,6 +12,7 @@ namespace RockTheGame.Tests.PlayMode
     public class SwingGearLeverTests : PlayerRuleTestBase
     {
         private const string PrefabPath = "Assets/Prefab/New/LevelDesign/SwingGearLever.prefab";
+        private const string SfxChannelPath = "Assets/Audio/SO/Play-StopEvents/SFX-Play.asset";
         private BoxCollider2D _handle;
         private Vector2 _center;
 
@@ -76,6 +78,54 @@ namespace RockTheGame.Tests.PlayMode
             yield return ResetPlayerAt(_center + new Vector2(0f, 2.5f));
             yield return WaitFixedSteps(40);
             Assert.AreEqual(2, SwingGear.Level);
+        }
+
+        [UnityTest]
+        public IEnumerator Gear1_DashUpFromFloorUnderHandle_RaisesGear()
+        {
+            SetGear(1);
+            yield return Build();
+            float floorTop = _handle.transform.root.position.y; // metronom yere oturur: kök = zemin
+            Assert.Greater(_handle.bounds.min.y - floorTop, 1.2f, "vites 1'in altında oyuncuya yer kalmalı");
+            yield return ResetPlayerAt(new Vector2(_center.x, floorTop + 0.5f));
+            SpawnFloor(floorTop);
+            yield return WaitForGround();
+            Input.LeftStick = Vector2.up;
+            yield return PressDash();
+            yield return WaitFixedSteps(25);
+            Input.LeftStick = Vector2.zero;
+            Assert.AreEqual(2, SwingGear.Level);
+        }
+
+        [UnityTest]
+        public IEnumerator Pendulum_Ticks_OnlyWhenPlayerIsNear()
+        {
+            AudioCuePlayEventChannelSO channel = null;
+#if UNITY_EDITOR
+            channel = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioCuePlayEventChannelSO>(SfxChannelPath);
+#endif
+            Assert.IsNotNull(channel, "SFX kanalı bulunamadı");
+            int ticks = 0;
+            System.Action<AudioCueSO, AudioCuePlayParams> count = (cue, _) => { if (cue.name == "SwingGear-Tick") ticks++; };
+            channel.OnPlayRequested += count;
+            try
+            {
+                yield return Build();
+                SpawnFloor(_handle.transform.root.position.y);
+                yield return ResetPlayerAt(_center + new Vector2(-3f, -6f));
+                yield return new WaitForSeconds(1.5f); // vites 4: 1.24 sn'de iki uç
+                Assert.GreaterOrEqual(ticks, 2, "yakında tik çalmalı");
+
+                yield return ResetPlayerAt(_center + new Vector2(100f, 0f));
+                yield return new WaitForSeconds(0.1f);
+                ticks = 0;
+                yield return new WaitForSeconds(1.5f);
+                Assert.AreEqual(0, ticks, "uzakta tik çalmamalı");
+            }
+            finally
+            {
+                channel.OnPlayRequested -= count;
+            }
         }
 
         [UnityTest]

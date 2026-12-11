@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 1492511694026619582}
   - component: {fileID: 6829424838504580231}
   m_Layer: 0
-  m_Name: PineapplePartManager
+  m_Name: StarPieceManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -59,7 +59,6 @@ MonoBehaviour:
   flybackDuration: 0.6
   arcHeight: 1.5
   arcDeviation: 0.4
-  mergeDuration: 0.3
   mergeFlyDuration: 1
   mergeArcHeight: 2
   mergeArcDeviation: 1
@@ -105,6 +104,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  vibration: {fileID: 11400000, guid: 248b76236951c7949b6ba3951324edc6, type: 2}
 --- !u!1001 &2220779601150968596
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -156,18 +156,6 @@ PrefabInstance:
     - target: {fileID: 5523288183978791958, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
       propertyPath: m_Name
       value: Collectable-Pineaplle-Part (4)
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Size.x
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Size.y
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Offset.y
-      value: -0.01
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -242,18 +230,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Collectable-Pineaplle-Part (3)
       objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Size.x
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Size.y
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Offset.y
-      value: -0.01
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -326,18 +302,6 @@ PrefabInstance:
     - target: {fileID: 5523288183978791958, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
       propertyPath: m_Name
       value: Collectable-Pineaplle-Part (5)
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Size.x
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Size.y
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Offset.y
-      value: -0.01
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

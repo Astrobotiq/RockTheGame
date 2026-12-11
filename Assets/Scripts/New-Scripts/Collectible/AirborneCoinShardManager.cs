@@ -283,7 +283,9 @@ namespace New_Scripts.Collectible
             var shardsToMerge = new List<Collectible>(followingShards);
             followingShards.Clear();
 
-            Vector3 targetMergePos = targetCoin != null ? targetCoin.transform.position : transform.position;
+            // Birleşme görselin merkezine: yıldız kökten biraz aşağıda durur (toplama alanı değişmesin diye).
+            Vector3 targetMergePos = targetCoin == null ? transform.position
+                : (targetCoin.VisualObject != null ? targetCoin.VisualObject.transform.position : targetCoin.transform.position);
 
             foreach (var shard in shardsToMerge)
             {

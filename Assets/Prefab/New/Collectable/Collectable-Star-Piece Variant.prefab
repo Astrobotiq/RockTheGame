@@ -8,6 +8,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 920353595444214021, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1753449357603212005, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
       propertyPath: m_LocalPosition.x
       value: 718.4
@@ -56,9 +60,29 @@ PrefabInstance:
       propertyPath: collectSoundCue
       value: 
       objectReference: {fileID: 11400000, guid: 47edb3ae4ce305b418438f7038aea3ce, type: 2}
+    - target: {fileID: 5072476338377327590, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
+      propertyPath: m_Size.x
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 5072476338377327590, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
+      propertyPath: m_Size.y
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 5072476338377327590, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
+      propertyPath: m_Offset.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5072476338377327590, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
+      propertyPath: m_Offset.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8560399247285199268, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
+      propertyPath: isPiece
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8982856256650082551, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}
       propertyPath: m_Name
-      value: Collectable-Pineaplle-Part Variant
+      value: Collectable-Star-Piece Variant
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 4976735338968231113, guid: a76e893d24ea4e445898d6e30f95c9db, type: 3}

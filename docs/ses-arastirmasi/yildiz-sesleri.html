@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yıldız sesleri: adaylar</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --yellow:#FCAE04; --cobalt:#2343c8; }
+  body { margin:0; background:var(--ink); color:var(--paper); font:14px/1.45 "Segoe UI", system-ui, sans-serif; padding:16px; }
+  main { max-width:980px; margin:0 auto; }
+  h1 { font-size:20px; text-transform:uppercase; margin:0 0 4px; }
+  h2 { font-size:15px; text-transform:uppercase; background:var(--paper); color:var(--ink); padding:6px 10px; margin:20px 0 0; }
+  p { margin:4px 0 8px; color:#cfc6b0; }
+  .row { display:grid; grid-template-columns:24px 1fr auto auto; gap:8px; align-items:center; padding:6px 10px; border-bottom:1px solid #2a2030; }
+  .row:has(input:checked) { background:#26203a; outline:2px solid var(--yellow); }
+  button { background:var(--paper); color:var(--ink); border:0; padding:6px 10px; font-weight:700; cursor:pointer; }
+  button.big { background:var(--yellow); font-size:15px; padding:10px 16px; }
+  a { color:#9bb4ff; }
+  .bar { position:sticky; top:0; background:var(--ink); padding:10px 0; border-bottom:3px solid #2a2030; display:flex; flex-wrap:wrap; gap:10px; align-items:center; z-index:2; }
+  textarea { width:100%; height:96px; background:#0c0812; color:var(--paper); border:2px solid #2a2030; font:12px monospace; padding:8px; box-sizing:border-box; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Yıldız toplanabiliri: ses adayları</h1>
+  <p>Holografik çıkartma yıldıza göre seçildi: kâğıt (sökülme, "şap"), cam/folyo (ince çın, parıltı). Hepsi Freesound, <b>CC0</b> (künye gerekmez). <b>Not: adaylar ad, açıklama ve süreye göre seçildi; kulakla süzülmedi.</b> Önizleme için internet gerekir.</p>
+  <div class="bar">
+    <button class="big" id="play">Seçtiklerimle bulmacayı oynat</button>
+    <label>Parça sayısı <select id="n"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>7</option></select></label>
+    <button id="fail">Erken iniş</button>
+    <button id="single">Tek yıldız topla</button>
+    <button id="stop">Sus</button>
+  </div>
+  <div id="list"></div>
+  <h2>Seçimim</h2>
+  <textarea id="out" readonly></textarea>
+</main>
+<script>
+(() => {
+'use strict';
+// [id, ad, kullanıcı, süre sn, kullanıcı id]
+const GROUPS = [
+  { key:'CL-STAR', title:'1. Bütün yıldızı toplama', hint:'Kısa, parlak, "ödül" hissi. Sık duyulacak.', items:[
+    [545238,'Item Sparkle','Mr._Fritz_',0.57,11408647],
+    [878614,'Gem Sparkle','Qvantor',2.34,19512113],
+    [880768,'Twinkle Star Sparkle','Qvantor',1.85,19512113],
+    [511485,'cartoon_wink_magic_sparkle','MLaudio',1.27,6890478],
+    [248143,'Coin Flip Shimmer','dpren',0.82,3667999] ]},
+  { key:'CL-SHARD-NOTE', title:'2. Parça toplama (her parçada yükselen nota)', hint:'Tek, temiz bir nota olmalı. "Dizi" düğmesi 5 parçayı yükselen perdeyle çalar.', ladder:true, items:[
+    [878247,'UI Hover Glass Ping','Qvantor',0.4,19512113],
+    [879789,'Kalimba Notification','Qvantor',1.09,19512113],
+    [204648,'Xylophone G4','juancamiloorjuela',0.63,2211283],
+    [723996,'xylophone','Biggertigger2006',0.71,15669152],
+    [218459,'Music box note','thomasjaunism',2.49,3344538],
+    [363161,'Toy Piano Key (G#)','Sirkoto51',1.31,5225777],
+    [490833,'harp pluck','PhonosUPF',0.74,10350281] ]},
+  { key:'CL-SHARD-SNAP', title:'3. Parça yuvaya oturuyor ("şap")', hint:'Çıkartma yapıştırma: kuru, kısa, kâğıtlı.', items:[
+    [590432,'Sticker ripper (thumb)','MrFossy',0.5,129727],
+    [582469,'STICKIT','JeroenWals',1.5,3562744],
+    [362623,'Stamp','kermite607',0.54,3165091],
+    [634360,'Pop High Loud','tsa05',0.24,45139],
+    [399334,'bubble wrap single pop','Anthousai',0.33,5923045],
+    [882269,'Cartoon Bubble Pop','Qvantor',0.56,19512113] ]},
+  { key:'CL-SHARD-MERGE', title:'4. Yıldız bütünleşiyor (holo dalgası, ≈ 0,7 sn)', hint:'"Şap"tan hemen sonra gelir.', items:[
+    [879797,'Shine Chime','Qvantor',2.37,19512113],
+    [878604,'Achievement Unlocked','Qvantor',2.92,19512113],
+    [214455,'magic burst','DAN2008',1.61,2992529],
+    [878614,'Gem Sparkle','Qvantor',2.34,19512113] ]},
+  { key:'CL-SHARD-BACK', title:'5. Erken iniş: parçalar geri uçuyor (≈ 0,6 sn)', hint:'İnen, hafif; ceza gibi sert olmasın.', items:[
+    [879801,'Celesta Chime Descending','Qvantor',1.98,19512113],
+    [823181,'glissando celesta','HappyPizzaBread',1.66,9127070],
+    [490831,'harp glissando','PhonosUPF',0.63,10350281],
+    [198386,'Champagne flute (ters)','ani_music',0.97,3008343],
+    [497093,'swanee whistle down','v0idation',1.17,942821],
+    [880778,'Magic Vanish Disappear','Qvantor',2.79,19512113] ]},
+];
+const src = it => `https://cdn.freesound.org/previews/${Math.floor(it[0] / 1000)}/${it[0]}_${it[4]}-hq.mp3`;
+const page = it => `https://freesound.org/people/${it[2]}/sounds/${it[0]}/`;
+// Majör pentatonik: parça sırasına göre perde.
+const STEPS = [0, 2, 4, 7, 9, 12, 14];
+let playing = [], timers = [];
+function stop() { playing.forEach(a => a.pause()); playing = []; timers.forEach(clearTimeout); timers = []; }
+function sound(it, semitones = 0) {
+  const a = new Audio(src(it));
+  a.preservesPitch = false;
+  a.playbackRate = Math.pow(2, semitones / 12);
+  playing.push(a); a.play();
+}
+const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+const picked = key => {
+  const g = GROUPS.find(x => x.key === key);
+  const i = +document.querySelector(`input[name="${key}"]:checked`).value;
+  return g.items[i];
+};
+function report() {
+  document.getElementById('out').value = GROUPS.map(g => { const it = picked(g.key); return `${g.key}: ${it[1]} (${page(it)})`; }).join('\n');
+}
+const list = document.getElementById('list');
+for (const g of GROUPS) {
+  const h = document.createElement('section');
+  h.innerHTML = `<h2>${g.title}</h2><p>${g.hint}</p>`;
+  g.items.forEach((it, i) => {
+    const row = document.createElement('label');
+    row.className = 'row';
+    row.innerHTML = `<input type="radio" name="${g.key}" value="${i}" ${i ? '' : 'checked'}>
+      <span>${it[1]} <small>· ${it[2]} · ${it[3]} sn · <a href="${page(it)}" target="_blank" rel="noopener">sayfa</a></small></span>`;
+    const play = document.createElement('button'); play.type = 'button'; play.textContent = '▶';
+    play.onclick = () => { stop(); sound(it); };
+    row.appendChild(play);
+    const extra = document.createElement(g.ladder ? 'button' : 'span');
+    if (g.ladder) { extra.type = 'button'; extra.textContent = 'Dizi'; extra.onclick = () => { stop(); for (let k = 0; k < 5; k++) at(k * 260, () => sound(it, STEPS[k])); }; }
+    row.appendChild(extra);
+    h.appendChild(row);
+  });
+  list.appendChild(h);
+}
+list.addEventListener('change', report);
+report();
+function puzzle(ok) {
+  stop();
+  const n = +document.getElementById('n').value, got = ok ? n : Math.max(1, n - 1);
+  for (let k = 0; k < got; k++) at(k * 550, () => sound(picked('CL-SHARD-NOTE'), STEPS[k]));
+  const land = got * 550 + 300;
+  if (!ok) { at(land, () => sound(picked('CL-SHARD-BACK'))); return; }
+  // Parçalar 0,8 sn uçar, 0,1 sn "şap", sonra holo dalgası.
+  at(land + 800, () => sound(picked('CL-SHARD-SNAP')));
+  at(land + 900, () => sound(picked('CL-SHARD-MERGE')));
+}
+document.getElementById('play').onclick = () => puzzle(true);
+document.getElementById('fail').onclick = () => puzzle(false);
+document.getElementById('single').onclick = () => { stop(); sound(picked('CL-STAR')); };
+document.getElementById('stop').onclick = stop;
+})();
+</script>
+</body>
+</html>

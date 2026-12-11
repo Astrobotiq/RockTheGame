@@ -48,6 +48,44 @@ namespace New_Scripts.LevelChange
         public Checkpoint InitialCheckpoint => initialCheckpoint;
         
         public List<Room> NeighborRooms => neighborRooms;
+
+        /// <summary>RoomManager grafikten hesaplanan komşuları yazar (serialize alan OG8'de silinir).</summary>
+        internal void SetNeighbors(List<Room> neighbors) => neighborRooms = neighbors;
+
+        /// <summary>
+        /// Oda sınırının dünya dikdörtgenleri: tek BoxCollider2D ya da CompositeCollider2D altındaki
+        /// (usedByComposite) kutular. Döndürülmüş kutu desteklenmez (denetim uyarır). Sınır yoksa boş liste.
+        /// </summary>
+        public RoomShape Shape => new RoomShape(roomId, CollectAreas());
+
+        private List<Rect> CollectAreas()
+        {
+            var areas = new List<Rect>();
+            if (roomBounds == null) return areas;
+
+            if (roomBounds is CompositeCollider2D)
+            {
+                foreach (var box in roomBounds.GetComponentsInChildren<BoxCollider2D>(true))
+                    if (box.compositeOperation != Collider2D.CompositeOperation.None)
+                        areas.Add(BoxToRect(box));
+            }
+            else if (roomBounds is BoxCollider2D single)
+            {
+                areas.Add(BoxToRect(single));
+            }
+            else
+            {
+                Bounds b = roomBounds.bounds;
+                areas.Add(new Rect(b.min.x, b.min.y, b.size.x, b.size.y));
+            }
+            return areas;
+        }
+
+        private static Rect BoxToRect(BoxCollider2D box)
+        {
+            Bounds b = box.bounds; // dünya AABB'si; döndürülmemiş kutuda tam dikdörtgen
+            return new Rect(b.min.x, b.min.y, b.size.x, b.size.y);
+        }
         
         public bool OverrideDynamicZoom => useRoomCameraOverride && cameraOverrideSettings != null && cameraOverrideSettings.overrideZoom;
         public float OverrideCameraSize => (useRoomCameraOverride && cameraOverrideSettings != null) ? cameraOverrideSettings.cameraSize : 8f;

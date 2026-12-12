@@ -98,19 +98,16 @@ Existing code mixes Turkish-language XML doc comments/summaries with English ide
 Kullanıcı `TASKS.md`'yi görev panosundan (`gorevler.cmd` → `tools/taskboard/`) kendisi de değiştirir. Satır sonundaki `[👤 Kullanıcı … → …, tarih]` damgası o işlemi **kullanıcının** yaptığını gösterir: damgayı silme, taşımayı geri alma, işi kendin yapmış gibi raporlama.
 
 Görevler repo kökündeki `TASKS.md`'de (`Active` / `Waiting On` / `Someday` / `Done`). Format:
-`- [ ] **Başlık** #kategori - kısa bağlam, due YYYY-MM-DD` — kategoriler `#art`, `#test`, `#level`, `#code`.
+`- [ ] **Başlık** #kategori - kısa bağlam` — kategoriler `#art`, `#test`, `#level`, `#code`.
 
 ### Planlama kuralları
 
-Geliştirici artık başka bir işte çalışmıyor ve projeye **her gün 5–6 saat** bakıyor (hafta sonu dahil). Önceki "haftada iki akşam, Pazartesi ve Cuma 20:00" düzeni 2026-11-08'de kalktı.
+Geliştirici projeye her gün 5–6 saat bakıyor ve bir günde çok sayıda task bitirebiliyor. Bu yüzden task'lara **gün ya da tarih atanmaz**: due tarihi, gün planı, günlük task sınırı, tampon gün, gecikme ve takvim senkronizasyonu yok.
 
-- **Due tarihi herhangi bir gün** olabilir; Pazartesi/Cuma kısıtı ve kategori–gün eşlemesi yok.
-- **Bir güne en fazla 4 task** (yaklaşık 5–6 saat). Her task 1–1.5 saatte bitebilecek büyüklükte olmalı; değilse parçalara böl.
-- Bir `#code` task'ının `#test` doğrulamasını aynı güne ya da ertesi güne koy.
-- Her hafta en az bir günü tampon bırakmayı öner (taşan işler için); kullanıcı istemezse üstelemez.
-- Sığmayan task'ı bir sonraki güne kaydır ya da `Someday`'e koy — **kaydırınca kullanıcıya söyle.**
+- Oturum başında ve task sorulduğunda yalnızca `TASKS.md`'deki **Active** listesi gösterilir (hangi task'ların açık olduğu). "Bugün şunu yap", "bu gün N task" gibi çıktılar üretme.
+- Her `#code` task'ının `#test` doğrulaması Active listede ayrı bir satır olarak durur; sıra kullanıcıya kalmıştır.
 - Tartışılan fikirlerden task çıkar, ama `TASKS.md`'ye **eklemeden önce kullanıcıya sor.**
-- Bir gün içinde bitmeyen task'ı ertesi güne taşımayı öner.
+- Bir task bittiğinde Active'ten çıkarıp Done'a taşıma kararı kullanıcıya aittir; damga kuralı yukarıdaki gibi geçerli.
 
 ### Bilgi yapısı
 
@@ -121,6 +118,3 @@ Oyun tasarımı `docs/GDD.md`'de; mekanik detayları `docs/systems/` altında, *
 | Terim | Anlamı |
 |---|---|
 
-### Takvim senkronizasyonu
-
-Bir günün task'larını eklediğinde, değiştirdiğinde veya kaydırdığında, o tarihte "RockTheGame" takvim etkinliği varsa açıklamasını o günün güncel task listesiyle güncelle — **sadece o tarihteki tekrarı, serinin tamamını değil.** Etkinlik yoksa ya da tek bir tekrar düzenlenemiyorsa, ayrı etkinlik açmadan önce kullanıcıya sor (saat aralığı onun kararı). Her durumda ne yaptığını kullanıcıya söyle. Not: mevcut seriler Pazartesi/Cuma 20:00–22:00; günlük çalışma düzenine göre yeniden kurulması kullanıcıdadır.

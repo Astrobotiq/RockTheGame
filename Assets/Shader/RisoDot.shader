@@ -30,6 +30,7 @@ Shader "Particles/Custom/RisoDot"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "RisoCircle.cginc"
 
             struct appdata_t
             {
@@ -60,13 +61,6 @@ Shader "Particles/Custom/RisoDot"
                 OUT.uv = IN.uv.xy;
                 OUT.rnd = IN.uv.z;
                 return OUT;
-            }
-
-            float Circle(float2 p, float2 center, float radius)
-            {
-                float d = length(p - center) - radius;
-                float aa = max(fwidth(d), 1e-4);
-                return 1.0 - smoothstep(-aa, aa, d);
             }
 
             fixed4 frag(v2f IN) : SV_Target

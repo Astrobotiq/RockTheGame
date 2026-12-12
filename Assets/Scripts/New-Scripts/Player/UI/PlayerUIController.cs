@@ -38,7 +38,7 @@ namespace New_Scripts.Player.UI
         /// <summary>Enerji doldu / respawn: yanıp sönme durur, gövde normale döner.</summary>
         public void RefillAndHideStaminaBar() => _flash.Stop();
 
-        /// <summary>Duvardan ayrılınca (<c>WallClimbingState.ExitState</c>): yanıp sönme durur.</summary>
+        /// <summary>Duvardan ayrılınca (<c>ClimbState.ExitState</c>): yanıp sönme durur.</summary>
         public void StopStaminaWarning() => _flash.Stop();
     }
 }

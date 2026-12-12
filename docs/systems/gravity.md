@@ -19,7 +19,7 @@ Bazı yerlerde yerçekimi ters döner ve karakter tavanda yürür. Yalnızca yuk
 | Zıplama, apex, terminal hız, tavan kesmesi (`NormalState`) | aynalı |
 | Yerdeyken yön dönmesi | kenardan düşmüş gibi: coyote başlar, tamponlu zıplama korunur, hiçbir hak yenilenmez |
 | Duvar | kayma yerçekimi yönüne; zıplamaların dikeyi aynalı; duvardayken yön dönerse duvarda kalınır |
-| Kenardan çıkma | kenar duvarın alt ucunda; stick yerçekimine karşı (ekranda aşağı) tutulur |
+| Kenardan çıkma (climb hop) | kenar duvarın alt ucunda; stick yerçekimine karşı (ekranda aşağı) basılınca sıçranır, sıçrama aynalı |
 | Tek/çift kanca | yerçekimi ve tek kanca hop'u aynalı; eğim kontrolü (S1/S2) `Vector2.up * sign` |
 | Sallanırken stick | tek kancada itme teğete uygulandığı için `GravitySign` ile çarpılır: node'un üstünde asılıyken sağ sağdır (normal yerçekimiyle node'un üstüne çıkınca eskisi gibi ters). İşaret stick basıldığı anda alınır ve bırakılana (`SwingStickReleaseThreshold`) ya da öbür tarafa basılana kadar kilitlidir (`SwingStickLatch`): yerçekimi sınırındaki node'da basılı tutmak aynı yöne döndürmeye devam eder. Çift kanca zaten yatay hıza ekler |
 | Dash, slingshot nişanı, launch pad | dünya yönünde, değişmez; sonrasındaki uçuş yerçekimini kullanır |
@@ -95,7 +95,7 @@ Onaylı tasarım G (F + D): [`docs/ui-research/yercekimi-v4/g-f-arti-d.html`](..
 
 ## Bilinen kenar durumlar ve sınırlar
 
-- **Yukarı oda geçişi dünya yönünde zıplatır.** `PlayerController.UnfreezeFromTransition(Up)` yerçekiminden bağımsız `+JumpVelocity` verir. Ters yerçekiminde bu, o anki "düşme" hızının yerine geçer (yavaşlatır, sonra yeniden hızlanır). Ters yerçekiminde **aşağı** geçişte (yerçekimine karşı) destek yoktur.
+- **Yukarı oda geçişi dünya yönünde zıplatır.** `PlayerController.UnfreezeFromTransition(Up)` yerçekiminden bağımsız `+JumpSpeed` verir (CM5'ten beri `AirEntry.Jump()` ile, yani zıplama tutmalı; tutma yalnızca yukarı hız yerçekimine karşıysa başlar). Ters yerçekiminde bu, o anki "düşme" hızının yerine geçer (yavaşlatır, sonra yeniden hızlanır). Ters yerçekiminde **aşağı** geçişte (yerçekimine karşı) destek yoktur.
 - **Kamera:** öne bakış hıza göre simetrik; yerçekimine bağlı dikey ofset yok (kod okuması; gamepad ile bakılmalı).
 - **Aynalanmayanlar:** dayanıklılık barı hep dünyada yukarıda; ölüm efektinin kafası yukarı bir konumdan çıkıp aşağı düşer; hareketli yüzeyden zıplama katkısı dünya eksenindedir.
 - **Yalnızca oyuncu etkilenir:** asit, tehlikeler, toplanabilirler, ölüm parçaları, polen normal kalır. **İstisna: cam kavanoz** (`FairyJar`): bulunduğu bölge node ile çevrilince (`GravityZone.Flipped`) zinciri kopar, yeni yönde düşer ve değdiği ilk yüzeyde kırılır ([`collectibles.md`](collectibles.md)).

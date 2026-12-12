@@ -3,7 +3,10 @@ using UnityEngine;
 namespace New_Scripts.Player.States
 {
     /// <summary>
-    /// Iki kancanin ayni node'a baglandigi durumu yonetir. Once geriye dogru cekilme (Anticipation), ardindan Ease-Out interpolasyonu ile patlayici bir sapan firlatmasi uygular.
+    /// İki kol aynı node'a takılınca sapan (bozulmamali-davranislar.md L1–L7, kanca v3; SlingMath).
+    /// Önce geri çekilme (gerilme); fırlatış yönü gerilme bittiği adımda oyuncunun konumundan node'un merkezinedir, stick değiştirmez (L6).
+    /// Sonra "büyük dash": kollar bırakır, hit-stop, yerçekimsiz, sabit hız ve sabit süre
+    /// (L7); bitince SlingEndSpeed ile havaya geçilir. Bir yüzeye çarparsa fırlatış o an biter. Zıplama tuşu bir şey yapmaz (L5).
     /// </summary>
     public class SlingshotState : IPlayerState
     {
@@ -13,14 +16,19 @@ namespace New_Scripts.Player.States
         private readonly PlayerStatsSO stats;
 
         private Vector2 midpoint;
-        private Vector2 initialLaunchVelocity;
-        private Vector2 cachedLaunchDirection;
+        private Vector2 entryToNode;
+        private Vector2 launchDirection;
+        private Vector2 launchNodeVelocity;
+        private bool launchStepTaken;
 
         private SlingshotPhase currentPhase;
         private float stateTimer;
 
-        /// <summary>Geri çekilme bitti, node'a doğru fırlatılıyor.</summary>
+        /// <summary>Gerilme bitti, sapan fırlatışı sürüyor.</summary>
         public bool IsLaunching => currentPhase == SlingshotPhase.Launch;
+
+        /// <summary>Fırlatış yönü (gerilme bitince belirlenir; öncesinde girişten node'a).</summary>
+        public Vector2 LaunchDirection => IsLaunching ? launchDirection : entryToNode;
 
         public SlingshotState(PlayerController context)
         {
@@ -39,8 +47,8 @@ namespace New_Scripts.Player.States
             context.UseSlingshot();
 
             midpoint = (context.LeftAnchor.Value + context.RightAnchor.Value) / 2f;
-            cachedLaunchDirection = (midpoint - context.PlayerRigidbody.position).normalized;
-            
+            entryToNode = (midpoint - context.PlayerRigidbody.position).normalized;
+
             currentPhase = SlingshotPhase.Anticipation;
             stateTimer = 0f;
 
@@ -58,12 +66,11 @@ namespace New_Scripts.Player.States
 
         public void FixedUpdateState()
         {
-            stateTimer += Time.fixedDeltaTime;
-            if (context.LeftAnchor.HasValue && context.RightAnchor.HasValue)
-                midpoint = (context.LeftAnchor.Value + context.RightAnchor.Value) / 2f;
-
             if (currentPhase == SlingshotPhase.Anticipation)
             {
+                stateTimer += Time.fixedDeltaTime;
+                if (context.LeftAnchor.HasValue && context.RightAnchor.HasValue)
+                    midpoint = (context.LeftAnchor.Value + context.RightAnchor.Value) / 2f;
                 ApplyAnticipationPhysics();
             }
             else
@@ -78,74 +85,94 @@ namespace New_Scripts.Player.States
 
         private void HandleArmRouting()
         {
-            Vector2 facingDirection = (midpoint - context.PlayerRigidbody.position).normalized;
+            Vector2 facingDirection = IsLaunching ? launchDirection : (midpoint - context.PlayerRigidbody.position).normalized;
             context.LeftArm.UpdateArmRotation(facingDirection);
             context.RightArm.UpdateArmRotation(facingDirection);
         }
 
         private void CheckInputTransitions()
         {
-            if (!context.Input.IsLeftTriggerHeld && !context.Input.IsRightTriggerHeld)
+            // Yalnızca gerilmede: iki tetiği bırakmak vazgeçmektir (hak yine harcanır, L1). Fırlatış tetikten bağımsız (L7).
+            if (!IsLaunching && !context.Input.IsLeftTriggerHeld && !context.Input.IsRightTriggerHeld)
             {
-                Exit();
+                ExitEarly();
             }
         }
 
         private void ApplyAnticipationPhysics()
         {
-            context.Velocity = -cachedLaunchDirection * stats.SlingshotAnticipationSpeed + CarryVelocity();
+            context.Velocity = -entryToNode * stats.SlingshotAnticipationSpeed + CarryVelocity();
 
             if (stateTimer >= stats.SlingshotAnticipationDuration)
-            {
-                currentPhase = SlingshotPhase.Launch;
-                stateTimer = 0f;
-                
-                context.NotifySlingshotLaunch();
-                if (context.Audio != null)
-                {
-                    context.Audio.PlaySlingshotLaunch();
-                }
-                
-                initialLaunchVelocity = Vector2.zero;
-                context.Velocity = initialLaunchVelocity + CarryVelocity();
+                StartLaunch();
+        }
 
-                context.NotifyImpact(cachedLaunchDirection);
+        /// <summary>L6: yön gerilme bittiği adımda oyuncudan node'un merkezine (geri çekilme aynı çizgide olduğu için girişteki
+        /// çizgiyle aynı; hareketli node'da node'un o anki merkezine). Kollar node'u bırakır, node'un hızı çıkışta taşınır (M5).</summary>
+        private void StartLaunch()
+        {
+            launchDirection = SlingMath.Direction(midpoint - context.PlayerRigidbody.position);
+            launchNodeVelocity = (context.AnchorReleaseVelocity(ActiveArm.Left) + context.AnchorReleaseVelocity(ActiveArm.Right))
+                                 * (0.5f * stats.MovingNodeLaunchMultiplier);
+            context.LeftAnchor = null;
+            context.RightAnchor = null;
+
+            currentPhase = SlingshotPhase.Launch;
+            stateTimer = 0f;
+            launchStepTaken = false;
+
+            context.NotifySlingshotLaunch();
+            if (context.Audio != null)
+            {
+                context.Audio.PlaySlingshotLaunch();
             }
+
+            // Hit-stop sırasında FixedUpdate atlanır; fırlatış süresi donmadan sonra sayılır (dash gibi).
+            context.Velocity = launchDirection * stats.SlingDashSpeed;
+            context.NotifyImpact(launchDirection);
         }
 
         private void ApplyLaunchPhysics()
         {
-            float t = Mathf.Clamp01(stateTimer / stats.SlingshotLaunchDuration);
-            
-            float easeOutT = 1f - ((1f - t) * (1f - t));
-
-            Vector2 targetVelocity = cachedLaunchDirection * stats.MaxSlingshotSpeed;
-            context.Velocity = Vector2.Lerp(initialLaunchVelocity, targetVelocity, easeOutT) + CarryVelocity();
-
-            Vector2 currentDirectionToMidpoint = midpoint - context.PlayerRigidbody.position;
-            bool hasPassedMidpoint = Vector2.Dot(cachedLaunchDirection, currentDirectionToMidpoint) < 0f;
-
-            if (t >= 1f || hasPassedMidpoint)
+            // L7: önceki adım yüzeye çarptıysa (gerçekleşen hız yarının altında) fırlatış biter.
+            if (launchStepTaken && SlingMath.IsBlocked(launchDirection, stats.SlingDashSpeed, context.Velocity))
             {
-                Exit();
+                ExitLaunch(context.Velocity);
+                return;
             }
+
+            if (stateTimer >= stats.SlingDashDuration - 1e-4f)
+            {
+                ExitLaunch(SlingMath.EndVelocity(launchDirection, stats.SlingEndSpeed, stats.EndDashUpMult, context.GravitySign));
+                return;
+            }
+
+            context.Velocity = launchDirection * stats.SlingDashSpeed;
+            stateTimer += Time.fixedDeltaTime;
+            launchStepTaken = true;
         }
 
         /// <summary>Hareketli node: iki anchor'ın ortalama kayması hız olarak (Move çarpışmayla uygular).</summary>
         private Vector2 CarryVelocity() =>
             (context.AnchorDelta(ActiveArm.Left) + context.AnchorDelta(ActiveArm.Right)) * 0.5f / Time.fixedDeltaTime;
 
-        /// <summary>Fırlatma sonu ya da erken bırakma: node'a göre hız (taşıma çıkarılır, çift sayılmasın) + taşınan node hızı.</summary>
-        private void Exit()
+        /// <summary>Gerilmede vazgeçme: node'a göre hız + taşınan node hızı, sapan uçuşu değil.</summary>
+        private void ExitEarly()
         {
             Vector2 relativeVelocity = context.Velocity - CarryVelocity();
             Vector2 nodeVelocity = (context.AnchorReleaseVelocity(ActiveArm.Left) + context.AnchorReleaseVelocity(ActiveArm.Right))
                                    * (0.5f * stats.MovingNodeLaunchMultiplier);
             context.LeftAnchor = null;
             context.RightAnchor = null;
-            var flight = new NormalState(context, relativeVelocity,
-                AirEntry.SlingshotLaunch(stats.SlingshotGrappleLockout, nodeVelocity, stats.MovingNodeCarryDecayTime));
-            flight.IsSlingshotFlight = IsLaunching;
+            context.TransitionToState(new NormalState(context, relativeVelocity,
+                AirEntry.SlingshotLaunch(stats.SlingshotGrappleLockout, nodeVelocity, stats.MovingNodeCarryDecayTime)));
+        }
+
+        private void ExitLaunch(Vector2 velocity)
+        {
+            var flight = new NormalState(context, velocity,
+                AirEntry.SlingshotLaunch(stats.SlingshotGrappleLockout, launchNodeVelocity, stats.MovingNodeCarryDecayTime));
+            flight.IsSlingshotFlight = true;
             context.TransitionToState(flight);
         }
     }

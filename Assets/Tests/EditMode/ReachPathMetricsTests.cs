@@ -98,7 +98,7 @@ namespace RockTheGame.Tests
         [Test]
         public void ChangingOneValueChangesTheFingerprint()
         {
-            _b.JumpHeight += 0.1f;
+            _b.JumpSpeed += 0.1f;
             Assert.AreNotEqual(PlayerStatsFingerprint.Compute(_a), PlayerStatsFingerprint.Compute(_b));
         }
 
@@ -120,7 +120,7 @@ namespace RockTheGame.Tests
                 library.StatsFingerprint = PlayerStatsFingerprint.Compute(_a);
                 Assert.IsFalse(library.IsStale(_a));
 
-                _a.MoveSpeed += 1f;
+                _a.MaxRun += 1f;
                 Assert.IsTrue(library.IsStale(_a));
             }
             finally

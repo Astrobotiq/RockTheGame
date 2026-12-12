@@ -83,7 +83,8 @@ namespace RockTheGame.Tests.PlayMode
             Physics2D.SyncTransforms();
 
             Player.SetGravitySign(-1);
-            EnterAir(new Vector2(0f, -15f), AirEntry.Fall());
+            // CM5: yerçekimi 128; platformun 1.2 altına inecek kadar hız (v²/2g ≈ 2.4).
+            EnterAir(new Vector2(0f, -25f), AirEntry.Fall());
 
             float minY = float.MaxValue;
             for (int i = 0; i < 40; i++)
@@ -259,7 +260,7 @@ namespace RockTheGame.Tests.PlayMode
 
         // ---- GF3 ----
 
-        // G5 (W5/kayma aynası): ters yerçekiminde duvarda kayma yukarı doğrudur, hızı WallSlideMaxSpeed'i geçmez.
+        // G5 (W5/kayma aynası): ters yerçekiminde duvarda kayma yukarı doğrudur, hızı kayma sınırını (W11) geçmez.
         [UnityTest]
         public IEnumerator G5_Flipped_WallSlideGoesUp()
         {
@@ -268,9 +269,11 @@ namespace RockTheGame.Tests.PlayMode
 
             yield return new WaitForSeconds(0.5f);
 
-            Assert.IsInstanceOf<WallSlidingState>(Player.CurrentState);
+            Assert.IsTrue(Player.IsWallSliding, "kaymali");
             Assert.That(Player.Velocity.y, Is.GreaterThan(0f));
-            Assert.That(Player.Velocity.y, Is.LessThanOrEqualTo(Player.Stats.WallSlideMaxSpeed + 0.01f));
+            var s = Player.Stats;
+            float limit = New_Scripts.Player.WallSlideMath.MaxFall(Player.CurrentWallSlideTime, s.WallSlideTime, s.WallSlideStartMax, s.MaxFall);
+            Assert.That(Player.Velocity.y, Is.LessThanOrEqualTo(limit + 0.01f));
         }
 
         // G5b: ters yerçekiminde kayarken zıplamak duvardan dışarı ve aşağı atar.
@@ -288,7 +291,7 @@ namespace RockTheGame.Tests.PlayMode
             Assert.That(Player.Velocity.y, Is.LessThan(0f), $"yerçekimine karşı (aşağı) atmalı, hız {Player.Velocity}");
         }
 
-        // G6: ters yerçekiminde duvarın alt ucundan kenar tırmanma biter, oyuncu duvarın alt yüzüne "çıkar".
+        // G6: ters yerçekiminde climb hop duvarın alt ucundan yapılır, oyuncu duvarın alt yüzüne "çıkar".
         [UnityTest]
         public IEnumerator G6_Flipped_LedgeClimbAtBottomEdge()
         {
@@ -296,12 +299,10 @@ namespace RockTheGame.Tests.PlayMode
             float bottom = Player.PlayerRigidbody.position.y - 0.15f;
             SpawnWallHanging(Origin.x + WallTouchOffset, bottom);
             Input.IsRightBumperHeld = true;
-            yield return WaitForState<WallClimbingState>();
+            yield return WaitForState<ClimbState>();
 
             Input.LeftStick = Vector2.down;
-            yield return WaitForState<LedgeClimbState>();
-            yield return WaitWhileState<LedgeClimbState>();
-            Input.Clear();
+            yield return WaitForAir();
             yield return WaitForGround();
 
             Vector2 position = Player.PlayerRigidbody.position;
@@ -309,19 +310,19 @@ namespace RockTheGame.Tests.PlayMode
             Assert.That(position.y, Is.EqualTo(bottom - 0.5f).Within(0.1f));
         }
 
-        // G6c: ters yerçekiminde stick yukarı (ekran-yönlü, yerçekimine göre aşağı) kenar çıkışı başlatmaz.
+        // G6c: ters yerçekiminde stick yukarı (ekran-yönlü, yerçekimine göre aşağı) climb hop başlatmaz.
         [UnityTest]
         public IEnumerator G6c_Flipped_LedgeClimbNeedsStickAgainstGravityDirection()
         {
             Player.SetGravitySign(-1);
             SpawnWallHanging(Origin.x + WallTouchOffset, Player.PlayerRigidbody.position.y - 0.15f);
             Input.IsRightBumperHeld = true;
-            yield return WaitForState<WallClimbingState>();
+            yield return WaitForState<ClimbState>();
 
             Input.LeftStick = Vector2.up;
-            yield return new WaitForSeconds(Player.Stats.LedgeClimbHoldTime * 2f);
+            yield return new WaitForSeconds(0.3f);
 
-            Assert.IsInstanceOf<WallClimbingState>(Player.CurrentState);
+            Assert.IsInstanceOf<ClimbState>(Player.CurrentState);
         }
 
         // G6b: duvardayken yön dönerse duvarda kalınır.
@@ -333,7 +334,8 @@ namespace RockTheGame.Tests.PlayMode
             Player.SetGravitySign(-1);
             yield return WaitFixedSteps(3);
 
-            Assert.That(Player.CurrentState, Is.InstanceOf<WallSlidingState>().Or.InstanceOf<WallClimbingState>());
+            Assert.IsTrue(Player.IsWallSliding || Player.CurrentState is ClimbState,
+                $"duvarda kalinmali; durum {Player.CurrentState.GetType().Name}");
         }
 
         // ---- GF4 ----
@@ -434,7 +436,7 @@ namespace RockTheGame.Tests.PlayMode
             // Yatay hız sürtünmeyle sönmesin diye stick sağda tutulur.
             Input.LeftStick = Vector2.right;
             EnterAir(new Vector2(2f, -6f), AirEntry.Fall());
-            float gravityStep = Mathf.Abs(Player.Stats.Gravity) * Time.fixedDeltaTime;
+            float gravityStep = Player.Stats.CoreGravity * Time.fixedDeltaTime;
 
             Vector2 previous = Player.Velocity;
             int steps = 0;
@@ -497,7 +499,9 @@ namespace RockTheGame.Tests.PlayMode
             }
 
             Assert.That(flips, Is.GreaterThanOrEqualTo(4), "Sınırda salınmalı");
-            Assert.That(maxSpeed, Is.LessThanOrEqualTo(entrySpeed * 1.1f), $"giriş {entrySpeed}, en çok {maxSpeed}, dönüş {flips}");
+            // Örnekleme payı bir yerçekimi adımı (CM5'te 128 × dt ≈ 2.1; eskiden %10 yetiyordu).
+            float oneStep = Player.Stats.CoreGravity * Time.fixedDeltaTime;
+            Assert.That(maxSpeed, Is.LessThanOrEqualTo(entrySpeed + oneStep + 0.01f), $"giriş {entrySpeed}, en çok {maxSpeed}, dönüş {flips}");
             Assert.That(minY, Is.GreaterThan(-5f), $"min {minY}");
             Assert.That(maxY, Is.LessThan(1f), $"max {maxY}");
         }
@@ -554,7 +558,7 @@ namespace RockTheGame.Tests.PlayMode
 
         // ---- GF6: yerçekimi node'u ----
 
-        private static readonly Vector2 FlipNodePosition = Origin + new Vector2(0f, 1.5f);
+                private static readonly Vector2 FlipNodePosition = Origin + new Vector2(0f, 3f);
 
         private GameObject SpawnFlipNode(GravityZone zone)
         {
@@ -568,10 +572,12 @@ namespace RockTheGame.Tests.PlayMode
             return node;
         }
 
-        /// <summary>Node'un altından yüksek teğet hızla tutunur: ip etrafında tam tur atacak kadar.</summary>
+        /// <summary>Node'un altından yüksek teğet hızla tutunur: ip etrafında tam tur atacak kadar.
+        /// Tam tur için dipte en az √(5·g·L) gerekir; hız sallanma yerçekiminden türetilir (KY0'da 32 → 128.6).</summary>
         private void StartLoopingSwing()
         {
-            Player.Velocity = new Vector2(20f, 0f);
+            float rope = Vector2.Distance(Player.PlayerRigidbody.position, FlipNodePosition);
+            Player.Velocity = new Vector2(1.3f * Mathf.Sqrt(5f * Player.Stats.CoreGravity * rope), 0f);
             StartSwingFrom(FlipNodePosition);
         }
 
@@ -579,7 +585,8 @@ namespace RockTheGame.Tests.PlayMode
         {
             for (int i = 0; i < 150 && zone.Current != expected; i++)
                 yield return new WaitForFixedUpdate();
-            Assert.AreEqual(expected, zone.Current, "Tam turda bölge çevrilmeli");
+            Assert.AreEqual(expected, zone.Current,
+                $"Tam turda bölge çevrilmeli (oyuncu {Player.PlayerRigidbody.position}, hız {Player.Velocity}, yerçekimi {Player.GravitySign}, durum {Player.CurrentState?.GetType().Name})");
         }
 
         // G12: oda bölgesinin içinde node etrafında 360° → bölge ve GravitySign döner, ip kopmaz.

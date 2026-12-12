@@ -197,6 +197,22 @@ namespace New_Scripts.Player.Visual
             return amount * Mathf.Exp(-g * g);
         }
 
+        /// <summary>Gövdenin anchor çevresindeki açısal hızı (rad/sn, işaretsiz): |v⊥| / L.</summary>
+        public static float AngularSpeed(Vector2 body, Vector2 anchor, Vector2 velocity)
+        {
+            Vector2 rel = body - anchor;
+            float sq = rel.sqrMagnitude;
+            if (sq < 1e-8f) return 0f;
+            return Mathf.Abs(rel.x * velocity.y - rel.y * velocity.x) / sq;
+        }
+
+        /// <summary>Süpürme izinin gücü (0..1): min altında 0, full ve üstünde 1.</summary>
+        public static float SmearStrength(float angularSpeed, float min, float full)
+        {
+            if (full <= min) return angularSpeed > min ? 1f : 0f;
+            return Mathf.Clamp01((angularSpeed - min) / (full - min));
+        }
+
         /// <summary>Gövde ışınlanınca el ekranı boydan boya katetmesin: mesafe idleReach × 4'ü aşarsa snap.</summary>
         public static bool ShouldSnap(Vector2 hand, Vector2 shoulder, float idleReach)
         {

@@ -60,8 +60,8 @@ namespace RockTheGame.Tests
         [Test]
         public void GuaranteesLoop()
         {
-            Assert.IsTrue(SpiralDriveMath.GuaranteesLoop(60f, 45f, -32f));
-            Assert.IsFalse(SpiralDriveMath.GuaranteesLoop(60f, 30f, -32f));
+            Assert.IsTrue(SpiralDriveMath.GuaranteesLoop(180f, 150f, -128.6f));
+            Assert.IsFalse(SpiralDriveMath.GuaranteesLoop(180f, 100f, -128.6f));
         }
 
         /// <summary>Anchor altında durgun bir nokta: yerçekimi teğete izdüşülür, motor adımı, ip çemberine oturtma. Biriken işaretli açıyı döndürür.</summary>

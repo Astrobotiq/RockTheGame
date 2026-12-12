@@ -8,14 +8,15 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 
 | Dosya | Kapsam | GDD |
 |---|---|---|
-| [`movement-core.md`](movement-core.md) | Koşma, zıplama, havaya giriş yoluna göre yerçekimi, coyote/buffer, dash, hit-stop | §5.1, §5.2 |
-| [`grapple.md`](grapple.md) | Hedef seçimi, yerden kanca, tek/çift kanca, slingshot, dönen node, spiral node | §5.2 |
-| [`wall-movement.md`](wall-movement.md) | Tırmanma, kenardan çıkma, kayma, duvar zıplaması | §5.2 |
+| [`room-transition.md`](room-transition.md) | Otomatik komşuluk, oda izleyici, çıkış işareti, ek alan, denetim | §5 |
+| [`movement-core.md`](movement-core.md) | Celeste tarzı koşma, zıplama, tek yerçekimi kuralı, havaya giriş profilleri, coyote/buffer, 8 yön dash, hyper/super/wallbounce, hit-stop | §5.1, §5.2 |
+| [`grapple.md`](grapple.md) | Hedef seçimi, yerden kanca (gevşek ip), tek kanca, çift kanca, slingshot (yönlü büyük dash), dönen node, spiral node | §5.2 |
+| [`wall-movement.md`](wall-movement.md) | Tırmanma ve dayanıklılık, kayma, duvar/tırmanma zıplaması ve iade, climb hop | §5.2 |
 | [`gravity.md`](gravity.md) | Yerçekimi alanları: yön işareti, bölge ve takipçi, yerçekimi node'u, takla görseli, test odası | §6.2 |
 | [`death-respawn.md`](death-respawn.md) | Ölüm anı, respawn dizisi, neyin sıfırlandığı, checkpoint'ler | §5.3 |
 | [`platforms.md`](platforms.md) | Sürücü + strateji, taşıma, tetiklenen/kırılan/tek yönlü platform, launch pad, wrapping | §6.2 |
 | [`hazards.md`](hazards.md) | Diken, asit, hareketli/hızlanan/dönen/akan ölümcül nesneler | §6.2 |
-| [`collectibles.md`](collectibles.md) | Ananas, anahtar-kapı, slingshot yenileyici, tek nefeste ananas, envanter | §5.3, §6.2 |
+| [`collectibles.md`](collectibles.md) | Yıldız, anahtar-kapı, slingshot yenileyici, tek nefeste yıldız, envanter | §5.3, §6.2 |
 | [`swing-tutorial.md`](swing-tutorial.md) | Oda 5 ilk node: zıpla, zaman yavaşlar ve tepede durur, kolu çevir, ateşle, tutun; akış, zaman yazımı, ipuçları, ölçümler | §5.2, UI |
 | [`dash-jar-tutorial.md`](dash-jar-tutorial.md) | Oda 6 kavanoz: tepede zaman durur, kavanoza dash at, hak yenilenince slingshot at; akış, güvenceler, ipuçları | §6.2, UI |
 | [`pause.md`](pause.md) | Start ile duraklat/devam, `timeScale`, ses/titreşim, çok oyunculuda kapalı | §11 |
@@ -34,6 +35,6 @@ Her dosyada aynı bölümler var: tasarım niyeti, nasıl çalıştığı, tunab
 
 Dosyalar 2026-10-05'te koda karşı doğrulandı. Kod değiştiğinde ilgili dosyayı güncelle ve "Son kod doğrulaması" tarihini yenile.
 
-Henüz dosyası olmayan sistemler (gerektiğinde oluştur): oda ve geçiş sistemi (`LevelChange/`), ses, titreşim (`HapticManager`).
+Henüz dosyası olmayan sistemler (gerektiğinde oluştur): ses, titreşim (`HapticManager`).
 
 **Test odaları** `Assets/Scenes/TestRooms.unity` sahnesinde (2026-11-30'da `NewScene`'den ayrıldı; build listesinde değil). Birinde oynamak için `Tools > Seviye Başlatıcı` penceresinde odanın yanındaki ▶ (sahneyi açar, o odadan Play; `startingRoom` değişmez, seçim `SessionState` ile `LevelBootstrapper`a gider).

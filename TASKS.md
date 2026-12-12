@@ -1,95 +1,118 @@
 # Tasks
 
-> **Format:** `- [ ] **Başlık** #kategori - kısa bağlam, due YYYY-MM-DD`
+> **Format:** `- [ ] **Başlık** #kategori - kısa bağlam`
 > **Kategoriler:** `#art` `#test` `#level` `#code`
-> **Her gün 5–6 saat, bir güne en fazla 4 task.** Planlama kuralları: `CLAUDE.md` → "Proje yönetimi ve planlama".
+> Gün atama yok; yalnızca Active listesi. Kurallar: `CLAUDE.md` → "Proje yönetimi ve planlama".
 
 ## Active
 
+### Hareket yeniden yazımı: Celeste çekirdeği (docs/hareket-yeniden-yazim-plani.md; branch `feature/celeste-movement`; çekirdek CM1–CM17, CM20 bitti 2026-12-10 → Done; kalan: arkadaş testi)
+
+- [ ] **CM19: Arkadaş testi (main ve branch)** #test - aynı arkadaş, aynı odalar: ölüm, süre, 1–10 kontrol keyfi, "ben yapmadım" anları; sonuç `feel-notlari.md`; arkadaşın müsaitliğine göre kayabilir — **build'ler (2026-12-10):** branch `Builds/Branch-celeste-movement/` hazır (KY0 hızlı sallanma ve KA2 kanca uçuşu dahil); main `Builds/Main/` hazır (worktree `../RockTheGame-main`, `f8fac76`)
+
 ### Ulaşım yolları: seviye tasarımı için ölçülmüş zıplama/dash izleri (docs/ulasim-yollari-plani.md; gerçek koddan otomatik ölçüm, formül değil)
 
-- [ ] **RP5: Ulaşım yolları doğruluk ve işe yarama testi** #test - bir odaya prob koy, aynı hareketleri gamepad ile yap: iz oyuncuyla örtüşüyor mu (kısa zıplama, tepede dash), etiketler arka planda okunuyor mu, eksik hareket var mı, due 2026-12-09
-- [ ] **RP6: Ulaşım yolları belgesi ve yeniden ölçme menüsü** #code - `docs/systems/reach-paths.md` + asset'ten üretilmiş ölçü tablosu, README/movement-core/wall-movement linkleri; `Rock/Ulaşım yollarını yeniden ölç` menüsü (`TestRunnerApi`), due 2026-12-10
+- [ ] **RP5: Ulaşım yolları doğruluk ve işe yarama testi** #test - bir odaya prob koy, aynı hareketleri gamepad ile yap: iz oyuncuyla örtüşüyor mu (kısa zıplama, tepede dash), etiketler arka planda okunuyor mu, eksik hareket var mı
+- [ ] **RP6: Ulaşım yolları belgesi ve yeniden ölçme menüsü** #code - `docs/systems/reach-paths.md` + asset'ten üretilmiş ölçü tablosu, README/movement-core/wall-movement linkleri; `Rock/Ulaşım yollarını yeniden ölç` menüsü (`TestRunnerApi`)
 
-### Çok oyunculu: dash tuzağı (docs/multiplayer-dash-tuzagi-plani.md; öndeyken 3. bayrak = rakibin dünyasında tek seferlik diken, aynı oda/geride = 1 oda geri)
 
-- [ ] **DT4: Tuzak HUD'u ve geri bildirim** #code - bayrak sayacı yanında hak işareti (×N, `ui-motion.md`), gönderende 1–2 sn soluk kontur, `TrapSprung` bildirimi/ses/titreşim; `systems/multiplayer.md` güncellemesi, due 2026-12-09 — **kod commit'lendi (f6b8607, 2026-12-07); işaret, kontur ve bildirim tek pencerede sahnelenmiş çekimde görüldü (`docs/ui-research/dash-trap/`); iki pencere denemesi bekliyor**
-- [ ] **DT5: Dash tuzağı iki pencere ve gamepad his testi** #test - tuzak adil mi, büyüme süresi, kontur ve bildirim okunuyor mu, aynı oda/geride cezası doğru mu; `feel-notlari.md`, due 2026-12-10
+### Oda sistemi: sonraki adımlar (docs/oda-gecis-sonraki-plan.md)
 
-### Peri ve cam kavanoz: son görsel (docs/peri-kavanoz-gorsel-plani.md, mockup `ui-research/fairy-jar/fairy-jar-yonler.html`; Z2 + J2 + P5, yalnızca görünüm)
+- [ ] **OS1: "Yeni oda oluştur" düğmesi** #code - komşunun yanına Room + sınır + Tilemap + checkpoint + sıradaki boş roomId; yer hesabı EditMode testli
+- [ ] **OS2: Yeni oda düğmesi denemesi** #test - oluşturulan oda denetimden uyarısız geçer, komşusuna yürünür
+- [ ] **OS3: Ek alanlı oda ve işaret temizlikleri** #code - halo kırpma ve kamera bölgesi gizmo'su dikdörtgen listesine; RoomExitMarker OnValidate
+- [ ] **OS4: Temizliklerin gözle kontrolü** #test - L odasında (108) halo kırpma, inspector'da mod değişince kutu güncelleniyor
+- [ ] **OS5: roomId yardımı** #code - "sıradaki boş kimlik" düğmesi, denetime kimlik ≤ 0 ve kopuk ana yol kontrolleri; EditMode testli
+- [ ] **OS6: roomId denetimi kontrolü** #test - NewScene denetim çıktısı gözden geçirilir
 
-- [ ] **FJV4: Peri/kavanoz görseli gamepad ve okunabilirlik testi** #test - oda 6 (V) ve yerçekimi test odası; Şekiller ve Tarama zemininde okunuyor mu, peri ışığın arkasında kalıyor mu, kırılma/kopma, CRT; `feel-notlari.md`, due 2026-12-02
-- [ ] **FJE4: Sallanma gamepad testi** #test - tek/V zincir, itme gücü, V'nin canlılığı, ters yerçekiminde ip, sallanan kavanoza dash isabeti; `feel-notlari.md`, due 2026-12-03
-- [ ] **FJS5: Ses ve titreşim gamepad/kulak testi** #test - dash ile dokunma ayrışıyor mu, imza duyuluyor mu, yerçekimi kırılmasında imza yokluğu, spam, oda 6 donması; `feel-notlari.md`, due 2026-12-04
+### Peri ve kavanoz: C2 "Ters Mercek" (docs/peri-kavanoz-mercek-plani.md, mockup `ui-research/fairy-jar/v3-yonler.html`; J2 + P5 görünümünün yerini alır, yalnızca görünüm)
 
-### Saat node'u: kadran içi halka + menzil dalgası (docs/saat-node-dalga-plani.md, tasarım tuvali "Saat node'u: ses dalgası ile menzil"; stil A tek halka, iz yok)
-
-- [ ] **SN6: Halka ve dalga gözle kontrol** #test - oda 106, seviye arka planı üstünde: node küçük ama okunur mu, dalga menzil sınırında net mi, due 2026-12-08
-- [ ] **SN7: Saat gamepad, kulak ve his testi** #test - menzil dalgadan okunuyor mu, dalga sıklığı ve ses yoğunluğu rahatsız ediyor mu, J1–J5 hoş mu yorucu mu, J4'e titreşim istenir mi, due 2026-12-09
-
-### Batan saat: güvenli tutunma alanı (docs/saat-guvenli-alan-plani.md, mockup `ui-research/saat-asit/guvenli-alan-mockup.html`; B: dalga güvenli yarıçapta durur, dipte 2 tikte bir)
-
-- [ ] **GA3: Güvenli alan gamepad testi** #test - oda 27: küçülen dalga okunuyor mu, sınırın hemen içinden tutununca yaşıyor/dışından ölüyor mu, asit üstünde duran 3 saat dipte, CRT'de küçük halka, tutunduktan sonraki kalan süre hissediliyor mu; `feel-notlari.md`, due 2026-12-16
-
-### Spiral kamerası: dönüş dairesini çerçevele (docs/spiral-kamera-plani.md; yaklaşım B, A şimdilik yok)
-
-- [x] ~~**SK1: Spiral kamera hesabı ve testleri** #code~~ (2026-12-07) - `Player/SpiralCameraMath.cs` (`FitCircleOrtho`, `MaxOrthoInBounds`, `TargetOrtho`, `Focus`, `ShrinkToFit`) + `SpiralCameraMathTests` 13/13 geçti, derleme temiz; henüz hiçbir yere bağlı değil (SK2). Commit yok
-- [x] ~~**SK2: Spiral kamerasını bağla ve belgele** #code~~ (2026-12-07) - `PlayerController.SpiralCameraAnchor/Radius`, `SwingingState.DriveSpiral`/`StopSpiralFeedback`, `CameraController.ComputeSpiralFraming`; köşe kontrolü yalnız kutu olmayan collider'da (bütün odalar `BoxCollider2D`). Derleme temiz, EditMode 1115/1115, PlayMode 243/243; `systems/camera.md` güncellendi. Gamepad testi SK3. Commit yok
-- [x] ~~**SK3: Spiral kamerası gamepad testi** #test~~ (2026-12-07) - geliştirici: "hissiyat güzel olmuş"; değerler 1.1 / 0.7 / 1.5 kaldı, A (genel öne bakış) şimdilik gerekmedi; `feel-notlari.md`
+- [ ] **MK1: Arka planın açık/koyu bilgisi** #code - `LevelBackdropStyle` + `_BackdropDark`, 3 EditMode testi; `NewScene`'e bileşen eklemeden önce sor
+- [ ] **MK2: Mercek kavanoz** #code - `FairyJarGlass` shader'ı, `_LensOrigin`, kırmızı kapak, prefab ölçüleri; collider ve zincir değişmez
+- [ ] **MK3: Kelebek peri** #code - `FairyBody` shader'ı, cam içi/serbest renk takımı, ışık dörtgenleri kapatılır; `Fairy` ve `FairyJar` prefab'ları
+- [ ] **MK4: Mercek kavanoz kontrolü ve belgeler** #code - oda 6 ve 16 çekimleri (Şekiller, Tarama, arka plan kapalı), Play Mode'da kırılma/sönük peri, belgeler, tam PlayMode paketi
+- [ ] **MK5: Mercek kavanoz gamepad ve okunabilirlik testi** #test - oyuncu kavanozu ve periyi anlıyor mu, mercek fark ediliyor mu, kanattan geçen dash'in kırmaması rahatsız ediyor mu; `feel-notlari.md`
 
 ### Klip çekme düzeni (docs/superpowers/plans/2026-12-06-klip-cekme.md; tasarım specs/2026-12-06-klip-cekme-design.md; kaydı OBS yapar, Unity Select+Y/B ile tetikler + 9:16 dikey kamera, yalnız Editör)
 
-- [ ] **KC1: OBS dikey kanvas ve ikinci Game view denemesi** #code - Aitum Vertical WebSocket'ten tetikleniyor mu, Display 2 + OBS ile kare hızı; `docs/klip-cekme-deneme.md` yazıp dur, A/B yolunu kullanıcıya sor; Play Mode öncesi sor, due 2026-12-11
-- [ ] **KC2: OBS istemcisi, Select+Y/B kombinasyonu, titreşim** #code - `New-Scripts/Dev/Clip/`, `ObsAuth`+`ClipComboDetector` EditMode testli, şifre EditorPrefs'te, menü `Rock The Game/Klip/Klip tetiği`, due 2026-12-11
-- [ ] **KC3: Klip tetiği gamepad testi** #test - kombinasyon rahat mı, yanlışlıkla tetikleniyor mu, titreşimler ayırt ediliyor mu, klipte gösterge yok mu; `feel-notlari.md`, due 2026-12-12
-- [ ] **KC4: CRT'yi kameranın Volume yığınından oku** #code - `CrtRenderPass` global yığın yerine kamera yığını; oda 1 ve 8'de önce/sonra ekran görüntüsü farkı sıfır, due 2026-12-12
-- [ ] **KC5: Oyuncuyu ortalayan 9:16 dikey kamera** #code - Display 2, ortho 16, `VerticalCrtMath` testli (aynı piksel boyu), arka plan + sarsıntı; ortho 14/16/18 ekran görüntüleri, due 2026-12-12
-- [ ] **KC6: OBS kurulum rehberi ve dikey kanvas tetiği** #code - `docs/systems/klip-cekme.md` + README satırı; KC1'de seçilen yola göre, due 2026-12-14
-- [ ] **KC7: Dikey kadraj seçimi ve uçtan uca klip testi** #test - ortho seç, rehberle OBS'i kur, bir anlık bir planlı klip: iki dosya aynı an mı, oyuncu kadrajda mı, kare hızı, ses, due 2026-12-18
+- [ ] **KC1: OBS dikey kanvas ve ikinci Game view denemesi** #code - Aitum Vertical WebSocket'ten tetikleniyor mu, Display 2 + OBS ile kare hızı; `docs/klip-cekme-deneme.md` yazıp dur, A/B yolunu kullanıcıya sor; Play Mode öncesi sor
+- [ ] **KC2: OBS istemcisi, Select+Y/B kombinasyonu, titreşim** #code - `New-Scripts/Dev/Clip/`, `ObsAuth`+`ClipComboDetector` EditMode testli, şifre EditorPrefs'te, menü `Rock The Game/Klip/Klip tetiği`
+- [ ] **KC3: Klip tetiği gamepad testi** #test - kombinasyon rahat mı, yanlışlıkla tetikleniyor mu, titreşimler ayırt ediliyor mu, klipte gösterge yok mu; `feel-notlari.md`
+- [ ] **KC4: CRT'yi kameranın Volume yığınından oku** #code - `CrtRenderPass` global yığın yerine kamera yığını; oda 1 ve 8'de önce/sonra ekran görüntüsü farkı sıfır
+- [ ] **KC5: Oyuncuyu ortalayan 9:16 dikey kamera** #code - Display 2, ortho 16, `VerticalCrtMath` testli (aynı piksel boyu), arka plan + sarsıntı; ortho 14/16/18 ekran görüntüleri
+- [ ] **KC6: OBS kurulum rehberi ve dikey kanvas tetiği** #code - `docs/systems/klip-cekme.md` + README satırı; KC1'de seçilen yola göre
+- [ ] **KC7: Dikey kadraj seçimi ve uçtan uca klip testi** #test - ortho seç, rehberle OBS'i kur, bir anlık bir planlı klip: iki dosya aynı an mı, oyuncu kadrajda mı, kare hızı, ses
 
 ### Tutunan kol: çubuktan lastiğe (docs/kol-gorseli-plani.md, mockup https://claude.ai/artifact/7QWjhN2XG7LVkSPxtgRKmF; yalnızca çizim, fizik aynı)
 
-- [ ] **KV4: Şekil ve olay katmanları gamepad testi** #test - tek/çift kanca, slingshot, spiral, ters spiral, tam tur, hareketli node, ters yerçekimi: kol node'u gösteriyor mu, tepede sarkma yanıltıyor mu, dalga spam mı; `feel-notlari.md`, due 2026-12-16
-- [ ] **KV5: Halftone yük** #code - `RisoDot` nokta fonksiyonuyla kol shader'ı, dünya uzayına kilitli noktalar yük arttıkça elden omza tırmanır, MPB `_Tension`; CRT'de ≥3–4 px, kontur çizgisi değişmez; önce/sonra çekim, due 2026-12-17
-- [ ] **KV6: Süpürme izi** #code - açısal hız eşiği üstünde anchor'dan omuz izine soluk turuncu yelpaze mesh'i, kolun altında, `PlayerOutline` biti yok; `grapple.md` + `player-outline.md`, due 2026-12-17
-- [ ] **KV7: Yüzey katmanları gözle ve gamepad testi** #test - halftone seviye arka planında ve CRT'de okunuyor mu, spiralde sürekli iz yorucu mu, altı katman birlikte fazla mı; `feel-notlari.md`, due 2026-12-18
-- [ ] **KV8: Dönen node olayları kolda** #code - `SpiralNode.Reversed` anında tutan kolda kamçı dalgası; `FullRotationNode`'a `Triggered` olayı, 360° dolunca elden omuza şişkinlik; KV3 altyapısı, değerler SO'da, due 2026-12-18
-- [ ] **KV9: Dönen node olayları ve spiral yayı gamepad testi** #test - ters spiralde dalga kanatlarla aynı anda mı, oda 17 kapısında ödül şişkinliği fark ediliyor mu; sürüklenme yayı yalnız spiralde güçlensin mi kararı; `feel-notlari.md`, due 2026-12-19
 
 ### Steam sayfası hazırlığı (docs/steam-sayfasi-plani.md; amaç wishlist, sayfa açılana kadar paylaşım yok)
 
-- [ ] **ST1: Steamworks hesabı** #code - Steam Direct ücreti, vergi formu, banka bilgisi (kullanıcı girer), yayıncı adı Claustrophobic Astronaut; doğrulama günler sürebilir, due 2026-12-14
-- [ ] **ST2: Sosyal medya hesap adlarını kap** #code - Instagram, X, Bluesky, TikTok, YouTube, Threads, Reddit; her yerde aynı kullanıcı adı, "Rock The Game" adları da boş beklesin, post yok, due 2026-12-14
-- [ ] **ST3: Kapak görseli üretimi** #art - 6 konsept prompt (plan dosyasında) + güncel Play Mode ekran görüntüsü referansı; her konseptten birkaç tane, küçültüp bakarak 1–2 seç, due 2026-12-14
-- [ ] **ST4: Kapak kompozisyon ve karakter düzeltmesi** #art - seçilen görselde karakteri oyundakine uydur, kompozisyon ve logo boşluğu, due 2026-12-15
-- [ ] **ST5: Logo / oyun adı yazısı** #art - "Rock The Game" logosu, şeffaf PNG, küçük boyutta okunur, due 2026-12-15
-- [ ] **ST6: Kapak renk ve detay geçişi** #art - renkleri oyun paletine çek, detayları sadeleştir, logo yerleştir, due 2026-12-16
-- [ ] **ST7: Kapak boyutları** #art - 920×430, 462×174, 1232×706, 748×896, 600×900, 3840×1240 + kütüphane logosu; Steamworks'teki güncel listeyle karşılaştır, due 2026-12-16
-- [ ] **ST8: Steam ekran görüntüleri** #art - en az 5, 1920×1080, Play Mode + CRT: çift kanca, sapan, yerçekimi, saat node'u, gitar telli kapı; placeholder kadraja girmesin, due 2026-12-17
-- [ ] **ST9: Mağaza açıklama metni ve etiketler** #code - kısa (~300 karakter) + uzun açıklama + etiketler; taslağı Claude'a yazdır, due 2026-12-17
-- [ ] **ST10: Fragman müziği** #art - lisanslı ya da sipariş parça seç; GDD'deki üçüncü taraf parçalar kullanılmaz, due 2026-12-18
-- [ ] **ST11: Fragman klip seçimi ve kaba kurgu** #art - KC klip arşivinden, 30–60 sn, ilk 5 sn kanca, due 2026-12-18
-- [ ] **ST12: Fragman son kurgu** #art - müzikle senkron, oyun sesi kısık/yok, ayrıca 9:16 kesim, due 2026-12-19
-- [ ] **ST13: Küçük boyut ve okunabilirlik testi** #test - kapaklar Steam'in küçük gösterimlerinde okunuyor mu, fragman sessiz izlenince anlaşılıyor mu, due 2026-12-19
-- [ ] **ST14: Sayfayı Steamworks'e gir, incelemeye gönder** #code - görseller, metin, fragman, etiketler, sistem gereksinimleri, içerik anketi (yapay zekâ bildirimi dahil), Coming Soon, due 2026-12-21
-- [ ] **ST16: Paylaşım aracını seç ve hesapları bağla** #code - Buffer / Metricool / Postiz'den birini seç (Reddit desteği yalnız Postiz'de), Instagram, X, Bluesky, TikTok, YouTube, Threads'i bağla; Reddit elle kalır; fiyatları ve desteklenen platformları sitesinden doğrula, due 2026-12-23
-- [ ] **ST15: Sayfa yayın kontrolü** #test - inceleme sonrası mağaza ve mobil görünüm, wishlist düğmesi; açılış haftası paylaşım takvimini hazırla, due 2026-12-24
-- [ ] **GDD sanat bölümünü güncelle** #code - `docs/GDD.md` §8 hâlâ "basit pixel art", "yeşil asit dünyası" diyor ve §8.1 referansları eylülden; bugünkü görünüme (kırık beyaz şekilli arka plan, çivit dikenler, tente, telli kapı, halftone) göre yaz, `docs/moodboard/` görüntülerini Play Mode'dan yenile (Play Mode öncesi kullanıcıya sor), due 2026-12-22
+- [ ] **ST1: Steamworks hesabı** #code - Steam Direct ücreti, vergi formu, banka bilgisi (kullanıcı girer), yayıncı adı Claustrophobic Astronaut; doğrulama günler sürebilir
+- [ ] **ST2: Sosyal medya hesap adlarını kap** #code - Instagram, X, Bluesky, TikTok, YouTube, Threads, Reddit; her yerde aynı kullanıcı adı, "Rock The Game" adları da boş beklesin, post yok
+- [ ] **ST3: Kapak görseli üretimi** #art - 6 konsept prompt (plan dosyasında) + güncel Play Mode ekran görüntüsü referansı; her konseptten birkaç tane, küçültüp bakarak 1–2 seç
+- [ ] **ST4: Kapak kompozisyon ve karakter düzeltmesi** #art - seçilen görselde karakteri oyundakine uydur, kompozisyon ve logo boşluğu
+- [ ] **ST5: Logo / oyun adı yazısı** #art - "Rock The Game" logosu, şeffaf PNG, küçük boyutta okunur
+- [ ] **ST6: Kapak renk ve detay geçişi** #art - renkleri oyun paletine çek, detayları sadeleştir, logo yerleştir
+- [ ] **ST7: Kapak boyutları** #art - 920×430, 462×174, 1232×706, 748×896, 600×900, 3840×1240 + kütüphane logosu; Steamworks'teki güncel listeyle karşılaştır
+- [ ] **ST8: Steam ekran görüntüleri** #art - en az 5, 1920×1080, Play Mode + CRT: çift kanca, sapan, yerçekimi, saat node'u, gitar telli kapı; placeholder kadraja girmesin
+- [ ] **ST9: Mağaza açıklama metni ve etiketler** #code - kısa (~300 karakter) + uzun açıklama + etiketler; taslağı Claude'a yazdır
+- [ ] **ST10: Fragman müziği** #art - lisanslı ya da sipariş parça seç; GDD'deki üçüncü taraf parçalar kullanılmaz
+- [ ] **ST11: Fragman klip seçimi ve kaba kurgu** #art - KC klip arşivinden, 30–60 sn, ilk 5 sn kanca
+- [ ] **ST12: Fragman son kurgu** #art - müzikle senkron, oyun sesi kısık/yok, ayrıca 9:16 kesim
+- [ ] **ST13: Küçük boyut ve okunabilirlik testi** #test - kapaklar Steam'in küçük gösterimlerinde okunuyor mu, fragman sessiz izlenince anlaşılıyor mu
+- [ ] **ST14: Sayfayı Steamworks'e gir, incelemeye gönder** #code - görseller, metin, fragman, etiketler, sistem gereksinimleri, içerik anketi (yapay zekâ bildirimi dahil), Coming Soon
+- [ ] **ST16: Paylaşım aracını seç ve hesapları bağla** #code - Buffer / Metricool / Postiz'den birini seç (Reddit desteği yalnız Postiz'de), Instagram, X, Bluesky, TikTok, YouTube, Threads'i bağla; Reddit elle kalır; fiyatları ve desteklenen platformları sitesinden doğrula
+- [ ] **ST15: Sayfa yayın kontrolü** #test - inceleme sonrası mağaza ve mobil görünüm, wishlist düğmesi; açılış haftası paylaşım takvimini hazırla
+- [ ] **GDD sanat bölümünü güncelle** #code - `docs/GDD.md` §8 hâlâ "basit pixel art", "yeşil asit dünyası" diyor ve §8.1 referansları eylülden; bugünkü görünüme (kırık beyaz şekilli arka plan, çivit dikenler, tente, telli kapı, halftone) göre yaz, `docs/moodboard/` görüntülerini Play Mode'dan yenile (Play Mode öncesi kullanıcıya sor)
 
 ### Kendine karşı yarış: kayıt hayaleti (docs/kendine-karsi-yaris-plani.md; oda 24 kaydeder, oda 25 = oda 24'ün varyantı, hayalete karşı yarış; MP hayaleti değil, MP'de de açık → gösterge)
 
-- [ ] **KR5: Gösterge ve süre HUD'u tasarımı** #art - HTML mockup, 2–3 yön: MP hayaleti ile kayıt hayaletini ayıran işaret + oda 25 HUD'u (süre, hayalete fark, kazandın, hayalet önce bitince oda baştan anı); seviye arka planında okunurluk, due 2026-12-08
-- [ ] **KR7: Gösterge** #code - KR5 seçimine göre iki hayalete de etiket, gizli hayalette gizli, due 2026-12-10
-- [ ] **KR8: Süre HUD'u ve belge** #code - KR5 seçimine göre oda 25 HUD'u (`ui-motion.md`), `docs/systems/self-race.md` + README + GDD paragrafı, due 2026-12-10
-- [ ] **KR9: Kendine karşı yarış gamepad testi** #test - oda 24 → 25: hayalet yolu, ölünce baştan, hayalet önce bitince oda baştan adil mi, HUD; iki pencere MP: hayaletler ve göstergeler karışıyor mu; `feel-notlari.md`, due 2026-12-11
+- [ ] **KR5: Gösterge ve süre HUD'u tasarımı** #art - HTML mockup, 2–3 yön: MP hayaleti ile kayıt hayaletini ayıran işaret + oda 25 HUD'u (süre, hayalete fark, kazandın, hayalet önce bitince oda baştan anı); seviye arka planında okunurluk
+- [ ] **KR7: Gösterge** #code - KR5 seçimine göre iki hayalete de etiket, gizli hayalette gizli
+- [ ] **KR8: Süre HUD'u ve belge** #code - KR5 seçimine göre oda 25 HUD'u (`ui-motion.md`), `docs/systems/self-race.md` + README + GDD paragrafı
+- [ ] **KR9: Kendine karşı yarış gamepad testi** #test - oda 24 → 25: hayalet yolu, ölünce baştan, hayalet önce bitince oda baştan adil mi, HUD; iki pencere MP: hayaletler ve göstergeler karışıyor mu; `feel-notlari.md`
 
 ### Hayalet görsel eşitliği: kollar, eller, yerçekimi (docs/hayalet-gorsel-esitlik-plani.md; MP rakibi ve kayıt hayaleti aynı `GhostView`; KV1'den önce)
 
-- [ ] **HG6: Hayalet görsel testi** #test - iki pencere MP + oda 24 → 25: kollar ve eller her durumda, ters yerçekimi, taç renkleri, hayalet senden ayırt ediliyor mu; `feel-notlari.md`, due 2026-12-13
+- [ ] **HG6: Hayalet görsel testi** #test - iki pencere MP + oda 24 → 25: kollar ve eller her durumda, ters yerçekimi, taç renkleri, hayalet senden ayırt ediliyor mu; `feel-notlari.md`
 
-### Pause merkez diski (docs/systems/pause.md, mockup `ui-research/mashup-ui.html` → "pause: radyal halka")
-- [x] ~~**PD1: Pause halkasının ortasına oda diski** #code~~ (2026-12-07) - `PauseMenuPanel.BuildDisc`: üç `UiArc` (gölge, çerçeve, dolgu) + iki TMP; numara `Room.IsCurrent` odanın `RoomId`'si, yoksa "--"; giriş yayı (340/20, ~%16 aşım), ilk varışta gölge çakılır; 2026-12-08 yazılar stilize: -7° eğim, "ROOM" ink etiket + kâğıt rengi Jost 11 px (mono okunmuyordu; soldan açılır), numara 42 px sıkı kırmızı + ink ekstrüzyon, büyükten çakılır; seçimde hafif tepme, kapanışta halkayla solar. Derleme temiz; Edit Mode'da geçici ek sahnede kamera görüntüsüyle bakıldı (kullanıcı sahnesine dokunulmadı); Play Mode, gerçek oda ve gamepad denenmedi (PD2). `pause.md`, `ui-motion.md` güncellendi. Commit yok. İlk tanım: mockup'taki gibi halkanın içinde açık renk disk (ink çerçeve + sert gölge, `UiThemeSO` denge değerleri), üstte küçük "ROOM", ortada büyük kırmızı oda numarası (`RoomManager` güncel odasının `Room.RoomId`'si); `PauseMenuPanel.BuildUi()`'de mevcut `UiArc`/`Center` yardımcılarıyla, yeni şekil bileşeni yok. Hareketli olmalı (`docs/systems/ui-motion.md` kontrol listesi): girişte dilimlerden önce/birlikte yay ile ölçeklenerek gelir, `UiSpring` yeniden kullanılır. Mockup'taki "DEATHS 07" satırı kapsam dışı: oyunda ölüm sayacı yok. `pause.md` güncellenir, due 2026-12-13
-- [ ] **PD2: Oda diski gözle ve gamepad kontrolü** #test - 1080p, 1440p ve 1280×800'de disk halkaya ortalı ve okunur mu, oda değişince numara doğru mu, giriş hareketi hissi; due 2026-12-13
+### Hayalet görünüşü: C "Kâğıt kesik" (docs/hayalet-kagit-kesik-plani.md, mockup `ui-research/hayalet/yonler.html` → C; MP rakibi ve kayıt hayaleti; taç sarı kalır)
+
+- [ ] **HK1: Hayalet mürekkep shader'ı ve ayar SO'su** #code - `GhostInk` (renk = mürekkep, alfa korunur; gövdede taç hedef renkleri sarı, `_Blend` ile mürekkebe), `GhostVisualSettingsSO` (kayıt `#3a3746`, MP `#18a3c8`, kâğıt, taç); EditMode testleri
+- [ ] **HK2: Bütün hayalet renderer'ları mürekkebe geçer** #code - `GhostView` gövde, `GhostEyes` (beyaz kâğıt, bebek mürekkep), `GhostArms`, `GhostDashFx`, `GhostDust`; tint yerine rol (kayıt / MP); `SelfRaceRoom`, `MultiplayerSession`
+- [ ] **HK3: Kâğıt kenar: K2 maskesinin ikinci kullanımı** #code - `PlayerOutlineFeature` maske adı, sıralama ve gölge ayarlanabilir; `GhostOutline` layer'ıyla ikinci feature, halka gerçek oyuncunun altında; oyuncu K2'si aynı kalır; `systems/player-outline.md`
+- [ ] **HK4: Kâğıt kesik hayalet belgeleri ve oyun içi çekim** #code - `systems/multiplayer.md`, `hayalet-gorsel-esitlik-plani.md` notu, oda 25 çekimi `ui-research/hayalet/` (Play Mode öncesi sor)
+- [ ] **HK5: Kâğıt kesik hayalet gözle ve gamepad testi** #test - iki pencere MP + oda 24 → 25: kâğıt/kraft/diken yanında okunuyor mu, ikinci oyuncu gibi mi, kol ve gözde dikiş, taç sarı ↔ mürekkep, ters yerçekimi, kenar kalınlığı ve gölge; `feel-notlari.md`
+
+### Yıldız toplanabilir: ananasın yerine holografik sticker yıldız (docs/yildiz-toplanabilir-plani.md, mockup `ui-research/toplanabilir/yildiz.html` → Y4; branch `feature/star-collectible`; amaç yok, yalnızca ek meydan okuma)
+- [ ] **YS1: Yıldız dilim matematiği ve testleri** #code - `StarSliceLayout` (n parça → vadilerden kesilen dilimler, n>5'te kollar ikiye) + `HoloShineMath`, EditMode testleri
+- [ ] **YS2: `StarSticker` shader'ı, malzeme ve ayar SO'su** #code - SDF yıldız + dilim maskesi, kâğıt kenar + mürekkep, gümüşi folyo, 3 parıltı tipi, `StarStickerSettingsSO`
+- [ ] **YS3: `StickerShine`: ekran hızıyla parıltı** #code - ekran hızı → `_Shine`/faz (MaterialPropertyBlock), boşta süzülme, `PlayBurst`
+- [ ] **YS4: Prefab'lar: ananas → yıldız** #code - `AssetDatabase.MoveAsset` ile yeniden adlandır, görseli değiştir, 13 odayı kontrol et; collider ≈ 1 birim kalır
+- [ ] **YS5: Parça yöneticisi: dilim atama ve yuvaya oturan birleşme** #code - `shards.Count`'a göre dilim, yörüngede dönüş, yuvaya uçup "şap", holo dalgası; kurallar aynı
+- [ ] **YS6: Toplama efekti ve titreşim** #code - `FairyFx` kalıbı, `StarVibrationSettingsSO`; hit-stop yok
+- [ ] **YS7: HUD ikonu** #art - sticker yıldız ikonu, `HudCounter.pineappleIcon`'a ata (sahne kaydından önce sor)
+- [ ] **YS8: Sesler** #art - parça notası (yükselen), birleşme "şap" + akor, toplama, geri uçuş; adaylar önce kullanıcıya
+- [ ] **YS9: Belgeler** #code - collectibles.md, GDD §6.2 ve §8.1 ananas → yıldız
+- [ ] **YS10: Yıldız görseli gözle ve gamepad testi** #test - Shapes ve Hatch'te okunurluk, parıltı tipi seçimi, oda 15/14/17/26 bulmacaları, boy ve collider
+- [ ] **YS12: Yıldız parçası v2: silüet + dolu parça (G0)** #code - parça tam yıldız boyunda, dilim dışı %55 kâğıt + kesik çizgi, hepsi hedef merkezine uçar; plan "Parça görünümü v2"
+- [ ] **YS11: Ses ve titreşim gamepad/kulak testi** #test - YS6 titreşimleri ve YS8 sesleri
+
+### Assisted mod: stick'siz node nişanı (docs/otomatik-nisan-plani.md; normal / assisted, single ve multiplayer öncesi sorulur, options'tan değişir, ceza yok; menzil aynı 10, sağ stick eğikse sağ kol normal nişan)
+- [ ] **ON1: `AutoNodeTargeting` saf seçim mantığı** #code - en yakın node, hız yönüne küçük avantaj (`AutoAimVelocityBias`), histerezis (`AutoAimSwitchRatio`), hariç tutulan node; EditMode testleri
+- [ ] **ON2: `GameplaySettingsSO` + `NodeAimMode`** #code - Classic/Auto, `Changed` olayı, PlayerPrefs `Gameplay_NodeAimMode`, açılışta yüklenir (NewScene'den doğrudan başlasa da); EditMode testi
+- [ ] **ON3: Assisted atış: `PlayerController.AutoTarget`** #code - hedef FixedUpdate'te bir kez hesaplanır (görsel ve atış aynı değeri okur), `TryCastGrapple(arm, stick)`, sağ stick eğikse sağ kol normal nişan; `NormalState` (hava + yerde RT gevşek ip), `SwingingState` öbür kol (başka node → çift kanca, yoksa aynı node → sapan/L4), `CastArm`; normal mod bayt bayt aynı; PlayMode testleri
+- [ ] **ON4: Görsel yön mockup'ı** #art - hedef işareti (kilit halkası, L/R çentikleri) oda arka planı üstünde 2–3 seçenek + mod seçim ekranı (normal / assisted kartları, canlı gösterim); HTML
+- [ ] **ON5: Hedef işareti** #code - C "Damga" (ON4 seçimi 2026-12-12: dönen kobalt kesikli halka + LT/RT etiketleri); kilitlenme, yeni node'a kayma, nefes, sönme, tutununca ikinci hedef halkası, sağ stick eğikken sağ nişangâh; VFX katmanı, `ui-motion.md` listesi
+- [ ] **ON6: Kol ipucu ve kilit titreşimi** #code - boştaki kol hedefe hafifçe uzanır (`ArmVisualSettingsSO`), hedefe kilitlenince kısa hafif tık (`PlayerVibrationSettingsSO` yeni `RumbleProfile`); değerler başlangıç tahmini
+- [ ] **ON7: Mod seçim ekranı** #code - M1 "iki levha" (ON4 seçimi 2026-12-12); single player ve multiplayer'a basınca, sahne/lobi öncesi; iki eğik levha (klip yerinde yer tutucu, gerçek klip ON13), imleç son modda, A onay, B ana menü; `UiMenuMotion`/`UiSpring`; `MainMenuUI` bağlantısı
+- [ ] **ON13: Mod seçim klipleri: oyun içi kayıt** #code - ON5 ve ON6'dan sonra; Unity Recorder ile 3–4 sn döngü iki klip (normal: sağ stickle nişan + tutunma; assisted: Damga kilitlenir + tetikle tutunma), CRT açık, ortho ≥ 12; `VideoPlayer` → `RenderTexture` → levhadaki `RawImage`; Play Mode öncesi sor, girdiyi kimin vereceği o an kararlaştırılır
+- [ ] **ON8: Options: gameplay sekmesi** #code - aim: normal / assisted, çok oyunculu pause'da da options açık; Waiting On'daki Options ekranı task'larından sonra
+- [ ] **ON9: `SwingTutorial` assisted uyumu** #code - "nişan aldın" adımı `AutoTarget`la sayılır, ipucunda stick yok, yalnızca tetik
+- [ ] **ON10: Assisted mod belgeleri** #code - `grapple.md` (kontroller, hedef seçimi), `pause.md`, `ui-research/options-menu.md`, GDD §5.1 ve §12 madde 1, `bozulmamali-davranislar.md`
+- [ ] **ON11: Assisted oynanış gamepad testi** #test - stick'siz tutunma, hedef seçimi hissi, sağ stick geçersiz kılma, sapan/çift kanca, işaret okunurluğu, kol ipucu, titreşim; normal mod değişmedi mi
+- [ ] **ON12: Mod seçim ekranı ve options gamepad testi** #test - single ve multiplayer öncesi ekran, options'tan oyun içinde değiştirme, çok oyunculuda iki oyuncu farklı modla (arkadaşla), hareket ve okunurluk
 
 ## Waiting On
 
@@ -113,6 +136,8 @@
 - [ ] **TXC2: Jost-800 font atlasını küçült** #code - 205 glif için 2048² RW atlas (~8 MB) → 1024² statik, GUID korunur, due 2026-12-06 [👤 Kullanıcı Active → Waiting On, 2026-12-07]
 
 ## Someday
+
+- [ ] **Oda geçiş animasyonu ayarı** #code - yalnız OG10 testinden şikâyet çıkarsa: süre, bekleme, mesafeye göre hız (docs/oda-gecis-sonraki-plan.md §3)
 
 - [ ] **Steam Next Fest tarihlerini ve demo şartlarını araştır** #code - sıradaki Next Fest tarihleri ve kayıt son günü, Steam sayfasının ne kadar önce yayında olması gerektiği, demo şartları; demo neredeyse hazır, sayfa açılınca hedef belirlenecek (docs/steam-sayfasi-plani.md)
 
@@ -198,8 +223,117 @@
 
 ## Done
 
-- [x] ~~**GA2: Dipte davranış ve belge** #code~~ (2026-12-09) - `ClockPulseSettingsSO.bottomTickEvery` (2, asset'e yazıldı); `ClockRangePulse.Silenced` iken her 2. tikte dalga (`ClockPulseMath.BottomTickEmits`, sayaç `Silenced` değişince sıfırlanır), yalnız güvenli yarıçap `minSafeRadius` üstündeyse, asitteki saat dalgasız. `grapple.md` "Saat node'u" ve `hazards.md` "Batan saat" (GA1 dahil, tunable tablosu, bilinen sınırlar), iki dosyada "Son kod doğrulaması" 2026-12-09. Compile temiz, `ClockPulseMathTests` 35/35 (+7 `BottomTickEmits`). Play'de oda 27'ye bakılmadı. Commit yok
-- [x] ~~**GA1: Güvenli yarıçap ve dalga** #code~~ (2026-12-09) - `ClockAcidMath.SafeGrabRadius` (+3 test), `ClockAcidSink.TryGetDeathTop` (asidin `DeathZone` collider üstü), `ClockRangePulse` her karede güvenli yarıçapı `_Radius`'a yazar, `minSafeRadius` (0,3) altında dalga yok; `ClockPulseSettingsSO` `minSafeRadius` 0,3 / `playerHalfHeightFallback` 0,5 (asset'e yazıldı). Compile temiz, `ClockAcidMathTests` 17/17, `ClockPulseMathTests` 28/28. Play'de oda 27'ye bakılmadı (kullanıcıya sorulacak). Commit yok
+### Oda geçişi: otomatik komşuluk (docs/oda-gecis-uygulama-plani.md)
+
+- [x] ~~**OG1: RoomGraph saf mantığı** #code~~ (2026-12-12) - `RoomGraph` saf mantık, EditMode testli (`358b985`)
+- [x] ~~**OG2: RoomManager odaları kendisi bulur** #code~~ (2026-12-12) - odalar kendiliğinden bulunuyor, komşuluk grafikten (`32e1473`)
+- [x] ~~**OG3: RoomTracker** #code~~ (2026-12-12) - `RoomTracker`; ışınlamadan sonra sahte geçiş hatası da düzeltildi (`a050d32`, `e163061`)
+- [x] ~~**OG4: Çıkış işareti ve tırmanılmayan duvar** #code~~ (2026-12-12) - `RoomExitMarker`, `RoomWall` katmanı; oyuncu prefab'ı değişmedi (`d9e3376`)
+- [x] ~~**OG5: Ek alanlar** #code~~ (2026-12-12) - "Ek alan ekle"; test odası 108/109 `TestRooms`'ta (`4aeb7a2`, `f7c5862`)
+- [x] ~~**OG6: Oda bağlantı denetimi ve gizmo** #code~~ (2026-12-12) - "Oda bağlantılarını denetle" menüsü ve gizmo; kalan uyarı 15↔16, 17↔18 (`b3a2277`)
+- [x] ~~**OG7: Yarış bayrağı ve ceza ortak kenardan** #code~~ (2026-12-12) - bayrak, bitiş ve ceza kapısı ortak kenardan (`e163061`)
+- [x] ~~**OG8: Bugünkü odaları çevir, tetikleyiciyi sil** #code~~ (2026-12-12) - tetikleyiciler silindi, 8/10 ve 20 sınırları düzeltildi; oda 22 = `previousRoomId` 11 (`42185a6`, `a46921d`). `NewScene` commit bekliyor
+- [x] ~~**OG9: Belgeler ve tam doğrulama** #code~~ (2026-12-12) - `systems/room-transition.md`, `oda-gecis-rehberi.html`; EditMode 1400/1400, PlayMode 313/314 (düşen oda 22 testi sonra geçti: PenaltyFlow 19/19) (`25efc41`)
+- [x] ~~**OG10: Oda geçişi gamepad testi** #test~~ (2026-12-12) - kullanıcı kapattı
+
+- [x] ~~**KV8: Dönen node olayları kolda** #code~~ (2026-12-11) - ters spiralde kamçı, tam turda elden omuza şişkinlik; değerler güçlendirildi (`ReverseWhipAmplitude` 0.8, `RotationRewardBulge` 0.5)
+- [x] ~~**KV9: Dönen node olayları ve spiral yayı gamepad testi** #test~~ (2026-12-11) - kullanıcı kapattı
+- [x] ~~**KV4: Şekil ve olay katmanları gamepad testi** #test~~ (2026-12-11) - kullanıcı kapattı
+- [x] ~~**KV5: Halftone yük** #code~~ (2026-12-11) - `ArmHalftone.shader`, ortak `RisoCircle.cginc`, değerler `ArmVisualSettingsSO`; yalnız oyuncu kolu. EditMode 1323/1323, PlayMode 306/306.
+- [x] ~~**KV6: Süpürme izi** #code~~ (2026-12-11) - `ArmSmear.cs`, kolun altında, kontur biti yok; `grapple.md` + `player-outline.md`.
+- [x] ~~**KV7: Yüzey katmanları gözle ve gamepad testi** #test~~ (2026-12-11) - kullanıcı kapattı
+- [x] ~~**FJV4: Peri/kavanoz görseli gamepad ve okunabilirlik testi** #test~~ - oda 6 (V) ve yerçekimi test odası; Şekiller ve Tarama zemininde okunuyor mu, peri ışığın arkasında kalıyor mu, kırılma/kopma, CRT; yeni peri görevleri (MK1–MK5) bu işi devraldı
+- [x] ~~**FJS5: Ses ve titreşim gamepad/kulak testi** #test~~ - dash ile dokunma ayrışıyor mu, imza duyuluyor mu, yerçekimi kırılmasında imza yokluğu, spam, oda 6 donması
+- [x] ~~**FJE4: Sallanma gamepad testi** #test~~ - tek/V zincir, itme gücü, V'nin canlılığı, ters yerçekiminde ip, sallanan kavanoza dash isabeti; `feel-notlari.md`
+
+### Çok oyunculu: dash tuzağı (docs/multiplayer-dash-tuzagi-plani.md; öndeyken 3. bayrak = rakibin dünyasında tek seferlik diken, aynı oda/geride = 1 oda geri)
+
+- [x] ~~**DT4: Tuzak HUD'u ve geri bildirim** #code~~ - bayrak sayacı yanında hak işareti (×N), gönderende 1–2 sn soluk kontur, `TrapSprung` bildirimi/ses/titreşim, `systems/multiplayer.md` güncellemesi — kod f6b8607 (2026-12-07); tek pencere çekimi `docs/ui-research/dash-trap/`; ses hâlâ yer tutucu
+- [x] ~~**DT5: Dash tuzağı iki pencere ve gamepad his testi** #test~~ - tuzak adil mi, büyüme süresi, kontur ve bildirim okunuyor mu, aynı oda/geride cezası doğru mu; `feel-notlari.md`
+
+### Saat node'u: kadran içi halka + menzil dalgası (docs/saat-node-dalga-plani.md)
+
+- [x] ~~**SN6: Halka ve dalga gözle kontrol** #test~~ - oda 106, seviye arka planı üstünde: node küçük ama okunur mu, dalga menzil sınırında net mi
+- [x] ~~**SN7: Saat gamepad, kulak ve his testi** #test~~ - menzil dalgadan okunuyor mu, dalga sıklığı ve ses yoğunluğu rahatsız ediyor mu, J1–J5 hoş mu yorucu mu, J4'e titreşim istenir mi
+
+- [x] ~~**GA3: Güvenli alan gamepad testi** #test~~ (2026-12-11) - kullanıcı oda 27'de gamepad ile test etti ve tamam dedi; ayrıca bulgu iletilmedi
+### Sallanma vitesi (docs/sallanma-vitesi-plani.md)
+
+- [x] ~~**SV5: Vites kolu görseli** #art~~ (2026-12-11) - yer tutucunun yerine zemine oturan metronom (sarkaç seçili vitesin temposunda, tik-tak sesi, vites 1 yerden alttan dash'le ulaşılır) — `07abfd5`
+- [x] ~~**SV3: Ölümsüz test odası** #level~~ (2026-12-11) - oda 5 ile 6 arası, `RoomManager` kaydı ve geçişler, ölüm yok, node'lar/zincir/sapan yeri, girişte vites kolu — oda prefab'ı `RoomNew-SwingGear` yeniden kuruldu, NewScene'de oda 5 ile 6 arasına kondu (oda 6–22 64 birim sağa; oda 5'in geometrisi değişmedi, yalnızca geçiş hedefi ve komşusu); **NewScene kaydı geliştiricinin onayını bekliyor**
+- [x] ~~**SV4: Sallanma vitesi gamepad turu** #test~~ (2026-12-11) - dört vites, kolun kullanımı, oda akışı; sonra arkadaş testi build'i yeniden
+- [x] ~~**SV1: Sallanma vitesi çekirdeği** #code~~ (2026-12-11) - `SwingGearScales` (0.25/0.5/0.75/1), saf `SwingGear` + `SwingMath` vites yardımcıları, `SwingingState` ve `ArmVisual` vitesli; S5 notu — `SwingGearTests` (EditMode), `SwingGearRulesTests` 2/2 (vites 1'de çeyrek salınım 2×, aynı yükseklik, bırakış dünya yerçekiminde); EditMode 1316/1316
+- [x] ~~**SV2: Vites kolu ve köşe yazısı** #code~~ (2026-12-11) - tutamağa üstten aşağı dash −1, alttan yukarı +1, dash'siz temas değişmez; yaylı tutamak, "Sallanma vitesi n / 4", titreşim, köşe yazısı (vites 4'te gizli), prefab — `SwingGearDashRuleTests` (EditMode), `SwingGearLeverTests` 5/5; tam PlayMode 297/298 (W9 duvar zıplaması, vitesle ilgisiz, çalışma ağacındaki hareket değişikliklerinden)
+
+### Kanca yeniden yazımı: çekirdekle aynı dil (docs/kanca-yeniden-yazim-plani.md; kod bitti 2026-12-10)
+
+- [x] ~~**KY12: Çift kanca gamepad testi** #test~~ (2026-12-11) - zincirin yerine çift kanca geri geldi (geliştirici kararı); kullanıcı test etti: çalışıyor — C1–C8 testleri, tam PlayMode 303/304 (`DeathDuringRefilledRestoresTime` tek başına 4/4 geçti), EditMode 1320/1320
+- [x] ~~**KY6: Swing gamepad testi** #test~~ (2026-12-11) - KY3–KY5: ritim, bırakış yüksekliği tutarlı mı, zıplamayla çıkış, yerden kanca
+- [x] ~~**KY9: Sapan gamepad testi** #test~~ (2026-12-11) - KY7–KY8: nişan, menzil, çıkış hızı
+- [x] ~~**KY16: Kancalı odalar turu** #test~~ (2026-12-11) - node aralığı ve sapan geçişi listesi, yeni hareket zinciri sayımı
+
+- [x] ~~**KY0: Kanca ön deneme değerleri** #code~~ (2026-12-10) - sarkaç yerçekimi 32 → 128.6, `MaxSwingSpeed` 32 → 34, `SwingForceMultiplier` 28 → 112, spiral ivmeleri 60/45 → 180/150; swing/spiral PlayMode; his notu, due 2026-12-11 — asset'e yazıldı; EditMode 1288/1288; PlayMode Swing 10/10, Spiral 31/31, MovingNode 19/19, Flower 6/6, Slingshot 8/8, DashJar 4/4, Gravity 46/46 (G12 kurulumu: tam tur hızı yerçekiminden türetildi, ip 1.5 → 3). **Bulgu:** kısa ipte yüksek hızda sarkacın adım adım izdüşümü enerji kaybediyor (1.5 ipte 40 hızda adım başına ~%9) → KY3'te `SwingMath` enerjiyi korumalı
+- [x] ~~**KY1: Hızlı sallanma gamepad testi ve yol kararı** #test~~ (2026-12-10) - beğenildiyse KY yolu (KA3–KA8 iptal), beğenilmediyse değerler geri ve KA yolu; yerden kanca sorusuna ilk izlenim, due 2026-12-11 — geliştirici KY yoluna geçti ("KY2'den devam"); hızlı sallanmanın his testi ayrıca yapılmadı, yalnızca yukarı oda geçişi denendi → his KY6'da
+- [x] ~~**KY2: Kanca kural listesi v3 taslağı** #code~~ (2026-12-10) - S, L, M, SP maddeleri: zıplamayla bırakış, sapan nişanı ve tekniği, zincir; onaya, due 2026-12-12 — taslak `kanca-yeniden-yazim-plani.md` → "Kural listesi v3 taslağı"; 4 açık soru cevaplandı (hepsi öneriler), taslağın listeye işlenmesi onay bekliyor
+- [x] ~~**KY3: Swing çekirdeği: dünya yerçekimi** #code~~ (2026-12-10) - `CoreGravity` tek kaynak, saf `SwingMath` (sarkaç adımı, giriş hızı, EditMode testli); enerji korunmalı (KY0 bulgusu: kısa ipte adım başına ~%9 kayıp, S6), due 2026-12-12 — saf `SwingMath` (yay üzerinde açı, alt adımlar, yarı örtük Euler; `Pump`, `EntryTangentSpeed`), `SwingMathTests` 11 test (tam turda enerji ±%1, v²/2g ±%5, ip boyu, ters yerçekimi, S7, S8); `SingleSwingGravity` kalktı → `CoreGravity` (ArmVisual, hayalet, spiral sanity); `Velocity` sallanırken teğet hız kaldı; kural listesi v3 `bozulmamali-davranislar.md`'ye işlendi. EditMode 1300/1300; PlayMode Swing 10/10, Spiral 31/31, MovingNode 19/19, Flower 6/6, Slingshot 8/8, Gravity 46/46, DashJar 4/4
+- [x] ~~**KY4: Zıplamayla bırakış** #code~~ (2026-12-10) - `AirEntry.SwingJump` (teğet + `JumpSpeed`, tutmalı, buffer), tetikle düz bırakış; kanca uçuşu (`GrappleFlight*`) kaldırılır, due 2026-12-12 — zıplayarak bırakış (S9/SP9) yapıldı, geliştirici denedi ve beğenmedi → kaldırıldı (sallanırken zıplama etkisiz); tetikle `SwingRelease` (S10); `GrappleFlight`/`GrappleFlightStep`/`GrappleFlightReduce`/`DualRelease` kalktı (S11)
+- [x] ~~**KY5: Yerden kanca: hop kalkar** #code~~ (2026-12-10) - ip yerde gevşek mi, yerden mi çeker kararı; yalnızca sağ tetik kalır, due 2026-12-13 — hop ve `SwingHop*` kalktı; `NormalState` gevşek ip (`UpdateTether`): yerde boy = mesafe, havada sabit, boya ulaşıp uzaklaşırken salınım; tetik bırakınca kopar, inince kalır, başka duruma geçince kopar. Testler: Swing 17/17 (yeni S9×2, S10, S12×4; S1 inişi haktan okur), SP2b kenardan zıplayarak; EditMode 1296/1296; tam PlayMode 279/279
+- [x] ~~**KY7: Sapan = büyük dash** #code~~ (2026-12-10) - 8 yön nişan (`Snap8`), sabit hız/süre, çıkış hızı; saf `SlingMath` (EditMode); menzil simülasyonu, due 2026-12-13 — saf `SlingMath` (yön, mesafe, çıkış hızı, çarpma; `SlingMathTests` 5); `SlingshotState` yeniden: gerilmede sol stick 8 yön, kollar fırlatışta bırakır, 55 b/sn × 0.3 sn sabit, çıkış 35 (yukarı × 0.75), duvarda biter; `MaxSlingshotSpeed`/`SlingshotLaunchDuration` kalktı; `SlingshotLandingMarkers` kollar bırakınca node'u hatırlar; M5 testi sapanın kendi hızını çıkarıp ölçer. Testler: Slingshot 14/14 (yeni L5, L6×2, L7×4), EditMode 1301/1301, tam PlayMode 284/284 — **2026-12-11:** 8 yön, sonra serbest stick kalktı (sol stick sol kolun nişanı olduğu için sapan yamuk gidiyordu); yön oyuncudan node'un merkezine; yeni test üç başlangıç noktasından çizginin node merkezinden geçtiğini ölçer, Slingshot 13/13
+- [x] ~~**KY8: Sapan hak kuralları ve kavanoz tutorial'ı** #code~~ (2026-12-10) - L1–L4 yeni sapanla, kavanoz tutorial'ı (oda 6) testleri; sapan tekniği (L8) 2026-12-10'da çıkarıldı, due 2026-12-14 — L1–L3 KY7'den beri geçiyordu; L4 değişti: hak yoksa aynı node'a ikinci kol hiçbir şey yapmaz (`PlayerController.CastArm` → `Blocked`, kol bağlanmaz, ilk kol sallanır); `L4_WithoutCharge_SecondHookOnSameNode_DoesNothing` (eski çift kanca testinin yerine); `DashJarTutorialTests` 4/4, `FairyJarRulesTests` 10/10
+- [x] ~~**KY10: Zincir: çift kanca kalkar** #code~~ (2026-12-10) - `DualSwingingState` silinir, ikinci tetik node değiştirir (hız korunur); çiçek ve hareketli node uyarlaması, due 2026-12-15 — `DualSwingingState` silindi; `PlayerController.CastArm` (Miss/Single/Chain/Sling/Blocked) hem `SwingingState` hem `NormalState` (S12 gevşek ip dahil) için tek karar noktası; zincirde eski kol bırakılır, dünya hızı korunur, ip boyu o anki mesafe; bırakılan kolun tetiği basılı kalınca geri atmaz (gidip gelme yok); spiral SP6 zincirle motor çalışır; çiçek `ReleaseByNode` tek kolla kalır; testler: Z1, Z3 (+gidip gelme), Z1 gevşek ipten, Z2 (D2/L3 testleri zincire uyarlandı), M10, M10b, SP6/SP6c; M4/M4b/M6b (çift kanca) silindi
+- [x] ~~**KY11: Hayalet, animasyon, protokol** #code~~ (2026-12-10) - kendine karşı yarış, animasyon, kol görseli (gevşek ip kalkar), `RaceProtocol.Version` 10, due 2026-12-18 — `ArmHold.Dual`, `ArmPose.RopeLength/SpringStiffness`, `PlayerController.ArmRopeLength`, `ArmShapeMath` gevşek ip fonksiyonları (+ 4 EditMode testi) ve `ArmVisualSettingsSO` gevşek kol alanları kalktı; ghost/`LocalPlayerBroadcaster`/`SelfRaceRoom`/animasyon/iz efekti yalnızca `SwingingState`; `RaceProtocol.Version` 10 (mesaj biçimi aynı, codec testi `ProtocolVersion_IsTen_AfterGrappleRewrite`)
+- [x] ~~**KY13: Spiral ve swing tutorial'ı yeni ritme** #code~~ (2026-12-10) - spiral motoru ve SP testleri, oda 5 zaman yavaşlatma ve tepe tespiti, due 2026-12-17 — spiral kodunda eski yerçekimi/çift kanca varsayımı yoktu (yalnızca iki yorum güncellendi, `SpiralDriveMathTests.GuaranteesLoop` 180/150/128.6 ile); `SwingTutorial`/`SwingTutorialFlow` sarkaca, hop'a, çift kancaya dayanmıyor, kod değişmedi; yeni `SwingTutorialTests` PlayMode 4/4 (Aim→Fire→tutunma→zaman 1, yanlış kol, kapanma ve ölümde zaman geri gelir); `swing-tutorial.md` ve `feel-notlari.md` (denenmedi) güncellendi. Açık: kenardan zıplayınca node menzile tepede hâlâ giriyor mu ölçülmedi (zıplama CM5'te değişti), gamepad ST-4
+- [x] ~~**KY14: Kanca PlayMode testleri v3** #code~~ (2026-12-10) - Swing, Slingshot, MovingNode, Flower, Spiral; KY2 onaylı listeye göre, due 2026-12-19 — her v3 kanca maddesinin testi var; eksik olan S5'in PlayMode'u eklendi (`SwingRulesTests.S5_ReleaseWhileRising_ApexMatchesEnergy`: v²/2g ±%5, yatay hız payı çıkarılarak); hangi kural hangi testte tablosu `kanca-yeniden-yazim-plani.md` sonunda; Swing 20/20; hiçbir test kod hatası yakalamadı
+- [x] ~~**KY15: Kanca belgeleri ve temizlik** #code~~ (2026-12-10) - `grapple.md`, `movement-core.md`, GDD §5; ölü alanlar; tam PlayMode, due 2026-12-21 — `SwingGravity`, `SwingInitialBoost`, `SwingCollisionRadius`, `DualSpring*`, `DualSwing*` alanları `PlayerStatsSO` ve asset'ten silindi (grep: hiçbir yer okumuyordu; başka kanca alanı ölü değil); `ArmVisual` `WaveKind.Snap` ve `SnapWhipAmplitude` silindi (test yoktu); `grapple.md` baştan (zincir, `CastArm`, gevşek ip, tunable tablosu asset değerleriyle, kod/silinenler, testler), `movement-core.md` havaya giriş tablosu, GDD §5.2, `systems/README.md`, `bozulmamali-davranislar.md` (v3 notları, Testler bölümü) güncellendi. Derleme temiz, EditMode 1297/1297, tam PlayMode 292/292
+
+### Kanca ayarları yeni harekete (docs/kanca-ayar-plani.md; kapandı 2026-12-10: KY yoluna geçildi, yalnızca KA2 yapıldı ve KY4'te kaldırıldı)
+
+- [x] ~~**KA1: Kanca çıkışı gamepad turu ve karar** #test - Slingshot/Spiral/MovingNode/Flower test odaları + bir oyun odası; yatay menzil kısa mı (A/B), dikey yeter mi, sallanma bırakışa göre hafif mi (C), sapan fırlatma eğrisi istensin mi; cevaplar plana, due 2026-12-15 — 1. soru cevaplandı (kısa → B), 2–4 açık~~ — **iptal (2026-12-10):** KY yoluna geçildi; 1. soru (menzil kısa) cevaplanmıştı, kalan sorular KY6/KY9'da
+- [x] ~~**KA2: Kanca uçuşu profili** #code~~ (2026-12-10) - KA1 B derse: `AirEntry` bayrağı + `GrappleFlightReduce` (20), saf sönme kuralı `RunMath`'te (EditMode testli); swing/çift kanca/sapan/çiçek bırakışı; spiral `AirBrakeHoldTime` ile ilişkisi; kural maddesi taslağı onaya, due 2026-12-16 — **yapıldı:** `RunMath.GrappleFlightStep` (EditMode testli), `AirEntry.GrappleFlight` + yeni `DualRelease`; swing/çift kanca/sapan/çiçek/spiral (fren tutmasından sonra) bırakışı; `GrappleFlightReduce` 20; kural maddesi taslağı onay bekliyor; PlayMode Swing 10/10, Slingshot 8/8, MovingNode 19/19, Spiral 31/31, Flower 6/6, AirEntry 6/6
+- [x] ~~**KA3: Kanca uçuşu gamepad testi** #test - sapan/swing menzili, ters stick'le durma, swing → iniş → hyper zinciri, due 2026-12-17~~ — **iptal (2026-12-10):** KY yoluna geçildi
+- [x] ~~**KA4: Kanca hızları ve sapan ayarı** #code - plandaki hedef uçuş tablosuna göre `MaxSlingshotSpeed`, `MaxSwingSpeed`/`SwingForceMultiplier`, `SwingHop*`; `SlingshotLaunchDuration` kararı; `PlayerStatsSanityTests`'e kanca uçuş bandı, due 2026-12-19 — hız kısmı KA2 ile yapıldı (sapan 65 → 73, swing 28 → 32); kalan: `SlingshotLaunchDuration` kararı, sanity bandı~~ — **iptal (2026-12-10):** KY yoluna geçildi
+- [x] ~~**KA5: Kanca hızları gamepad testi** #test - KA4 değerleri, `feel-notlari.md` satırları, due 2026-12-19~~ — **iptal (2026-12-10):** KY yoluna geçildi
+- [x] ~~**KA6: Sallanma yerçekimi ölçeği** #code - yalnızca KA1 "hafif" derse: tek/çift kanca × k, hızlar × √k, spiral ivmeleri (sanity testi), swing tutorial ve kavanoz tutorial'ı PlayMode testleri, due 2026-12-21~~ — **iptal (2026-12-10):** KY yoluna geçildi
+- [x] ~~**KA7: Sallanma yerçekimi gamepad testi** #test - KA6, oda 5 tutorial'ı dahil, due 2026-12-21~~ — **iptal (2026-12-10):** KY yoluna geçildi
+- [x] ~~**KA8: Kanca belgesi, ölü alanlar, protokol** #code - `grapple.md` (eski tablo değerleri, "üç çıkış üç yerçekimi", `WallSlidingState`), `SwingCollisionRadius`/`SwingInitialBoost` silinir, `RaceProtocol.Version` 10, tam PlayMode, due 2026-12-25~~ — **iptal (2026-12-10):** KY yoluna geçildi
+
+### Hareket yeniden yazımı: Celeste çekirdeği (docs/hareket-yeniden-yazim-plani.md; branch `feature/celeste-movement`; CM19 Active'te)
+
+- [x] ~~**CM18: Arkadaş testi için 5 özgün oda** #level~~ (2026-12-10) - koşu+zıplama, dash yönleri, tırmanma+zıplama, iki duvar arası, karışık; Celeste odası kopyası değil — tek oda olarak kuruldu: `RoomNew-MovementTest` (id 107, prefab `Prefab/New/Room/Test/`, `TestRooms` x −2000, `RoomManager`'a kayıtlı): 1 koşu+zıplama (boşluk 6, 8), 2 dash (12 boşluk, 7 yüksek blok), 3 tırmanma (12 ve 16 yüksek duvar, wallbounce), 4 iki duvar arası baca + neutral jump duvarı, 5 alçak tavanlı çukur (hyper/super); mesafeler kullanıcının oynayıp onayına bağlı
+- [x] ~~**CM1: Kural listesi v2 taslağı** #code~~ (2026-12-10) - onaylandı ve `bozulmamali-davranislar.md`'ye işlendi: değişen D2, W1, W4, W5, H1, H2, SP5, G6, HY7; kalkan W6, H3, H4; yeni D5–D7, K1–K6, W10–W15, HY9–HY10. Kararlar: kancadan çıkış tek yerçekimi kuralı (16 Kasım kararı geri alındı, `feel-notlari.md`), tırmanırken kanca yine yok (W3), `ShortHopEnabled` varsayılan kapalı. Testler henüz eski kuralları ölçüyor (CM15), due 2026-12-10
+- [x] ~~**CM2: Fizik adımı 60 Hz ve girdi mandalı** #code~~ (2026-12-10) - `TimeManager` 1/60; `JumpBufferTimer` `FixedUpdate`'te düşüyor; adım sayısına bağlı tek ayar `SpiralBlockedSteps` (bırakıldı, 0.06 → 0.05 sn); mandal gerekmedi (basmalar okundukları `Update`'te tüketiliyor). Bulgu: 0.14 sn dash 60 Hz'de 9 adım sürüp 5.36 birim gidiyordu → `DashDuration` 0.14 → 0.15 (hız 35.7 → 33.3, mesafe 5) + `Dash_DurationIsWholeFixedSteps` sağlık testi; SB8'in 40 adım beklemesi 0.8 sn'ye çevrildi. Derleme temiz, EditMode 1209/1209, PlayMode 249/249. **His: dash gamepad ile denenmedi**, due 2026-12-10
+- [x] ~~**CM3: PlayerStatsSO Celeste bölümü** #code~~ (2026-12-10) - `CelesteReference` (Celeste px sabitleri, `ToUnits`) + `PlayerStatsSO` "Celeste Core" bölümü: `CelesteScale` (4/3.5) ve 37 alan, varsayılanlar Celeste/8 × ölçek, sağ tık *Celeste değerlerini uygula*; asset'e yazıldı. Henüz hiçbir durum okumuyor (davranış değişmedi). Silinen ölü alanlar: `MomentumDecay`, `WallJumpForce`; kullanılan eski alanlar kendi CM'sinde silinecek (plan §4). `CelesteReferenceTests` 4 test; EditMode 1213/1213, due 2026-12-10
+- [x] ~~**CM4: Koşu ve hava kontrolü** #code~~ (2026-12-10) - saf `RunMath` (EditMode testli), dijital `MoveX` (eşik 0.3), `RunAccel`/`RunReduce`, havada × `AirMult`, yere inişte hız korunur, due 2026-12-10 —  saf `RunMath` (`MoveX`, `Step`, `IsBraking`; `RunMathTests` 18 test), yer ve hava `NormalState`'te aynı kural, hyper inişinde hız korunur (HY7 testi v2'ye göre yeniden yazıldı); `MoveSpeed`, `AirAcceleration`, `AirDrag`, `AirControlMultiplier`, `AirOverspeedReduce` silindi (çiçek hız referansı ve launch pad gizmo'su yeni alanlara). Derleme temiz, EditMode 1231/1231, PlayMode 249/249. **His: gamepad ile denenmedi (CM7)**
+- [x] ~~**CM5: Sabit yükseklikli zıplama** #code~~ (2026-12-10) - saf `JumpMath`: 0.2 sn otomatik tutma, `Gravity` 128, yarım yerçekimi eşiği, `JumpHBoost`, `MaxFall`/hızlı düşüş; `ShortHopEnabled` anahtarı (varsayılan kapalı); ters yerçekimi aynalı, due 2026-12-11 —  saf `JumpMath` (`JumpMathTests` 9 test), `NormalState` tek yerçekimi kuralı + 12 adım tutma; tam zıplama 3.82 birim / tepeye 0.33 sn (60 Hz ayrık değer); `JumpHBoost` yerden ve coyote'ta; eski zıplama alanları silindi, tek kanca `SingleSwingGravity` 32 ile değişmedi; `AirEntryRulesTests` v2 H1/H2'ye göre yeniden yazıldı. Derleme temiz, boost'lu yüzeyde de tutma; G2b ve G10b test kurulumları yeni yerçekimine uyarlandı. EditMode 1236/1236, PlayMode 249/249. **His: gamepad ile denenmedi (CM7)**
+- [x] ~~**CM6: AirEntry sadeleştirme** #code~~ (2026-12-10) - bütün havaya girişlerde tek yerçekimi kuralı; profil yalnızca tutma + başlangıç hızı; `movement-core.md` tablosu taslak, due 2026-12-11 —  `IsJumping`, `BypassJumpGravity`, `EndEarlyGravityMultiplier` ve `boostedSurface` parametresi kalktı; `AirEntry.cs` ve `movement-core.md` tabloları tek kurala göre; `AirEntryTests` yeniden yazıldı. Davranış değişmedi (tek kural CM5'te geldi). Derleme temiz, EditMode 1234/1234, PlayMode 249/249
+- [x] ~~**CM8a: Dash 8 yön** #code~~ (2026-12-10) - D5: saf `DashDirection.Snap8` (45°'lik sektörler, eksenlere yapışma açısı `PlayerStatsSO`'da, EditMode testli), `DashState` ctor'u ham stick yerine bunu kullanır; hyper'ın çapraz aşağı kontrolü (`IsHyperDirection`) yuvarlanmış yönle çalışır, due 2026-12-11 —  `DashDirection.Snap8` (`DashDirectionTests` 19 test), `DashState` ctor'u bunu kullanır (yerden, havadan, duvardan dash'in hepsi), hyper yuvarlanmış yönle. Derleme temiz, EditMode 1253/1253, PlayMode 248/249 + HY1 açıları çapraz dilime alındı (35/45/55°) ve tek başına geçti. **His: yapışma açısı 30° gamepad ile denenmedi (CM7)**
+- [x] ~~**CM7: Koşu, zıplama, hava gamepad testi** #test~~ (2026-12-10) - durma/dönme keskin mi, zıplama tutarlı mı, kancadan çıkış ve yere iniş momentumu; `ShortHopEnabled` açık/kapalı karşılaştırma; 8 yön dash istemeden çaprazlıyor mu (CM8a); `feel-notlari.md`, due 2026-12-11 — geliştirici: "güzel hissettiriyor, kötü feedback yok"; `ShortHopEnabled` kapalı kaldı; asıl karar arkadaş testinde (CM19)
+- [x] ~~**CM8: Dash yeniden** #code~~ (2026-12-10) - (8 yön CM8a'da) yön donma bitince okunur, sonu hız 22.8 (yukarı ×0.75), 0.08 sn buffer, 0.1 sn yenileme beklemesi, due 2026-12-12 —  `DashState.EndVelocity` (`DashEndVelocityTests` 6 test), yön hit-stop sonunda okunur, `PlayerController.DashBufferTimer` (durumlar `WantsDash`), `DashRefillCooldown` (hyper muaf, yerde durunca bekleme sonunda yenilenir); `DashEndMomentumMultiplier` silindi. Derleme temiz, EditMode 1259/1259, PlayMode 235/249 → testler düzeltildi (`ApplyInputNow` dash buffer'ını yazar, D2 testi bekleme sonunu bekler), HyperRulesTests 14/14 + DashRulesTests 8/8. **His: denenmedi**
+- [x] ~~**CM9: Duvar kayması NormalState'e** #code~~ (2026-12-10) - süre sınırı yok, `WallSlideStartMax` → `MaxFall` 1.2 sn rampası (saf `WallSlideMath`); `WallSlidingState` silinir, titreşim bayrağa bağlanır, due 2026-12-12 — `WallSlideMath` + 3 EditMode testi, `NormalState.UpdateWallSlide`/`PerformWallJump`, duvar zıplaması `WallJumpHSpeed`+`JumpSpeed`+`WallJumpForceTime`; EditMode 1262/1262, WallRulesTests 16/16, GravityRulesTests 46/46. **His: denenmedi**
+- [x] ~~**CM10: ClimbState** #code~~ (2026-12-10) - iki bumper'dan herhangi biri, yukarı 6.4 / aşağı 11.4, maliyet bazlı dayanıklılık 110 (saf `ClimbStamina`), uyarı eşiği 20, tutunma kilitleri kalkar; `WallClimbingState` silinir, due 2026-12-12 — `WallClimbingState` → `ClimbState`, saf `ClimbMath` + 4 EditMode testi, havada yalnızca yükselmiyorken tutunma (kilitlerin yerine); EditMode 1266/1266, PlayMode Wall 16/16, Gravity 46/46 (G6b için kayarken yön dönünce dikey hız sıfırlanır), SwapBlock 15/15. **His: denenmedi**
+- [x] ~~**CM11: Tutunurken zıplama seçimi** #code~~ (2026-12-10) - stick duvardan uzak → duvar zıplaması (18.5, 0.16 sn zorunlu hareket), değilse tırmanma zıplaması (27.5); neutral jump; 0.2 sn içinde uzaklaşınca iade, due 2026-12-12 — `ClimbMath` (W5/W13/W14) + 3 EditMode testi, `AirEntry.WallBoost*`, `RefundWallStamina`, `ClimbVerticalJumpVelocity` kalktı; EditMode 1269/1269, PlayMode Wall 16/16, Gravity 46/46. **His: denenmedi**
+- [x] ~~**CM12: Climb hop** #code~~ (2026-12-10) - tepeye varınca otomatik sıçrama (yukarı 17.1, duvara 14.3), iptal edilebilir, ölüm katmanı kontrolü korunur; `LedgeClimbState` silinir, due 2026-12-13 — `ClimbState.ClimbHop` + `NormalState.ApplyHopWait` (Celeste hopWaitX), `ClimbMath.ShouldHop/HopWaitStep` + 2 EditMode testi, `ClimbHopForceTime` 0.2 eklendi, `LedgeClimbState` ve `LedgeClimb*` alanları silindi; W6 testleri W15'e, G6/G6c climb hop'a çevrildi; EditMode 1271/1271; ilk PlayMode'da hop 2 birimlik duvarı aştı → `ClimbHopForceTime` artık stick'i boş sayar (Celeste forceMoveX = 0, fren çalışır); Wall 16/16, Gravity 46/46. **His: denenmedi**
+- [x] ~~**CM16: Super ve wallbounce** #code~~ (2026-12-10) - yatay dash + zıplama → super (37); yukarı dash + duvar + zıplama → wallbounce (22.8 / 24.2, 0.25 sn); hyper değerleri yeni ölçeğe, due 2026-12-13 — `DashState.TrySuper/TryWallbounce` + saf yön/hız yardımcıları (9 EditMode testi), `AirEntry.Wallbounce` (kendi tutma süresi), `HyperSpeedX` 36 → 46.4; HY5b → HY9 testi, yeni HY10 testi; EditMode 1280/1280, PlayMode Hyper 15/15, Dash 8/8. **His: denenmedi**
+- [x] ~~**CM14: Animasyon, titreşim, hayalet protokolü** #code~~ (2026-12-10) - `PlayerAnimationController` silinen durumlar, MP anlık görüntü durum kodları + `RaceProtocol` sürümü, tutorial PlayMode testleri, due 2026-12-13 — animasyon/titreşim CM9–CM12'de bağlanmıştı (kayma bayrağı, `ClimbState`, kenar için ayrı animator parametresi yok); `RaceProtocol.Version` 8 → 9 (mesaj aynı, fizik farklı); EditMode 1280/1280, DashJarTutorialTests 4/4
+- [x] ~~**CM13: Dash ve duvar gamepad testi** #test~~ (2026-12-10) - 8 yön dash istemeden çaprazlıyor mu, tutunma/kayma/duvar zıplaması/climb hop, super/wallbounce, animasyonlar; `feel-notlari.md`, due 2026-12-13 — geliştirici kapattı: "zıplama hissi iyi", kendi testlerini kapattırdı; arkadaş testi CM19'da
+- [x] ~~**CM15: Kural testleri v2 ve his bütçesi testi** #code~~ (2026-12-10) - CM1 onaylı listeye göre PlayMode testleri; `PlayerStatsSanityTests` → tepeye süre, havada kalma, durma, dash mesafesi bantları; tam PlayMode koşusu, due 2026-12-14 — PlayMode D3, D5–D7 (`DashRulesTests`), K1–K6 (yeni `RunRulesTests`), W10–W14 (`WallRulesTests`); his bütçesi (tepeye süre, havada kalma, durma, dash mesafesi) `PlayerStatsSanityTests`'te; W6/H3/H4 testleri zaten yoktu; EditMode 1283/1283; tam PlayMode 268/271 → K2 (adım sayımı) ve W11 (açılan sınır) test hatası düzeltildi, SB1b tekrar koşuda geçti (0.03 birim payla aralıklı); RunRules 6/6, W11, SwapBlock 15/15
+- [x] ~~**CM17: 32 odayı yeni fizikle yeniden ölç** #code~~ (2026-12-10) - RP6 menüsüyle ulaşım yolları; artık geçilemeyen boşluk/duvar listesi (oda, geçiş, eksik mesafe); düzeltme ayrı `#level` task'ları, due 2026-12-14 — **2026-12-10: otomatik ölçüm yapılmadı, kullanıcı odaları oynayarak kontrol edecek** — geliştirici kendi oynama kontrolünü kapattırdı
+- [x] ~~**CM20: Hareket belgeleri** #code~~ (2026-12-10) - `movement-core.md` ve `wall-movement.md` yeniden yazılır, GDD hareket bölümü, `systems/README.md`, due 2026-12-14 — `movement-core.md` ve `wall-movement.md` şimdiki koda göre baştan yazıldı (geçmiş notları çıkarıldı, Celeste karşılıkları tabloda, testler ve test odası listelendi); GDD §5.1 bumper satırı, §5.2 temel hareket/duvar/his, §10 durum listesi; `systems/README.md` satırları; `AirEntry.cs` baş yorumundaki eski profil tablosu
+
+### Spiral kamerası: dönüş dairesini çerçevele (docs/spiral-kamera-plani.md; yaklaşım B, A şimdilik yok)
+
+- [x] ~~**SK1: Spiral kamera hesabı ve testleri** #code~~ (2026-12-07) - `Player/SpiralCameraMath.cs` (`FitCircleOrtho`, `MaxOrthoInBounds`, `TargetOrtho`, `Focus`, `ShrinkToFit`) + `SpiralCameraMathTests` 13/13 geçti, derleme temiz; henüz hiçbir yere bağlı değil (SK2). Commit yok
+- [x] ~~**SK2: Spiral kamerasını bağla ve belgele** #code~~ (2026-12-07) - `PlayerController.SpiralCameraAnchor/Radius`, `SwingingState.DriveSpiral`/`StopSpiralFeedback`, `CameraController.ComputeSpiralFraming`; köşe kontrolü yalnız kutu olmayan collider'da (bütün odalar `BoxCollider2D`). Derleme temiz, EditMode 1115/1115, PlayMode 243/243; `systems/camera.md` güncellendi. Gamepad testi SK3. Commit yok
+- [x] ~~**SK3: Spiral kamerası gamepad testi** #test~~ (2026-12-07) - geliştirici: "hissiyat güzel olmuş"; değerler 1.1 / 0.7 / 1.5 kaldı, A (genel öne bakış) şimdilik gerekmedi; `feel-notlari.md`
+
+### Pause merkez diski (docs/systems/pause.md)
+
+- [x] ~~**PD2: Oda diski gözle ve gamepad kontrolü** #test~~ - 1080p, 1440p ve 1280×800'de disk halkaya ortalı ve okunur mu, oda değişince numara doğru mu, giriş hareketi hissi
+
+- [x] ~~**PD1: Pause halkasının ortasına oda diski** #code~~ (2026-12-07) - `PauseMenuPanel.BuildDisc`: üç `UiArc` (gölge, çerçeve, dolgu) + iki TMP; numara `Room.IsCurrent` odanın `RoomId`'si, yoksa "--"; giriş yayı (340/20, ~%16 aşım), ilk varışta gölge çakılır; 2026-12-08 yazılar stilize: -7° eğim, "ROOM" ink etiket + kâğıt rengi Jost 11 px (mono okunmuyordu; soldan açılır), numara 42 px sıkı kırmızı + ink ekstrüzyon, büyükten çakılır; seçimde hafif tepme, kapanışta halkayla solar. Derleme temiz; Edit Mode'da geçici ek sahnede kamera görüntüsüyle bakıldı (kullanıcı sahnesine dokunulmadı); Play Mode, gerçek oda ve gamepad denenmedi (PD2). `pause.md`, `ui-motion.md` güncellendi. Commit yok. İlk tanım: mockup'taki gibi halkanın içinde açık renk disk (ink çerçeve + sert gölge, `UiThemeSO` denge değerleri), üstte küçük "ROOM", ortada büyük kırmızı oda numarası (`RoomManager` güncel odasının `Room.RoomId`'si); `PauseMenuPanel.BuildUi()`'de mevcut `UiArc`/`Center` yardımcılarıyla, yeni şekil bileşeni yok. Hareketli olmalı (`docs/systems/ui-motion.md` kontrol listesi): girişte dilimlerden önce/birlikte yay ile ölçeklenerek gelir, `UiSpring` yeniden kullanılır. Mockup'taki "DEATHS 07" satırı kapsam dışı: oyunda ölüm sayacı yok. `pause.md` güncellenir, due 2026-12-13
+
+- [x] ~~**GA2: Dipte davranış ve belge** #code~~ (2026-12-09) - `ClockPulseSettingsSO.bottomTickEvery` (2, asset'e yazıldı); `ClockRangePulse.Silenced` iken her 2. tikte dalga (`ClockPulseMath.BottomTickEmits`, sayaç `Silenced` değişince sıfırlanır), yalnız güvenli yarıçap `minSafeRadius` üstündeyse, asitteki saat dalgasız. `grapple.md` "Saat node'u" ve `hazards.md` "Batan saat" (GA1 dahil, tunable tablosu, bilinen sınırlar), iki dosyada "Son kod doğrulaması" 2026-12-09. Compile temiz, `ClockPulseMathTests` 35/35 (+7 `BottomTickEmits`). Oda 27 (id 106) Play kontrolü 2026-12-11: dipte GrandfatherA/GothicWood/Alarm 3,29/3,79/4,29 yarıçapla 2 tikte bir dalga, asitteki 5 saatte dalga yok. Commit yok
+- [x] ~~**GA1: Güvenli yarıçap ve dalga** #code~~ (2026-12-09) - `ClockAcidMath.SafeGrabRadius` (+3 test), `ClockAcidSink.TryGetDeathTop` (asidin `DeathZone` collider üstü), `ClockRangePulse` her karede güvenli yarıçapı `_Radius`'a yazar, `minSafeRadius` (0,3) altında dalga yok; `ClockPulseSettingsSO` `minSafeRadius` 0,3 / `playerHalfHeightFallback` 0,5 (asset'e yazıldı). Compile temiz, `ClockAcidMathTests` 17/17, `ClockPulseMathTests` 28/28. Oda 27 (id 106) Play kontrolü 2026-12-11: iniş başında dalga 10, GrandfatherA inerken 6,1. Commit yok
 - [x] ~~**KV3: Kamçı dalgası ve yutkunma şişkinliği** #code~~ (2026-12-07) - tutunma/bırakma/gevşekten gerilmede koşan S dalgası (kol başına 3), tutunma ve bırakmada yumru (dış çizgi aynı eğri); değerler `ArmVisualSettingsSO` "Olaylar". `ArmShapeMathTests` 40/40, PlayMode 249/249. Gamepad testi KV4. Commit yok
 - [x] ~~**KV2: Sürüklenme yayı ve çift kancada gevşek kol** #code~~ (2026-12-07) - `PlayerController.ArmRopeLength` (`DualSwingingState` yazar), gevşek kol sarkması (planda olmayan tavan `SlackSagMax` 1.8), gevşekten gerilme algısı. Fizik aynı. PlayMode 249/249. Commit yok
 - [x] ~~**KV1: Kol örnekleme ve gerilim sarkması** #code~~ (2026-12-07) - tutunan kol düz çizgi + dik kayma; tek kanca yerçekimi `|Gravity|` (plan `SwingGravity` diyordu, sarkaç onu kullanmıyor), `grapple.md`. `ArmShapeMathTests` 40/40, PlayMode 249/249. Oyunda gözle bakılmadı (KV4). Commit yok

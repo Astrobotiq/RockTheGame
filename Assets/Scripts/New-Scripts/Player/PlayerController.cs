@@ -211,8 +211,9 @@ namespace New_Scripts.Player
 
             PlayerRigidbody.bodyType = RigidbodyType2D.Kinematic;
             if (!TryGetComponent(out _gravityTracker)) _gravityTracker = gameObject.AddComponent<GravityZoneTracker>();
-            CurrentWallStamina = Stats.MaxWallStamina;
+            CurrentWallStamina = Stats.ClimbMaxStamina;
             ResetWallSlideTime();
+            SwingGear.Configure(Stats.SwingGearScales, Stats.SwingGearDefault);
 
             TransitionToState(new NormalState(this, Vector2.zero, AirEntry.Fall()));
         }
@@ -235,11 +236,11 @@ namespace New_Scripts.Player
         {
             if (_isRespawning || New_Scripts.Pause.PauseManager.BlocksGameplay) return;
 
-            // Hit-stop sırasında basılan zıplama kaybolmaz ve donma boyunca azalmaz.
+            // Hit-stop sırasında basılan zıplama kaybolmaz; buffer fizik adımında azalır, donma boyunca azalmaz.
             if (Input.IsJumpPressed)
                 JumpBufferTimer = Stats.JumpBufferDuration;
-            else if (!_isPaused && JumpBufferTimer > 0f)
-                JumpBufferTimer -= Time.deltaTime;
+            if (Input.IsDashPressed)
+                DashBufferTimer = Stats.DashBufferTime;
 
             if (_isPaused) return;
 
@@ -252,6 +253,14 @@ namespace New_Scripts.Player
         private void FixedUpdate()
         {
             if (_isPaused) return;
+
+            // Bu adımdaki durum mantığı buffer'ı hâlâ görür; süre kare hızından bağımsız.
+            if (JumpBufferTimer > 0f)
+                JumpBufferTimer = Mathf.Max(0f, JumpBufferTimer - Time.fixedDeltaTime);
+            if (DashBufferTimer > 0f)
+                DashBufferTimer = Mathf.Max(0f, DashBufferTimer - Time.fixedDeltaTime);
+            if (_dashRefillCooldownTimer > 0f)
+                _dashRefillCooldownTimer = Mathf.Max(0f, _dashRefillCooldownTimer - Time.fixedDeltaTime);
 
             _gravityTracker.Refresh();
             RefreshMovingAnchors();
@@ -285,6 +294,39 @@ namespace New_Scripts.Player
         public bool TryCastGrapple(Vector2 direction, out Vector2 hitPoint, out Transform node)
         {
             return nodeDetector.TryFindBestNode(direction, PlayerRigidbody.position, out hitPoint, out node);
+        }
+
+        /// <summary>Kanca atışının sonucu (<see cref="CastArm"/>).</summary>
+        public enum ArmCastResult
+        {
+            /// <summary>Node bulunamadı, hiçbir şey olmadı.</summary>
+            Miss,
+            /// <summary>Öbür kol boştu: kol tek kanca olarak bağlandı.</summary>
+            Single,
+            /// <summary>İki kol da bağlı: başka node'lar ya da aynı node ve sapan hakkı yok (L4). Çağıran çift kancaya geçer.</summary>
+            Dual,
+            /// <summary>Öbür kolun node'u ve sapan hakkı var: bu kol bağlandı, çağıran sapana geçer (L1).</summary>
+            Sling
+        }
+
+        /// <summary>
+        /// Kolu stick yönündeki node'a atar. Öbür kolun node'una denk gelirse ve hak varsa sapan; hak yoksa ya da
+        /// başka node'sa çift kanca (L4).
+        /// </summary>
+        public ArmCastResult CastArm(ActiveArm arm, Vector2 aimStick)
+        {
+            if (!TryCastGrapple(aimStick, out Vector2 hitPoint, out Transform node)) return ArmCastResult.Miss;
+
+            Vector2? other = arm == ActiveArm.Left ? RightAnchor : LeftAnchor;
+            ArmCastResult result = ArmCastResult.Single;
+            if (other.HasValue)
+            {
+                bool sameNode = Vector2.Distance(hitPoint, other.Value) < Stats.NodeCoincidenceThreshold;
+                result = sameNode && CanSlingshot ? ArmCastResult.Sling : ArmCastResult.Dual;
+            }
+
+            AttachAnchor(arm, hitPoint, node);
+            return result;
         }
 
         /// <summary>Kolu bir node'a bağlar: anchor her fizik adımında node'un konumunu izler.</summary>
@@ -415,12 +457,6 @@ namespace New_Scripts.Player
             return delta;
         }
 
-        public bool CheckNodeCoincidence()
-        {
-            if (!LeftAnchor.HasValue || !RightAnchor.HasValue) return false;
-            return Vector2.Distance(LeftAnchor.Value, RightAnchor.Value) < Stats.NodeCoincidenceThreshold;
-        }
-
         public void NotifyImpact(Vector3 velocity)
         {
             OnHighImpact?.Invoke(velocity);
@@ -442,6 +478,28 @@ namespace New_Scripts.Player
         {
             ColorController.SetDashExhausted();
             HasDashCharge = false;
+            ConsumeDashBuffer();
+            _dashRefillCooldownTimer = Stats.DashRefillCooldown;
+        }
+
+        /// <summary>D7: dash basışı DashBufferTime boyunca saklanır (hak yokken ya da hit-stop'ta basılan dash kaybolmaz).
+        /// Fizik adımında azalır, donma boyunca azalmaz.</summary>
+        public float DashBufferTimer { get; private set; }
+
+        /// <summary>Dash basışı bekliyor ve hak var: durumlar dash'e geçer.</summary>
+        public bool WantsDash => DashBufferTimer > 0f && HasDashCharge;
+
+        public void ConsumeDashBuffer() => DashBufferTimer = 0f;
+
+        // D2: dash başladıktan sonra bu süre içinde yere değmek hakkı yenilemez.
+        private float _dashRefillCooldownTimer;
+
+        /// <summary>Yerde dururken bekleme bitince hak yenilenir (Celeste: yerdeyken her kare). NormalState yerde çağırır.</summary>
+        public void RefillDashOnGround()
+        {
+            if (HasDashCharge || _dashRefillCooldownTimer > 0f) return;
+            ResetDash();
+            ColorController.ResetBodyColor();
         }
 
         public void ResetSlingshot()
@@ -459,13 +517,16 @@ namespace New_Scripts.Player
             CanSlingshot = false;
         }
 
-        /// <summary>Yere iniş yenilemesi. Sıra D2/L2/W2'ye bağlı; NormalState.OnLand ve hyper (DashState) ortak kullanır.</summary>
-        public void RefillOnLand()
+        /// <summary>Yere iniş yenilemesi. Sıra D2/L2/W2'ye bağlı; NormalState.OnLand ve hyper (DashState) ortak kullanır.
+        /// Dash hakkı DashRefillCooldown içinde yenilenmez (D2); hyper kendi kuralıyla bunu atlar.</summary>
+        public void RefillOnLand(bool ignoreDashCooldown = false)
         {
-            ResetDash();
+            bool refillDash = ignoreDashCooldown || _dashRefillCooldownTimer <= 0f;
+            if (refillDash) ResetDash();
             ResetSlingshot();
             RefillWallStamina();
             ColorController.ResetAllColors();
+            if (!refillDash) ColorController.SetDashExhausted();
             ResetWallSlideTime();
         }
 
@@ -490,12 +551,20 @@ namespace New_Scripts.Player
                 CanWallClimb = false;
             }
 
-            UIController.UpdateStamina(CurrentWallStamina, Stats.MaxWallStamina, Stats.StaminaWarningThreshold);
+            UIController.UpdateStamina(CurrentWallStamina, Stats.ClimbMaxStamina, Stats.ClimbTiredThreshold);
+        }
+
+        /// <summary>W14: tırmanma zıplamasının bedelini geri verir (en fazla ClimbMaxStamina). W2: bu bir dolum sayılmaz.</summary>
+        public void RefundWallStamina(float amount)
+        {
+            CurrentWallStamina = Mathf.Min(Stats.ClimbMaxStamina, CurrentWallStamina + amount);
+            if (CurrentWallStamina > 0f) CanWallClimb = true;
+            UIController.UpdateStamina(CurrentWallStamina, Stats.ClimbMaxStamina, Stats.ClimbTiredThreshold);
         }
 
         public void RefillWallStamina()
         {
-            CurrentWallStamina = Stats.MaxWallStamina;
+            CurrentWallStamina = Stats.ClimbMaxStamina;
             CanWallClimb = true;
             UIController.RefillAndHideStaminaBar();
         }
@@ -523,8 +592,10 @@ namespace New_Scripts.Player
         public void OnStartRespawn(){
             _isPaused = true;
             _isRespawning = true;
-            // Ölüm hit-stop'unda yazılan zıplama doğunca zıplatmasın.
+            // Ölüm hit-stop'unda yazılan zıplama ya da dash doğunca tetiklenmesin.
             ConsumeJumpBuffer();
+            ConsumeDashBuffer();
+            _dashRefillCooldownTimer = 0f;
             Velocity = Vector2.zero;
             LeftAnchor = null;
             RightAnchor = null;
@@ -556,15 +627,19 @@ namespace New_Scripts.Player
 
         public float CurrentWallSlideTime { get; private set; }
 
+        /// <summary>Kayma süresi (W11): dolu iken kayma en yavaş, bitince düşüş normal. Yere iniş, tutunma, launch pad, respawn doldurur.</summary>
         public void ResetWallSlideTime()
         {
-            CurrentWallSlideTime = Stats.MaxWallSlideTime;
+            CurrentWallSlideTime = Stats.WallSlideTime;
         }
 
         public void ConsumeWallSlideTime(float amount)
         {
-            CurrentWallSlideTime -= amount;
+            CurrentWallSlideTime = Mathf.Max(0f, CurrentWallSlideTime - amount);
         }
+
+        /// <summary>Duvarda kayıyor mu (animasyon, hayalet, kendine karşı yarış).</summary>
+        public bool IsWallSliding => CurrentState is NormalState { IsWallSliding: true };
         
         private Vector2 _preTransitionVelocity;
 
@@ -579,8 +654,9 @@ namespace New_Scripts.Player
             switch (direction)
             {
                 case TransitionDirection.Up:
+                    // Yukarı geçişte tam zıplama (tutmalı) verilir: odanın kenarından yukarı çıkılsın.
                     TransitionToState(new NormalState(this,
-                        new Vector2(_preTransitionVelocity.x, Stats.JumpVelocity), AirEntry.Fall()));
+                        new Vector2(_preTransitionVelocity.x, Stats.JumpSpeed), AirEntry.RoomTransitionUp()));
                     break;
 
                 case TransitionDirection.Right:
@@ -612,7 +688,6 @@ namespace New_Scripts.Player
         }
 
         public LedgeDetectionResult LatestLedgeResult { get; set; }
-        public float LedgeHoldTimerProgress { get; set; }
 
         /// <summary>
         /// wallDirection (-1/1) yonunde, collider kenari ile duvar arasindaki bosluk
@@ -702,7 +777,8 @@ namespace New_Scripts.Player
             if (lowerTouched && upperEmpty)
             {
                 float wallX = lowerHit.point.x;
-                float targetX = wallX + wallDirection * (bounds.extents.x + Stats.LedgeClimbSafetyOffset);
+                // Üstteki iniş yerinin boş ve güvenli olduğunu sınamak için hedef kutu (W15).
+                float targetX = wallX + wallDirection * (bounds.extents.x + 0.05f);
                 float startY = bounds.center.y + (bounds.extents.y + 0.5f) * g;
                 result.VerticalRayStart = new Vector2(targetX, startY);
 
@@ -784,7 +860,6 @@ namespace New_Scripts.Player
                     Gizmos.color = Color.magenta;
                     Gizmos.DrawWireCube(ledge.ClimbTarget, PlayerCollider.bounds.size);
 
-                    debugText += $"\nLedge Hold: {LedgeHoldTimerProgress:F2}s / {Stats.LedgeClimbHoldTime:F2}s";
                 }
             }
 

@@ -565,18 +565,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Collectable-Pineaplle-Part (5)
       objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Size.x
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Size.y
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8532671065034387207, guid: 94f7e453a63040f4ca8494e37f7e54b2, type: 3}
-      propertyPath: m_Offset.y
-      value: -0.01
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -727,95 +715,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7314065814920303393, guid: 9657fc82e26525744be7a45f18240fca, type: 3}
   m_PrefabInstance: {fileID: 3706276501913141109}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &3887548929683803083
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 4804407639494839584}
-    m_Modifications:
-    - target: {fileID: 2706359184258430244, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_Name
-      value: RoomTransition (1)
-      objectReference: {fileID: 0}
-    - target: {fileID: 6038450317638985937, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: overrideCameraSize
-      value: 14
-      objectReference: {fileID: 0}
-    - target: {fileID: 6038450317638985937, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: overrideDynamicZoom
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7624471393376384926, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_Size.x
-      value: 0.8
-      objectReference: {fileID: 0}
-    - target: {fileID: 7624471393376384926, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_Size.y
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -72.48
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -5.02
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
---- !u!4 &5271440768870499305 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 8995010432763234338, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-  m_PrefabInstance: {fileID: 3887548929683803083}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &7367813904291308314 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6038450317638985937, guid: ac2005653f6a34e4db1d9d67d8062fc4, type: 3}
-  m_PrefabInstance: {fileID: 3887548929683803083}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f8c12fe4c861489bafda1c5239b4ed29, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RoomTransitionTrigger
 --- !u!1001 &4517592338900367827
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -74609,10 +74508,6 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
-      propertyPath: 'triggers.Array.data[1]'
-      value: 
-      objectReference: {fileID: 7367813904291308314}
-    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: neighborRooms.Array.size
       value: 1
       objectReference: {fileID: 0}
@@ -74633,9 +74528,6 @@ PrefabInstance:
     - {fileID: 1832784332467472786, guid: c94ae89842712794f982969789550b43, type: 3}
     - {fileID: 3388056039873115895, guid: c94ae89842712794f982969789550b43, type: 3}
     m_AddedGameObjects:
-    - targetCorrespondingSourceObject: {fileID: 342547967484541846, guid: c94ae89842712794f982969789550b43, type: 3}
-      insertIndex: 1
-      addedObject: {fileID: 5271440768870499305}
     - targetCorrespondingSourceObject: {fileID: 5748724697517625441, guid: c94ae89842712794f982969789550b43, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7735212769429840354}
@@ -74659,11 +74551,6 @@ PrefabInstance:
 --- !u!4 &696866498303256279 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5748724697517625441, guid: c94ae89842712794f982969789550b43, type: 3}
-  m_PrefabInstance: {fileID: 5074526283513329334}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &4804407639494839584 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 342547967484541846, guid: c94ae89842712794f982969789550b43, type: 3}
   m_PrefabInstance: {fileID: 5074526283513329334}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5307086084572009364

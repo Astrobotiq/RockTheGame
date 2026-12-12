@@ -6,19 +6,15 @@ using UnityEngine;
 namespace RockTheGame.Tests.EditMode
 {
     /// <summary>
-    /// AirEntry fabrikaları, taşınmadan önceki AirborneState parametre kombinasyonlarını birebir üretmeli
-    /// (yer-hava-birlestirme-plani.md Aşama 1: davranış değişmez).
+    /// AirEntry fabrikalarının parametreleri. Yerçekimi bütün profillerde aynı (H2, CM6): profiller yalnızca tutma,
+    /// kilitler, coyote ve taşıma hızında ayrılır.
     /// </summary>
     public class AirEntryTests
     {
-        private static void AssertEntry(AirEntry e, bool isJumping, bool bypass = false, float endEarly = 1f,
-            float grapple = 0f, float wallClimb = 0f, float coyote = 0f, float horizontal = 0f, Vector2 carried = default, bool variable = false)
+        private static void AssertEntry(AirEntry e, float grapple = 0f, float coyote = 0f,
+            float horizontal = 0f, Vector2 carried = default, bool variable = false)
         {
-            Assert.AreEqual(isJumping, e.IsJumping, "IsJumping");
-            Assert.AreEqual(bypass, e.BypassJumpGravity, "BypassJumpGravity");
-            Assert.AreEqual(endEarly, e.EndEarlyGravityMultiplier, "EndEarlyGravityMultiplier");
             Assert.AreEqual(grapple, e.GrappleLockout, "GrappleLockout");
-            Assert.AreEqual(wallClimb, e.WallClimbLockout, "WallClimbLockout");
             Assert.AreEqual(coyote, e.Coyote, "Coyote");
             Assert.AreEqual(horizontal, e.HorizontalLockout, "HorizontalLockout");
             Assert.AreEqual(carried, e.CarriedVelocity, "CarriedVelocity");
@@ -26,76 +22,61 @@ namespace RockTheGame.Tests.EditMode
         }
 
         [Test]
-        public void Jump_PlainAndBoosted()
-        {
-            AssertEntry(AirEntry.Jump(false), true, variable: true);
-            AssertEntry(AirEntry.Jump(true), true, bypass: true, endEarly: 0.5f);
-        }
-
-        [Test]
-        public void WalkOff_FullRuleWithCoyote()
-        {
-            AssertEntry(AirEntry.WalkOff(0.1f), true, coyote: 0.1f);
-        }
-
-        [Test]
-        public void WallJump_HorizontalLockoutAndCarry()
+        public void PlayerJumps_HoldTheJump()
         {
             var carried = new Vector2(2f, 1f);
-            AssertEntry(AirEntry.WallJump(0.15f, false, carried), true, horizontal: 0.15f, carried: carried, variable: true);
-            AssertEntry(AirEntry.WallJump(0.15f, true, Vector2.zero), true, bypass: true, endEarly: 0.5f, horizontal: 0.15f);
+            AssertEntry(AirEntry.Jump(), variable: true);
+            AssertEntry(AirEntry.WallJump(0.15f, carried), horizontal: 0.15f, carried: carried, variable: true);
+            AssertEntry(AirEntry.ClimbJump(carried), carried: carried, variable: true);
+            var boosted = AirEntry.ClimbJump(carried, -1, 0.2f);
+            Assert.AreEqual(-1, boosted.WallBoostDirection);
+            Assert.AreEqual(0.2f, boosted.WallBoostTime, 1e-6f);
+            Assert.AreEqual(0f, AirEntry.ClimbJump(carried, 0, 0.2f).WallBoostTime, "yön yoksa pencere yok");
+            AssertEntry(AirEntry.Hyper(), variable: true);
         }
 
         [Test]
-        public void ClimbJump_WallClimbLockoutAndCarry()
+        public void WalkOff_CoyoteOnly()
         {
-            var carried = new Vector2(0f, 3f);
-            AssertEntry(AirEntry.ClimbJump(false, carried), true, wallClimb: 0.2f, carried: carried, variable: true);
-            AssertEntry(AirEntry.ClimbJump(true, Vector2.zero), true, bypass: true, endEarly: 0.5f, wallClimb: 0.2f);
+            AssertEntry(AirEntry.WalkOff(0.1f), coyote: 0.1f);
         }
 
         [Test]
-        public void HookExits_AndLaunchPad_BypassJumpGravity()
+        public void HookExits_LaunchPad_Falls_NoHold()
         {
-            AssertEntry(AirEntry.SwingRelease(), true, bypass: true);
-            AssertEntry(AirEntry.LaunchPad(), true, bypass: true);
-            AssertEntry(AirEntry.SlingshotLaunch(0.25f), true, bypass: true, grapple: 0.25f);
-        }
-
-        [Test]
-        public void Fall_AndWallDrop_ConstantGravity()
-        {
-            AssertEntry(AirEntry.Fall(), false);
+            AssertEntry(AirEntry.SwingRelease());
+            AssertEntry(AirEntry.LaunchPad());
+            AssertEntry(AirEntry.SlingshotLaunch(0.25f), grapple: 0.25f);
+            AssertEntry(AirEntry.Fall());
             var carried = new Vector2(1f, -1f);
-            AssertEntry(AirEntry.WallDrop(carried), false, carried: carried);
-            AssertEntry(AirEntry.WallDrop(carried, 0.2f), false, wallClimb: 0.2f, carried: carried);
+            AssertEntry(AirEntry.WallDrop(carried), carried: carried);
+            AssertEntry(AirEntry.WallDrop(carried), carried: carried);
         }
 
         [Test]
-        public void Hyper_SameAsGroundJump_WithHyperFlag()
+        public void SpiralRelease_CarriesBrakeHold()
         {
-            AssertEntry(AirEntry.Hyper(), true, variable: true);
+            var e = AirEntry.SpiralRelease(new Vector2(1f, 0f), 0.5f, 0.45f);
+            Assert.AreEqual(0.45f, e.AirBrakeHoldTime);
+            Assert.AreEqual(0.5f, e.CarriedDecayTime);
+            Assert.IsFalse(e.VariableJump);
+        }
+
+        [Test]
+        public void OnlyHyperIsHyper()
+        {
             Assert.IsTrue(AirEntry.Hyper().IsHyper);
-            Assert.IsFalse(AirEntry.Jump(false).IsHyper);
+            Assert.IsFalse(AirEntry.Jump().IsHyper);
             Assert.IsFalse(AirEntry.Fall().IsHyper);
         }
 
-        [TestCase(16f, 32f, 0.2f)]
-        [TestCase(15f, 32f, 0.2f)]
-        [TestCase(12f, 50f, 0.1f)]
-        public void HoldJumpSpeed_ReachesSameApexHeight(float v0, float g, float t)
-        {
-            float v = PlayerStatsSO.HoldJumpSpeed(v0, g, t);
-            float heldHeight = v * t + v * v / (2f * g);
-            Assert.Less(v, v0);
-            Assert.AreEqual(v0 * v0 / (2f * g), heldHeight, 1e-3f);
-        }
-
         [Test]
-        public void HoldJumpSpeed_NoHoldOrNoUpwardSpeed_Unchanged()
+        public void RoomTransitionUp_IsAutoJump_OthersNot()
         {
-            Assert.AreEqual(16f, PlayerStatsSO.HoldJumpSpeed(16f, 32f, 0f));
-            Assert.AreEqual(-2f, PlayerStatsSO.HoldJumpSpeed(-2f, 32f, 0.2f));
+            Assert.IsTrue(AirEntry.RoomTransitionUp().AutoJump);
+            Assert.IsTrue(AirEntry.RoomTransitionUp().VariableJump);
+            Assert.IsFalse(AirEntry.Jump().AutoJump);
+            Assert.IsFalse(AirEntry.Fall().AutoJump);
         }
     }
 }

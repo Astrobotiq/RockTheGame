@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oda Geçişi Rehberi</title>
+<style>
+  :root { --paper:#f2ecdf; --ink:#171512; --card:#fffaf0; --blue:#2343c8; --red:#d8341f; --yellow:#f2b705; --green:#1f8a4c; --cyan:#1797b8; --orange:#e8740c; --mute:#6b655a; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#171512; --ink:#f2ecdf; --card:#221f1a; --blue:#7d95ff; --red:#ff6a55; --yellow:#ffc933; --green:#4ec27f; --cyan:#4fc4e3; --orange:#ff9a3d; --mute:#a59e90; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 "Segoe UI",system-ui,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:clamp(34px,7vw,64px); line-height:1; margin:0; text-transform:uppercase; letter-spacing:-.02em; }
+  h2 { font-size:22px; text-transform:uppercase; margin:56px 0 16px; padding-bottom:8px; border-bottom:5px solid var(--ink); }
+  h2 b { display:inline-block; background:var(--ink); color:var(--paper); padding:0 10px; margin-right:10px; }
+  .lead { font-size:19px; max-width:40em; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); }
+  .card { background:var(--card); border:3px solid var(--ink); padding:14px; box-shadow:6px 6px 0 var(--ink); }
+  .card h3 { margin:8px 0 4px; font-size:17px; }
+  .card p { margin:4px 0; }
+  .num { font-size:44px; font-weight:800; line-height:1; color:var(--blue); }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font:700 13px "Segoe UI",system-ui,sans-serif; fill:var(--ink); }
+  .room { fill:none; stroke:var(--cyan); stroke-width:3; }
+  .cur { fill:var(--cyan); fill-opacity:.14; }
+  .dot { fill:var(--blue); stroke:var(--ink); stroke-width:2; }
+  .path { fill:none; stroke:var(--ink); stroke-width:2; stroke-dasharray:5 4; }
+  code { background:var(--card); border:1px solid var(--mute); padding:0 5px; font-size:14px; }
+  .menu { display:inline-block; background:var(--blue); color:#fff; padding:2px 10px; font-weight:700; }
+  table { border-collapse:collapse; width:100%; background:var(--card); border:3px solid var(--ink); }
+  th,td { border:1px solid var(--ink); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--ink); color:var(--paper); }
+  .wrap { overflow-x:auto; }
+  .sw { display:inline-block; width:14px; height:14px; margin-right:6px; vertical-align:-2px; border:2px solid var(--ink); }
+  .warn { border-left:10px solid var(--yellow); background:var(--card); padding:10px 14px; margin:16px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Oda geçişi<br>nasıl kullanılır</h1>
+<p class="lead">Kapı tetikleyicisi yok, komşu listesi yok. <strong>Odayı koy, sınır kutusunu çiz.</strong> Kim kime komşu, hangi yöne geçildiği ve hangi checkpoint'in açılacağı kutulardan hesaplanır.</p>
+
+<h2><b>1</b>Yeni oda: üç adım</h2>
+<div class="grid">
+  <div class="card"><div class="num">1</div><h3>Odayı koy</h3><p>Oda prefab'ını sahneye yerleştir. <code>Room</code> bileşenindeki <code>roomId</code> numarasını elle ver.</p></div>
+  <div class="card"><div class="num">2</div><h3>Kutuyu çiz</h3><p>Odanın <code>BoxCollider2D</code> sınırını komşusuna değecek şekilde ayarla. Kameranın göreceği alan da budur.</p></div>
+  <div class="card"><div class="num">3</div><h3>Denetle</h3><p><span class="menu">Rock The Game › Oda bağlantılarını denetle</span></p><p>Uyarı yoksa bitti.</p></div>
+</div>
+
+<h2><b>2</b>Kim komşu sayılır</h2>
+<div class="grid">
+  <div class="card">
+    <svg viewBox="0 0 240 130" role="img" aria-label="Kutular bitişik ya da az çakışık">
+      <rect class="room" x="20" y="30" width="100" height="70"/><rect class="room" x="114" y="30" width="100" height="70"/>
+      <text x="70" y="20">bitişik / az çakışık</text><text x="104" y="122" style="fill:var(--green)">✓ komşu</text>
+    </svg>
+    <p>Dikişte 1–2 birim çakışma normal. 0,5 birime kadar boşluk da sayılır.</p>
+  </div>
+  <div class="card">
+    <svg viewBox="0 0 240 130" role="img" aria-label="Arada boşluk olan kutular">
+      <rect class="room" x="10" y="30" width="95" height="70"/><rect class="room" x="135" y="30" width="95" height="70"/>
+      <path class="path" d="M105 65H135"/><text x="84" y="20">boşluk &gt; 0,5</text><text x="85" y="122" style="fill:var(--red)">✗ geçiş yok</text>
+    </svg>
+    <p>Oyuncu ne geçer ne ölür; oda aynı kalır. (19↔20 böyle kopmuştu.)</p>
+  </div>
+  <div class="card">
+    <svg viewBox="0 0 240 130" role="img" aria-label="Yalnız köşeden değen kutular">
+      <rect class="room" x="30" y="55" width="90" height="50"/><rect class="room" x="120" y="5" width="90" height="50"/>
+      <circle cx="120" cy="55" r="6" fill="var(--red)"/><text x="75" y="124" style="fill:var(--red)">✗ yalnız köşe</text>
+    </svg>
+    <p>Köşeden değmek komşuluk değildir; ortak bir kenar parçası gerekir.</p>
+  </div>
+</div>
+
+<h2><b>3</b>Geçiş ne zaman olur</h2>
+<div class="card">
+  <svg viewBox="0 0 600 190" role="img" aria-label="Oyuncu güncel odadan çıkıp komşuya girince geçiş olur">
+    <rect class="room cur" x="40" y="40" width="270" height="120"/><rect class="room" x="280" y="40" width="270" height="120"/>
+    <text x="50" y="30">güncel oda</text><text x="470" y="30">komşu</text>
+    <path class="path" d="M110 115H430"/>
+    <circle class="dot" cx="130" cy="115" r="11"/><circle class="dot" cx="295" cy="115" r="11"/><circle class="dot" cx="370" cy="115" r="11"/>
+    <text x="115" y="145">A</text><text x="290" y="145">B</text><text x="365" y="145">C</text>
+    <text x="40" y="182">A, B: güncel odanın içinde → hiçbir şey olmaz. C: dışına çıktı ve komşunun içinde → geçiş.</text>
+  </svg>
+  <p>Dikişte ileri geri sallanmak geçişi titretmez: güncel kutunun içindeyken başka oda aranmaz.</p>
+  <p><strong>Üstü açık oda:</strong> yukarıda oda yoksa slingshot ile fırlayıp geri düşmek serbest. Ölüm yalnızca diken ve asitten gelir.</p>
+  <p><strong>Checkpoint:</strong> yeni odada girişe en yakın checkpoint açılır. Odada yoksa respawn noktası değişmez.</p>
+</div>
+
+<h2><b>4</b>İstisnalar: çıkış işareti</h2>
+<p>Varsayılan kural: duvarla kapanmamış her kenar <strong>iki yönlü</strong> çıkıştır. Bunu değiştirmek istediğin yere işaret koy.</p>
+<div class="grid">
+  <div class="card">
+    <svg viewBox="0 0 240 120" role="img" aria-label="Wall işareti görünmez duvar">
+      <rect class="room cur" x="10" y="15" width="150" height="90"/><rect x="152" y="15" width="18" height="90" fill="var(--red)" fill-opacity=".5" stroke="var(--red)" stroke-width="3"/>
+      <circle class="dot" cx="135" cy="80" r="11"/><path class="path" d="M70 80H120"/>
+    </svg>
+    <h3><span class="sw" style="background:var(--red)"></span>Wall: görünmez duvar</h3>
+    <p>Oyuncuyu durdurur, tırmanılmaz. Tek yönlü geçiş için kullan. Duvar ya da tavan olarak koy, üstüne basılacak zemin yapma.</p>
+  </div>
+  <div class="card">
+    <svg viewBox="0 0 240 120" role="img" aria-label="NoTransition işareti geçişi engeller">
+      <rect class="room cur" x="40" y="55" width="160" height="55"/><rect x="40" y="8" width="160" height="50" fill="var(--orange)" fill-opacity=".3" stroke="var(--orange)" stroke-width="3"/>
+      <path class="path" d="M70 95Q120 0 170 95"/><circle class="dot" cx="120" cy="47" r="10"/>
+    </svg>
+    <h3><span class="sw" style="background:var(--orange)"></span>NoTransition: geçiş yok</h3>
+    <p>Duvar olmaz; oyuncu uçup geri düşer. Üstte oda olduğu halde oraya geçilmesin istiyorsan.</p>
+  </div>
+  <div class="card">
+    <svg viewBox="0 0 240 120" role="img" aria-label="ToRoom işareti hedef odayı seçer">
+      <rect class="room cur" x="10" y="30" width="110" height="70"/><rect class="room" x="115" y="5" width="110" height="55"/><rect class="room" x="115" y="65" width="110" height="50"/>
+      <rect x="105" y="50" width="32" height="34" fill="var(--green)" fill-opacity=".35" stroke="var(--green)" stroke-width="3"/>
+      <path d="M122 67L175 35" stroke="var(--green)" stroke-width="4"/><text x="172" y="30">3</text><text x="172" y="100">2</text>
+    </svg>
+    <h3><span class="sw" style="background:var(--green)"></span>ToRoom: şu odaya</h3>
+    <p>Aynı yere bakan ya da çakışan odalarda hedefi sen seç.</p>
+  </div>
+</div>
+<div class="card" style="margin-top:20px">
+  <h3>İşaret nasıl eklenir</h3>
+  <ol>
+    <li><strong>Çıkılan</strong> odanın altında boş bir obje aç.</li>
+    <li><code>Room Exit Marker</code> bileşenini ekle (kutu collider'ı kendisi gelir).</li>
+    <li><code>Mode</code> seç. <code>ToRoom</code> ise <code>Target Room</code> ata.</li>
+    <li>Kutuyu etkili olacağı bölgenin <strong>tamamına</strong> yay. NoTransition ve ToRoom, oyuncu odanın sınırından çıktığı anda bakılır; kutu sınırın <em>dışına</em> taşmalı.</li>
+    <li>İstersen <code>Checkpoint Override</code> ata: en yakını yerine o açılır.</li>
+  </ol>
+</div>
+
+<h2><b>5</b>Dikdörtgene sığmayan oda</h2>
+<div class="card">
+  <svg viewBox="0 0 600 150" role="img" aria-label="Ek alan ile L biçimli oda">
+    <rect class="room cur" x="60" y="20" width="240" height="100"/><rect class="room cur" x="300" y="70" width="130" height="50" stroke-dasharray="8 5"/>
+    <text x="150" y="75">ana kutu</text><text x="335" y="100">EkAlan</text><text x="60" y="142">İkisi de aynı odadır.</text>
+  </svg>
+  <p><code>Room</code> inspector'ında <span class="menu">Ek alan ekle</span> düğmesine bas, yeni çocuk kutuyu Scene görünümünde boyutlandır. Geri almak için Ctrl+Z.</p>
+  <p>Denemek için <code>TestRooms</code> sahnesinde <code>Tools › Seviye Başlatıcı</code> ile oda 108'i oynat.</p>
+</div>
+
+<h2><b>6</b>Scene görünümünde ne görüyorsun</h2>
+<p><span class="sw" style="background:var(--cyan)"></span>oda kutusu &nbsp; <span class="sw" style="background:var(--green)"></span>komşuluk çizgisi &nbsp; <span class="sw" style="background:var(--red)"></span>denetimin işaretlediği sorunlu oda. İşaretler modlarının rengiyle dolu kutu olarak görünür. Gizmos kapalıysa hiçbiri çizilmez.</p>
+
+<h2><b>7</b>Denetim uyarıları</h2>
+<div class="wrap"><table>
+  <tr><th>Uyarı</th><th>Anlamı</th><th>Ne yap</th></tr>
+  <tr><td>Çakışma</td><td>İki oda 3 birimden fazla iç içe.</td><td>Kutuyu ortak duvarın ortasından böl.</td></tr>
+  <tr><td>Komşusuz</td><td>Hiçbir odaya değmiyor (ilk oda hariç).</td><td>Boşluğu kapat.</td></tr>
+  <tr><td>AynıKimlik</td><td>İki oda aynı <code>roomId</code>.</td><td>Birini değiştir.</td></tr>
+  <tr><td>DöndürülmüşKutu</td><td>Sınır kutusu dönük.</td><td>Dönüşü sıfırla.</td></tr>
+  <tr><td>KaroDışarıda</td><td>Zemin karosu kutudan 10 birimden fazla taşıyor.</td><td>Kutuyu büyüt ya da ek alan ekle.</td></tr>
+  <tr><td>CheckpointYok</td><td>Bilgi satırı.</td><td>Gizli oda için normal.</td></tr>
+</table></div>
+
+<h2><b>8</b>Bir şey ters giderse</h2>
+<div class="wrap"><table>
+  <tr><th>Belirti</th><th>Olası neden</th></tr>
+  <tr><td>Kenara gidiyorum, geçmiyor</td><td>Kutular arasında 0,5'ten büyük boşluk, ya da orada NoTransition / Wall işareti.</td></tr>
+  <tr><td>Yanlış odaya geçiyor</td><td>Üç oda üst üste biniyor: en "derinde" olduğun kazanır. ToRoom işareti koy.</td></tr>
+  <tr><td>Beklemediğim yerden geri dönülüyor</td><td>Kenarlar iki yönlüdür. Wall işareti koy.</td></tr>
+  <tr><td>Yanlış yerde doğuyorum</td><td>Giriş noktasına en yakın checkpoint açıldı. İşaretle <code>Checkpoint Override</code> ata.</td></tr>
+</table></div>
+
+<div class="warn"><strong>Yarış modu notu:</strong> ceza "önceki oda"yı komşulardan bulur: <code>roomId − 1</code> komşuysa o, değilse daha küçük en büyük komşu. Duvar paylaşan odalar da komşu sayıldığı için yan odalarda yanlış sonuç çıkabilir. O zaman <code>Room</code> bileşeninde <code>Previous Room Id</code> alanına doğru numarayı yaz (oda 22 için 11). 0 = otomatik.</div>
+
+<p style="color:var(--mute)">Teknik ayrıntı: <code>docs/systems/room-transition.md</code> · 2026-12-12</p>
+</main>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Oyuncu konturu
 
-*Karar ve mockup: [`../oyuncu-konturu-ve-spiral-rengi.md`](../oyuncu-konturu-ve-spiral-rengi.md) (K2 "Çıkartma"). Son kod doğrulaması: 2026-12-07.*
+*Karar ve mockup: [`../oyuncu-konturu-ve-spiral-rengi.md`](../oyuncu-konturu-ve-spiral-rengi.md) (K2 "Çıkartma"). Son kod doğrulaması: 2026-12-11 (kolun süpürme izi).*
 
 ## Tasarım niyeti
 
@@ -30,6 +30,7 @@ Biti taşıyanlar (13): gövde (`Visual/Animation`), `EyeBg` / `Eye` / `EyeFg` (
 Taşımayanlar:
 - `LeftArmPivot/Square`, `RightArmPivot/Square`: kapalı duran sarı ve mavi dikdörtgen yer tutucular, hiçbir script alanı onlara bağlı değil.
 - Kökteki kapalı `Player` sprite'ı, `Trail`, `FX_*Dust`.
+- Kolun süpürme izi (`LeftRope/Smear`, `RightRope/Smear`; `ArmSmear` çalışırken kurar): yarı saydam, kontur almaz.
 - Dash art görüntüleri (`Ghost.prefab`) ve MP rakibi / kayıt hayaleti: `GhostView`, `GhostEyes`, `GhostArms`, `GhostDashFx` renderer'ları kodla kurar, maske varsayılan kalır. Yarı saydam oldukları için kontur **almamalı**. Rakip aynı prefab'tan gelmiyor, yani onun da konturu yok.
 
 ## Gizlenme

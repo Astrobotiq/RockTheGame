@@ -3,6 +3,7 @@
     "rootNamespace": "RockTheGame.Tests",
     "references": [
         "RockTheGame.Runtime",
+        "RockTheGame.Editor",
         "RockTheGame.Multiplayer",
         "RockTheGame.SelfRace",
         "Unity.TextMeshPro",

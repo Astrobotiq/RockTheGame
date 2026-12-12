@@ -100,7 +100,7 @@ namespace New_Scripts.Player.Nodes.Spiral
             IsConnected = false;
             _flipped = false;
             _reverseCounter = null;
-            // Kol node'da kaldıysa (çift kanca) motor kapalı: soluk görünür, kol ayrılınca normale döner.
+            // Kol node'da kaldıysa (çift kanca, sapan) motor kapalı: soluk görünür, kol ayrılınca normale döner.
             _dimmed = stillHeld;
             if (!stillHeld) ConnectedPlayer = null;
             ReportedAngularSpeed = 0f;

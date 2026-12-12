@@ -1,98 +1,129 @@
-# Duvar: tırmanma, kenardan çıkma, kayma, duvar zıplaması
+# Duvar: tırmanma, kayma, duvar zıplaması, climb hop
 
-*GDD §5.1, §5.2 "Duvar". Son kod doğrulaması: 2026-11-25 (ters yerçekimi; 2026-11-20: stamina göstergesi halka yerine karakter yanıp sönmesi; 2026-11-16: duvara yapışma, temas kaybı kilitlemez; duvar zıplaması buffer'lı; ledge climb fizik adımında; tutunmaya giriş toleranslı; havadan duvar zıplaması; duvardan ayrılınca coyote yok; yer/hava tek durum `NormalState`).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-10 (CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
-Celeste kökenli "oyuncu dostu" katman. Duvar bir kurtarma alanı: yakalanırsın, biraz tırmanırsın, kayarsın, oradan zıplar, dash atar ya da kanca fırlatırsın. Sınırlı dayanıklılık (~6 sn) ve sınırlı kayma (~2 sn), duvarın kalıcı bir sığınak olmasını engeller.
+Celeste'in duvar katmanı. Duvar bir kurtarma alanı: yakalanırsın, biraz tırmanırsın, kayarsın, oradan zıplar, dash atar ya da (kayarken) kanca fırlatırsın. Dayanıklılık yapılana göre harcanır (sabit tutunma ~11 sn, yukarı tırmanma ~2.4 sn), duvar kalıcı bir sığınak değildir. Hiçbir şey oyuncuyu zorla duvardan atmaz ve kilitlemez: kayma yavaş başlar ve normal düşüşe açılır, dayanıklılık bitince oyuncu kayar.
 
-**Ters yerçekimi:** kayma yerçekimi yönüne (ekranda yukarı), zıplamaların dikeyi aynalı, kenar duvarın alt ucunda ve çıkış için stick ekranda aşağı tutulur; tırmanma stick'i ekran-yönlüdür. Ayrıntı: [`gravity.md`](gravity.md).
+Kurallar: [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md) (W). Genel hareket: [`movement-core.md`](movement-core.md).
 
-## İki ayrı durum
+**Ters yerçekimi:** kayma yerçekimi yönüne, zıplamaların dikeyi aynalı, kenar duvarın alt ucunda ve hop için stick ekranda aşağı tutulur; tırmanma stick'i ekran-yönlüdür. Ayrıntı: [`gravity.md`](gravity.md).
 
-| | Tırmanma (`WallClimbingState`) | Kayma (`WallSlidingState`) |
+## Kontroller
+
+| Girdi | Ne yapar |
+|---|---|
+| Sol ya da sağ bumper (basılı) | Duvara tutun (tırmanma). İkisi de iki yöne çalışır: önce baktığı yöndeki duvar, yoksa diğeri (W10) |
+| Sol stick duvara doğru (havada, düşerken) | Kayma |
+| Sol stick Y (tutunurken, dijital) | Yukarı / aşağı tırmanma; kenarda yukarı = climb hop |
+| Güney tuşu | Duvar zıplaması ya da tırmanma zıplaması (stick'e göre) |
+
+## İki hal
+
+| | Tırmanma (`ClimbState`) | Kayma (`NormalState`, `IsWallSliding`) |
 |---|---|---|
-| Nasıl girilir | Duvara değerken **o taraftaki bumper**'ı basılı tut (yerden ya da havadan) | Havada **düşerken**, duvara değerken sol stick'i **duvara doğru** it |
-| Ne kadar | `MaxWallStamina` (6 sn), yere inene kadar toplam | `MaxWallSlideTime` (2 sn), her yenilemeye kadar toplam (aşağıya bak) |
-| Hareket | Sol stick Y ile yukarı/aşağı, `ClimbSpeed` | Aşağı doğru, hız `WallSlideMaxSpeed`'e `WallSlideFriction` ile yaklaşır |
-| Zıplama | **Dikey**: `(0, ClimbVerticalJumpVelocity)` | **Dışarı**: `(−duvarYönü × WallSlideJumpForce.x, WallSlideJumpForce.y)` |
+| Giriş | Duvar tutulabilirken bumper basılı (yerden ya da havada yükselmiyorken) | Havada yükselmiyorken stick duvara doğru, hızlı düşüş basılı değil, kayma süresi > 0 |
+| Süre | `ClimbMaxStamina` (110), yapılana göre harcanır (W1); yere inene kadar toplam | Sınırsız; `WallSlideTime` (1.2 sn) yalnızca yavaşlığın süresi |
+| Hareket | Yukarı `ClimbUpSpeed` (6.43), aşağı `ClimbDownSpeed` (11.43) | Düşüş sınırı `WallSlideStartMax`'tan (2.86) `MaxFall`'a açılır (W11) |
+| Zıplama | Stick duvardan uzaksa duvar zıplaması, değilse tırmanma zıplaması | Duvar zıplaması |
 | Dash | Var | Var |
-| Kanca | **Yok** | Var (iki tetik de, kendi stick'iyle) |
-| Bırakınca | Bumper bırakılırsa hız sıfırlanıp düşer, 0.2 sn tekrar tutunamaz. Bumper basılıyken temas kopması (duvar toleransın dışına çıktı) kilitlemez: düşer ama duvar geri gelirse hemen tutunur | Stick duvardan çekilirse düşer, 0.2 sn tutunma kilidi; hemen zıplarsa havadan duvar zıplaması (W9) |
+| Kanca | Yok | Var |
+| Bırakınca | Bumper'lar bırakılınca hız sıfırlanıp düşer (`WallDrop`), kilit yok | Stick çekilince o adımda biter, kilit yok |
 | Titreşim | `WallClimbLeft/Right` (sürekli) | `WallSlideLeft/Right` (sürekli) |
 
-Kayarken bumper'a basılırsa tırmanmaya geçilir (`CanWallClimb` ise).
+Kayarken bumper'a basılırsa tırmanmaya geçilir (`CanWallClimb` ise). Tırmanmaya girmek kayma süresini yeniler.
 
-## Tırmanma ayrıntıları
+## Tutunma ve yapışma
 
-- **Tutunmaya giriş (16 Kasım 2026, PF-8):** yerden ve havadan tırmanmaya (bumper basılı) ve havada kaymaya (düşerken stick duvara doğru) girmek için fiilî temas şart değil; `PlayerController.CanGrabWall`, sensör temasını **ya da** duvarın `WallClimbContactTolerance` (0.15) içinde olmasını kabul eder. Eskiden yalnızca ~0.045 temas sayılıyordu.
-- **Girişte duvara yapışma:** `WallSnapRaycastDistance` mesafesine kadar duvara doğru ışın atılır ve karakter `WallSnapSafetyOffset` boşlukla duvara oturtulur. Dikey hız sıfırlanır. Giriş artık yalnızca duvar temas/tolerans içindeyken olduğundan bu mesafenin pratik rolü, tolerans içindeki boşluğu tek seferde kapatmaktır; 2 birimlik değere ulaşan bir durum yok. Değer bilerek değiştirilmedi.
-- **Duvara yapışma:** her fizik adımında collider merkezinden duvara `WallClimbContactTolerance` (0.15) payı kadar ışın atılır. Duvar toleransın içindeyse ve `WallSnapSafetyOffset`'ten uzaksa X hızı boşluğu o adımda kapatacak değere ayarlanır (`WallClingMath.ClosingSpeed`); çarpışmayı yine `KinematicPhysicsHandler` çözer, `Rigidbody2D.position` yazılmaz. Hareketli duvarın tek adımlık taşıma kaçağı (0.08) ya da hizasız collider (0.045–0.075) böylece temas kaybı sayılmaz. Tırmanma kopması yalnızca sensör **ve** ışın duvarı bulamazsa olur. Kayma (`WallSlidingState`) aynı toleransı kullanır (stick duvara itiyorsa).
-- **Dayanıklılık** hareket edip etmemekten bağımsız, her saniye 1 azalır (`ConsumeWallStamina(Time.deltaTime)`). Göstergesi ekranda bir arayüz değil, **karakterin yanıp sönmesi**dir (aşağıya bak).
+- **Duvar tutulabilir mi** (`PlayerController.CanGrabWall`): sensör teması **ya da** duvarın `WallClimbContactTolerance` (0.15) içinde olması. Hem tırmanma hem kayma bunu kullanır.
+- **Havada yalnızca yükselmiyorken** tutunulur (Celeste): tırmanma zıplamasından ya da hop'tan sonra bumper basılı kalsa da tepe noktasına kadar duvara geri yapışılmaz.
+- **Girişte duvara oturma:** `WallSnapRaycastDistance` mesafesine kadar ışın atılır, karakter `WallSnapSafetyOffset` boşlukla duvara oturtulur, dikey hız sıfırlanır.
+- **Tutunurken yapışma:** her fizik adımında duvara `WallClimbContactTolerance` payıyla ışın atılır; duvar toleransın içindeyse X hızı boşluğu o adımda kapatacak değere ayarlanır (`WallClingMath.ClosingSpeed`), çarpışmayı `KinematicPhysicsHandler` çözer. Hareketli duvarın tek adımlık kaçağı temas kaybı sayılmaz. Tırmanma yalnızca sensör **ve** ışın duvarı bulamazsa kopar; bumper basılıysa duvar geri gelince hemen yeniden tutunulur.
+- **Hareketli duvar:** tutunulan ya da kayılan duvar `IMovingSurface` ise karakter onunla taşınır (`KinematicPhysicsHandler.ClingingWallDirection`). Duvardan her ayrılışta duvarın o anki hızı karaktere ×1 aktarılır. `JumpBoostMultiplier > 0` olan yüzeylerde zıplamada bunun yerine `SurfaceVelocity × JumpBoostMultiplier` geçerli. Bkz. [`platforms.md`](platforms.md).
 
-### Stamina yanıp sönmesi (`StaminaWarningFlash`)
+## Dayanıklılık (W1, W12)
 
-- Karakterin etrafında hiçbir öğe yok (20 Kasım 2026'da kırılan halka kaldırıldı: tırmanma animasyonunu kapatıyordu). Kalan süre `StaminaWarningThreshold` (1,5 sn) altına inince **gövde** normal renk ile kırmızı (`UiThemeSO.Red`, %70) arasında yanıp söner; hız eşikte 7 Hz'den sıfırda 12 Hz'e hızlanır. İlk 4,5 sn'de gösterge yok (bilinçli, Celeste gibi).
-- Mantık `StaminaFlashState` (saf, EditMode testli), her kareyi `StaminaWarningFlash` (`Time.unscaledDeltaTime`) sürer, `PlayerColorController.SetFlash` shader'ın `_FlashAmount`/`_FlashColor` özelliğine yazar. Dash'in `_Blend`'i (taç grileşmesi) ayrı özellik; ikisi birlikte çalışır. Kollar yanıp sönmez (renkleri dash/sling bilgisini taşıyor).
-- **Durur:** duvardan ayrılınca (`WallClimbingState.ExitState` → `StopStaminaWarning`), yere inince / launch pad / respawn `RefillWallStamina`. Eşikteyken duvara tekrar tutunursan hemen yeniden başlar. Flash değeri materyale değil gövde renderer'ının property block'una yazılır: çok oyunculu hayalet ve dash artç görüntüleri `sharedMaterial`'ı kopyaladığı için flash onlara sızmaz, ölüm silüeti (`DeathBurst`) de beyaz kalır (`_FlashColor` varsayılanı beyaz).
-- Uyarı **görsel**; titreşim/ses yok. Değerler `PlayerStatsSO` `StaminaFlashHzAtThreshold` (7), `StaminaFlashHzAtZero` (12), `StaminaFlashAmount` (0,7): başlangıç önerisi, gamepad ile ayarlanır. Eski World Space `StaminaCanvas` `PlayerUIController.Awake`'te kapatılır (sahnede duruyor, görünmez).
-- **Dayanıklılık yalnızca şunlarla dolar:** yere inmek, launch pad, respawn. Duvar zıplaması doldurmaz; 6 saniye bir yere değişten diğerine kadar toplam bütçe.
-- **Bitince:** `CanWallClimb = false`, karakter hızı sıfırlanıp düşer ve 0.5 sn tutunamaz. Yere inene kadar tekrar tırmanılamaz, ama kayılabilir.
-- Tırmanmaya girmek kayma süresini yeniler (`ResetWallSlideTime`).
-- **Hareketli duvar:** tutunulan duvar `IMovingSurface` ise karakter onunla taşınır (`KinematicPhysicsHandler.ClingingWallDirection`). Duvardan **her ayrılışta** (zıplama, bumper/stick bırakma, dayanıklılık ya da kayma süresi bitişi) duvarın o anki hızı karaktere ×1 aktarılır; karakter duvarla birlikte gitmeye devam eder ve duvar kaçmaz. `JumpBoostMultiplier > 0` olan yüzeylerde zıplamada bunun yerine eski formül (`SurfaceVelocity × JumpBoostMultiplier`) geçerli: çarpan toplam hızı belirler, tabanın üstüne eklenmez. Statik duvarda aktarılan hız 0'dır, yani tırmanırken zıplamak hâlâ düz yukarıdır. Bkz. [`platforms.md`](platforms.md).
+- Fizik adımında `ClimbMath.CostPerSecond`: yukarı tırmanırken `ClimbUpCost` (45.5/sn), sabit dururken `ClimbStillCost` (10/sn), aşağı inerken bedava. Havadaki tırmanma zıplaması `ClimbJumpCost` (27.5) harcar.
+- **Dolduranlar:** yere inmek, launch pad, respawn. Duvar zıplaması doldurmaz. W14 iadesi tırmanma zıplamasının bedelini geri verir.
+- **Bitince:** karakter düşer (`AirEntry.WallDrop`, kilit yok). `CanWallClimb` yere inene kadar kapalı, yeniden tutunamaz; stick duvara doğruysa kayar. Dayanıklılık bir yolla dolarsa (ör. launch pad) hemen yeniden tutunabilir.
 
-## Kenardan çıkma (`LedgeClimbState`)
+### Yanıp sönme (`StaminaWarningFlash`)
 
-- Tırmanırken her karede `PlayerController.CheckLedge` çalışır. Bel hizasındaki ışın duvara çarpıp baş hizasındaki ışın boşa gidiyorsa köşe adayı var demektir. Sonra hedef noktaya yukarıdan aşağı ışın atılır, üstte zemin olup olmadığı ve karakterin oraya sığıp sığmadığı kontrol edilir.
-- **Tehlikeye tırmanılmaz:** köşenin üstü ölüm katmanındaysa ya da hedef kutuda ölüm katmanı varsa köşe yok sayılır.
-- Köşe bulunduğunda yukarı tırmanma kilitlenir. Sol stick **yukarı (`y > 0.5`)** `LedgeClimbHoldTime` (0.1 sn) basılı tutulursa çıkış başlar. Zaten yukarı tırmanan oyuncu için bu otomatik gibi hissedilir.
-- Çıkış `LedgeClimbDuration` (0.2 sn) sürer: önce %40 dikey, sonra %60 yatay, ikisi de ease-in-out. Süre ve konum kinematik olarak `FixedUpdateState`'te (fizik adımında) yazılır. Sonunda karakter yere iner (`NormalState`, `OnLand`), yani bütün kaynaklar dolar.
-- Gizmo hata ayıklaması: Play Mode'da Scene view'de ışınlar ve hedef kutu çizilir (`PlayerController.OnDrawGizmos`).
+- Kalan dayanıklılık `ClimbTiredThreshold` (20) altına inince **gövde** normal renk ile kırmızı (`UiThemeSO.Red`) arasında yanıp söner; hız eşikte `StaminaFlashHzAtThreshold` (7 Hz), sıfırda `StaminaFlashHzAtZero` (12 Hz); oran `StaminaFlashAmount` (0.7). Karakterin etrafında arayüz öğesi yok.
+- Mantık `StaminaFlashState` (saf, EditMode testli), her kareyi `StaminaWarningFlash` (`Time.unscaledDeltaTime`) sürer, `PlayerColorController.SetFlash` gövde renderer'ının property block'una `_FlashAmount`/`_FlashColor` yazar (hayalet, artçı görüntü ve ölüm silüetine sızmaz). Dash'in taç grileşmesi ayrı özellik; kollar yanıp sönmez.
+- Duvardan ayrılınca (`ClimbState.ExitState` → `StopStaminaWarning`) ve dayanıklılık dolunca durur. Uyarı yalnızca görsel.
 
-## Kayma ayrıntıları
+## Zıplamalar
 
-- Giriş koşulu `NormalState.ProcessWallInteraction`'da (havada): `vy < 0`, kayma süresi kalmış, stick duvara doğru `> 0.1`.
-- **Kayma süresi yalnızca şunlarla yenilenir:** yere inmek, tırmanmaya girmek, **kayarken zıplamak** ve launch pad. Kayarken zıplamak süreyi yenilediği için iki duvar arasında sınırsız duvar zıplaması zinciri mümkün.
-- Süre bitince karakter mevcut hızıyla düşer (`isJumping: false`). Stick'i duvardan çekip ayrılınca coyote açılmaz (16 Kasım 2026'dan beri): duvar hâlâ `WallJumpCheckDistance` içindeyken basılan zıplama havadan duvar zıplamasıdır (W9). Eskiden `CoyoteTimeDuration` açılıyordu ve öncelikli olduğu için duvarın dibinde dikey zıplama çıkıyordu ("tırmanmıyorken tırmanma zıplaması").
-- **Duvar zıplaması zıplama buffer'ını kullanır** (`JumpBufferTimer`, `JumpBufferDuration` 0.1 sn; hem kayarken hem tırmanırken): duvara değmeden en fazla 0.1 sn önce basılan zıplama, duvara girince çalışır. Yön kuralları (W5) aynı.
-- **Havadan duvar zıplaması (16 Kasım 2026, PF-5, Celeste `WallJumpCheck`):** Havadayken (`NormalState`) zıplama buffer'ı doluysa ve duvar `WallJumpCheckDistance` (0.375, Celeste 3 px) içindeyse kayarkenki dışarı zıplama yapılır (`WallSlidingState.PerformWallJump`, kayma süresini de yeniler). Temas, stick yönü ve düşüş şart değil: yükselirken de çalışır. Duvar tüm oyuncu kutusuyla taranır (`PlayerController.IsWallWithin`), merkez ışınıyla değil. **Öncelik:** coyote açıksa önce normal zıplama (Celeste'teki sıra). Coyote yalnızca yerden yürüyerek düşünce açılır; duvardan ayrılınca açılmaz, Celeste'teki gibi. İki yanda da duvar varsa önce sağdaki. Tırmanırken zıplama `WallClimbingState`'te kalır, hâlâ dikey (W5). Mesafe yalnızca duvarın var olduğunu bilmek için; hareketli duvardan hız aktarımı temas varsa olur.
-- **Duvar zıplaması:** `isJumping: true` (değişken yükseklik geçerli) ve `WallJumpInputLockoutTime` (0.1 sn) boyunca yatay girdi yok sayılır. Böylece oyuncu stick'i hâlâ duvara doğru tutuyorsa hemen geri yapışmaz.
+### Duvar zıplaması (W5, W13, Celeste `WallJump`)
+
+- `NormalState.PerformWallJump`: yatay duvardan dışarı `WallJumpHSpeed` (18.6), dikey `JumpSpeed` (tutma ve kısa zıplama normal zıplamadaki gibi).
+- Stick duvara doğru ya da duvardan uzaksa `WallJumpForceTime` (0.16 sn) boyunca yatay girdi dışarı kilitli. **Stick boşken kilit yok** (neutral jump, `ClimbMath.WallJumpForceTime`): oyuncu aynı duvara dönebilir. Kısa zıplama açıkken neutral jump ancak tuş basılı tutulup stick hemen duvara çevrilirse yükseltir; yoksa biraz alçalır (Celeste'te de böyle, geliştirici kararı 2026-12-10).
+- **Nerelerden:** kayarken, tırmanırken stick duvardan uzaksa (`ClimbMath.IsWallJump`) ve havadan: zıplama buffer'ı doluyken duvar `WallJumpCheckDistance` (0.375) içindeyse temas, stick ve düşüş şart değil, yükselirken de çalışır (Celeste `WallJumpCheck`; duvar tüm oyuncu kutusuyla taranır, `IsWallWithin`). Coyote açıksa önce normal zıplama. İki yanda duvar varsa önce sağdaki.
+- Zıplama buffer'ını kullanır: duvara değmeden 0.1 sn önce basılan zıplama da çalışır.
+- Duvardan ayrılınca coyote açılmaz (W9).
+- Kayma süresine bağlı değildir (W4): iki duvar arasında zincir serbest.
+
+### Tırmanma zıplaması ve iade (W5, W14, Celeste `ClimbJump` / `wallBoost`)
+
+- Tutunurken stick boş, yukarı ya da duvara doğruysa `(0, JumpSpeed)`, tutmalı; havadaysa `ClimbJumpCost` harcar (yerde bedava).
+- **İade:** stick **boşken** yapıldıysa `ClimbJumpBoostTime` (0.2 sn) boyunca pencere açık (`AirEntry.WallBoostDirection/Time`). Bu sürede duvardan uzağa basmak yatay hızı `WallJumpHSpeed` yapar, dikeye dokunmaz ve bedeli geri verir (`PlayerController.RefundWallStamina`, `NormalState.ApplyWallBoost`). Stick bir yöne basılıyken yapılan tırmanma zıplamasında pencere yok.
+
+### Climb hop (W15, Celeste `ClimbHop`)
+
+- Tırmanırken her fizik adımında `PlayerController.CheckLedge`: bel hizasındaki ışın duvara çarpıp baş hizasındaki boşa gidiyorsa köşe adayı var; sonra hedef noktaya yukarıdan ışın atılır, üstte zemin ve karakterin sığacağı yer aranır. Köşenin üstü ya da hedef kutu ölüm katmanındaysa köşe yok sayılır.
+- Köşe varken stick yukarı (yerçekimine karşı, dijital) ise otomatik sıçrama (`ClimbMath.ShouldHop`): dikey `ClimbHopY` (17.1), `NormalState`'e geçilir. Bekleme ya da kilitli animasyon yok; dayanıklılık harcamaz.
+- **Hop bekleme (`hopWaitX`):** gövde hâlâ duvarın yanındayken yatay hız verilmez. `NormalState.ApplyHopWait` her adımda duvarın önü açıldı mı bakar (`IsWallWithin`); açılınca duvara doğru `ClimbHopX` (14.3) verilir, oyuncu düşmeye başlarsa iptal (`ClimbMath.HopWaitStep`).
+- `ClimbHopForceTime` (0.2 sn) boyunca yatay stick boş sayılır (`AirEntry.NeutralInputTime`, Celeste `forceMoveX = 0`): hava sürtünmesi yatay hızı frenler, oyuncu duvarın hemen üstüne oturur.
+- Gizmo: Play Mode'da Scene view'de köşe ışınları ve hedef kutu (`PlayerController.OnDrawGizmos`).
+
+## Kayma ayrıntıları (W11)
+
+- `NormalState.UpdateWallSlide` yerçekiminden önce her hava adımında `WallSlideMath.ShouldSlide` ile karar verir. Kayarken o adımın düşüş sınırı `WallSlideMath.MaxFall`: süre doluyken `WallSlideStartMax`, süre azaldıkça doğrusal olarak `MaxFall`'a. Süre bitince bayrak kalkar ama düşüş zaten normaldir.
+- Süre yalnızca kayarken azalır; yere inmek, tırmanmaya girmek, launch pad ve respawn doldurur.
+- **Kayarken yerçekimi dönerse (G6):** dikey hız sıfırlanır, kayma yeni yönde baştan başlar.
+- Bayrak değişince `ClingingWallDirection` ve sürekli titreşim açılıp kapanır. Animasyon, hayalet ve kendine karşı yarış `IsWallSliding`'i okur.
 
 ## Tunable'lar (`PlayerStats.asset`)
 
-| Alan | Değer | Not |
+| Alan | Değer | Celeste / not |
 |---|---|---|
-| `MaxWallStamina` | 6 | `PlayerStatsSanityTests` 5–7 bandı |
-| `StaminaWarningThreshold` | 1.5 | karakterin yanıp sönmeye başladığı kalan süre |
-| `StaminaFlashHzAtThreshold` / `StaminaFlashHzAtZero` | 7 / 12 | yanıp sönme hızı (Hz), eşikten sıfıra doğru hızlanır. Başlangıç değeri, gamepad ile ayarlanır |
-| `StaminaFlashAmount` | 0.7 | flash'ın gövdeyi kırmızıya çekme oranı. Başlangıç değeri, gamepad ile ayarlanır |
-| `ClimbSpeed` | 8 | |
-| `ClimbVerticalJumpVelocity` | 14 | tırmanırken zıplama |
-| `WallJumpForce` | (11, 14) | **hiçbir yerde okunmuyor** |
+| `ClimbMaxStamina` / `ClimbUpCost` / `ClimbStillCost` / `ClimbJumpCost` | 110 / 45.5 / 10 / 27.5 | `PlayerStatsSanityTests` ~11 sn / ~2.4 sn / 1/4 bantları |
+| `ClimbTiredThreshold` | 20 | |
+| `ClimbUpSpeed` / `ClimbDownSpeed` | 6.43 / 11.43 | 45 / 80 px |
+| `ClimbJumpBoostTime` | 0.2 | |
+| `ClimbHopX` / `ClimbHopY` / `ClimbHopForceTime` | 14.3 / 17.1 / 0.2 | 100 / 120 px / 0.2 sn |
+| `WallSlideStartMax` / `WallSlideTime` | 2.86 / 1.2 | 20 px / 1.2 sn |
+| `WallJumpHSpeed` / `WallJumpForceTime` | 18.6 / 0.16 | 130 px / 0.16 sn |
+| `WallJumpCheckDistance` | 0.375 | 3 px; 0 havadan duvar zıplamasını kapatır |
+| `WallClimbContactTolerance` | 0.15 | |
 | `WallSnapRaycastDistance` / `WallSnapSafetyOffset` | 2 / 0.02 | |
-| `WallClimbContactTolerance` | 0.15 | tırmanırken/kayarken duvara yapışma payı; adım başına 0.08'lik taşıma kaçağını karşılar. Başlangıç değeri, gamepad ile ayarlanır |
-| `LedgeClimbHoldTime` / `Duration` / `SafetyOffset` | 0.1 / 0.2 / 0.05 | |
-| `MaxWallSlideTime` | 2 | `PlayerStatsSanityTests` 1.5–2.5 bandı |
-| `WallSlideMaxSpeed` / `WallSlideFriction` | 3 / 10 | |
-| `WallSlideJumpForce` | (11, 11) | kayarken duvar zıplaması |
-| `WallJumpInputLockoutTime` | 0.1 | |
-| `WallJumpCheckDistance` | 0.375 | havadan duvar zıplaması mesafesi, Celeste 3 px; 0 kapatır. Gamepad ile denenmedi |
+| `StaminaFlashHzAtThreshold` / `StaminaFlashHzAtZero` / `StaminaFlashAmount` | 7 / 12 / 0.7 | başlangıç değerleri |
 
-Sabit kodlu değerler: tutunma kilitleri 0.2 sn (bırakma) ve 0.5 sn (dayanıklılık bitti), köşe tespitinin ışın ofsetleri (`CheckLedge` içinde 0.3, 0.5, 0.8, 0.05).
+Sabit kodlu: `CheckLedge`'in ışın ofsetleri (0.3, 0.5, 0.8, 0.05).
+
+Gamepad ile denenenler (geliştirici, 2026-12-10): kayma (CM9), tırmanma ve bumper'lar (CM10). Denenmeyenler: tırmanma zıplaması ve iade (CM11), climb hop (CM12), wallbounce (CM16). Ayrıntı: [`../feel-notlari.md`](../feel-notlari.md).
 
 ## Kod
 
-- `Player/States/WallClimbingState.cs`, `WallSlidingState.cs`, `LedgeClimbState.cs`
-- `Player/PlayerController.cs`: `CheckLedge`, dayanıklılık ve kayma süresi kaynakları
+- `Player/States/ClimbState.cs` (tırmanma, zıplama seçimi, climb hop); kurallar `Player/ClimbMath.cs`
+- `Player/States/NormalState.cs`: `UpdateWallSlide`, `PerformWallJump`, `ApplyWallBoost`, `ApplyHopWait`; kural `Player/WallSlideMath.cs`
+- `Player/PlayerController.cs`: `CanGrabWall`, `IsWallWithin`, `CheckLedge`, dayanıklılık (`RefillWallStamina`, `RefundWallStamina`) ve kayma süresi
 - `Player/KinematicPhysicsHandler.cs`: `IsTouchingLeftWall/RightWall`, `ClingingWallDirection`
-- `Player/UI/PlayerUIController.cs`: yanıp sönmeye köprü; `Player/Visual/StaminaWarningFlash.cs` (kare sürücüsü), `Player/Visual/StaminaFlashState.cs` (saf mantık), `Player/Visual/PlayerColorController.cs` (`SetFlash`), `Assets/Shader/PaletteSwap.shader` (`_FlashAmount`, `_FlashColor`)
+- `Player/UI/PlayerUIController.cs`, `Player/Visual/StaminaWarningFlash.cs`, `StaminaFlashState.cs`, `PlayerColorController.cs` (`SetFlash`), `Assets/Shader/PaletteSwap.shader`
 - `Player/PlayerVibrationSettingsSO.cs`: sürekli duvar titreşimleri
 
 ## Bilinen kenar durumlar ve GDD ile farklar
 
-1. **Dayanıklılık uyarısı yalnızca görsel.** GDD §5.2 "azalırken uyarı verir": son 1,5 sn karakter kırmızıya yanıp söner. Titreşim uyarısı yok. `WallClimbingState`'teki `warningTriggered` bayrağı ve `PlayerController.TriggerStaminaWarning` / `OnStaminaWarning` hâlâ kullanılmıyor (yanıp sönme eşiği kendisi okuyor); ölü kod. Titreşim ve ses uyarısı için uygun kanca.
-2. **Tırmanırken duvar zıplaması dikey (bilinçli).** Dışarı zıplama yalnızca **kayarken** var; tırmanırken zıplamak dümdüz yukarı atar (`WallJumpForce` hiç kullanılmıyor).
-3. **Kenardan çıkma tam otomatik değil (bilinçli).** 0.1 sn yukarı basılı tutmak gerekiyor.
-4. **Tırmanırken kanca atılamıyor**, kayarken atılabiliyor.
-5. **Kayma yalnızca düşerken başlar.** Yukarı doğru giderken duvara değmek kaymaya geçirmez; tırmanma için bumper gerekir.
-6. **Sınırsız duvar zıplaması zinciri (bilinçli).** Kayarken ya da havadan duvar zıplaması kayma süresini yenilediği için iki duvar arasında sonsuza kadar yükselmek mümkün olabilir. Serbest kalıyor; seviye tasarımı bunu hesaba katmalı. Oynayarak doğrulanmadı.
+1. **Dayanıklılık uyarısı yalnızca görsel.** GDD §5.2 "azalırken uyarı verir"; titreşim ve ses yok. `PlayerController.TriggerStaminaWarning` / `OnStaminaWarning` kullanılmıyor (ölü kod, titreşim/ses için uygun kanca).
+2. **Tırmanırken kanca atılamıyor**, kayarken atılabiliyor.
+3. **Kayma yalnızca yükselmiyorken başlar.** Yükselirken duvara değmek kaydırmaz; tutunmak için de tepe noktası beklenir.
+4. **Sınırsız duvar zıplaması zinciri (bilinçli, W4).** İki duvar arasında sonsuza kadar yükselmek mümkün; seviye tasarımı bunu hesaba katmalı.
+5. **Kenardan çıkış otomatik.** Kenarda stick yukarıysa hemen sıçranır; köşede durup beklemek için stick'i yukarı tutmamak gerekir.
+
+## Testler
+
+- EditMode: `ClimbMathTests`, `WallSlideMathTests`, `WallClingMathTests`, `StaminaFlashStateTests`, `PlayerStatsSanityTests`.
+- PlayMode: `WallRulesTests` (W1–W15), `GravityRulesTests` (G6 duvar halleri).
+- Test odası: `RoomNew-MovementTest` bölüm 3 (tırmanma, wallbounce) ve 4 (iki duvar arası, neutral jump).

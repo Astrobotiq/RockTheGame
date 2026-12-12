@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Text;
 using New_Scripts.LevelChange;
@@ -38,7 +37,8 @@ namespace New_Scripts.Multiplayer.Flags
         public static PlacementReport PlaceMissing(IEnumerable<Room> rooms)
         {
             var report = new PlacementReport();
-            foreach (var room in rooms)
+            var all = new List<Room>(rooms);
+            foreach (var room in all)
             {
                 if (room == null || room.GetComponentInChildren<RaceFlagPoint>(true) != null) continue;
                 if (room.RoomId == 0)
@@ -47,7 +47,7 @@ namespace New_Scripts.Multiplayer.Flags
                     continue;
                 }
 
-                bool fallback = !TryFindExitToNext(room, out Vector2 position, out bool horizontal);
+                bool fallback = !TryFindExitToNext(room, all, out Vector2 position, out bool horizontal);
                 if (fallback) position = room.RoomBounds != null
                     ? (Vector2)RaceFlagPlacement.WorldBounds(room.RoomBounds).center
                     : (Vector2)room.transform.position;
@@ -62,19 +62,46 @@ namespace New_Scripts.Multiplayer.Flags
             return report;
         }
 
-        private static bool TryFindExitToNext(Room room, out Vector2 position, out bool horizontal)
+        private static bool TryFindExitToNext(Room room, List<Room> all, out Vector2 position, out bool horizontal)
         {
-            foreach (var trigger in room.GetComponentsInChildren<RoomTransitionTrigger>(true))
-            {
-                if (trigger.TargetRoom == null || trigger.TargetRoom.RoomId != room.RoomId + 1) continue;
-                var box = trigger.GetComponent<BoxCollider2D>();
-                position = RaceFlagPlacement.InFrontOf(RaceFlagPlacement.WorldBounds(box), trigger.Direction);
-                horizontal = trigger.Direction == TransitionDirection.Left || trigger.Direction == TransitionDirection.Right;
-                return true;
-            }
             position = default;
             horizontal = false;
-            return false;
+
+            Room next = all.Find(r => r != null && r.RoomId == room.RoomId + 1);
+            if (next == null || !TryGetDoor(room, next, out Vector2 door, out TransitionDirection direction)) return false;
+
+            Vector2 inward = direction switch
+            {
+                TransitionDirection.Right => Vector2.left,
+                TransitionDirection.Left => Vector2.right,
+                TransitionDirection.Up => Vector2.down,
+                _ => Vector2.up
+            };
+            position = door + inward * RaceFlagPlacement.Margin;
+            horizontal = direction == TransitionDirection.Left || direction == TransitionDirection.Right;
+            return true;
+        }
+
+        /// <summary>
+        /// İki komşu odanın ortak kenarının açık kısmının ortası (karo duvarıyla kapanmamış parça).
+        /// Komşu değillerse false; kenar tamamen kapalıysa kenarın ortası verilir.
+        /// </summary>
+        public static bool TryGetDoor(Room from, Room to, out Vector2 door, out TransitionDirection directionFromA)
+        {
+            door = default;
+            directionFromA = TransitionDirection.Right;
+            if (from == null || to == null) return false;
+
+            RoomShape a = from.Shape, b = to.Shape;
+            if (a.Areas.Count == 0 || b.Areas.Count == 0) return false;
+            if (!RoomGraph.BuildNeighbors(new[] { a, b }).TryGetValue(a.Id, out var list) || !list.Contains(b.Id)) return false;
+            if (!RoomGraph.TryGetSharedEdge(a, b, out Vector2 edgeFrom, out Vector2 edgeTo, out directionFromA)) return false;
+
+            Physics2D.SyncTransforms(); // editörde yeni oluşturulan ya da taşınan collider'lar sorguya girsin
+            int mask = LayerMask.GetMask("Ground");
+            bool opening = RoomGraph.TryGetOpening(edgeFrom, edgeTo, p => Physics2D.OverlapPoint(p, mask) != null, out door);
+            if (!opening) door = (edgeFrom + edgeTo) * 0.5f;
+            return true;
         }
 
         /// <summary>Aşağıda MaxGroundDrop içinde Ground/OneWay zemini varsa işareti onun yüzeyine indirir (trigger'lar sayılmaz).</summary>
@@ -99,13 +126,16 @@ namespace New_Scripts.Multiplayer.Flags
             foreach (var room in list)
                 if (room != null && room.GetComponentInChildren<RaceFinishPoint>(true) != null) return null;
 
+            var shapes = new List<RoomShape>();
+            foreach (var room in list) if (room != null) shapes.Add(room.Shape);
+            var neighbors = RoomGraph.BuildNeighbors(shapes);
+
             Room last = null;
             foreach (var room in list)
             {
                 if (room == null || room.RoomId <= 0) continue;
-                bool enteredFromPrevious = room.RoomId == 1 || list.Exists(r =>
-                    r != null && r.RoomId == room.RoomId - 1 &&
-                    Array.Exists(r.GetComponentsInChildren<RoomTransitionTrigger>(true), t => t.TargetRoom == room));
+                bool enteredFromPrevious = room.RoomId == 1 ||
+                    (neighbors.TryGetValue(room.RoomId, out var near) && near.Contains(room.RoomId - 1));
                 if (enteredFromPrevious && (last == null || room.RoomId > last.RoomId)) last = room;
             }
             if (last == null) return null;

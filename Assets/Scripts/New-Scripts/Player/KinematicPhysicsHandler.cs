@@ -38,6 +38,9 @@ namespace New_Scripts.Player
         // sonucu vermesi icin bu filtreler o davranisi bire bir tekrar eder.
         private ContactFilter2D _groundFilter;
         private ContactFilter2D _groundAndOneWayFilter;
+        // Çarpışma sorguları oda duvarını (RoomWall) da görür; duvar/tavan/zemin sensörleri ve tırmanma görmez.
+        private ContactFilter2D _collisionFilter;
+        private ContactFilter2D _collisionAndOneWayFilter;
 
         private IMovingSurface _currentMovingSurface;
         private IMovingSurface _currentLeftMovingSurface;
@@ -72,6 +75,10 @@ namespace New_Scripts.Player
             _groundAndOneWayMask = groundLayerMask | oneWayPlatformLayerMask;
             _groundFilter = CreateQueryFilter(groundLayerMask);
             _groundAndOneWayFilter = CreateQueryFilter(_groundAndOneWayMask);
+            int roomWallLayer = LayerMask.NameToLayer(New_Scripts.LevelChange.RoomExitMarker.WallLayerName);
+            int roomWallMask = roomWallLayer >= 0 ? 1 << roomWallLayer : 0;
+            _collisionFilter = CreateQueryFilter(groundLayerMask | roomWallMask);
+            _collisionAndOneWayFilter = CreateQueryFilter(_groundAndOneWayMask | roomWallMask);
         }
 
         /// <summary>
@@ -135,7 +142,7 @@ namespace New_Scripts.Player
         private void ResolvePenetrations(ref Vector2 position)
         {
             int overlapCount = Physics2D.OverlapBox(position + _boxCollider.offset, _boxCollider.bounds.size,
-                0f, _groundFilter, _overlapBuffer);
+                0f, _collisionFilter, _overlapBuffer);
 
             for (int i = 0; i < overlapCount; i++)
             {
@@ -160,7 +167,7 @@ namespace New_Scripts.Player
             boxSize.y -= boxShrinkOffset;
 
             int hitCount = Physics2D.BoxCast(position + _boxCollider.offset, boxSize, 0f,
-                new Vector2(directionX, 0f), _groundFilter, _hitBuffer, distance);
+                new Vector2(directionX, 0f), _collisionFilter, _hitBuffer, distance);
 
             float minDistance = float.MaxValue;
             bool validHit = false;
@@ -190,7 +197,7 @@ namespace New_Scripts.Player
             boxSize.x -= boxShrinkOffset;
 
             int hitCount = Physics2D.BoxCast(position + _boxCollider.offset, boxSize, 0f,
-                new Vector2(0f, directionY), _groundAndOneWayFilter, _hitBuffer, distance);
+                new Vector2(0f, directionY), _collisionAndOneWayFilter, _hitBuffer, distance);
 
             float minDistance = float.MaxValue;
             bool validHit = false;

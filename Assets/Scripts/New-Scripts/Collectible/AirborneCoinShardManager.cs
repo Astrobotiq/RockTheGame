@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using DG.Tweening;
+using New_Scripts.Audio;
 using New_Scripts.Death;
 using New_Scripts.Player;
+using New_Scripts.Player.IFramePauseable;
 using UnityEngine;
 
 namespace New_Scripts.Collectible
@@ -54,11 +56,30 @@ namespace New_Scripts.Collectible
         [Tooltip("Hedef coine uçuşun hız/kolaylaştırma eğrisi (ease curve).")]
         [SerializeField] private AnimationCurve mergeEaseCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
+        [Header("Yıldız görseli")]
+        [Tooltip("Birleşme 'şap' titreşimi.")]
+        [SerializeField] private StarVibrationSettingsSO vibration;
+
+        [Header("Ses")]
+        [SerializeField] private AudioCuePlayEventChannelSO sfxPlayChannel;
+        [Tooltip("Parça toplama notası; perdesi toplanma sırasıyla yükselir (parça prefab'ının kendi cue'su boş kalır).")]
+        [SerializeField] private AudioCueSO pieceNoteCue;
+        [Tooltip("Parçalar yuvaya oturunca 'şap'.")]
+        [SerializeField] private AudioCueSO snapCue;
+        [Tooltip("Bütün yıldız açılınca.")]
+        [SerializeField] private AudioCueSO mergeCue;
+        [Tooltip("Erken inişte parçalar geri uçarken.")]
+        [SerializeField] private AudioCueSO flybackCue;
+
         private PlayerController player;
         private PlayerHealth playerHealth;
         private Dictionary<Collectible, Vector3> originalPositions = new();
         private List<Collectible> followingShards = new();
         private bool isAllCollected = false;
+        private readonly Dictionary<Collectible, StickerShine> shines = new();
+        private readonly Dictionary<Collectible, StarSlice> slices = new();
+        private Dictionary<Collectible, Quaternion> originalRotations = new();
+        private Tween mergeUnlock;
 
         private void OnEnable()
         {
@@ -97,6 +118,7 @@ namespace New_Scripts.Collectible
                 if (shard != null)
                 {
                     originalPositions[shard] = shard.transform.position;
+                    originalRotations[shard] = shard.transform.rotation;
                     shard.HideVisualOnCollect = false; // Görselin anında kaybolmasını engelle
                 }
             }
@@ -106,12 +128,32 @@ namespace New_Scripts.Collectible
                 targetCoin.gameObject.SetActive(false);
             }
 
+            AssignSlices();
+
             // Oyuncu referanslarını bul
             player = FindFirstObjectByType<PlayerController>();
             playerHealth = FindFirstObjectByType<PlayerHealth>();
             if (playerHealth != null)
             {
                 playerHealth.OnDeath += HandlePlayerDeath;
+            }
+        }
+
+        // Yıldız parça sayısı kadar dilime bölünür; shards sırası hangi parçanın nerede olduğunu seçer.
+        private void AssignSlices()
+        {
+            if (shards.Count > StarSliceLayout.MaxPieces)
+                Debug.LogWarning($"[{name}] {shards.Count} parça var; yıldız en çok {StarSliceLayout.MaxPieces} parçaya bölünür.", this);
+
+            StarSlice[] layout = StarSliceLayout.Build(shards.Count);
+            for (int i = 0; i < layout.Length; i++)
+            {
+                Collectible shard = shards[i];
+                if (shard == null || shard.VisualObject == null) continue;
+                if (!shard.VisualObject.TryGetComponent(out StickerShine shine)) continue;
+                shine.SetSlice(layout[i]);
+                shines[shard] = shine;
+                slices[shard] = layout[i];
             }
         }
 
@@ -166,6 +208,7 @@ namespace New_Scripts.Collectible
             if (shard != null && !followingShards.Contains(shard))
             {
                 followingShards.Add(shard);
+                PlayCue(pieceNoteCue, StarNoteMath.Pitch(followingShards.Count - 1));
 
                 // Eğer tüm parçalar toplandıysa bulmaca tamamlandı
                 if (followingShards.Count >= shards.Count)
@@ -201,6 +244,9 @@ namespace New_Scripts.Collectible
 
                 // Yumuşakça yörüngeye takip ettir
                 shard.transform.position = Vector3.Lerp(shard.transform.position, targetPos, Time.deltaTime * followLerpSpeed);
+
+                if (shines.TryGetValue(shard, out StickerShine shine) && !HitStopEvents.IsActive)
+                    shard.transform.Rotate(0f, 0f, shine.Settings.orbitSpin * Time.deltaTime);
             }
         }
 
@@ -209,6 +255,7 @@ namespace New_Scripts.Collectible
             // Liste üzerinde işlem yaparken listenin değişmesini engellemek için kopyala
             var shardsToReset = new List<Collectible>(followingShards);
             followingShards.Clear();
+            PlayCue(flybackCue);
 
             foreach (var shard in shardsToReset)
             {
@@ -224,6 +271,9 @@ namespace New_Scripts.Collectible
                 Vector3 perpendicular = Vector3.Cross(p2 - p0, Vector3.forward).normalized;
                 Vector3 p1 = mid + (Vector3.up * arcHeight) + (perpendicular * Random.Range(-arcDeviation, arcDeviation));
 
+                Quaternion r0 = shard.transform.rotation;
+                Quaternion r2 = originalRotations.TryGetValue(shard, out Quaternion rest) ? rest : r0;
+
                 float t = 0f;
                 DOTween.To(() => t, x =>
                 {
@@ -231,7 +281,9 @@ namespace New_Scripts.Collectible
                     Vector3 m1 = Vector3.Lerp(p0, p1, t);
                     Vector3 m2 = Vector3.Lerp(p1, p2, t);
                     shard.transform.position = Vector3.Lerp(m1, m2, t);
+                    shard.transform.rotation = Quaternion.Slerp(r0, r2, t);
                 }, 1f, flybackDuration)
+                .SetTarget(shard.transform)
                 .SetEase(Ease.OutQuad)
                 .OnComplete(() =>
                 {
@@ -245,7 +297,9 @@ namespace New_Scripts.Collectible
             var shardsToMerge = new List<Collectible>(followingShards);
             followingShards.Clear();
 
-            Vector3 targetMergePos = targetCoin != null ? targetCoin.transform.position : transform.position;
+            // Birleşme görselin merkezine: yıldız kökten biraz aşağıda durur (toplama alanı değişmesin diye).
+            Vector3 targetMergePos = targetCoin == null ? transform.position
+                : (targetCoin.VisualObject != null ? targetCoin.VisualObject.transform.position : targetCoin.transform.position);
 
             foreach (var shard in shardsToMerge)
             {
@@ -253,8 +307,18 @@ namespace New_Scripts.Collectible
 
                 shard.transform.DOKill();
 
+                // Her parça kendi yuvasına: hedef merkezi + dilimin ağırlık merkezi.
+                Quaternion r2 = targetCoin != null ? targetCoin.transform.rotation : Quaternion.identity;
+                Vector3 slot = Vector3.zero;
+                if (shines.TryGetValue(shard, out StickerShine shine))
+                {
+                    slot = r2 * (Vector3)(slices[shard].Centroid * shine.Settings.starRadius);
+                    shine.IsFrozen = true; // süzülme yuvadan kaydırmasın
+                }
+
                 Vector3 p0 = shard.transform.position;
-                Vector3 p2 = targetMergePos;
+                Vector3 p2 = targetMergePos + slot;
+                Quaternion r0 = shard.transform.rotation;
                 Vector3 mid = (p0 + p2) * 0.5f;
 
                 // Bezier eğrisi için kavis yönü belirle (yukarı doğru + rastgele sapma)
@@ -268,22 +332,52 @@ namespace New_Scripts.Collectible
                     Vector3 m1 = Vector3.Lerp(p0, p1, t);
                     Vector3 m2 = Vector3.Lerp(p1, p2, t);
                     shard.transform.position = Vector3.Lerp(m1, m2, t);
+                    shard.transform.rotation = Quaternion.Slerp(r0, r2, t);
                 }, 1f, mergeFlyDuration)
+                .SetTarget(shard.transform)
                 .SetEase(mergeEaseCurve)
                 .OnComplete(() =>
                 {
-                    shard.gameObject.SetActive(false);
+                    if (shines.TryGetValue(shard, out StickerShine placed)) placed.Snap();
                 });
             }
 
-            // Birleşme animasyonundan sonra hedef altını aktif et
-            DOVirtual.DelayedCall(mergeFlyDuration, () =>
+            float snap = 0f, sweep = 0f;
+            foreach (var shine in shines.Values)
             {
-                if (targetCoin != null)
+                snap = shine.Settings.snapDuration;
+                sweep = shine.Settings.mergeSweep;
+                break;
+            }
+
+            // Parçalar yuvaya oturunca "şap", sonra aynı karede parçalar kapanır ve bütün yıldız açılır.
+            mergeUnlock = DOTween.Sequence()
+                .AppendInterval(mergeFlyDuration)
+                .AppendCallback(() =>
                 {
+                    if (vibration != null) FairyVibrationSettingsSO.Play(vibration.mergeSnap);
+                    PlayCue(snapCue);
+                })
+                .AppendInterval(snap)
+                .AppendCallback(() =>
+                {
+                    foreach (var shard in shardsToMerge)
+                        if (shard != null) shard.gameObject.SetActive(false);
+
+                    if (targetCoin == null) return;
+                    PlayCue(mergeCue);
                     targetCoin.gameObject.SetActive(true);
-                }
-            });
+                    if (targetCoin.VisualObject != null && targetCoin.VisualObject.TryGetComponent(out StickerShine star))
+                        star.PlayBurst(sweep);
+                });
+        }
+
+        private void PlayCue(AudioCueSO cue, float pitch = 1f)
+        {
+            if (sfxPlayChannel == null || cue == null) return;
+            AudioCuePlayParams parameters = AudioCuePlayParams.Default; // 2D: kamera uzaklığı sesi kısmasın
+            parameters.PitchMultiplier = pitch;
+            sfxPlayChannel.RaisePlayEvent(cue, parameters);
         }
 
         private void HandlePlayerDeath()
@@ -293,6 +387,7 @@ namespace New_Scripts.Collectible
             {
                 isAllCollected = false;
                 followingShards.Clear();
+                mergeUnlock?.Kill(); // ölüm birleşme sırasında gelirse hedef sonradan açılmasın
 
                 foreach (var shard in shards)
                 {
@@ -304,6 +399,7 @@ namespace New_Scripts.Collectible
                         if (originalPositions.ContainsKey(shard))
                         {
                             shard.transform.position = originalPositions[shard];
+                            shard.transform.rotation = originalRotations[shard];
                         }
                     }
                 }

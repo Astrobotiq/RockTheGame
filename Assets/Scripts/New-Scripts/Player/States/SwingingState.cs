@@ -5,8 +5,10 @@ using UnityEngine;
 namespace New_Scripts.Player.States
 {
     /// <summary>
-    /// Karakterin kanca ile sarkaç hareketini (pendulum) yonetir. 
-    /// Yerden geliyorsa once kancaya dogru kucuk bir sicrama (hop) yapar.
+    /// Karakterin kanca ile sarkaç hareketini (pendulum) yonetir. Sarkaç dünya yerçekimiyle (CoreGravity) yay üzerinde
+    /// ilerler, enerji korunur (SwingMath, S5–S8, kanca v3).
+    /// Yerden kanca sıçraması yok (S12): yerdeki ip gevşektir, salınım oyuncu yerden ayrılınca NormalState'ten başlar.
+    /// Kancadan yalnızca tetiği bırakarak çıkılır (S10); sallanırken zıplama tuşu bir şey yapmaz (S9 2026-12-10'da kalktı).
     /// 
     /// DEĞİŞİKLİK (FullRotation): FullRotationTracker inject edildi.
     /// Anchor, FullRotationNode taşıyorsa; 360 tamamlanınca node'un efekti tetiklenir.
@@ -17,7 +19,6 @@ namespace New_Scripts.Player.States
         private readonly PlayerController _context;
         private readonly PlayerStatsSO _stats;
         private readonly ActiveArm _swingingArm;
-        private readonly bool _wasGrounded;
 
         private Vector2 _anchorPoint;
         private float _ropeLength;
@@ -26,10 +27,6 @@ namespace New_Scripts.Player.States
         // Hareketli node ataleti: sınırlı ivmeyle yumuşatılmış node hızı (docs/hareketli-node-tasarimi.md)
         private Vector2 _pivotVelocity;
         private SwingStickLatch _stickLatch;
-
-        // Hop (Sıçrama) aşaması değişkenleri
-        private bool _isHopping;
-        private float _hopTimer;
 
         // --- 360 Dönüş Takibi ---
         private FullRotationTracker _rotationTracker;
@@ -47,12 +44,11 @@ namespace New_Scripts.Player.States
         private bool _spiralMotorStarted;
         private bool _spiralFeedbackStarted;
 
-        public SwingingState(PlayerController context, ActiveArm swingingArm, bool wasGrounded = false)
+        public SwingingState(PlayerController context, ActiveArm swingingArm)
         {
             _context = context;
             _stats = context.Stats;
             _swingingArm = swingingArm;
-            _wasGrounded = wasGrounded;
         }
 
         public void EnterState()
@@ -72,10 +68,7 @@ namespace New_Scripts.Player.States
             }
 
 
-            if (_wasGrounded)
-                StartHopPhase();
-            else
-                InitializePendulum();
+            InitializePendulum();
 
             // Spiral varsa dönüş sayacı bağlanmaz (aynı node'da ikisi birlikte kullanılmaz).
             if (!TryBindSpiralNode())
@@ -90,19 +83,12 @@ namespace New_Scripts.Player.States
 
         public void FixedUpdateState()
         {
-            if (_isHopping)
-            {
-                ApplyHopPhysics();
-            }
-            else
-            {
-                ApplyArcadePendulum();
-                TickRotationTracker(); // Hop bitmeden önce saymaya başlama
+            ApplyArcadePendulum();
+            TickRotationTracker();
 
-                // Ters dönen spiral: yalnızca motor çalışırken (bu adımda kanca kopmadıysa) sayar.
-                if (_spiral != null && _context.CurrentState == this)
-                    _spiral.TickReverse(_context.PlayerRigidbody.position, _anchorPoint);
-            }
+            // Ters dönen spiral: yalnızca motor çalışırken (bu adımda kanca kopmadıysa) sayar.
+            if (_spiral != null && _context.CurrentState == this)
+                _spiral.TickReverse(_context.PlayerRigidbody.position, _anchorPoint);
         }
 
         public void ExitState()
@@ -135,7 +121,7 @@ namespace New_Scripts.Player.States
 
             _spiral.Connect(_context);
             _spiral.Reversed += OnSpiralReversed;
-            if (!_isHopping) _context.SpiralFacingSign = _spiral.SpinSign;
+            _context.SpiralFacingSign = _spiral.SpinSign;
 
             _spiralFeedbackStarted = true;
             if (_context.Audio != null) _context.Audio.PlaySpiralLoop();
@@ -193,7 +179,7 @@ namespace New_Scripts.Player.States
         }
 
         /// <summary>
-        /// Spiral motoru: node'a göre teğet hızı hedef hıza sınırlı ivmeyle yaklaştırır (yerçekimi zaten eklendi).
+        /// Spiral motoru: node'a göre teğet hızı hedef hıza sınırlı ivmeyle yaklaştırır (yerçekimi sonra SwingMath.Step'te eklenir).
         /// Stick hedefi spin yönünde ±SpiralInputInfluence oranında değiştirir, işaretini asla çevirmez.
         /// </summary>
         private float DriveSpiral(float speedAlongTangent, Vector2 tangent)
@@ -220,11 +206,11 @@ namespace New_Scripts.Player.States
         /// <summary>
         /// Gönüllü bırakışta spin teğeti yönünde SpiralExitBoost ekler (SP8, docs/spiral-cikis-hizi.md). Yalnızca motor
         /// çalışmışken, node etkinken, spin yönünde ve yeterince hızlıyken; aksi halde normal bırakış (SP5).
-        /// Kopma, çarpışma, çift kanca ve respawn bu yoldan geçmez.
+        /// Kopma, çarpışma, çift kanca, sapan ve respawn bu yoldan geçmez.
         /// </summary>
         private bool TryApplySpiralExitBoost()
         {
-            if (_spiral == null || _isHopping || !_spiralMotorStarted || !_spiral.isActiveAndEnabled) return false;
+            if (_spiral == null || !_spiralMotorStarted || !_spiral.isActiveAndEnabled) return false;
 
             Vector2 directionToAnchor = (_anchorPoint - _context.PlayerRigidbody.position).normalized;
             Vector2 tangent = new Vector2(directionToAnchor.y, -directionToAnchor.x);
@@ -293,37 +279,6 @@ namespace New_Scripts.Player.States
             }
         }
 
-        // --- HOP (SIÇRAMA) AŞAMASI METOTLARI ---
-
-        private void StartHopPhase()
-        {
-            _isHopping = true;
-            _hopTimer = _stats.SwingHopDuration;
-
-            Vector2 playerPos = _context.PlayerRigidbody.position;
-            Vector2 directionToAnchor = (_anchorPoint - playerPos).normalized;
-
-            float dirX = Mathf.Sign(directionToAnchor.x);
-            _currentVelocity = new Vector2(dirX * _stats.SwingHopForwardSpeed, _stats.SwingHopUpwardSpeed * _context.GravitySign);
-
-            _context.Velocity = _currentVelocity;
-        }
-
-        private void ApplyHopPhysics()
-        {
-            RefreshAnchorPoint();
-            _hopTimer -= Time.fixedDeltaTime;
-
-            _currentVelocity.y += _stats.Gravity * Time.fixedDeltaTime * _context.GravitySign;
-            _context.Velocity = _currentVelocity;
-
-            if (_hopTimer <= 0f)
-            {
-                _isHopping = false;
-                InitializePendulum();
-            }
-        }
-
         // --- PENDULUM (SARKAÇ) AŞAMASI METOTLARI ---
 
         private void InitializePendulum()
@@ -333,7 +288,7 @@ namespace New_Scripts.Player.States
             // yakalayınca ip oyuncuyu çeker.
             _pivotVelocity = _context.AnchorVelocity(_swingingArm);
             _currentVelocity = _context.Velocity - _pivotVelocity;
-            // Hop'tan ilk pendulum adımına geçişte takılma ölçülmez.
+            // İlk pendulum adımında takılma ölçülmez.
             _hasSpiralSample = false;
             _spiralBlockedCount = 0;
         }
@@ -349,8 +304,7 @@ namespace New_Scripts.Player.States
             float playerInputX = _swingingArm == ActiveArm.Left
                 ? _context.Input.LeftStick.x
                 : _context.Input.RightStick.x;
-
-            _currentVelocity.y += _stats.Gravity * Time.fixedDeltaTime * _context.GravitySign;
+            float dt = Time.fixedDeltaTime;
 
             // Hareketli node: node'un ivmesi ters yönde salınıma geçer (radyal kısmı aşağıdaki izdüşüm atar).
             ApplyNodeInertia();
@@ -361,6 +315,7 @@ namespace New_Scripts.Player.States
             Vector2 carriedPos = playerPos + _context.AnchorDelta(_swingingArm);
             Vector2 directionToAnchor = (_anchorPoint - carriedPos).normalized;
             Vector2 tangent = new Vector2(directionToAnchor.y, -directionToAnchor.x);
+            Vector2 arcPos = _anchorPoint - directionToAnchor * _ropeLength;
 
             float speedAlongTangent = Vector2.Dot(_currentVelocity, tangent);
 
@@ -378,22 +333,26 @@ namespace New_Scripts.Player.States
                 // Teğet node'a göre döner; ters yerçekiminde oyuncu node'un üstünde asılır, işaretle stick ekran-yönlü kalır.
                 // İşaret stick bırakılana kadar kilitli: yoksa yerçekimi sınırındaki node'da stick fren olur.
                 int stickSign = _stickLatch.Read(playerInputX, _context.GravitySign, _stats.SwingStickReleaseThreshold);
-                float inputForce = playerInputX * _stats.SwingForceMultiplier * Time.fixedDeltaTime * stickSign;
-
-                float currentMaxSpeed = _stats.MaxSwingSpeed * _context.ActiveSpeedMultiplier;
-
-                if (Mathf.Abs(speedAlongTangent + inputForce) < currentMaxSpeed)
-                    speedAlongTangent += inputForce;
+                float gearK = SwingGear.Scale;
+                float inputForce = playerInputX * SwingMath.GearPump(_stats.SwingForceMultiplier, gearK) * dt * stickSign;
+                // S8: pompa yalnızca MaxSwingSpeed'e kadar; yerçekimiyle kazanılan hız kesilmez.
+                speedAlongTangent = SwingMath.Pump(speedAlongTangent, inputForce,
+                    SwingMath.GearMaxSpeed(_stats.MaxSwingSpeed, gearK) * _context.ActiveSpeedMultiplier);
             }
 
-            _currentVelocity = tangent * speedAlongTangent;
+            // S5, S6: dünya yerçekimiyle yay üzerinde ilerle (açı doğrudan döner, enerji korunur).
+            Vector2 gravity = new Vector2(0f, -SwingMath.GearGravity(_stats.CoreGravity, SwingGear.Scale) * _context.GravitySign);
+            Vector2 nextPosition = arcPos;
+            SwingMath.Step(_anchorPoint, ref nextPosition, ref speedAlongTangent, _ropeLength, gravity, dt);
+            _currentVelocity = SwingMath.Tangent(_anchorPoint, nextPosition) * speedAlongTangent;
 
-            Vector2 nextPosition = _anchorPoint - directionToAnchor * _ropeLength;
             Vector2 movementDelta = nextPosition - playerPos;
 
             if (CheckSweepCollision(playerPos, movementDelta)) return;
 
-            _context.PlayerRigidbody.position = nextPosition;
+            // Velocity sallanırken node'a göre teğet hızdır (bırakış ve testler bunu okur). Handler konumu Velocity·dt kadar
+            // ilerletir: başlangıcı bu kadar geriye koyarak oyuncu tam yay üzerindeki noktaya varır.
+            _context.PlayerRigidbody.position = nextPosition - _currentVelocity * dt;
             _context.Velocity = _currentVelocity;
         }
 
@@ -492,24 +451,23 @@ namespace New_Scripts.Player.States
 
             if (!oppositeTriggerHeld) return;
 
+            ActiveArm opposite = _swingingArm == ActiveArm.Left ? ActiveArm.Right : ActiveArm.Left;
             Vector2 aimStick = _swingingArm == ActiveArm.Left ? _context.Input.RightStick : _context.Input.LeftStick;
 
-            if (_context.TryCastGrapple(aimStick, out Vector2 hitPoint, out Transform node))
+            // Sonraki durum dünyaya göre hız bekler (sallanırken Velocity node'a göre); kol bırakılınca node hızı da sıfırlanır.
+            Vector2 worldVelocity = _currentVelocity + _context.AnchorVelocity(_swingingArm);
+
+            switch (_context.CastArm(opposite, aimStick))
             {
-                _context.AttachAnchor(_swingingArm == ActiveArm.Left ? ActiveArm.Right : ActiveArm.Left, hitPoint, node);
-
-                EvaluateDualGrappleTransition();
+                case PlayerController.ArmCastResult.Sling:
+                    _context.Velocity = worldVelocity;
+                    _context.TransitionToState(new SlingshotState(_context));
+                    break;
+                case PlayerController.ArmCastResult.Dual:
+                    _context.Velocity = worldVelocity;
+                    _context.TransitionToState(new DualSwingingState(_context));
+                    break;
             }
-        }
-
-        private void EvaluateDualGrappleTransition()
-        {
-            // Sonraki durum dünyaya göre hız bekler (sallanırken Velocity node'a göre).
-            _context.Velocity = _currentVelocity + _context.AnchorVelocity(_swingingArm);
-            if (_context.CanSlingshot && _context.CheckNodeCoincidence())
-                _context.TransitionToState(new SlingshotState(_context));
-            else
-                _context.TransitionToState(new DualSwingingState(_context));
         }
 
         private void ReleaseAnchor()

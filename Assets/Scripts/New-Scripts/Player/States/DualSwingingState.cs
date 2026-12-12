@@ -80,7 +80,7 @@ namespace New_Scripts.Player.States
                                        * (0.5f * stats.MovingNodeLaunchMultiplier);
                 context.LeftAnchor = null;
                 context.RightAnchor = null;
-                context.TransitionToState(new NormalState(context, currentVelocity, AirEntry.Fall(nodeVelocity, stats.MovingNodeCarryDecayTime)));
+                context.TransitionToState(new NormalState(context, currentVelocity, AirEntry.SwingRelease(nodeVelocity, stats.MovingNodeCarryDecayTime)));
                 return;
             }
 
@@ -101,7 +101,7 @@ namespace New_Scripts.Player.States
 
         /// <summary>
         /// Kollardan birinin node'u tutulamaz hale geldi (kapanan çiçek): tetik bırakılmış gibi diğer kolla tek kancaya
-        /// düşer (hop yok), bırakılan kolun node'undan itme hıza eklenir.
+        /// düşer, bırakılan kolun node'undan itme hıza eklenir.
         /// </summary>
         public void ReleaseByNode(ActiveArm arm, Vector2 impulse)
         {

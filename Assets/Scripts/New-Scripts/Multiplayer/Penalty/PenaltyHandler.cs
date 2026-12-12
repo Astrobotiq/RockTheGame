@@ -74,9 +74,7 @@ namespace New_Scripts.Multiplayer.Penalty
 
             Pending--;
             Room current = FindRoom(_session.LocalRoomId);
-            var neighbors = new List<int>();
-            if (current != null && current.NeighborRooms != null)
-                foreach (var n in current.NeighborRooms) if (n != null) neighbors.Add(n.RoomId);
+            var neighbors = current != null ? current.RaceNeighborIds() : new List<int>();
 
             if (!_session.TryGetPenaltyTarget(neighbors, out int targetId))
             {
@@ -236,34 +234,13 @@ namespace New_Scripts.Multiplayer.Penalty
         }
 
         /// <summary>
-        /// İki oda arasındaki geçişin (RoomTransitionTrigger) merkezi; birden çoksa <paramref name="from"/>'a en yakını.
-        /// Geçişler çoğunlukla tek yönlü kurulu: 4 → 5 kapısı yalnız oda 4'te durur. Bu yüzden 5 → 4 cezasında kapı,
-        /// ayrılınan odada hedefe açılan tetikleyici ya da hedefte ayrılınan odaya açılan tetikleyicidir.
+        /// İki komşu odanın ortak kenarının açık kısmının ortası (kapı).
+        /// Kenar iki yönlü olduğundan 5 → 4 cezası da 4 → 5 ile aynı kapıdan geçer.
         /// </summary>
         public static bool TryFindDoor(Room left, Room target, Vector2 from, out Vector2 door)
         {
-            door = default;
-            if (left == null || target == null) return false;
-
-            float best = float.MaxValue;
-            bool found = false;
-            Consider(left, target, from, ref best, ref door, ref found);
-            Consider(target, left, from, ref best, ref door, ref found);
-            return found;
-        }
-
-        // owner odasının altındaki, goesTo odasına açılan tetikleyicilerden from'a en yakınını seçer.
-        private static void Consider(Room owner, Room goesTo, Vector2 from, ref float best, ref Vector2 door, ref bool found)
-        {
-            foreach (var trigger in owner.GetComponentsInChildren<RoomTransitionTrigger>(true))
-            {
-                if (trigger.TargetRoom != goesTo) continue;
-                float d = ((Vector2)trigger.transform.position - from).sqrMagnitude;
-                if (d >= best) continue;
-                best = d;
-                door = trigger.transform.position;
-                found = true;
-            }
+            // İki yönlü: ortak kenarın açık kısmının ortası (from artık gerekmiyor, imza testler için korunur).
+            return Flags.RaceFlagPlacer.TryGetDoor(left, target, out door, out _);
         }
 
         private Vector2 ArrivalPoint(Room target)

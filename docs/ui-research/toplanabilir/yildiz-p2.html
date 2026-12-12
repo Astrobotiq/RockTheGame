@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yıldız parçaları: yönler</title>
+<style>
+  :root { --ink:#140C1C; --paper:#F1E6C7; --red:#FC1E00; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ink); color:var(--paper); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding:18px 16px 6px; max-width:1240px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:22px; letter-spacing:.04em; text-transform:uppercase; }
+  header p { margin:4px 0; color:#cfc6b0; }
+  .bar { position:sticky; top:0; z-index:5; background:var(--ink); display:flex; flex-wrap:wrap; gap:8px; padding:10px 16px; max-width:1240px; margin:0 auto; align-items:center; }
+  .bar label, .bar button { background:var(--paper); color:var(--ink); border:0; padding:7px 11px; font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.03em; display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .bar button.big { background:var(--red); color:var(--paper); }
+  .grid { display:grid; gap:16px; padding:8px 16px 30px; max-width:1240px; margin:0 auto; }
+  .panel { border:3px solid var(--paper); background:#000; }
+  .panel h2 { margin:0; padding:7px 10px; background:var(--paper); color:var(--ink); font-size:15px; text-transform:uppercase; display:flex; justify-content:space-between; }
+  .panel h2 small { font-weight:600; opacity:.7; }
+  .views { display:grid; grid-template-columns:1fr 1fr; gap:3px; background:var(--paper); }
+  .views div { position:relative; background:#000; }
+  .views span { position:absolute; left:6px; bottom:5px; background:var(--ink); color:var(--paper); font-size:11px; padding:1px 6px; letter-spacing:.06em; }
+  canvas { display:block; width:100%; height:auto; }
+  .desc { display:grid; grid-template-columns:1fr 1fr; gap:6px 18px; padding:9px 11px 11px; font-size:13px; color:#cfc6b0; border-top:3px solid var(--paper); }
+  .desc b { color:var(--paper); }
+  @media (max-width:800px) { .views, .desc { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>P2 silüet + dolu parça: boş kısmın çizimi</h1>
+  <p>Seçim P2. Değişen yalnızca silüetin boş kısmının nasıl çizildiği; dolu kısım ve birleşme her panelde aynı. <b>Silüet boyu</b>: parçanın havadaki boyu, bütün yıldıza oranı (ilk P2'de 0.8'di). Solda oyun ölçeği (ortho 12, 15 CRT px/birim, piksel büyütme), sağda aynı sahne pürüzsüz.</p>
+  <p>Döngü: parçalar havada dağınık → oyuncu sallanarak toplar → yörüngede döner → iner → birleşme → bütün yıldız. <b>Sahne</b> seçiciyle dağınık ya da yörüngede dondurup okunurluğa bak.</p>
+</header>
+<div class="bar">
+  <label>Parça sayısı <select id="n"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  <label>Silüet boyu <select id="gs"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1" selected>1.0</option></select></label>
+  <label>Zemin <select id="bg"><option value="shapes" selected>Shapes (açık)</option><option value="hatch">Tarama (mavi)</option><option value="sky">Düz gökyüzü</option></select></label>
+  <label>Sahne <select id="scene"><option value="loop" selected>Döngü</option><option value="scatter">Dağınık (dondur)</option><option value="orbit">Yörünge (dondur)</option><option value="whole">Bütün yıldız</option></select></label>
+  <button class="big" id="restart">Baştan</button>
+  <label><input type="checkbox" id="crt" checked> CRT çizgileri</label>
+  <label>Hız <input type="range" id="speed" min="0.25" max="1.5" step="0.05" value="1"></label>
+  <label><input type="checkbox" id="pause"> Dondur</label>
+</div>
+<div class="grid" id="grid"></div>
+
+<script>
+(() => {
+'use strict';
+const C = { ink:'#140C1C', paper:'#F1E6C7', yellow:'#FCAE04', pink:'#FF51DE', pinkD:'#C73FAD', cobalt:'#2343c8', red:'#FC1E00' };
+const TAU = Math.PI * 2, RS = 0.72, RI = 0.5, PAPER = 0.133, INK = 0.067;
+const WW = 200 / 15, WH = 8;                        // dünya: 13.3 × 8 birim
+const TARGET = [10.9, 4.9], NODE = [12.3, 6.6], GROUND = 1;
+const P_START = [1.3, 1.7], P_CTRL = [6.2, 8.4], P_END = [10.9, 1.7];
+const T_FLY0 = 1.0, T_FLY1 = 3.0, T_M0 = 3.35, T_M1 = 4.65, T_LOOP = 8.2;
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sat = v => clamp(v, 0, 1), lerp = (a, b, t) => a + (b - a) * t;
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const backOut = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const bez = u => [(1-u)*(1-u)*P_START[0] + 2*u*(1-u)*P_CTRL[0] + u*u*P_END[0], (1-u)*(1-u)*P_START[1] + 2*u*(1-u)*P_CTRL[1] + u*u*P_END[1]];
+const wrapAng = a => { a = ((a % TAU) + TAU) % TAU; return a > Math.PI ? a - TAU : a; };
+function hexRgb(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+function mix(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(',')})`; }
+const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// ---------- yıldız geometrisi ----------
+function vert(j, R, ri = RI) { const a = Math.PI / 2 - j * TAU / 10, r = (((j % 2) + 2) % 2 === 0) ? R : R * ri; return [Math.cos(a) * r, Math.sin(a) * r]; }
+const rotP = (p, r) => [p[0] * Math.cos(r) - p[1] * Math.sin(r), p[0] * Math.sin(r) + p[1] * Math.cos(r)];
+function polyPath(ctx, pts, x, y, rot = 0, sc = 1) {
+  ctx.beginPath();
+  pts.forEach((p, k) => { const q = rotP([p[0] * sc, p[1] * sc], rot); k ? ctx.lineTo(x + q[0], y + q[1]) : ctx.moveTo(x + q[0], y + q[1]); });
+  ctx.closePath();
+}
+const starPts = (R, ri = RI) => [...Array(10)].map((_, j) => vert(j, R, ri));
+function centroid(pts) {
+  let a = 0, cx = 0, cy = 0;
+  for (let k = 0; k < pts.length; k++) { const p = pts[k], q = pts[(k + 1) % pts.length], c = p[0] * q[1] - q[0] * p[1]; a += c; cx += (p[0] + q[0]) * c; cy += (p[1] + q[1]) * c; }
+  return [cx / (3 * a), cy / (3 * a)];
+}
+// Oyundaki StarSliceLayout ile aynı kural: n ≤ 5 vadilerden, n > 5'te ilk n−5 kol ikiye.
+function sliceRanges(n) {
+  const units = [];
+  if (n <= 5) { const b = Math.floor(5 / n), e = 5 % n; for (let i = 0; i < n; i++) units.push(2 * (b + (i < e ? 1 : 0))); }
+  else { const h = n - 5; for (let a = 0; a < 5; a++) a < h ? units.push(1, 1) : units.push(2); }
+  let s = -1; return units.map(u => { const r = [s, s + u]; s += u; return r; });
+}
+function slicePts(s, e, R = RS) { const pts = [[0, 0]]; for (let j = s; j <= e; j++) pts.push(vert(j, R)); return pts; }
+
+// ---------- malzeme ----------
+function foil(ctx, cx, cy, R) {
+  const g = ctx.createLinearGradient(cx - R, cy + R, cx + R, cy - R);
+  g.addColorStop(0, '#E9E5F3'); g.addColorStop(0.35, '#C9D3EE'); g.addColorStop(0.65, '#EAD9F1'); g.addColorStop(1, '#D3ECE6');
+  ctx.fillStyle = g; ctx.fillRect(cx - R * 1.6, cy - R * 1.6, R * 3.2, R * 3.2);
+}
+function holoBand(ctx, cx, cy, R, ph, I) {
+  const th = -0.9, dx = Math.cos(th), dy = Math.sin(th);
+  const pos = ((((ph % 1) + 1) % 1) * 2 - 1) * R * 1.35, bw = R * 0.75, px = cx + dx * pos, py = cy + dy * pos, a = 0.12 + 0.88 * I;
+  const g = ctx.createLinearGradient(px - dx * bw, py - dy * bw, px + dx * bw, py + dy * bw);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.18, hsl(330, 100, 70, a * 0.8)); g.addColorStop(0.34, hsl(50, 100, 65, a));
+  g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(0.66, hsl(180, 100, 62, a)); g.addColorStop(0.82, hsl(270, 100, 70, a * 0.8)); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(cx - R * 1.6, cy - R * 1.6, R * 3.2, R * 3.2);
+}
+// Sticker: mürekkep halka + kâğıt kenar + folyo (+ basılı sarı yıldız) + holo bant. path(): kesim çizgisi.
+function sticker(ctx, path, o) {
+  ctx.save(); ctx.globalAlpha = o.alpha ?? 1; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const pw = o.pw ?? PAPER, iw = o.iw ?? INK;
+  path(); ctx.fillStyle = ctx.strokeStyle = C.ink; ctx.lineWidth = 2 * (pw + iw); ctx.stroke(); ctx.fill();
+  if (pw > 0) { path(); ctx.fillStyle = ctx.strokeStyle = o.flash ? '#ffffff' : C.paper; ctx.lineWidth = 2 * pw; ctx.stroke(); ctx.fill(); }
+  path(); ctx.clip();
+  if (o.nofoil) { ctx.restore(); return; }
+  foil(ctx, o.cx, o.cy, o.R);
+  if (o.print) { const p = o.print; polyPath(ctx, starPts(p.R * 0.56), p.x, p.y, p.rot); ctx.fillStyle = 'rgba(252,174,4,.92)'; ctx.fill(); }
+  if (o.band !== false) holoBand(ctx, o.cx, o.cy, o.R, o.sweep >= 0 ? o.sweep : o.ph, o.sweep >= 0 ? 1 : o.sh);
+  ctx.restore();
+}
+function wholeStar(ctx, x, y, R, rot, sh, ph, sweep = -1, flash = false, alpha = 1) {
+  const pts = starPts(R);
+  sticker(ctx, () => polyPath(ctx, pts, x, y, rot), { cx: x, cy: y, R, sh, ph, sweep, flash, alpha, print: { x, y, R, rot } });
+}
+function sparkle(ctx, x, y, r, col) {
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + Math.PI / 2, rr = k % 2 ? r * 0.32 : r; k ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = INK; ctx.strokeStyle = C.ink; ctx.stroke();
+}
+function flyPos(s, d, tt, bump = 0.8) { return [lerp(s.x, d[0], tt), lerp(s.y, d[1], tt) + Math.sin(Math.PI * tt) * bump]; }
+
+// ---------- yönler ----------
+// piece(ctx, i, n, x, y, rot, sh, ph, A): havada / yörüngede bir parça. merge(ctx, t, M): birleşme (t 0..1).
+// waiting(ctx, n, A): hedefte baştan duran şey (yalnız P6).
+const DIRS = [];
+
+// P0 · bugünkü dilimler
+DIRS.push({
+  code: 'P0', name: 'Bugünkü dilimler', tag: 'oyundaki hâli, karşılaştırma',
+  desc: { imza: 'Yıldız parça sayısına göre vadilerden açı dilimlerine kesilir (n=3 → 2+2+1 kol); her dilim tam boy, kesik kenar da kontur alır.', arti: 'Parça yuvasına oturunca yıldız gerçekten "tamamlanır"; kural her n için çalışır.', eksi: 'Havada dilim "kırık pizza" gibi; yıldız olduğu ancak kollardan sezilir. Boylar eşitsiz (2+2+1, 3+2): küçük olan zayıf kalır. Kesik kenardaki kâğıt + mürekkep merkezde tıknaz bir köşe yapar.', ok: 'Büyük dilimler okunur, tek kollu dilim 6–8 CRT px\'e iner. Shapes\'te mürekkep taşır.' },
+  piece(ctx, i, n, x, y, rot, sh, ph) {
+    const [s, e] = sliceRanges(n)[i], pts = slicePts(s, e), c = centroid(pts), loc = pts.map(p => [p[0] - c[0], p[1] - c[1]]);
+    const o = rotP([-c[0], -c[1]], rot);
+    sticker(ctx, () => polyPath(ctx, loc, x, y, rot), { cx: x, cy: y, R: RS, sh, ph, print: { x: x + o[0], y: y + o[1], R: RS, rot } });
+  },
+  merge(ctx, t, M) {
+    M.starts.forEach((st, k) => {
+      const [s, e] = sliceRanges(M.n)[k], c = centroid(slicePts(s, e));
+      const tt = easeIO(sat(t * 1.2 - k * 0.04)), p = flyPos(st, [TARGET[0] + c[0], TARGET[1] + c[1]], tt);
+      this.piece(ctx, k, M.n, p[0], p[1], wrapAng(st.rot) * (1 - tt), 0.4 + 0.6 * Math.sin(Math.PI * tt), M.ph);
+    });
+  },
+});
+
+// P1 · yavru yıldızlar
+DIRS.push({
+  code: 'P1', name: 'Yavru yıldızlar', tag: 'her parça tam bir yıldız',
+  desc: { imza: 'Her parça küçük ama tam bir sticker yıldız (~0.85 birim). Birleşmede yavrular sırayla merkeze uçar, her biri büyük yıldızı bir kademe büyütür; sonuncusuyla tam boy + holo dalgası.', arti: 'Havada ne olduğu tek bakışta belli; n ne olursa olsun parçalar eşit ve okunur. "Yıldızlar yıldız yapar" açıklama istemez. Kod tarafı en basiti (dilim maskesi gereksiz).', eksi: 'Parça ile bütün aynı şekil: hangisinin sayaca girdiği karışabilir (bütün büyük ve tek, parçalar küçük ve çok; boy farkı bunu taşımalı). Birleşme "parça tamamlama" değil "büyüme".', ok: 'Silüet sivri, node ve periden ayrılır. 0.85 birimde bile ~13 CRT px, kâğıt kenarla net.' },
+  piece(ctx, i, n, x, y, rot, sh, ph) { wholeStar(ctx, x, y, RS * 0.55, rot * 0.5, sh, ph); },
+  merge(ctx, t, M) {
+    const n = M.n; let arrived = 0, bump = 0;
+    const fly = [];
+    M.starts.forEach((st, k) => {
+      const t0 = k / n * 0.6, tt = sat((t - t0) / 0.32);
+      if (tt >= 1) { arrived++; bump = Math.max(bump, 1 - sat((t - t0 - 0.32) / 0.18)); }
+      else fly.push([st, tt]);
+    });
+    if (arrived) { const sc = lerp(0.55, 1, arrived / n) * (1 + 0.18 * bump); wholeStar(ctx, TARGET[0], TARGET[1], RS * sc, 0, 0.3 + 0.7 * bump, M.ph, -1, bump > 0.7); }
+    fly.forEach(([st, tt]) => { const e = easeIO(tt), p = flyPos(st, TARGET, e, 0.6); wholeStar(ctx, p[0], p[1], RS * 0.55 * (1 - 0.35 * e), st.rot * 0.5 * (1 - e), 0.9, M.ph); });
+  },
+});
+
+// P2 · silüet + dolu parça
+DIRS.push({
+  code: 'P2', name: 'Silüet + dolu parça', tag: 'neyin parçası olduğu görünür',
+  desc: { imza: 'Her parça bütün yıldızın soluk kâğıt silüetini ve kesik mürekkep çizgisini taşır; içinde yalnızca kendi kolları dolu holo folyo. Birleşmede silüetler üst üste biner, dolular tamamlanır.', arti: 'Parçanın bir yıldızın parçası olduğu ve hangi parça olduğu tek bakışta belli. Silüet sayesinde her parça aynı boyda görünür, n\'den bağımsız. Mevcut dilim matematiği aynen kullanılır.', eksi: 'Havada her parça bir "yıldız" gibi durduğu için kalabalık; 5–6 parçada çok silüet. Soluk silüet Tarama zemininde zayıflar.', ok: 'Dolu kısım parlak, silüet ikinci planda kalıyor; Shapes\'te kesik çizgi okunur. Node ile karışmaz.' },
+  piece(ctx, i, n, x, y, rot, sh, ph, A, sc = 0.8) {
+    const R = RS * sc, sp = starPts(R);
+    ctx.save(); ctx.lineJoin = 'round';
+    polyPath(ctx, sp, x, y, rot); ctx.fillStyle = 'rgba(241,230,199,.55)'; ctx.fill();
+    ctx.setLineDash([0.13, 0.09]); ctx.lineWidth = INK * 1.2; ctx.strokeStyle = C.ink; ctx.stroke(); ctx.restore();
+    const [s, e] = sliceRanges(n)[i], pts = slicePts(s, e, R);
+    sticker(ctx, () => polyPath(ctx, pts, x, y, rot), { cx: x, cy: y, R, sh, ph, pw: 0.07, print: { x, y, R, rot } });
+  },
+  merge(ctx, t, M) {
+    const ghostA = 1 - sat((t - 0.75) / 0.25);
+    M.starts.forEach((st, k) => {
+      const tt = easeIO(sat(t * 1.25 - k * 0.05)), p = flyPos(st, TARGET, tt);
+      ctx.save(); ctx.globalAlpha = tt >= 1 ? ghostA : 1;
+      this.piece(ctx, k, M.n, p[0], p[1], wrapAng(st.rot) * (1 - tt), 0.5, M.ph, M.A, lerp(0.8, 1, tt));
+      ctx.restore();
+    });
+  },
+});
+
+// P3 · katman katman çıkartma
+const LAYERS = { 1: ['whole'], 2: ['back', 'foilprint'], 3: ['back', 'foil', 'print'], 4: ['back', 'foil', 'print', 'holo'], 5: ['back', 'foil', 'print', 'holo', 'glitter'], 6: ['back', 'foil', 'print', 'holo', 'glitter', 'glitter'] };
+function layerPiece(ctx, type, x, y, rot, sh, ph) {
+  const R = RS * 0.7;
+  if (type === 'back') sticker(ctx, () => polyPath(ctx, starPts(R), x, y, rot), { nofoil: true });
+  else if (type === 'foil' || type === 'foilprint') sticker(ctx, () => polyPath(ctx, starPts(R), x, y, rot), { cx: x, cy: y, R, sh, ph, pw: 0, iw: INK * 1.3, print: type === 'foilprint' ? { x, y, R, rot } : null });
+  else if (type === 'print') { polyPath(ctx, starPts(R * 0.8), x, y, rot); ctx.fillStyle = C.yellow; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = INK * 2; ctx.strokeStyle = C.ink; ctx.stroke(); }
+  else if (type === 'holo') {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); ctx.roundRect(-0.55, -0.15, 1.1, 0.3, 0.15);
+    ctx.lineWidth = INK * 2; ctx.strokeStyle = C.ink; ctx.stroke(); ctx.clip();
+    const g = ctx.createLinearGradient(-0.55, 0, 0.55, 0); [0, .25, .5, .75, 1].forEach((s, k) => g.addColorStop(s, hsl(330 + k * 70 + ph * 200, 95, 68)));
+    ctx.fillStyle = g; ctx.fillRect(-0.6, -0.2, 1.2, 0.4); ctx.restore();
+  } else if (type === 'glitter') { [[-0.22, 0.1, 0.22, '#fff'], [0.18, 0.2, 0.17, '#BFEFFF'], [0.05, -0.2, 0.2, '#FFC7F2']].forEach(([dx, dy, r, c]) => { const q = rotP([dx, dy], rot); sparkle(ctx, x + q[0], y + q[1], r, c); }); }
+  else wholeStar(ctx, x, y, R, rot, sh, ph);
+}
+function layerStack(ctx, types, k, x, y, R, sh, ph, flash) {
+  const has = t => types.slice(0, k).includes(t), pts = starPts(R);
+  const anyFoil = has('foil') || has('foilprint');
+  sticker(ctx, () => polyPath(ctx, pts, x, y, 0), { cx: x, cy: y, R, sh, ph, flash, nofoil: !anyFoil, band: has('holo'), print: (has('print') || has('foilprint')) ? { x, y, R, rot: 0 } : null });
+  if (has('print') && !anyFoil) { polyPath(ctx, starPts(R * 0.56), x, y, 0); ctx.fillStyle = C.yellow; ctx.fill(); }
+  if (has('glitter')) [[-0.3, 0.35], [0.38, 0.05], [-0.05, -0.36]].forEach(([dx, dy], q) => sparkle(ctx, x + dx, y + dy, 0.13 + 0.04 * Math.sin(ph * 20 + q), '#fff'));
+}
+DIRS.push({
+  code: 'P3', name: 'Katman katman çıkartma', tag: 'baskı makinesi',
+  desc: { imza: 'Parçalar sticker\'ın katmanları: kâğıt arka, gümüşi folyo, sarı baskı, holo şerit, glitter (n kadar). Birleşmede sırayla üst üste "şap" diye basılır; yıldız gözünün önünde üretilir.', arti: 'Her parça farklı ve kendi başına okunur; birleşme anı en "anlamlı" olanı. Sticker kimliğini en çok anlatan yön.', eksi: 'n=2 ve n=6 zorlama (katmanlar birleşiyor ya da tekrar ediyor). Krem arka ve sarı baskı tek başına "toplanabilir" gibi değil, oyuncu neyi topladığını sorabilir. Her katman ayrı çizim = en çok iş.', ok: 'Holo şerit ve glitter küçük; şerit kanca ipine benzemez ama 1.1 birimlik çubuk. Krem arka Shapes zemininde yalnızca mürekkeple ayrılır.' },
+  piece(ctx, i, n, x, y, rot, sh, ph) { layerPiece(ctx, LAYERS[n][i], x, y, rot, sh, ph); },
+  merge(ctx, t, M) {
+    const types = LAYERS[M.n]; let k = 0, bump = 0; const fly = [];
+    M.starts.forEach((st, q) => { const t0 = q / M.n * 0.72, tt = sat((t - t0) / 0.26); if (tt >= 1) { k++; bump = Math.max(bump, 1 - sat((t - t0 - 0.26) / 0.15)); } else fly.push([q, st, tt]); });
+    if (k) { const sq = 1 + 0.12 * bump; ctx.save(); ctx.translate(TARGET[0], TARGET[1]); ctx.scale(sq, 2 - sq); layerStack(ctx, types, k, 0, 0, RS, 0.4 + 0.6 * bump, M.ph, bump > 0.75); ctx.restore(); }
+    fly.forEach(([q, st, tt]) => { const e = easeIO(tt), p = flyPos(st, TARGET, e, 0.5); ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(lerp(1, 1.35, e), lerp(1, 1.35, e)); layerPiece(ctx, types[q], 0, 0, st.rot * (1 - e), 0.8, M.ph); ctx.restore(); });
+  },
+});
+
+// P4 · şans yıldızı şeridi
+function ribbon(ctx, x, y, rot, len, A, i, ph) {
+  const pts = []; for (let k = 0; k <= 14; k++) { const u = k / 14 - 0.5; pts.push(rotP([u * len, Math.sin(u * 6 + A * 6 + i) * 0.14], rot)); }
+  const path = () => { ctx.beginPath(); pts.forEach((p, k) => k ? ctx.lineTo(x + p[0], y + p[1]) : ctx.moveTo(x + p[0], y + p[1])); };
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  path(); ctx.strokeStyle = C.ink; ctx.lineWidth = 0.36; ctx.stroke();
+  path(); ctx.strokeStyle = C.paper; ctx.lineWidth = 0.26; ctx.stroke();
+  const g = ctx.createLinearGradient(x - len / 2, y, x + len / 2, y); [0, .33, .66, 1].forEach((s, k) => g.addColorStop(s, hsl(300 + k * 60 + ph * 300 + i * 40, 90, 74)));
+  path(); ctx.strokeStyle = g; ctx.lineWidth = 0.16; ctx.stroke(); ctx.restore();
+}
+DIRS.push({
+  code: 'P4', name: 'Şans yıldızı şeridi', tag: 'origami',
+  desc: { imza: 'Her parça holo folyo kâğıt şerit, havada dalgalanır. Birleşmede şeritler hedefin etrafında sarmal çizip içeri katlanır, şişkin bir yıldız olur, o da sticker yıldıza oturur.', arti: 'Parçalar yıldıza benzemiyor ama birleşme hikâyesi net ("şerit katlanıp yıldız oldu"). Dalgalanma hareketi parıltıyı besler.', eksi: 'Havada şerit = kanca ipi / kurdele; toplanabilir olduğu belli değil. Katlanma animasyonu en pahalı ve küçük boyda okunmaz.', ok: 'İnce çizgi oyun ölçeğinde 4 CRT px kalınlık; Tarama zemininde çizgilere karışır. Önerilmez, karşılaştırma için.' },
+  piece(ctx, i, n, x, y, rot, sh, ph, A) { ribbon(ctx, x, y, rot * 0.4, 1.3, A, i, ph); },
+  merge(ctx, t, M) {
+    if (t < 0.6) M.starts.forEach((st, k) => {
+      const e = easeIO(sat(t / 0.6)), ang = k * TAU / M.n + e * 5, r = lerp(1.2, 0.15, e), d = [TARGET[0] + Math.cos(ang) * r, TARGET[1] + Math.sin(ang) * r];
+      ribbon(ctx, lerp(st.x, d[0], e), lerp(st.y, d[1], e), ang + Math.PI / 2, lerp(1.3, 0.35, e), M.A, k, M.ph);
+    });
+    else if (t < 0.85) { const e = backOut(sat((t - 0.6) / 0.25)), R = RS * 0.9 * e; ctx.save(); polyPath(ctx, starPts(R, 0.62), TARGET[0], TARGET[1], (1 - e) * 2); ctx.lineJoin = 'round'; ctx.lineWidth = 0.3; ctx.strokeStyle = C.ink; ctx.stroke(); ctx.fillStyle = C.ink; ctx.fill(); ctx.lineWidth = 0.18; ctx.strokeStyle = '#E9D9F2'; ctx.stroke(); ctx.fillStyle = '#E9D9F2'; ctx.fill(); ctx.restore(); }
+    else wholeStar(ctx, TARGET[0], TARGET[1], RS * (1 + 0.15 * (1 - sat((t - 0.85) / 0.15))), 0, 1, M.ph, -1, true);
+  },
+});
+
+// P5 · holo pullar
+function sequin(ctx, x, y, r, flip, hue) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(flip, 1);
+  ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + Math.PI / 6; k ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath();
+  ctx.lineJoin = 'round'; ctx.fillStyle = ctx.strokeStyle = C.ink; ctx.lineWidth = 0.2 / Math.max(flip, 0.3); ctx.stroke(); ctx.fill();
+  const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, hsl(hue, 90, 80)); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, hsl(hue + 120, 90, 72));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, TAU); ctx.fillStyle = C.ink; ctx.fill(); ctx.restore();
+}
+const seqSpot = (k, n) => { const a = Math.PI / 2 - k * TAU / n; return [TARGET[0] + Math.cos(a) * RS * 0.42, TARGET[1] + Math.sin(a) * RS * 0.42]; };
+DIRS.push({
+  code: 'P5', name: 'Holo pullar', tag: 'payet',
+  desc: { imza: 'Her parça iri, mürekkep konturlu altıgen holo pul; dönerken yan dönüp incelir, açılınca parlar (payet). Birleşmede pullar yıldızın üstüne dizilir, yıldız arkadan belirir ve pulları içine alır.', arti: 'Her parça eşit ve n\'den bağımsız; dönen pul parıltıyı kendiliğinden üretir. "Parlak şey topluyorum" hissi güçlü.', eksi: 'Pul yıldıza benzemez: parça ile bütün arasındaki bağ birleşmede kurulur, havada değil. Ortadaki delik küçük boyda kaybolur.', ok: 'Altıgen 0.85 birim (~13 CRT px), yuvarlağa yakın: node ile orta risk (node daha büyük ve spiral çizgili). İncelme anında okunmaz, döngü hızlı tutulmalı.' },
+  piece(ctx, i, n, x, y, rot, sh, ph, A) { sequin(ctx, x, y, 0.42, 0.15 + 0.85 * Math.abs(Math.cos(A * 2.6 + i * 1.1)), (ph * 360 + i * 60) % 360); },
+  merge(ctx, t, M) {
+    const starA = sat((t - 0.45) / 0.35);
+    if (starA > 0) wholeStar(ctx, TARGET[0], TARGET[1], RS * lerp(0.7, 1, starA), 0, 0.5, M.ph, -1, false, starA);
+    M.starts.forEach((st, k) => {
+      const tt = easeIO(sat(t * 1.3 - k * 0.06)), p = flyPos(st, seqSpot(k, M.n), tt, 0.5), fade = 1 - sat((t - 0.8) / 0.2);
+      ctx.save(); ctx.globalAlpha = fade; sequin(ctx, p[0], p[1], 0.42 * lerp(1, 0.55, tt), lerp(0.4, 1, tt), (M.ph * 360 + k * 60) % 360); ctx.restore();
+    });
+  },
+});
+
+// P6 · kollar + göbek
+const armPts = a => [vert(2 * a - 1, RS), vert(2 * a, RS), vert(2 * a + 1, RS)];
+const hubPts = () => [1, 3, 5, 7, 9].map(j => vert(j, RS));
+function p6Pieces(n) {
+  const out = [];
+  for (let a = 0; a < Math.min(n, 5); a++) out.push({ kind: 'arm', a });
+  if (n > 5) { const h = n - 5; for (let w = 0; w < h; w++) { const s = Math.round(w * 5 / h), e = Math.round((w + 1) * 5 / h); const pts = [[0, 0]]; for (let q = s; q <= e; q++) pts.push(vert(2 * q - 1, RS)); out.push({ kind: 'hub', pts }); } }
+  return out;
+}
+function p6PiecePts(pc) { return pc.kind === 'arm' ? armPts(pc.a) : pc.pts; }
+DIRS.push({
+  code: 'P6', name: 'Kollar + göbek', tag: 'hedef baştan görünür',
+  desc: { imza: 'Hedefte baştan soluk bir göbek (beşgen) ve parça olmayan kollar durur; eksik kolların yeri kesik çizgi. Parçalar tek tek kollar; birleşmede göbeğe "çıt" diye takılır. n>5\'te göbek de parçalara bölünür.', arti: 'Oyuncu nerede birleşeceğini ve kaç parça eksik olduğunu baştan görür (Celeste\'in kanatlı çileği gibi bir yer işareti). Parça şekli her zaman aynı: bir kol.', eksi: 'Tek kol küçük (~0.45 birim, 6–7 CRT px): havada %40 büyütülüp takılırken küçülüyor, yine de en küçük parça bu. Hedefteki iskelet bir "toplanabilir" sanılıp dokunulmaya çalışılabilir.', ok: 'Soluk iskelet Shapes\'te okunur, mavide kâğıt rengi parlıyor. Kollar sivri, node ile karışmaz.' },
+  waiting(ctx, n, A, ph) {
+    const pcs = p6Pieces(n), x = TARGET[0], y = TARGET[1] + Math.sin(A * 2) * 0.05;
+    const missingArms = new Set(pcs.filter(p => p.kind === 'arm').map(p => p.a));
+    ctx.save(); ctx.globalAlpha = 0.6;
+    const body = [];
+    if (n <= 5) body.push(hubPts());
+    for (let a = 0; a < 5; a++) if (!missingArms.has(a)) body.push(armPts(a));
+    body.forEach(pts => sticker(ctx, () => polyPath(ctx, pts, x, y, 0), { cx: x, cy: y, R: RS, sh: 0.1, ph, pw: 0.07 }));
+    ctx.setLineDash([0.12, 0.08]); ctx.lineWidth = INK; ctx.strokeStyle = C.ink;
+    pcs.forEach(pc => { polyPath(ctx, p6PiecePts(pc), x, y, 0); ctx.stroke(); });
+    ctx.restore();
+  },
+  piece(ctx, i, n, x, y, rot, sh, ph, A, sc = 1.4) {
+    const pc = p6Pieces(n)[i], pts = p6PiecePts(pc), c = centroid(pts), loc = pts.map(p => [p[0] - c[0], p[1] - c[1]]);
+    sticker(ctx, () => polyPath(ctx, loc, x, y, rot, sc), { cx: x, cy: y, R: RS * 0.6, sh, ph, pw: 0.1 });
+  },
+  merge(ctx, t, M) {
+    this.waiting(ctx, M.n, M.A, M.ph);
+    M.starts.forEach((st, k) => {
+      const pc = p6Pieces(M.n)[k], c = centroid(p6PiecePts(pc)), tt = easeIO(sat(t * 1.25 - k * 0.06));
+      const p = flyPos(st, [TARGET[0] + c[0], TARGET[1] + c[1]], tt, 0.6);
+      this.piece(ctx, k, M.n, p[0], p[1], wrapAng(st.rot) * (1 - tt), 0.6, M.ph, M.A, lerp(1.4, 1, tt));
+    });
+  },
+});
+
+// ---------- P2 silüet türleri ----------
+let GS = 1;
+function perimDots(ctx, pts, x, y, rot, step, r) {
+  const P = pts.map(p => { const q = rotP(p, rot); return [x + q[0], y + q[1]]; });
+  let carry = 0;
+  for (let k = 0; k < P.length; k++) {
+    const a = P[k], b = P[(k + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let d = carry;
+    for (; d < L; d += step) { const t = d / L; ctx.beginPath(); ctx.arc(lerp(a[0], b[0], t), lerp(a[1], b[1], t), r, 0, TAU); ctx.fill(); }
+    carry = d - L;
+  }
+}
+const GHOSTS = [
+  { code: 'G0', name: 'İnce kesik çizgi', tag: 'ilk P2, karşılaştırma',
+    desc: { imza: 'Soluk kâğıt dolgu + 1 CRT px kesik mürekkep çizgi.', arti: 'Yakında zarif.', eksi: 'Oyun ölçeğinde çizgi 1 px\'e iner, kesikler titrek noktalara döner; boş kısım neredeyse kaybolur, parça küçük görünür.', ok: 'Shapes\'te zayıf; mavide kâğıt dolgu biraz taşıyor.' },
+    g(ctx, pts, x, y, rot) { polyPath(ctx, pts, x, y, rot); ctx.fillStyle = 'rgba(241,230,199,.55)'; ctx.fill(); ctx.setLineDash([0.13, 0.09]); ctx.lineWidth = INK * 1.2; ctx.strokeStyle = C.ink; ctx.stroke(); } },
+  { code: 'G1', name: 'Kalın kesik çizgi', tag: '2 px, uzun kesik',
+    desc: { imza: 'Aynı fikir, ama çizgi 2 CRT px, kesikler uzun (0.3 / 0.16 birim), dolgu daha opak.', arti: 'En küçük değişiklik; "buraya bir şey oturacak" dili korunur.', eksi: 'Sivri uçlarda bazen kesik boşluğu denk geliyor, uç kopuk görünüyor.', ok: 'İki zeminde de çizgi okunuyor; silüet parçanın boyunu taşıyor.' },
+    g(ctx, pts, x, y, rot) { polyPath(ctx, pts, x, y, rot); ctx.fillStyle = 'rgba(241,230,199,.72)'; ctx.fill(); ctx.setLineDash([0.3, 0.16]); ctx.lineWidth = 0.14; ctx.lineJoin = 'round'; ctx.strokeStyle = C.ink; ctx.stroke(); } },
+  { code: 'G2', name: 'İri noktalar', tag: 'kopartma yeri',
+    desc: { imza: 'Kontur kesik çizgi yerine iri mürekkep noktalarıyla çizilir (çap ≈ 2.5 CRT px, aralık 0.22 birim), kopartma delikleri gibi.', arti: 'Noktalar piksel ızgarasında kesiklerden kararlı, köşe sorunu yok. Halftone diline yakın.', eksi: 'Nokta sayısı çevreye bağlı; küçük silüette sıklaşır.', ok: 'Shapes\'teki küçük kare serpintileriyle hafif karışabilir; mavide net.' },
+    g(ctx, pts, x, y, rot) { polyPath(ctx, pts, x, y, rot); ctx.fillStyle = 'rgba(241,230,199,.7)'; ctx.fill(); ctx.fillStyle = C.ink; perimDots(ctx, pts, x, y, rot, 0.22, 0.085); } },
+  { code: 'G3', name: 'Çıkartma arkalığı', tag: 'soyulmuş yer',
+    desc: { imza: 'Boş kısım, çıkartması soyulmuş kâğıt arkalık: düz kâğıt rengi, düz ince mürekkep kontur, içinde soluk kesim izi. Parça tabakadan yarım soyulmuş bir sticker gibi.', arti: 'Sticker temasıyla en tutarlısı; kesik yok, piksellerde titremez. Bütün silüet dolu bir şekil olarak okunur, parça büyük görünür.', eksi: 'Dolu holo kısım ile boş kâğıt kısmın farkı yalnızca renk; kâğıt kısım da "toplanacak şey" sanılabilir.', ok: 'Kırık beyaz Shapes zemininde mürekkep kontura dayanıyor; mavide çok net.' },
+    g(ctx, pts, x, y, rot) { polyPath(ctx, pts, x, y, rot); ctx.fillStyle = '#E9DDBB'; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = INK * 1.4; ctx.strokeStyle = 'rgba(20,12,28,.75)'; ctx.stroke();
+      polyPath(ctx, pts.map(p => [p[0] * 0.86, p[1] * 0.86]), x, y, rot); ctx.lineWidth = INK; ctx.strokeStyle = 'rgba(160,140,100,.7)'; ctx.stroke(); } },
+  { code: 'G4', name: 'Halftone dolgu', tag: 'Ben-Day',
+    desc: { imza: 'Boş kısım iri mürekkep noktalı tarama ile dolu (aralık 0.22, nokta çapı ≈ 2 CRT px), üstünde düz ince kontur.', arti: 'Oyunun halftone diliyle aynı; boş kısım gölge gibi kütle taşır, parça büyük okunur.', eksi: 'Dönen parçada noktalar CRT\'de parıldayabilir (moiré).', ok: 'Shapes zemininin kare serpintileriyle orta karışma riski; mavide güçlü.' },
+    g(ctx, pts, x, y, rot) { ctx.save(); polyPath(ctx, pts, x, y, rot); ctx.fillStyle = 'rgba(241,230,199,.6)'; ctx.fill(); ctx.clip(); ctx.fillStyle = 'rgba(20,12,28,.5)';
+      for (let gy = -0.9; gy <= 0.9; gy += 0.22) for (let gx = -0.9; gx <= 0.9; gx += 0.22) { const q = rotP([gx + (Math.round(gy / 0.22) % 2 ? 0.11 : 0), gy], rot); ctx.beginPath(); ctx.arc(x + q[0], y + q[1], 0.07, 0, TAU); ctx.fill(); }
+      ctx.restore(); polyPath(ctx, pts, x, y, rot); ctx.lineJoin = 'round'; ctx.lineWidth = INK * 1.3; ctx.strokeStyle = C.ink; ctx.stroke(); } },
+  { code: 'G5', name: 'Soluk folyo', tag: 'yarı saydam sticker',
+    desc: { imza: 'Boş kısım da tam sticker (kâğıt kenar + mürekkep + folyo), ama %35 opak ve holo bantsız; dolu kısım tam parlak.', arti: 'Silüet en büyük ve en "yıldız" duran; neye dönüşeceği çok net.', eksi: 'Saydam folyo zeminle karışıp bulanık durur; dolu/boş farkı yalnızca opaklık.', ok: 'Shapes\'te soluk kısım kaybolmaya yakın; mavide kâğıt kenar sayesinde okunuyor.' },
+    g(ctx, pts, x, y, rot, R) { sticker(ctx, () => polyPath(ctx, pts, x, y, rot), { cx: x, cy: y, R, sh: 0, ph: 0, alpha: 0.35, band: false }); } },
+  { code: 'G6', name: 'Mürekkep gölge', tag: 'koyu silüet',
+    desc: { imza: 'Boş kısım düz koyu mürekkep gölge (%30), kontursuz; dolu holo kısım gölgenin üstünde parlar.', arti: 'En sade ve en kararlı; açık zeminde koyu kütle büyük okunur, dolu kısım kontrastla öne çıkar.', eksi: 'Koyu gölge "delik" ya da tehlike gibi algılanabilir; mavide ağır.', ok: 'Shapes\'te en güçlü kontrast; mavide gölge morumsu kalıyor, yine okunur.' },
+    g(ctx, pts, x, y, rot) { polyPath(ctx, pts, x, y, rot); ctx.fillStyle = 'rgba(20,12,28,.3)'; ctx.fill(); } },
+];
+const SHOWN = GHOSTS.map(G => ({
+  code: G.code, name: G.name, tag: G.tag, desc: G.desc,
+  piece(ctx, i, n, x, y, rot, sh, ph, A, sc = GS) {
+    const R = RS * sc; ctx.save(); G.g(ctx, starPts(R), x, y, rot, R); ctx.restore();
+    const [s, e] = sliceRanges(n)[i], pts = slicePts(s, e, R);
+    sticker(ctx, () => polyPath(ctx, pts, x, y, rot), { cx: x, cy: y, R, sh, ph, pw: 0.07, print: { x, y, R, rot } });
+  },
+  merge(ctx, t, M) {
+    const ghostA = 1 - sat((t - 0.75) / 0.25);
+    M.starts.forEach((st, k) => {
+      const tt = easeIO(sat(t * 1.25 - k * 0.05)), p = flyPos(st, TARGET, tt);
+      ctx.save(); ctx.globalAlpha = tt >= 1 ? ghostA : 1;
+      this.piece(ctx, k, M.n, p[0], p[1], wrapAng(st.rot) * (1 - tt), 0.5, M.ph, M.A, lerp(GS, 1, tt));
+      ctx.restore();
+    });
+  },
+}));
+
+// ---------- arka plan, zemin, oyuncu ----------
+const BASE = { shapes: '#F2EFE8', hatch: '#71BAEA', sky: '#71BAEA' };
+const SHAPES = (() => { const R = rng(7), cols = ['#E55D40', '#F57A8E', '#1FB7B2', '#FDD98A', '#AD6A9C', '#0A0A0A'], out = [];
+  for (let k = 0; k < 16; k++) out.push({ t: Math.floor(R() * 3), x: R() * WW, y: 1 + R() * 7, s: 0.7 + R() * 2, r: R() * TAU, c: mix('#F2EFE8', cols[Math.floor(R() * 6)], 0.35) });
+  for (let k = 0; k < 40; k++) out.push({ t: 3, x: R() * WW, y: 1 + R() * 7, s: 0.12 + R() * 0.12, r: 0, c: mix('#F2EFE8', cols[Math.floor(R() * 6)], 0.5) });
+  return out; })();
+function drawBg(ctx, bg) {
+  ctx.fillStyle = BASE[bg]; ctx.fillRect(0, 0, WW, WH);
+  if (bg === 'shapes') SHAPES.forEach(s => {
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.r); ctx.fillStyle = s.c; ctx.beginPath();
+    if (s.t === 0) ctx.arc(0, 0, s.s / 2, 0, TAU); else if (s.t === 1) { ctx.moveTo(0, s.s / 2); ctx.lineTo(-s.s / 2, -s.s / 2); ctx.lineTo(s.s / 2, -s.s / 2); } else ctx.rect(-s.s / 2, -s.s / 2, s.s, s.s);
+    ctx.fill(); ctx.restore(); });
+  else if (bg === 'hatch') { ctx.strokeStyle = 'rgba(120,200,110,.38)'; ctx.lineWidth = 0.09; for (let k = -10; k < 30; k += 0.45) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + WH, WH); ctx.stroke(); } }
+}
+function drawWorld(ctx, A) {
+  ctx.fillStyle = '#E68D41'; ctx.fillRect(0, 0, WW, GROUND);
+  ctx.fillStyle = '#F7A8C4'; ctx.beginPath(); ctx.moveTo(0, GROUND); for (let x = 0; x <= WW + 0.2; x += 0.2) ctx.lineTo(x, GROUND - 0.12 - 0.07 * Math.sin(x * 3)); ctx.lineTo(WW, GROUND); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C.ink; ctx.fillRect(0, GROUND - 0.03, WW, 0.06);
+  for (let x = 5.1; x < 7.1; x += 0.4) { ctx.beginPath(); ctx.moveTo(x, GROUND); ctx.lineTo(x + 0.2, GROUND + 0.42); ctx.lineTo(x + 0.4, GROUND); ctx.closePath(); ctx.fillStyle = C.red; ctx.fill(); ctx.lineWidth = INK; ctx.strokeStyle = C.ink; ctx.stroke(); }
+  // spiral node
+  const [nx, ny] = NODE; ctx.beginPath(); ctx.arc(nx, ny, 0.6, 0, TAU); ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = INK * 1.5; ctx.strokeStyle = C.ink; ctx.stroke();
+  ctx.beginPath(); for (let k = 0; k < 60; k++) { const a = k * 0.28 - A * 2, r = 0.05 + k * 0.0085; k ? ctx.lineTo(nx + Math.cos(a) * r, ny + Math.sin(a) * r) : ctx.moveTo(nx, ny); } ctx.lineWidth = 0.1; ctx.strokeStyle = C.cobalt; ctx.stroke();
+}
+function drawPlayer(ctx, x, y) {
+  ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round';
+  const body = () => { ctx.beginPath(); ctx.ellipse(0, -0.05, 0.42, 0.4, 0, 0, TAU); ctx.moveTo(-0.25, 0.28); ctx.lineTo(-0.3, 0.68); ctx.lineTo(-0.12, 0.48); ctx.lineTo(0, 0.7); ctx.lineTo(0.12, 0.48); ctx.lineTo(0.3, 0.68); ctx.lineTo(0.25, 0.28); ctx.closePath(); };
+  body(); ctx.fillStyle = ctx.strokeStyle = C.ink; ctx.lineWidth = 0.26; ctx.stroke();
+  body(); ctx.fillStyle = ctx.strokeStyle = '#fff8e6'; ctx.lineWidth = 0.13; ctx.stroke(); ctx.fill();
+  body(); ctx.fillStyle = C.pink; ctx.fill();
+  ctx.fillStyle = '#fff'; [-0.14, 0.14].forEach(dx => { ctx.beginPath(); ctx.arc(dx, 0.02, 0.09, 0, TAU); ctx.fill(); });
+  ctx.fillStyle = C.ink; [-0.12, 0.16].forEach(dx => { ctx.beginPath(); ctx.arc(dx, 0.02, 0.045, 0, TAU); ctx.fill(); });
+  ctx.restore();
+}
+
+// ---------- ortak simülasyon (bütün paneller aynı parça konumlarını kullanır) ----------
+const SIM = { n: 3, T: 0, A: 0, pieces: [], collected: 0, starts: null, player: P_START.slice() };
+function resetSim() {
+  const n = SIM.n; SIM.T = 0; SIM.collected = 0; SIM.starts = null;
+  SIM.pieces = [...Array(n)].map((_, i) => { const u = n === 1 ? 0.5 : 0.2 + 0.6 * i / (n - 1), p = bez(u); return { i, u, home: [p[0], p[1] + 0.15], x: p[0], y: p[1], coll: false, ord: -1, sh: 0.1, ph: i * 0.3, rot: i * 1.3 }; });
+}
+function stepSim(dt, scene) {
+  SIM.A += dt;
+  const A = SIM.A;
+  if (scene === 'loop') { SIM.T += dt; if (SIM.T > T_LOOP) resetSim(); }
+  let T = SIM.T;
+  if (scene === 'scatter') T = 0.5; else if (scene === 'orbit') T = 2.9; else if (scene === 'whole') T = 6;
+  const u = sat((T - T_FLY0) / (T_FLY1 - T_FLY0));
+  SIM.player = T < T_FLY0 ? P_START.slice() : bez(scene === 'orbit' ? 0.93 : u);
+  if (T < T_FLY0 + 0.001 && scene !== 'orbit') { SIM.pieces.forEach(p => { p.coll = false; p.ord = -1; }); SIM.collected = 0; SIM.starts = null; }
+  SIM.pieces.forEach(p => {
+    if (!p.coll && (scene === 'orbit' || (T >= T_FLY0 && u >= p.u))) { p.coll = true; p.ord = SIM.collected++; }
+    const ox = p.x, oy = p.y;
+    if (!p.coll) { p.x = p.home[0]; p.y = p.home[1] + Math.sin(A * 2 + p.i) * 0.08; }
+    else {
+      const m = SIM.collected, a = A * 2.6 + p.ord * TAU / Math.max(m, 1), tx = SIM.player[0] + Math.cos(a) * 1.2, ty = SIM.player[1] + Math.sin(a) * 1.2;
+      const k = scene === 'orbit' ? 1 : Math.min(1, dt * 8); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k;
+    }
+    const sp = dt > 0 ? Math.hypot(p.x - ox, p.y - oy) / dt : 0;
+    p.sh = lerp(p.sh, sat(0.08 + sp / 7), 1 - Math.exp(-dt * 6)); p.ph += sp * dt * 0.12 + dt * 0.03;
+    p.rot = A * 0.9 + p.i * 1.3;
+  });
+  if (T >= T_M0 && !SIM.starts) SIM.starts = SIM.pieces.map(p => ({ x: p.x, y: p.y, rot: p.rot }));
+  return T;
+}
+function drawScene(ctx, dir, T, bg) {
+  const A = SIM.A, n = SIM.n, ph = A * 0.15;
+  drawBg(ctx, bg); drawWorld(ctx, A);
+  if (T < T_M1 && dir.waiting) dir.waiting(ctx, n, A, ph);
+  if (T < T_M0) SIM.pieces.forEach(p => { if (!p.coll || T < T_M0) dir.piece(ctx, p.i, n, p.x, p.y, p.rot, p.sh, p.ph, A); });
+  else if (T < T_M1 && SIM.starts) dir.merge(ctx, (T - T_M0) / (T_M1 - T_M0), { starts: SIM.starts, n, ph, A });
+  else { const sw = (T - T_M1) / 0.7, y = TARGET[1] + Math.sin(A * 2) * 0.08; wholeStar(ctx, TARGET[0], y, RS, 0, 0.12, A * 0.12, sw >= 0 && sw < 1 ? sw : -1, sw >= 0 && sw < 0.08); }
+  drawPlayer(ctx, SIM.player[0], SIM.player[1]);
+}
+
+// ---------- paneller ----------
+const grid = $('grid'), panels = [];
+SHOWN.forEach(dir => {
+  const el = document.createElement('div'); el.className = 'panel';
+  el.innerHTML = `<h2>${dir.code} ${dir.name}<small>${dir.tag}</small></h2>
+    <div class="views"><div><canvas width="600" height="360"></canvas><span>OYUN ÖLÇEĞİ · ORTHO 12</span></div><div><canvas width="600" height="360"></canvas><span>YAKIN · PÜRÜZSÜZ</span></div></div>
+    <div class="desc"><div><b>İmza:</b> ${dir.desc.imza}</div><div><b>Artı:</b> ${dir.desc.arti}</div><div><b>Eksi:</b> ${dir.desc.eksi}</div><div><b>Okunurluk:</b> ${dir.desc.ok}</div></div>`;
+  grid.appendChild(el);
+  const [g, c] = el.querySelectorAll('canvas');
+  const low = document.createElement('canvas'); low.width = 200; low.height = 120;
+  const p = { dir, g: g.getContext('2d'), c: c.getContext('2d'), low, lctx: low.getContext('2d'), visible: true };
+  panels.push(p);
+  new IntersectionObserver(es => { p.visible = es[0].isIntersecting; }).observe(el);
+});
+
+function render(p, T, bg, crt) {
+  const l = p.lctx; l.setTransform(15, 0, 0, -15, 0, 120); l.imageSmoothingEnabled = true; drawScene(l, p.dir, T, bg);
+  p.g.imageSmoothingEnabled = false; p.g.setTransform(1, 0, 0, 1, 0, 0); p.g.drawImage(p.low, 0, 0, 600, 360);
+  if (crt) { p.g.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 2; y < 360; y += 3) p.g.fillRect(0, y, 600, 1); }
+  p.c.setTransform(45, 0, 0, -45, 0, 360); drawScene(p.c, p.dir, T, bg);
+}
+
+$('gs').onchange = e => { GS = +e.target.value; };
+$('n').onchange = e =>{ SIM.n = +e.target.value; resetSim(); };
+$('restart').onclick = () => { resetSim(); $('scene').value = 'loop'; };
+resetSim();
+let last = performance.now();
+function frame(now) {
+  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if ($('pause').checked) dt = 0;
+  dt *= +$('speed').value;
+  const T = stepSim(dt, $('scene').value), bg = $('bg').value, crt = $('crt').checked;
+  panels.forEach(p => { if (p.visible) render(p, T, bg, crt); });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

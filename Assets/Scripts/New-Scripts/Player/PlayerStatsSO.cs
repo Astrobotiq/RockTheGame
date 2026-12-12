@@ -8,35 +8,154 @@ namespace New_Scripts.Player
     [CreateAssetMenu(fileName = "PlayerStats", menuName = "Player/Player Stats")]
     public class PlayerStatsSO : ScriptableObject
     {
-        [Header("Grounded Movement")]
-        public float MoveSpeed = 10f; 
-        
-        [Header("Jump Design Parameters")]
-        public float JumpHeight = 4f;
-        public float TimeToApex = 0.4f;
-        [Tooltip("Celeste gibi degisken ziplama (deneme): tus basiliyken VarJumpTime boyunca yukari hiz sabit tutulur, birakinca yukselis normal (1x) yercekimiyle surer ve tepede asili kalma olmaz. Kapaliyken tusu birakmak JumpEndEarlyGravityMultiplier verir. Tam ziplama yuksekligi iki modda ayni: baslangic hizi HoldJumpSpeed ile dusurulur. Yerden, coyote, duvar ve tirmanma ziplamalarinda; boost'lu yuzeyde degil.")]
-        public bool CelesteVariableJump = false;
-        [Tooltip("Celeste VarJumpTime: tus basiliyken yukari hizin sabit tutuldugu sure (sn).")]
-        public float VarJumpTime = 0.2f;
+        [Header("Celeste Core (CM3; docs/hareket-yeniden-yazim-plani.md)")]
+        [Tooltip("Celeste uzunluk/hız/ivmelerinin RTG'ye çarpanı (tile 8 px = 1 birim, sonra × bu). 4/3.5: tam zıplama 4 birim. Süreler ölçeklenmez. Değiştirince sağ tık → 'Celeste değerlerini uygula'.")]
+        public float CelesteScale = CelesteReference.DefaultScale;
+
+        [Tooltip("Dijital koşu: stick X bu eşiğin üstündeyse tam hız (K1).")]
+        public float MoveXThreshold = 0.3f;
+        [Tooltip("Koşu hedef hızı (b/sn). Celeste MaxRun.")]
+        public float MaxRun = U(CelesteReference.MaxRun);
+        [Tooltip("Hedefe yaklaşma ivmesi (b/sn²). Celeste RunAccel.")]
+        public float RunAccel = U(CelesteReference.RunAccel);
+        [Tooltip("Hız MaxRun üstündeyken ve stick aynı yöndeyken sönüm (b/sn², K3). Celeste RunReduce.")]
+        public float RunReduce = U(CelesteReference.RunReduce);
+        [Tooltip("Havada ivme çarpanı (K2). Celeste AirMult.")]
+        public float AirMult = CelesteReference.AirMult;
+
+        [Tooltip("Zıplama dikey hızı (b/sn). Celeste JumpSpeed.")]
+        public float JumpSpeed = U(CelesteReference.JumpSpeed);
+        [Tooltip("Zıplamada dikey hızın sabit tutulduğu süre (sn); ShortHopEnabled kapalıyken tuştan bağımsız (H1). Celeste VarJumpTime.")]
+        public float JumpHoldTime = CelesteReference.VarJumpTime;
+        [Tooltip("Yerçekimi (b/sn², pozitif). Celeste Gravity. CM5'te Gravity'nin yerini alır.")]
+        public float CoreGravity = U(CelesteReference.Gravity);
+        [Tooltip("|vy| bunun altındayken yerçekimi yarıya iner (b/sn). Celeste HalfGravThreshold.")]
+        public float HalfGravThreshold = U(CelesteReference.HalfGravThreshold);
+        [Tooltip("Zıplarken stick yönüne eklenen yatay hız (b/sn, K5). Celeste JumpHBoost.")]
+        public float JumpHBoost = U(CelesteReference.JumpHBoost);
+        [Tooltip("Düşüş sınırı (b/sn, pozitif). Celeste MaxFall.")]
+        public float MaxFall = U(CelesteReference.MaxFall);
+        [Tooltip("Stick yerçekimi yönündeyken düşüş sınırı (b/sn, K6). Celeste FastMaxFall.")]
+        public float FastMaxFall = U(CelesteReference.FastMaxFall);
+        [Tooltip("Düşüş sınırının FastMaxFall'a yaklaşma ivmesi (b/sn²). Celeste FastMaxAccel.")]
+        public float FastMaxAccel = U(CelesteReference.FastMaxAccel);
+        [Tooltip("Açıkken zıplama tutması tuşa bağlıdır (Celeste kısa zıplaması); kapalıyken her zıplama tam (H1).")]
+        public bool ShortHopEnabled = false;
+
+        [Tooltip("Dash sonu hızı (b/sn). Celeste EndDashSpeed.")]
+        public float EndDashSpeed = U(CelesteReference.EndDashSpeed);
+        [Tooltip("Yukarı dash'te dash sonu hız çarpanı. Celeste EndDashUpMult.")]
+        public float EndDashUpMult = CelesteReference.EndDashUpMult;
+        [Tooltip("Dash buffer'ı (sn, D7).")]
+        public float DashBufferTime = CelesteReference.DashBufferTime;
+        [Tooltip("Dash başladıktan sonra yere değmenin hakkı yenilemediği süre (sn, D2).")]
+        public float DashRefillCooldown = CelesteReference.DashRefillCooldown;
+        [Tooltip("Stick bir eksene bu açıdan (derece) yakınsa dash tam o eksende (D5). 22.5 = eşit 8 sektör.")]
+        [Range(22.5f, 40f)] public float DashAxisSnapAngle = 30f;
+
+        [Tooltip("Kayma başlangıcında düşüş sınırı (b/sn, W11). Celeste WallSlideStartMax.")]
+        public float WallSlideStartMax = U(CelesteReference.WallSlideStartMax);
+        [Tooltip("Kayma düşüş sınırının MaxFall'a açıldığı süre (sn, W11). Celeste WallSlideTime.")]
+        public float WallSlideTime = CelesteReference.WallSlideTime;
+        [Tooltip("Tırmanma yukarı/aşağı hızı (b/sn). Celeste ClimbUpSpeed / ClimbDownSpeed.")]
+        public float ClimbUpSpeed = U(CelesteReference.ClimbUpSpeed);
+        public float ClimbDownSpeed = U(CelesteReference.ClimbDownSpeed);
+        [Tooltip("Dayanıklılık bütçesi ve maliyetleri (Celeste birimi, ölçeklenmez; W1).")]
+        public float ClimbMaxStamina = CelesteReference.ClimbMaxStamina;
+        public float ClimbUpCost = CelesteReference.ClimbUpCost;
+        public float ClimbStillCost = CelesteReference.ClimbStillCost;
+        public float ClimbJumpCost = CelesteReference.ClimbJumpCost;
+        [Tooltip("Kalan dayanıklılık bunun altındayken uyarı (yanıp sönme). Celeste ClimbTiredThreshold.")]
+        public float ClimbTiredThreshold = CelesteReference.ClimbTiredThreshold;
+        [Tooltip("Tırmanma zıplamasından sonra uzağa basınca iade penceresi (sn, W14). Celeste ClimbJumpBoostTime.")]
+        public float ClimbJumpBoostTime = CelesteReference.ClimbJumpBoostTime;
+        [Tooltip("Duvar zıplamasından sonra yatay girdinin dışarı zorlandığı süre (sn, W13). Celeste WallJumpForceTime.")]
+        public float WallJumpForceTime = CelesteReference.WallJumpForceTime;
+        [Tooltip("Duvar zıplaması yatay hızı (b/sn). Celeste WallJumpHSpeed.")]
+        public float WallJumpHSpeed = U(CelesteReference.WallJumpHSpeed);
+        [Tooltip("Climb hop yatay/dikey hızı (b/sn, W15). Celeste ClimbHopX / ClimbHopY.")]
+        public float ClimbHopX = U(CelesteReference.ClimbHopX);
+        public float ClimbHopY = U(CelesteReference.ClimbHopY);
+        [Tooltip("Climb hop sonrası yatay girdinin yok sayıldığı süre (sn, W15). Celeste ClimbHopForceTime.")]
+        public float ClimbHopForceTime = CelesteReference.ClimbHopForceTime;
+
+        [Tooltip("Super yatay hızı (b/sn, HY9). Celeste SuperJumpH.")]
+        public float SuperJumpH = U(CelesteReference.SuperJumpH);
+        [Tooltip("Wallbounce dikey/yatay hızı (b/sn) ve tutma süresi (sn, HY10). Celeste SuperWallJump*.")]
+        public float SuperWallJumpSpeed = U(CelesteReference.SuperWallJumpSpeed);
+        public float SuperWallJumpH = U(CelesteReference.SuperWallJumpH);
+        public float SuperWallJumpVarTime = CelesteReference.SuperWallJumpVarTime;
+
+        private static float U(float celestePixels) => CelesteReference.ToUnits(celestePixels, CelesteReference.DefaultScale);
+
+        /// <summary>
+        /// Celeste Core alanlarını Celeste değerleri × <see cref="CelesteScale"/> ile yeniden yazar.
+        /// Eski sistemin hâlâ okuduğu alanlara (DashDistance, WallJumpCheckDistance ...) dokunmaz; onlar kendi CM task'ında taşınır.
+        /// </summary>
+        [ContextMenu("Celeste değerlerini uygula")]
+        public void ApplyCelesteValues()
+        {
+            float s = CelesteScale;
+            float Px(float px) => CelesteReference.ToUnits(px, s);
+            MaxRun = Px(CelesteReference.MaxRun);
+            RunAccel = Px(CelesteReference.RunAccel);
+            RunReduce = Px(CelesteReference.RunReduce);
+            AirMult = CelesteReference.AirMult;
+            JumpSpeed = Px(CelesteReference.JumpSpeed);
+            JumpHoldTime = CelesteReference.VarJumpTime;
+            CoreGravity = Px(CelesteReference.Gravity);
+            HalfGravThreshold = Px(CelesteReference.HalfGravThreshold);
+            JumpHBoost = Px(CelesteReference.JumpHBoost);
+            MaxFall = Px(CelesteReference.MaxFall);
+            FastMaxFall = Px(CelesteReference.FastMaxFall);
+            FastMaxAccel = Px(CelesteReference.FastMaxAccel);
+            EndDashSpeed = Px(CelesteReference.EndDashSpeed);
+            EndDashUpMult = CelesteReference.EndDashUpMult;
+            DashBufferTime = CelesteReference.DashBufferTime;
+            DashRefillCooldown = CelesteReference.DashRefillCooldown;
+            WallSlideStartMax = Px(CelesteReference.WallSlideStartMax);
+            WallSlideTime = CelesteReference.WallSlideTime;
+            ClimbUpSpeed = Px(CelesteReference.ClimbUpSpeed);
+            ClimbDownSpeed = Px(CelesteReference.ClimbDownSpeed);
+            ClimbMaxStamina = CelesteReference.ClimbMaxStamina;
+            ClimbUpCost = CelesteReference.ClimbUpCost;
+            ClimbStillCost = CelesteReference.ClimbStillCost;
+            ClimbJumpCost = CelesteReference.ClimbJumpCost;
+            ClimbTiredThreshold = CelesteReference.ClimbTiredThreshold;
+            ClimbJumpBoostTime = CelesteReference.ClimbJumpBoostTime;
+            WallJumpForceTime = CelesteReference.WallJumpForceTime;
+            WallJumpHSpeed = Px(CelesteReference.WallJumpHSpeed);
+            ClimbHopX = Px(CelesteReference.ClimbHopX);
+            ClimbHopY = Px(CelesteReference.ClimbHopY);
+            ClimbHopForceTime = CelesteReference.ClimbHopForceTime;
+            SuperJumpH = Px(CelesteReference.SuperJumpH);
+            SuperWallJumpSpeed = Px(CelesteReference.SuperWallJumpSpeed);
+            SuperWallJumpH = Px(CelesteReference.SuperWallJumpH);
+            SuperWallJumpVarTime = CelesteReference.SuperWallJumpVarTime;
+            HyperSpeedX = Px(CelesteReference.SuperJumpH * CelesteReference.DuckSuperJumpXMult);
+            HyperJumpYMultiplier = CelesteReference.DuckSuperJumpYMult;
+        }
+
+        [Header("Dual Swinging")]
+        [Tooltip("Çift kanca yerçekimi (b/sn², pozitif). Tek kanca CoreGravity ile sallanır; çift kanca eski yumuşak hissini korur.")]
+        public float SwingGravity = 25f;
+        public float DualSpringStiffness = 40f;
+        public float DualSpringDamping = 5.5f;
+        public float DualSwingForceMultiplier = 20f;
+        public float DualSwingCollisionRadius = 0.4f;
 
         [Header("Swinging")]
-        public float SwingGravity = 25f;
-        public float SwingInitialBoost = 5f;
         public float SwingForceMultiplier = 10f;
         [Tooltip("Sallanırken stick X bunun altına inince bırakılmış sayılır; dönüş yönü yeniden okunur.")]
         public float SwingStickReleaseThreshold = 0.2f;
         public float MaxSwingSpeed = 17f;
-        public float SwingCollisionRadius = 0.5f;
+        [Tooltip("Sallanma vitesi (SV): vites 1–4 için k. Sarkaç yerçekimi × k, MaxSwingSpeed × √k, pompa × k.")]
+        public float[] SwingGearScales = { 0.25f, 0.5f, 0.75f, 1f };
+        [Tooltip("Oyun açılışındaki sallanma vitesi (1–4).")]
+        public int SwingGearDefault = 4;
         public float MaxWallAngle = 45f;
         
         [Header("Airborne & Gravity")]
-        public float TerminalVelocity = -30f;
-        public float AirControlMultiplier = 0.5f;
-        public float AirAcceleration = 20f;
-        public float AirDrag = 5f;
-        [Tooltip("Havada yatay hiz MoveSpeed'in ustundeyken ve stick ayni yondeyken sonum (birim/sn2). Celeste orani: 0.4 x AirAcceleration.")]
-        public float AirOverspeedReduce = 16f;
-        public float MomentumDecay = 2f;
         [Tooltip("Havada duvara carpinca yatay hiz sifirlanir; duvar bu sure (sn) icinde biterse hiz geri verilir (kose cikisi). 0 = geri verme.")]
         public float WallSpeedRetentionTime = 0.06f;
 
@@ -46,7 +165,6 @@ namespace New_Scripts.Player
         [Tooltip("Dash eyleminin başlangıcından bitişine kadar geçen süre (Saniye).")]
         public float DashDuration = 0.15f;
         public float DashImpactMultiplier = 2f;
-        public float DashEndMomentumMultiplier = 0.15f;
         [Tooltip("Dash takas bloğu malzemesini yararken hız çarpanı. Süre aynı kalır, mesafe kısalır. 1 = direnç yok.")]
         [Range(0.1f, 1f)]
         public float DashMaterialSpeedMultiplier = 0.5f;
@@ -57,10 +175,10 @@ namespace New_Scripts.Player
         [Header("Hyper")]
         [Tooltip("Hyper/wavedash denemesi: yerde çapraz aşağı dash + zıplama. Açık/kapalı karşılaştırması için.")]
         public bool HyperEnabled = true;
-        [Tooltip("Hyper'ın yatay hızı (birim/sn), stick açısından bağımsız. Koşu 10, dash 35.7; dash'ten hızlı olmalı ki ödüllendirsin (Celeste gibi).")]
-        public float HyperSpeedX = 36f;
-        [Tooltip("Zıplama hızının hyper'da kullanılan katı. 0.5 → dikey 8, yaklaşık 1.2 birim yükseklik.")]
-        public float HyperJumpYMultiplier = 0.5f;
+        [Tooltip("Hyper'ın yatay hızı (b/sn), stick açısından bağımsız. Celeste SuperJumpH × DuckSuperJumpXMult = 325 px/sn.")]
+        public float HyperSpeedX = U(CelesteReference.SuperJumpH * CelesteReference.DuckSuperJumpXMult);
+        [Tooltip("Zıplama hızının hyper'da kullanılan katı. Celeste DuckSuperJumpYMult.")]
+        public float HyperJumpYMultiplier = CelesteReference.DuckSuperJumpYMult;
         [Tooltip("Dash başlayalı bu süre (sn) geçtiyse hyper yere iniş sayılır ve haklar yenilenir. DashDuration'dan küçük olmalı.")]
         public float HyperRefillDelay = 0.08f;
         [Tooltip("Hyper için dash yönünün aşağı ve yatay bileşenlerinin en azı (0.3 → yataydan ~17°–72° aşağı).")]
@@ -77,8 +195,12 @@ namespace New_Scripts.Player
         public float MovingNodeMaxPivotAccel = 60f;
 
         [Header("Slingshot")]
-        public float MaxSlingshotSpeed = 40f;
-        public float SlingshotLaunchDuration = 0.2f;
+        [Tooltip("Sapan fırlatış hızı (b/sn): sapan büyük bir dash'tir, yerçekimsiz ve sabit hızlı (L7, KY7).")]
+        public float SlingDashSpeed = 55f;
+        [Tooltip("Sapan fırlatış süresi (sn); fizik adımının tam katı olmalı. Yol = hız × süre.")]
+        public float SlingDashDuration = 0.3f;
+        [Tooltip("Fırlatış bitince havaya geçiş hızı (b/sn); yerçekimine karşı bileşen EndDashUpMult katı (L7).")]
+        public float SlingEndSpeed = 35f;
         public float SlingshotGrappleLockout = 0.25f;
         [Tooltip("Sapan firlatilmadan once geriye dogru cekilme suresi.")]
         public float SlingshotAnticipationDuration = 0.1f;
@@ -86,11 +208,6 @@ namespace New_Scripts.Player
         public float SlingshotAnticipationSpeed = 10f;
 
         [Header("Wall Climb")]
-        public float ClimbSpeed = 8f;
-        public Vector2 WallJumpForce = new Vector2(15f, 20f);
-        public float ClimbVerticalJumpVelocity = 15f;
-        public float MaxWallStamina = 6f;
-        public float StaminaWarningThreshold = 1.5f;
         [Tooltip("Uyarı eşiğinde karakterin yanıp sönme hızı (Hz).")]
         public float StaminaFlashHzAtThreshold = 7f;
         [Tooltip("Enerji bittiğinde yanıp sönme hızı (Hz); eşikten sıfıra doğru hızlanır.")]
@@ -101,34 +218,16 @@ namespace New_Scripts.Player
         public float WallSnapSafetyOffset = 0.02f;
         [Tooltip("Tirmanirken/kayarken duvar bu mesafeye kadar uzaklasirsa karakter duvara cekilir ve temas kopmus sayilmaz.")]
         public float WallClimbContactTolerance = 0.15f;
-        public float LedgeClimbHoldTime = 0.3f;
-        public float LedgeClimbSafetyOffset = 0.05f;
-        public float LedgeClimbDuration = 0.25f;
         
         [Header("Wall Sliding")]
-        public float WallSlideMaxSpeed = 3f;
-        public float WallSlideFriction = 10f;
-        public Vector2 WallSlideJumpForce = new Vector2(15f, 18f);
-        public float MaxWallSlideTime = 2f;
-        public float WallJumpInputLockoutTime = 0.15f;
         [Tooltip("Havadayken duvar bu mesafe (birim) icindeyse ziplama duvar ziplamasi olur; temas ve stick sart degil, yukselirken de. Celeste 3 px = 0.375. 0 = kapali.")]
         public float WallJumpCheckDistance = 0.375f;
-        
-        [Header("Dual Swinging")]
-        public float DualSpringStiffness = 25f;
-        public float DualSpringDamping = 5f;
-        public float DualSwingForceMultiplier = 15f;
-        public float DualSwingCollisionRadius = 0.4f;
         
         [Header("Core Systems")]
         public float HitStopDuration = 0.15f;
         public float NodeCoincidenceThreshold = 0.5f;
         
         [Header("Advanced Jump Physics")]
-        public float FallGravityMultiplier = 1.5f;
-        public float JumpEndEarlyGravityMultiplier = 3f;
-        public float ApexThreshold = 2f;
-        public float ApexHangGravityMultiplier = 0.5f;
         
         [Header("Input Tolerances (Game Feel)")]
         public float CoyoteTimeDuration = 0.1f;
@@ -138,14 +237,6 @@ namespace New_Scripts.Player
         [Tooltip("Dash'te yatay hareket bir koseye bu kadar (birim) yakinsa dikey kaydirip gecirir. Celeste 4 px = 0.5; 0.5 gamepad'de fazla kaygan geldi. 0 = kapali.")]
         public float DashCornerCorrection = 0.25f;
         
-        [Header("Swing Hop Settings")]
-        [Tooltip("Yerden swing'e geçerken node'a doğru yatay zıplama hızı")]
-        public float SwingHopForwardSpeed = 8f;
-        [Tooltip("Yerden swing'e geçerken dikey zıplama hızı")]
-        public float SwingHopUpwardSpeed = 12f;
-        [Tooltip("Sıçramanın ne kadar süreceği (Bu süre bitince sarkaç başlar)")]
-        public float SwingHopDuration = 0.15f;
-
         [Header("Gravity Flip")]
         [Tooltip("Yerçekimi dönünce görselin yarım takla süresi (sn). Fizik anında döner.")]
         public float GravityFlipVisualDuration = 0.15f;
@@ -165,23 +256,10 @@ namespace New_Scripts.Player
         public int SpiralBlockedSteps = 3;
         [Tooltip("Spiralden tetiği bırakınca spin teğeti yönünde eklenen hız (b/sn). SP8, docs/spiral-cikis-hizi.md.")]
         public float SpiralExitBoost = 6f;
-        [Tooltip("Spiral bırakışından sonra havadaki frenin (AirDrag, AirOverspeedReduce) uygulanmadığı süre (sn). Yerçekimi değişmez.")]
+        [Tooltip("Spiral bırakışından sonra havadaki frenin (stick boşken ya da sınır üstünde aynı yönde sönüm, RunMath.IsBraking) uygulanmadığı süre (sn). Yerçekimi değişmez.")]
         public float SpiralExitHoldTime = 0.45f;
         [Tooltip("Teğet hız / hedef hız bu oranın altındaysa (ya da spinin tersineyse) çıkış hızı verilmez.")]
         public float SpiralExitMinSpeedRatio = 0.5f;
 
-        public float Gravity => -(2f * JumpHeight) / (TimeToApex * TimeToApex);
-        public float JumpVelocity => Mathf.Abs(Gravity) * TimeToApex;
-
-        /// <summary>
-        /// Hizi holdTime boyunca sabit tutulan bir ziplamanin, tutmasiz originalSpeed ziplamasiyla ayni tepe yuksekligine
-        /// cikmasi icin baslangic hizi: v*t + v^2/(2g) = v0^2/(2g)  =>  v = -g*t + sqrt(g^2*t^2 + v0^2).
-        /// </summary>
-        public static float HoldJumpSpeed(float originalSpeed, float gravityMagnitude, float holdTime)
-        {
-            if (originalSpeed <= 0f || holdTime <= 0f) return originalSpeed;
-            float gt = gravityMagnitude * holdTime;
-            return -gt + Mathf.Sqrt(gt * gt + originalSpeed * originalSpeed);
-        }
     }
 }

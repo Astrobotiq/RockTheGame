@@ -1,0 +1,41 @@
+# Oda ve geçiş sistemi
+
+*Son kod doğrulaması: 2026-12-12*
+
+## Tasarım niyeti
+
+Yeni oda = odayı sahneye koy, sınır kutusunu çiz. Komşuluk, geçiş hedefi, yön ve checkpoint oda sınırlarından hesaplanır; kapı tetikleyicisi yoktur. Gerekçeler: [`../oda-gecis-plani.md`](../oda-gecis-plani.md).
+
+## Yeni oda yapma
+
+1. Odayı sahneye koy (`Room` bileşeni, `roomId` elle).
+2. Sınır kutusunu çiz (`roomBounds`; sığmıyorsa inspector'daki **Ek alan ekle**).
+3. `Rock The Game/Oda bağlantılarını denetle` menüsünü çalıştır.
+
+## Nasıl çalışır
+
+- `RoomGraph` (saf, EditMode testli): komşuluk (≤ 0,5 birim boşluk ya da çakışma; yalnız köşe değen komşu değil), ortak kenar, açıklık, aday seçimi, çıkış yönü, en yakın checkpoint.
+- `RoomManager`: odaları `Awake`'te kendisi bulur, komşuları grafikten yazar, `CurrentRoom` sahibi. `RoomTracker`'ı yoksa ekler.
+- `RoomTracker`: her `FixedUpdate`'te oyuncunun collider merkezini (`transform` üzerinden) sorar. Güncel odanın içindeyse hiçbir şey olmaz; dışında ve başka odanın içindeyse `RoomTransitionCoordinator.ExecuteTransition`. Geçiş sürerken, oyuncu donukken ya da respawn'da karar vermez. Aday yoksa (üstü açık oda, slingshot) ne geçiş ne ölüm.
+- Checkpoint: hedef odada giriş noktasına en yakın olan; checkpoint yoksa respawn noktası değişmez.
+- Respawn başka odaya taşıyorsa kamera kaymadan snap olur (`RespawnManager`).
+
+## Çıkış işareti (`RoomExitMarker`)
+
+Odanın altında `BoxCollider2D`. **Wall**: görünmez duvar (`RoomWall` katmanı; tırmanılmaz, duvar sensörleri görmez). **NoTransition**: bu kutudan geçiş yok. **ToRoom**: hedef elle seçilir. Her modda isteğe bağlı checkpoint.
+
+## Yarış bayrağı ve ceza
+
+Ortak kenarın `Ground` karosuyla kapalı olmayan en uzun parçasının ortası (`RaceFlagPlacer.TryGetDoor`).
+
+## Kod
+
+`Assets/Scripts/New-Scripts/LevelChange/` (`Room`, `RoomManager`, `RoomGraph`, `RoomTracker`, `RoomExitMarker`, `RoomTransitionCoordinator`), `Editor/RoomEditor.cs`, `RoomGraphValidator.cs`, `RoomGraphGizmos.cs`.
+
+## Bilinen kenar durumlar
+
+- Kutular eksene hizalı olmalı (döndürülmüş kutu denetimde uyarılır).
+- Duvar paylaşan yan odada "önceki oda" yanlış çıkabilir: `Room.previousRoomId` ile elle verilir (oda 22 = 11).
+- `RoomClippedRenderer` ve `CameraOverrideZone` gizmo'su ek alanlı odayı hâlâ tek dikdörtgen sayar (yalnız görsel). Sonraki adımlar: [`../oda-gecis-sonraki-plan.md`](../oda-gecis-sonraki-plan.md).
+- 15↔16 ve 17↔18 çakışmaları 3 birim eşiğini az aşıyor (uyarı).
+- L biçimli oda: test odası 108 + 109 (`TestRooms`). Duran konumlarda kamera sınır içinde kaldı (2026-12-12); hareket hâlindeki kayma gamepad ile denenmedi.

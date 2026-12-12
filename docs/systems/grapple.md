@@ -1,12 +1,12 @@
-# Kanca ailesi: swing, dual swing, slingshot, dönen node, spiral node
+# Kanca ailesi: swing, çift kanca, slingshot, dönen node, spiral node
 
-*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-12-09 (saat dalgası güvenli yarıçap ve dipte 2 tikte bir; 2026-12-08: inen saat ve asite batış; halkada `clipToRoom`; 2026-12-07: kol poz girdisi, tutunan kolda sarkma, sürüklenme yayı, gevşek kol, kamçı dalgası ve yumru; spiral çizgi rengi; 2026-12-06: eldiven sprite'ları ve avuç içi/dışı; 2026-12-05: saat node'u: kadran halkası ve menzil dalgası; 2026-11-29: halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
+*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-12-11 (KV8: dönen node olayları kolda; KV5–KV6: tutunan kolda halftone yük ve süpürme izi; çift kanca geri geldi, zincir kalktı; SV1–SV2: sallanma vitesi), 2026-12-10 (KY15: belge baştan sona kanca yeniden yazımına göre güncellendi, çift kanca bölümü yerini zincire verdi, ölü alanlar silindi, tam PlayMode; KY10: zincir, `CastArm`, `DualSwingingState` silindi; KY7: sapan = büyük dash, 8 yön nişan, sabit mesafe; KY5: yerden kanca gevşek ip, sıçrama yok; KY4: kanca uçuşu kalktı, zıplayarak bırakış denenip kaldırıldı; KY3: tek kanca dünya yerçekiminde, `SwingMath`; saat dalgası güvenli yarıçap ve dipte 2 tikte bir; 2026-12-08: inen saat ve asite batış; halkada `clipToRoom`; 2026-12-07: kol poz girdisi, tutunan kolda sarkma, sürüklenme yayı, gevşek kol, kamçı dalgası ve yumru; spiral çizgi rengi; 2026-12-06: eldiven sprite'ları ve avuç içi/dışı; 2026-12-05: saat node'u: kadran halkası ve menzil dalgası; 2026-11-29: halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
 
 ## Tasarım niyeti
 
-Oyunun kalbi. İki bağımsız kol var, her biri bir node'a tutunabiliyor. Tek kol sarkaç, iki kol yay gibi gerilen bir salınım, aynı node'daki iki kol da geri gerilip fırlayan bir sapan. Yeni bir mekanik ya da oda fikri kancayla konuşmuyorsa gözden geçirilir (GDD §2).
+Oyunun kalbi. İki bağımsız kol var, her biri bir node'a tutunabiliyor, iki kol farklı node'ları birlikte tutabilir (yaylı çift kanca). Tek kol dünya yerçekimiyle sarkaç; sallanırken öbür kolla başka bir node'u yakalamak **çift kanca** açar; aynı node'a ikinci kol geri gerilip yönlü bir büyük dash'e (sapan) fırlatır. Yerde kanca gevşek bir iptir. Kancadan yalnızca tetiği bırakarak çıkılır; kanca kendi ritmini değil çekirdek hareketin (Celeste tarzı, [`movement-core.md`](movement-core.md)) yerçekimini ve havaya giriş kuralını kullanır. Yeni bir mekanik ya da oda fikri kancayla konuşmuyorsa gözden geçirilir (GDD §2).
 
-**Ters yerçekimi:** tek ve çift kancanın yerçekimi ve tek kanca hop'u `GravitySign` ile aynalanır, sarkaç node'un üstünde salınır. Spiral ve slingshot ters yerçekiminde ayrıca test edilmedi. Ayrıntı: [`gravity.md`](gravity.md).
+**Ters yerçekimi:** sarkaç ve gevşek ip `GravitySign` ile aynalanır, sarkaç node'un üstünde salınır. Spiral ve slingshot ters yerçekiminde ayrıca test edilmedi. Ayrıntı: [`gravity.md`](gravity.md).
 
 ## Kontroller
 
@@ -15,7 +15,8 @@ Oyunun kalbi. İki bağımsız kol var, her biri bir node'a tutunabiliyor. Tek k
 | Sol tetik (basılı tut) | Sol kol, **sol stick** yönündeki node'a tutunur. Bırakınca kopar. |
 | Sağ tetik (basılı tut) | Sağ kol, **sağ stick** yönündeki node'a tutunur. Bırakınca kopar. |
 | Tutunan kolun stick'i, X ekseni | Sarkacı pompalar (sol kolla sallanırken sol stick, sağ kolla sallanırken sağ stick) |
-| İki stick'in X ortalaması | Dual swing'de pompalama |
+| Sallanırken öbür kolun tetiği + stick'i | Başka bir node'u yakalarsa çift kanca; aynı node'u yakalarsa ve hak varsa sapan; hak yoksa çift kanca (L4) |
+| Zıplama tuşu | Sallanırken ve sapan fırlatışında hiçbir şey yapmaz (S9, L5) |
 
 Kanca bir tetikleyici değil, **basılı tutulan** bir eylem: tetik eşiği `InputHandler.triggerThreshold` = 0.1. Stick boştayken tetiğe basmak hiçbir şey yapmaz (`NodeDetector` yön ister). GDD §5.1'deki kontrol tablosunda sağ stick'in bu rolü yazmıyor.
 
@@ -27,50 +28,52 @@ Kanca bir tetikleyici değil, **basılı tutulan** bir eylem: tetik eşiği `Inp
 - **Normal node prefab'ı:** `Assets/Prefab/New/Node/Node-Normal.prefab` (Grapple katmanı, `SpriteRenderer` + `CircleCollider2D`, çocuk `Circle-BG` halka prefab'ı). `RoomNew.prefab`'ın iki node'u ve varyantların kendi eklediği `Circle (n)` node'ları bu prefab'ın örnekleri (2026-12-09); prefab'daki değişiklik hepsine yansır. Saat node'ları ve `Room/Test/` odalarındaki node'lar ayrı.
 - Tutunma anlıktır: mermi ya da uçuş süresi yok. Kol çizimi (`ArmVisual`: turuncu, koyu dış çizgili kalın kol; omuzlar gövdede ±0,3; havada boşta yaylı ve gevşek, yana açık sarkan açık eldiven; yerdeyken kol zeminde sürünür ve hızın gerisinde kalır (sol kol yerdeyken sol stiği izlemez, sağ kol sağ stikle nişan alabilir); tutununca node'a 0,1 sn'de uzanıp yumruğa dönen eldiven) yalnızca görsel; ip çizimi yok. Eldiven sprite'ları `Assets/Sprites/Arm/Glove_Open.png` (elin dışı), `Glove_OpenPalm.png` (avuç içi), `Glove_Closed.png` ve `Glove_WallGrip.png` (duvarda tutma anı, parmaklar yandan duvara kıvrılır) (26×26, 24 PPU, pivot kol ucu; ChatGPT çizimi, promptlar `docs/prompts/el-gorsel-promptlari.md`). Havadaki açık el yerçekimine göre yukarı bakınca avuç içi, aşağı bakınca dışı görünür; yatay civarında (±0,2) önceki görünüm kalır (`ArmShapeMath.ShowPalm`). Duvarda ve yerde hep elin dışı. Havada başparmak hep gövdeye (içeri) bakar: aynalama (`flipY`) kola ve elin yukarı/aşağı bakmasına bağlıdır (sol kol yukarıdayken aynalı, sağ kol aşağıdayken aynalı) ve yatayda, avuç içi/dışı değişimiyle aynı anda döner; el tepeden ya da dipten geçerken sıçramaz. Yerde sürünen elin başparmağı yukarıdadır (sol kol aynalı). Duvarda aynalama duvar yönünden gelir. `TargetVisualizer` her iki stick için o an seçilecek node'u nişangâhla gösterir.
 - **Tutunan kolun şekli** (yalnızca çizim, fizik aynı; `../kol-gorseli-plani.md`, sayılar başlangıç tahmini, `ArmVisualSettingsSO`). `ArmVisual` hesabını oyuncudan değil `ArmPose`'dan okur (`ReadPose` tek okuma yeri; hayalet de aynı yapıyı dolduracak, HG3). Serbest kol Bezier'dir; tutunan kol düz çizgi + dik kayma (`sin(πs)`, iki uçta sıfır), uzanma sırasında birinden ötekine geçer. El hep anchor'dadır; eldiven kolun son parçasına bakar.
-  - **Gerilim sarkması** (tek kanca): yük `v⊥²/L + g·cos` (g = `|Gravity|`), `g × TensionReference` (2.5) ile 1 olur. Gevşekken kol yerçekimine doğru sarkar (`SagPerLength` 0.13 × boy, tavan `SagMax` 0.95), az sönümlü yayla (180 / 9) gerilip seker. Dik ipte sarkma yok; ters yerçekiminde aynalı.
+  - **Gerilim sarkması** (tek kanca): yük `v⊥²/L + g·cos` (g = `CoreGravity`, KY3'ten beri), `g × TensionReference` (2.5) ile 1 olur. Gevşekken kol yerçekimine doğru sarkar (`SagPerLength` 0.13 × boy, tavan `SagMax` 0.95), az sönümlü yayla (180 / 9) gerilip seker. Dik ipte sarkma yok; ters yerçekiminde aynalı.
   - **Sürüklenme yayı:** kolun ortası hızın gerisinde kalır (`BowPerSpeed` 0.05, tavan `BowMax` 0.6, 4 birimden uzun kolda küçülür; yay 120 / 9).
-  - **Gevşek kol** (çift kanca): ip boyu `PlayerController.ArmRopeLength`'ten (`DualSwingingState` yazar, çıkarken siler). Sarkma `sqrt(gevşeklik·L) × 0.55 + (1 − gerilim) × 0.05 L`, tavan `SlackSagMax` 1.8.
+  - Çift kancada gevşek kol ip boyundaki boşluk kadar sarkar, gerilince bir dalga geçer (`ArmHold.Dual`).
   - Sapan ve diğer durumlarda sarkma yok.
-  - **Kamçı dalgası:** tutunmada (0.38) omuzdan ele, bırakmada (0.3) elden omuza, gevşek kol gerilince (0.26) omuzdan ele koşan S; kol başına en fazla 3 dalga, ömür 0.35 sn. **Yutkunma şişkinliği:** tutunmada ve bırakmada kolun içinden geçen yumru (+0.24 genişlik), dış çizgi de aynı eğriyi alır.
+  - **Kamçı dalgası:** tutunmada (0.38) omuzdan ele, bırakmada (0.3) elden omuza, bu iki dalga; kol başına en fazla 3 dalga, ömür 0.35 sn. **Yutkunma şişkinliği:** tutunmada ve bırakmada kolun içinden geçen yumru (+0.24 genişlik), dış çizgi de aynı eğriyi alır.
+  - **Dönen node olayları** (yalnız oyuncu kolu): `ArmVisual` tutulan node'un olaylarına abone olur, bırakınca ayrılır. Ters dönen spiral çevrilince (`SpiralNode.Reversed`) omuzdan ele kamçı (`ReverseWhipAmplitude` 0.8, yumru yok); tam tur node tetiklenince (`FullRotationNode.Triggered`) elden omuza yumru (`RotationRewardBulge` 0.5, kamçı yok).
+  - **Halftone yük** (yalnız oyuncu kolu, `Shader/ArmHalftone.shader`, `M_ArmHalftone`): ana çizgiye dünya uzayına kilitli, 45° döndürülmüş nokta ızgarası (`DotSpacing` 0.28, `DotMaxRadius` 0.11 birim, renk `DotColor` #C8401A). Yarıçap `clamp01(yük × 1.5 − omza uzaklık × 1.1 + 0.15)`: yük arttıkça noktalar elin dibinden omza tırmanır. Yük yukarıdaki gerilim (tek ve çift kanca), sapan ve diğer tutunmalarda 1, boştaki kolda 0 (nokta yok); uzanırken 0'dan yükselir. Dış çizgi değişmez. Nokta fonksiyonu platform izleriyle ortak (`RisoCircle.cginc`).
+  - **Süpürme izi** (yalnız oyuncu kolu, `Player/Visual/ArmSmear.cs`): anchor'dan omzun son `SmearDuration` (0.16 sn) konumlarına soluk turuncu üçgen yelpaze; yaşla solar. Anchor çevresindeki açısal hız `SmearMinAngularSpeed` (0.9 rad/sn) üstünde açılır, `SmearFullAngularSpeed`'de (2.1) tepe alfaya (`SmearAlpha` 0.32) ulaşır. İki kol çizgisinin altında çizilir, kontur biti taşımaz. Bırakınca, yeni tutunmada, oyuncu kapanınca (ölüm) ve oda geçişinde temizlenir.
 - Anchor, node'un `transform.position`'ıdır. Kol node'un `Transform`'unu da tutar (`PlayerController.AttachAnchor`) ve anchor her fizik adımında node'un konumunu izler. Bkz. "Hareketli node".
 
 ## Durumlar
 
-### Yerden kanca (swing hop)
+### Yerden kanca: gevşek ip (S12, KY5)
 
-Yerdeyken **yalnızca sağ tetik** çalışır (`NormalState.CheckGroundGrappleInput`), sol tetik dalı yok. Tutununca `SwingingState(wasGrounded: true)` önce `SwingHopDuration` boyunca node tarafına doğru bir sıçrama yapar (`SwingHopForwardSpeed` yatay, `SwingHopUpwardSpeed` dikey, normal yerçekimi). Sıçrama bitince ip uzunluğu o anki mesafeye sabitlenir ve sarkaç başlar. Yerde sol kol görsel olarak hareket yönüne bakar, sağ kol sağ stick'e.
+Yerdeyken **yalnızca sağ tetik** çalışır (`NormalState.CheckGroundGrappleInput`), sol tetik dalı yok. **Sıçrama yok (2026-12-10, KY5):** tutununca kol node'a bağlanır ama oyuncu `NormalState`'te, yerde kalır ve serbestçe koşar; ip gevşektir, boyu her fizik adımında o anki mesafedir (`NormalState.UpdateTether`). Oyuncu yerden ayrılınca (zıplama, kenardan düşme) ip boyu sabitlenir; mesafe boya ulaşıp oyuncu node'dan uzaklaşırken ip gerilir ve `SwingingState` başlar (node'a doğru zıplayan oyuncu gevşek ipte yükselir). Tetik bırakılınca ip kopar; zıplayıp yere geri inmek ipi koparmaz; dash, tırmanma gibi başka bir duruma geçmek koparır. Düz zeminde node'un altından atılan ipin salınımı zemine değer ve oyuncu iner (S1); asıl kullanım kenardan ya da koşarak salınıma girmek. Eski `SwingHop*` değerleri kalktı.
 
 Bu asimetri bilinçli bir tercih (GDD §5.1).
 
 ### Tek kanca (`SwingingState`)
 
-- İp boyu tutunma anında sabitlenir. Yerçekimi normal `Gravity` (−32); `SwingGravity` burada **kullanılmıyor**.
+- İp boyu tutunma anında sabitlenir. **Dünya yerçekimiyle (`CoreGravity`, 128.6) sallanır** (S5; KY3, 2026-12-10, `SingleSwingGravity` alanı kalktı). Sarkaç saf `SwingMath`'tir: açı doğrudan yay üzerinde döner, adım büyükse alt adımlara bölünür, enerji korunur (S6; eski teğete-ilerle-ve-izdüşür yöntemi kısa ipte adım başına ~%9 hız kaybettiriyordu). Kancaya girerken hızın teğet bileşeni korunur (S7). Yerçekimi ayrı bir kanca değeri değildir: sallanırken ve havada aynıdır (H2).
 - Her fizik adımında hız ipe teğet olacak şekilde izdüşürülür, oyuncu tekrar ip boyuna oturtulur.
-- Pompalama `SwingForceMultiplier` ile teğet hıza eklenir. `MaxSwingSpeed × ActiveSpeedMultiplier` üstüne pompalayarak çıkılamaz, ama yerçekimiyle bu sınır aşılabilir (sınır yalnızca girdinin eklenmesini engeller).
+- Pompalama `SwingForceMultiplier` ile teğet hıza eklenir; `MaxSwingSpeed × ActiveSpeedMultiplier`'a kadar (sınıra kadar götürür), yerçekimiyle kazanılan hız kesilmez, ters pompa her zaman yavaşlatır (`SwingMath.Pump`, S8).
 - Girişte dash hakkı ve taç rengi yenilenir.
 - **Çarpışma:** Oyuncunun kendi kutusuyla (1x1) BoxCast. Çarpılan yüzey yataydan en fazla `MaxWallAngle` (45°) eğikse karakter yere iner (`NormalState`, yerde). Daha dikse kanca kopar ve karakter havaya geçer.
 - Swing sırasında dash ve duvara tutunma yok.
-- **Bırakma:** tetik bırakılınca `AirEntry.SwingRelease()`. Bu modda yükselirken hep `JumpEndEarlyGravityMultiplier` (3×), düşerken `FallGravityMultiplier` (1.5×) uygulanır; apex hang yok. Yani swing'den yukarı fırlayış zıplama tuşundan bağımsız ve hızla söner.
+- **Bırakma (S9–S11, KY4, 2026-12-10):** kancadan yalnızca **tetiği bırakarak** çıkılır (`AirEntry.SwingRelease`, S10); sallanırken zıplama tuşu bir şey yapmaz (S9; zıplayarak bırakış aynı gün denendi, beğenilmedi, kaldırıldı). Sonrasında normal hava kuralı (K2–K3, H2); KA2'nin kanca uçuşu (`GrappleFlightReduce`) kalktı.
 
-### Çift kanca (`DualSwingingState`)
+### Çift kanca (`DualSwingingState`) ve `CastArm`
 
-- Tek kancadayken diğer tetiğe basıp diğer stick'le nişan alınca girilir. Havadayken iki tetik aynı karede basılırsa önce sol, sonraki karede sağ işlenir.
-- Fizik farklı: iki ip birer **tek yönlü yay**. Yalnızca gerildiğinde (`mesafe > ip boyu`) `DualSpringStiffness` ve `DualSpringDamping` ile çeker, gevşekken hiçbir şey yapmaz. Yerçekimi `SwingGravity` (25), yani tek kancadan daha hafif.
-- Pompalama iki stick'in X ortalaması × `DualSwingForceMultiplier`. Hız sınırı yok.
-- Durum yalnızca `Velocity`'yi hesaplar; pozisyonu `PlayerController.FixedUpdate` içindeki `KinematicPhysicsHandler.Move` ilerletir. (2026-11-14'e kadar durum pozisyonu da kendisi set ediyordu, hareket adım başına iki kez uygulanıyordu.)
-- Bir tetik bırakılırsa diğer kolla tek kancaya döner (hop yapmadan). İkisi birden bırakılırsa `AirEntry.Fall()`: sabit yerçekimi, değişken zıplama çarpanları yok.
-- Çarpışmada açı kuralı tek kancayla aynı (`MaxWallAngle`), ama arama oyuncu kutusuyla değil `DualSwingCollisionRadius` (0.4) daireyle yapılıyor.
-- Girişte dash hakkı yenilenir ama taç rengi sıfırlanmaz. Tek kancadan geçildiği için pratikte zaten sıfırlanmış olur.
+*KY10'da (2026-12-10) zincirle değiştirildi, 2026-12-11'de geliştirici kararıyla eski haliyle geri geldi.*
+
+- **`PlayerController.CastArm`** yerde dışındaki tüm kol atışlarının tek karar noktası: `Miss`, `Single`, `Dual`, `Sling`.
+- **Giriş:** sallanırken ya da havada ikinci kol başka bir node'u yakalarsa (hak yoksa aynı node'da da, L4). İp boyları o anki mesafeler; havadaki gevşek ipten de girilir.
+- **Fizik:** kendi yerçekimi `SwingGravity` (25; tek kanca `CoreGravity` 128.6 ile sallanır, sallanma vitesi çift kancayı etkilemez), iki ip yalnızca gerilince çeken yay (`DualSpringStiffness` 40, `DualSpringDamping` 5.5), pompa iki stick X'inin ortalaması × `DualSwingForceMultiplier` (20). Çarpışma `DualSwingCollisionRadius` (0.4) daire; eğimde test edilmedi.
+- **Çıkış:** tek tetik bırakılınca öbür kolla `SwingingState`; ikisi birden bırakılınca `AirEntry.SwingRelease` (tek kancayla aynı hava kuralı, ortalama node hızı taşınır).
+- **Haklar:** girişte dash yenilenir; slingshot yenilenmez (L3).
 
 ### Slingshot (`SlingshotState`)
 
-- **Koşul:** iki anchor arası mesafe `< NodeCoincidenceThreshold` (0.5) **ve** `CanSlingshot`. Hak yoksa aynı node'a iki kolla tutunmak dual swing olur.
+- **Koşul:** iki anchor arası mesafe `< NodeCoincidenceThreshold` (0.5) **ve** `CanSlingshot` (`CastArm` → `Sling`). Hak yoksa aynı node'a ikinci kol hiçbir şey yapmaz, ilk kol sallanmaya devam eder (L4).
 - Pratikte: aynı node'a önce bir tetikle, sonra diğer tetikle ve **diğer stick'le** nişan almak gerekir.
 - **Girişte hak harcanır** (`UseSlingshot`, kollar "tükendi" rengine döner). Gerilme sırasında tetikler bırakılsa bile hak gider.
-- **Gerilme (anticipation):** `SlingshotAnticipationDuration` boyunca node'un tersine `SlingshotAnticipationSpeed` hızla geri çekilir.
-- **Fırlatma:** kamera hedefe atlar (`OnSlingshotLaunch`), ses çalar, `NotifyImpact` → hit-stop (`HitStopDuration`) + kamera sarsıntısı + titreşim. Sonra hız `SlingshotLaunchDuration` içinde ease-out ile `MaxSlingshotSpeed`'e çıkar. Yön, **girişteki konumdan node'a** doğru sabittir.
-- Asset'te `SlingshotLaunchDuration` 0.01, fizik adımı 0.02: fırlatma tek adımda tam hıza ulaşır ve aynı adımda havaya (`NormalState`) geçer. Ease-out pratikte devre dışı.
-- **Çıkış:** `AirEntry.SlingshotLaunch(SlingshotGrappleLockout)`. Tek kanca bırakışıyla aynı kural: yükselirken hep 3×, düşerken 1.5×, apex hang yok, **zıplama tuşundan bağımsız** (16 Kasım 2026). Eskiden A basılıyken 1× + apex hang veriyordu; geliştirici "slingshot'tan sonra tuşu basılı tutup daha uzun havada kalmak saçma" dedi. Erken bırakma (gerilme sırasında iki tetik bırakılırsa) da aynı kuralı kullanır. Yatay hız hava kontrolüyle söner: stick boşsa `AirDrag` 20 birim/sn², stick ileri basılıysa hedef 10'a `AirAcceleration` 40 ile iner.
+- **Gerilme (anticipation):** `SlingshotAnticipationDuration` boyunca node'un tersine `SlingshotAnticipationSpeed` hızla geri çekilir. **Fırlatış yönü oyuncudan node'un merkezine** (L6, 2026-12-11): `SlingMath.Direction(midpoint − konum)`, gerilme bittiği adımda; geri çekilme aynı çizgide olduğu için girişteki çizgiyle aynı, hareketli node'da node'un o anki merkezine. Stick yönü değiştirmez: önce 8 yön, sonra serbest stick denendi; sol stick sol kolun nişanı da olduğu için sapan yamuk gidiyordu. Gerilmede iki tetiği bırakmak vazgeçmektir.
+- **Fırlatma = büyük dash (L7, KY7):** kollar node'u bırakır (node'un o anki hızı saklanır), kamera hedefe atlar (`OnSlingshotLaunch`), ses, `NotifyImpact` → hit-stop + sarsıntı + titreşim. Sonra yerçekimsiz, sabit hız `SlingDashSpeed` (55) ve sabit süre `SlingDashDuration` (0.3 sn, 18 fizik adımı): her fırlatış aynı yolu alır (16.5 birim). Süre hit-stop'tan sonra sayılır. Tetikler ve zıplama tuşu fırlatışı etkilemez (L5). Gerçekleşen hız fırlatış yönünde komutun yarısının altına inerse (yüzeye çarpma) fırlatış o an biter (`SlingMath.IsBlocked`). Node'a varınca durmaz, içinden geçer.
+- **Çıkış:** fırlatış bitince `SlingMath.EndVelocity`: yön × `SlingEndSpeed` (35), yerçekimine karşı bileşen × `EndDashUpMult` (0.75), `AirEntry.SlingshotLaunch(SlingshotGrappleLockout, node hızı)`, sapan uçuşu (`IsSlingshotFlight`, takas bloğu). Havada normal hava kuralı (K2–K3, H2). Başlangıç değerleriyle simülasyon: dik atışta tepe ~19, 45°'de menzil stick boş ~15 / ileri ~25 (eski sapan ~21.5 / ~39). Gamepad ile denenmedi (KY9).
 - **Yenilenme:** yere inmek, slingshot yenileyici toplanabilir ([`collectibles.md`](collectibles.md)), launch pad ([`platforms.md`](platforms.md)) ve respawn. Kancaya tutunmak yenilemez.
 
 ### Hareketli node
@@ -79,10 +82,10 @@ Bu asimetri bilinçli bir tercih (GDD §5.1).
 
 - **İzleme:** `PlayerController.FixedUpdate`, durumdan önce `RefreshMovingAnchors()` ile anchor'ı node'un konumuna çeker (node bir `Rigidbody2D` altındaysa konum gövdenin fizik pozundan okunur: interpolation açık Transform adımlar arasında düzgün değişmez, atalet bu gürültüyü titremeye çevirir); o adımdaki kayma `AnchorDelta(kol)`, hız `AnchorVelocity(kol)`. Node `PlatformController` (`Rigidbody2D.MovePosition`) ile hareket ettiği için anchor node'u **bir fizik adımı geriden** izler. Node pasifleşir ya da yok olursa anchor son konumda kalır, kanca kopmaz.
 - **Ham atama sabittir:** `LeftAnchor`/`RightAnchor`'a doğrudan nokta atamak node bağlantısını siler (testler ve anchor'ı silen yerler bunu kullanır).
-- **Atalet (17 Kasım 2026, playtest: "node hareketi swing'e hiç etki etmiyor"):** node'un hızlanması, durması ve dönmesi salınıma geçer. Her adımda node hızı `MovingNodeMaxPivotAccel` (60 b/sn²) sınırıyla yumuşatılır; bu yumuşatılmış hızdaki değişim × `MovingNodeInertia` (0.6; 0 = yalnızca taşıma, 1 = tam fizik) node'a göre hızdan çıkarılır. Radyal kısmı ip kısıtı atar. Çift kancada iki node'un ortalaması kullanılır; slingshot'ta atalet yok. Sınır, `LinearPingPong`'un tek adımlık dönüşünü ~0.17 sn'ye yayar; `SinePingPongStrategy`'de ivme zaten süreklidir ve sınıra takılmaz.
+- **Atalet (17 Kasım 2026, playtest: "node hareketi swing'e hiç etki etmiyor"):** node'un hızlanması, durması ve dönmesi salınıma geçer. Her adımda node hızı `MovingNodeMaxPivotAccel` (60 b/sn²) sınırıyla yumuşatılır; bu yumuşatılmış hızdaki değişim × `MovingNodeInertia` (0.6; 0 = yalnızca taşıma, 1 = tam fizik) node'a göre hızdan çıkarılır. Radyal kısmı ip kısıtı atar. Slingshot'ta atalet yok. Sınır, `LinearPingPong`'un tek adımlık dönüşünü ~0.17 sn'ye yayar; `SinePingPongStrategy`'de ivme zaten süreklidir ve sınıra takılmaz.
 - **Yakalama ve durum geçişleri:** kanca durumları birbirine **dünyaya göre** hız devreder; durum içinde node'a göre hız = dünya − node. `AttachAnchor` node hızını `IMovingSurface.DeltaPosition`'dan anında aldığı için hareket eden node'u yakalayan oyuncu node'un hızını almaz, ip onu çeker.
-- **Taşıma:** durumların hızı node'a göre kalır; node kayması ayrıca eklenir. Tek kancada sarkaç kısıtından önce konuma eklenir (çarpışma taraması dahil), çift kanca ve slingshot'ta iki anchor'ın ortalaması hız olarak `Move`'a verilir. Yerden kanca hop'u sırasında taşıma yok, yalnızca anchor güncellenir.
-- **Fırlatma:** tek kanca bırakışı, çift kancada iki tetiği birden bırakma ve slingshot çıkışında (ortalama) node hızı × `MovingNodeLaunchMultiplier` `AirEntry.CarriedVelocity` ile aktarılır: Y normal hıza eklenir, X taşınır ve hava sürtünmesinden etkilenmez (duvardan ayrılma kuralı, [`platforms.md`](platforms.md)); duvar kuralından farkı, taşınan X `MovingNodeCarryDecayTime` (0.6 sn) içinde doğrusal olarak sıfıra iner (`AirEntry.CarriedDecayTime`). Çarpışmayla kopma ve çift kancadan tek kancaya düşüş aktarmaz.
+- **Taşıma:** durumların hızı node'a göre kalır; node kayması ayrıca eklenir. Tek kancada sarkaç kısıtından önce konuma eklenir (çarpışma taraması dahil), slingshot'ta iki anchor'ın (aynı node) ortalaması hız olarak `Move`'a verilir. Yerden kancada (gevşek ip) taşıma yok, yalnızca anchor güncellenir.
+- **Fırlatma:** tek kanca bırakışı ve slingshot çıkışında (ortalama) node hızı × `MovingNodeLaunchMultiplier` `AirEntry.CarriedVelocity` ile aktarılır: Y normal hıza eklenir, X taşınır ve hava sürtünmesinden etkilenmez (duvardan ayrılma kuralı, [`platforms.md`](platforms.md)); duvar kuralından farkı, taşınan X `MovingNodeCarryDecayTime` (0.6 sn) içinde doğrusal olarak sıfıra iner (`AirEntry.CarriedDecayTime`). Çarpışmayla kopma aktarmaz; zincirde node hızı aktarılmaz, dünya hızı korunur (M10).
 - **Prefab:** `Assets/Prefab/New/Node/Node-Moving.prefab`: kök `PlatformController` + kinematik `Rigidbody2D` + `SinePingPongStrategy` (uçlarda yavaşlayan gidip gelme, period 4), child `Node` (node katmanı, oda node'larının kopyası). `startPoint`/`endPoint` **dünya koordinatı**: her yerleştirmede ayarlanmalı, yoksa node (0,0)–(6,0) arasına ışınlanır. Başka strateji (dairesel vb.) aynı şekilde takılabilir.
 
 ### Zamanlı çiçek node'u (`FlowerCycle`)
@@ -93,8 +96,7 @@ Bu asimetri bilinçli bir tercih (GDD §5.1).
 - **Tutulabilirlik:** açılışın `grabAt` (0.3) sn sonrasından snap başladıktan `coyote` (0.1) sn sonrasına kadar. Uyarı fazında hâlâ tutulur. Prefab'ın `Node` çocuğu (Grapple katmanı, `CircleCollider2D`) yalnızca tutulabilirken açıktır: `NodeDetector` kapalı çiçeği görmez, hedef işareti de çıkmaz.
 - **Kapanırken tutuluyorsa:** `PlayerController.ReleaseUngrabbableNodes` (her fizik adımı, `RefreshMovingAnchors`'tan sonra) tutulan node'un `IGrabbableNode.IsGrabbable`'ına bakar. Tutulamaz olduysa durumun `INodeReleaseHandler.ReleaseByNode`'unu çağırır:
   - `SwingingState`: tetik bırakılmış gibi tek kanca bırakışı (`AirEntry.SwingRelease`, node hızı taşınır), üstüne çiçekten dışa `ReleaseImpulse` (6 b/sn) hız. Spiral çıkış boost'u yok.
-  - `DualSwingingState`: o kol bırakılır, diğer kolla tek kancaya düşülür (hop yok), itme hıza eklenir.
-  - `SlingshotState` ve diğer durumlar bu kuralı **uygulamaz**: gerilme 0.1 sn sürer, anchor'lar sabitlenmiştir.
+  - `SlingshotState` ve diğer durumlar bu kuralı **uygulamaz**: gerilme çok kısa (`SlingshotAnticipationDuration` 0.08 sn), anchor'lar sabitlenmiştir.
 - **Test:** `FlowerNodeRulesTests` (PlayMode): kapalı tutulmaz, açık tutulur, kapanınca kanca kopar, oyuncu dışa itilir. Bu davranış `bozulmamali-davranislar.md`'ye henüz kural olarak eklenmedi.
 - **Test odası:** `RoomNew-FlowerTest` (roomId 100, `TestRooms` sahnesinde x −640, spiral test odasının yanında; `RoomManager.rooms`'a kayıtlı, komşusuz). Spiral odasının zemin/duvar/tavan geometrisi (sütun ve havadaki platformlar silindi), hepsi zeminden 8 birim yukarıda, yerden tutunulur. Sırayla: `Cicek-Tekli` (açılıp kapanma ve kapanırken bırakılma), `Cicek-Cift-A`/`B` (ters fazda; çift kanca, biri kapanınca tek kancaya düşüş), `Node-Normal` (karşılaştırma), `Cicek-Zincir-1..4` (10 birim arayla, fazlar 1.3 sn kayık: sırayla açılan yol), `Cicek-Slingshot` (aynı çiçeğe iki kol: kapanırken slingshot kuralı dışında kalır). Oraya başlamak için `LevelBootstrapper.startingRoom` = `RoomNew-FlowerTest`.
 - **Boyut:** `Node-Flower` prefab kökünün ölçeği 4 (çiçek çapı ~9 birim; oyuncu 1×1, diğer node görselleri 20 birim). Çiçeği büyütüp küçültmek için yalnızca kök ölçeği değiştirilir (geometri, halo, titreme ve collider birlikte ölçeklenir); `Node` collider'ının yarıçapı 0.5 / ölçek olarak tutulur ki dünyada 0.5 kalsın. Zincir ve çift düzeninde komşu çiçekler 10 birim arayla durur: ölçek 4'ün üstüne çıkarsa çakışırlar.
@@ -126,13 +128,13 @@ Bu asimetri bilinçli bir tercih (GDD §5.1).
 Tasarım: [`../spiral-node-tasarimi.md`](../spiral-node-tasarimi.md). Kurallar SP1–SP8. Çıkış hızı: [`../spiral-cikis-hizi.md`](../spiral-cikis-hizi.md).
 
 - **Kontroller:** normal tek kanca gibi tutunulur. Stick spinin teğeti yönünde iterse hızlanır, tersine iterse yavaşlar (±`SpiralInputInfluence`, 0.4), ama dönüşü asla durdurmaz ya da çevirmez.
-- **Bırakış (SP5, SP8):** tetik bırakılınca, motor çalışmışsa, node etkinse ve oyuncu spin yönünde en az `SpiralExitMinSpeedRatio` (0.5) × hedef hızla gidiyorsa: teğete `SpiralExitBoost` (6) eklenir ve `AirEntry.SpiralRelease` ile havaya geçilir; `SpiralExitHoldTime` (0.45 sn) boyunca `AirDrag`/`AirOverspeedReduce` uygulanmaz (stick'le hızlanma ve ters basma çalışır), yerçekimi H2 ile aynı. Aynı anda iz açık kalır (`NormalState.IsInAirBrakeHold`), spiral `_Glow` darbesi, `SpiralRelease` titreşimi (0.12 sn) ve `spiralReleaseCue` (boş). Kapılar tutmazsa (hop, spinin tersi, yavaş) normal `SwingRelease`. Kopma, çarpışma, çift kanca ve respawn bu yoldan geçmez.
-- **Motor:** yalnızca tek kancada, hop bittikten sonra. Her adımda yerçekimi aynen eklenir, sonra `SwingingState` pompalama ve `MaxSwingSpeed` sınırı yerine node'a göre teğet hızı hedefe (`targetSpeed`, 32, × stick × `ActiveSpeedMultiplier`) yaklaştırır: spin yönünde altındaysa `SpiralDriveAccel` (60), tersine gidiyorsa `SpiralOpposeAccel` (45), üstündeyse fazla hız korunur (`SpiralOverspeedDecay` 0). İki ivme de |`Gravity`| (32) üstünde olduğu için spiral her ip boyunda tam tur attırır (`PlayerStatsSanityTests` korur). İp boyu tutunma anındaki mesafedir.
+- **Bırakış (SP5, SP8):** tetik bırakılınca, motor çalışmışsa, node etkinse ve oyuncu spin yönünde en az `SpiralExitMinSpeedRatio` (0.5) × hedef hızla gidiyorsa: teğete `SpiralExitBoost` (6) eklenir ve `AirEntry.SpiralRelease` ile havaya geçilir; `SpiralExitHoldTime` (0.45 sn) boyunca havadaki fren (`RunMath.IsBraking`) uygulanmaz (stick'le hızlanma ve ters basma çalışır), yerçekimi H2 ile aynı. Aynı anda iz açık kalır (`NormalState.IsInAirBrakeHold`), spiral `_Glow` darbesi, `SpiralRelease` titreşimi (0.12 sn) ve `spiralReleaseCue` (boş). Kapılar tutmazsa (spinin tersi, yavaş) normal `SwingRelease`. Kopma, çarpışma, zincir, sapan ve respawn bu yoldan geçmez.
+- **Motor:** yalnızca tek kolla; çift kancada çalışmaz (SP6). Her adımda yerçekimi aynen eklenir, sonra `SwingingState` pompalama ve `MaxSwingSpeed` sınırı yerine node'a göre teğet hızı hedefe (`targetSpeed`, 32, × stick × `ActiveSpeedMultiplier`) yaklaştırır: spin yönünde altındaysa `SpiralDriveAccel` (180), tersine gidiyorsa `SpiralOpposeAccel` (150), üstündeyse fazla hız korunur (`SpiralOverspeedDecay` 0). İki ivme de `CoreGravity`'nin (128.6) üstünde olduğu için spiral her ip boyunda tam tur attırır (`PlayerStatsSanityTests` korur). İp boyu tutunma anındaki mesafedir.
 - **Tersine tutunma:** oyuncu yavaşlar, durur ve spiral yönüne döner (−25 b/sn'den ~0.6 sn). Anlık değildir.
 - **Takılma:** tutunma çarpışması yalnızca radyal düzeltmeyi tarar; spiral oyuncuyu bir duvara bastırınca teğet hareket sessizce durur. Bu yüzden spiralde her adım gerçekleşen teğet hız komutla karşılaştırılır; art arda `SpiralBlockedSteps` (3) adım `SpiralBlockedRatio` (0.25) altında kalırsa kanca kopar (SP4).
-- **Çift kanca / slingshot:** motor çalışmaz. Spiral + normal node normal çift kancadır, aynı spirale iki kol normal slingshot'tır. Kol spiralde kalırsa görsel soluklaşır.
+- **Sapan / çift kanca (SP6):** aynı spirale iki kol normal sapandır, motor çalışmaz; kol spiralde kalırsa (çift kanca) görsel soluklaşır.
 - **Dönen node ile birlikte kullanılmaz:** spiral varken `FullRotationTracker` bağlanmaz; `SpiralNode.OnValidate` aynı node'da `FullRotationNode` görünce uyarır.
-- **Ters dönen spiral** (`reverseEveryDegrees` > 0, prefab'da 360): tutunurken spin yönünde biriken net açı (`SpiralReverseCounter`, geriye dönüş sayılmaz) eşiğe ulaşınca yön değişir, sayaç sıfırlanır ve tutundukça tekrarlar. Bırakınca, respawn'da ya da çift kancaya geçişte ilk yönüne döner. `Reversed` olayı ses, titreşim ve görseli tetikler.
+- **Ters dönen spiral** (`reverseEveryDegrees` > 0, prefab'da 360): tutunurken spin yönünde biriken net açı (`SpiralReverseCounter`, geriye dönüş sayılmaz) eşiğe ulaşınca yön değişir, sayaç sıfırlanır ve tutundukça tekrarlar. Bırakınca, respawn'da ya da zincir/sapanla spiralden çıkınca ilk yönüne döner. `Reversed` olayı ses, titreşim ve görseli tetikler; tutan kolda da bir kamçı dalgası geçer.
 - **Sprite yönü:** motor çalışırken spinden gelir (CCW sağ, CW sol); stick ve hız dalı atlanır (`PlayerController.SpiralFacingSign`).
 - **Ses / titreşim:** tutununca döngü sesi (`spiralLoopCue`, sabit perde) ve `SpiralOrbit` sürekli titreşim; tersine tutunmada ve çevrilmede tek seferlik. Cue'lar şimdilik boş. Döngü sesinin durması için sahnedeki `PlayerAudioController.sfxStopChannel` atanmalı.
 - **Görsel:** `UI/SpiralNode` shader'ı (merkez nokta + tek Arşimet çizgisi, 3 tur; çizgi ve nokta kobalt `#2343c8`, zemin `#eeeac7`. 2026-12-07'ye kadar çizgi turuncuydu, oyuncunun kollarıyla karışıyordu). Ters dönen spiral (`Node-SpiralReversing`) ayrı görsel kullanır: `UI/SpiralNodeReversing` / `Mat_SpiralNodeReversing`, A2 "Vasarely Kanatları" (5 burulmuş kanat, #04586c / #f1e6c7). Orada `_Curl` = 1 − `ReverseProgress`: tutundukça kanatlar düzleşir, çevrilmede düz kanatlardır, sonra `rewindDuration` (0.4 sn) içinde ters yöne sarılır; bırakınca da aynı hızla sarılır. Açı script'ten sürülür, hit-stop ve pause'da durur. Bağlı değilken `targetSpeed / idleReferenceRadius` (3) rad/sn döner.
@@ -168,7 +170,7 @@ Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birle
 - **Tik:** `ClockPendulum.Ticked` sarkaç her uca vardığında (+1 sağ, -1 sol) gelir; uç sayımı `ClockPendulumMath.CountTicks`. Mantel ve Alarm'ın görünen sarkacı yok: boş `Ticker` objesinde `amplitude` 0, `period` 2 (1 sn'de bir tik).
 - **Menzil dalgası:** `ClockRangePulse` (saat kökünde) her tikte `RangePulse/Wave0–2` havuzundan bir quad'ı node merkezinden yayar; çalışma anında obje üretilmez, hepsi doluysa en yaşlısı yeniden başlar. Menzil `NodeDetector.DetectionRadius`'tan okunur. `ClockRangePulse.shader` (stil A): mürekkep konturlu pirinç halka, ease-out cubic, menzilde ×1.4 kalınlık ve `#FFE08A`, sonra söner. Ayarlar `Clock/ClockPulseSettings.asset` (0.85 sn yayılma + 0.25 sn sönme, 0.3 birim).
 - **Güvenli yarıçap (GA1, 9 Aralık 2026; plan [`../saat-guvenli-alan-plani.md`](../saat-guvenli-alan-plani.md)):** dalga her zaman menzile değil, "asılı kalırsan ölmezsin" yarıçapına yayılır: `ClockAcidMath.SafeGrabRadius = clamp(node.y − asidinÖlümÜstü − oyuncuYarıBoyu, 0, menzil)`. İp boyu tutunma anındaki uzaklığa sabitlendiği için (`SwingingState.InitializePendulum`) node'dan `d` uzakta tutunanın en alçak noktası `node.y − d`; alan yöne bağlı değil, bir daire. `asidinÖlümÜstü` = saatin asidindeki `DeathZone` collider'ının `bounds.max.y` (`ClockAcidSink.TryGetDeathTop`; görünen yüzey değil, oda 27'de ≈ −3,1). Oyuncu yarı boyu `Start`'ta `PlayerHealth` collider'ından okunur (bugün 0,5), bulunamazsa `playerHalfHeightFallback`. Yarıçap her karede yeniden okunur (`_Radius`), yani dalga yayılırken saat inerse hedef de küçülür; shader değişmedi, quad menzile göre ölçeklenir. Saatin altında asit yoksa yarıçap = menzil (eski davranış). Yarıçap `minSafeRadius`'un altındaysa yeni dalga atılmaz (tutunma dalgası J4 de). **Gösterge, kural değil:** tutunma kuralı ve menzil aynı; ölümcül ama tutunulabilir halka (güvenli yarıçap ile menzil arası) artık gösterilmez. Tutunduktan sonra da saat iner, dairenin içinden tutunan `(güvenliYarıçap − d) / iniş hızı` sn sonra asite girer.
-- **Bilinen sınırlar (güvenli yarıçap):** çift kanca kapsanmıyor (yay fiziği, hesap uymaz); ters yerçekimi kapsanmıyor (asılma noktası node'un üstünde, formül normal yerçekimini varsayar); editördeki `ClockDropPreview` güvenli yarıçapı çizmiyor.
+- **Bilinen sınırlar (güvenli yarıçap):** zincir ayrıca test edilmedi (zincirde ip boyu o anki mesafe olur, hesap tutunma anına göre); ters yerçekimi kapsanmıyor (asılma noktası node'un üstünde, formül normal yerçekimini varsayar); editördeki `ClockDropPreview` güvenli yarıçapı çizmiyor.
 - **Sıralama:** `RangePulse` kendi `SortingGroup`'u ile (`sortAtRoot`, Background -30) saatin grubundan (Background -40) ayrıdır: dalga saat gövdelerinin üstünde, platformların ve oyuncunun altındadır. Quad'lar `RoomClippedRenderer` ile odanın dışına taşmaz.
 - Hit-stop'ta dalga donar; oda uyuyunca dalgalar silinir.
 - **Tik sesi:** `ClockTickAudio` her tikte saatin cue'sunu (`Assets/Audio/SO/Clocks/Clock-Tick-*`, SFX grubu, düzey 0.35) SFX kanalından 2B çalar; "tak" perdesi ×0.92. Düzey oyuncunun node'a uzaklığıyla: menzil (10) içinde tam, 30 birimde ve ötesinde hiç çalmaz (`ClockPulseMath.TickVolume`). Titreşim yok. Klipler uzun kayıtlardan kesilmiş tek tiklerdir (`Tick_*_One.wav`, bkz. [`../ses-kunyesi-saatler.md`](../ses-kunyesi-saatler.md)).
@@ -199,27 +201,23 @@ Aynı odadaki iki halka birbirine yaklaşınca su damlası gibi tek şekle birle
 
 | Alan | Değer | Okuyan |
 |---|---|---|
-| `SwingForceMultiplier` | 28 | tek kanca |
-| `MaxSwingSpeed` | 28 | tek kanca (spiralde kullanılmaz) |
-| `SwingCollisionRadius` | 0.5 | hiçbir yer (ölü alan; tek kanca artık oyuncu kutusunu kullanıyor) |
-| `MaxWallAngle` | 45 | tek + çift kanca |
-| `SwingGravity` | 25 | **yalnızca** çift kanca |
-| `SwingInitialBoost` | 5 | hiçbir yer (ölü alan) |
-| `SwingHopForwardSpeed` / `UpwardSpeed` / `Duration` | 8 / 12 / 0.15 | yerden kanca |
-| `DualSpringStiffness` / `Damping` | 25 / 5 | çift kanca |
-| `DualSwingForceMultiplier` | 20 | çift kanca |
-| `DualSwingCollisionRadius` | 0.4 | çift kanca |
+| `CoreGravity` | 128.57 | sarkacın da, havanın da tek yerçekimi (S5, H2); `SwingMath` buradan okur |
+| `SwingForceMultiplier` | 112 | stick pompalaması (teğet ivme); 2026-12-10 KY0'da 28'den, yerçekimiyle orantılı |
+| `MaxSwingSpeed` | 34 | pompalamanın götürebileceği sınır (S8); spiralde kullanılmaz; yerçekimiyle kazanılan hız kesilmez |
+| `SwingStickReleaseThreshold` | 0.2 | stick X bunun altına inince bırakılmış sayılır, dönüş yönü yeniden okunur |
+| `MaxWallAngle` | 45 | sallanırken çarpılan yüzey bundan dikse kanca kopar (S1/S2) |
 | `NodeCoincidenceThreshold` | 0.5 | slingshot koşulu |
 | `MovingNodeLaunchMultiplier` | 1 | hareketli node bırakışında aktarılan hız oranı |
 | `MovingNodeCarryDecayTime` | 0.6 | bırakışta taşınan yatay hızın sıfıra indiği süre (sn); 0 = sönmez |
-| `MovingNodeInertia` | 0.6 | node ivmesinin salınıma geçen oranı (tek + çift kanca) |
+| `MovingNodeInertia` | 0.6 | node ivmesinin salınıma geçen oranı (tek kanca) |
 | `MovingNodeMaxPivotAccel` | 60 | ataletin hesaplandığı node hızının değişim sınırı (b/sn²) |
-| `MaxSlingshotSpeed` | 65 | |
-| `SlingshotLaunchDuration` | 0.01 | bir fizik adımından kısa |
+| `SlingDashSpeed` / `SlingDashDuration` / `SlingEndSpeed` | 55 / 0.3 / 35 | sapan = büyük dash (KY7, 2026-12-10; eski `MaxSlingshotSpeed` 73 ve `SlingshotLaunchDuration` 0.01 kalktı). Süre fizik adımının tam katı (`PlayerStatsSanityTests`) |
 | `SlingshotGrappleLockout` | 0.25 | çıkıştan sonra tekrar kanca atılamayan süre |
-| `SlingshotAnticipationDuration` / `Speed` | 0.1 / 10 | |
-| `HitStopDuration` | 0.2 | fırlatma anı (dash ile ortak) |
-| `SpiralDriveAccel` / `SpiralOpposeAccel` | 60 / 45 | spiral motoru; ikisi de \|`Gravity`\|'den büyük olmalı |
+| `SlingshotAnticipationDuration` / `Speed` | 0.08 / 12 | gerilme süresi ve geri çekilme hızı |
+| `EndDashUpMult` | 0.75 | sapan ve dash çıkışında yerçekimine karşı bileşenin çarpanı (L7) |
+| `SlingshotSwapMinSpeed` | 20 | sapan uçuşu bu hızın altına inene kadar takas bloğu malzemesini taşır |
+| `HitStopDuration` | 0.05 | fırlatma anı (dash ile ortak) |
+| `SpiralDriveAccel` / `SpiralOpposeAccel` | 180 / 150 | spiral motoru; ikisi de `CoreGravity`'den büyük olmalı |
 | `SpiralInputInfluence` | 0.4 | stick'in hedef hızı değiştirme oranı (< 1) |
 | `SpiralOverspeedDecay` | 0 | hedefin üstündeyken yavaşlama; 0 = fazla hız korunur |
 | `SpiralExitBoost` / `SpiralExitHoldTime` / `SpiralExitMinSpeedRatio` | 6 / 0.45 / 0.5 | spiral çıkışı (SP8; 2026-11-20 gamepad: 4 / 0.3 yavaş kaldı): teğet itme, frensiz süre, eşik |
@@ -231,27 +229,40 @@ Sahnedeki `NodeDetector`: `detectionRadius` 10, `minimumDotProduct` 0.5.
 
 ## Kod
 
-- `Player/NodeDetector.cs`, `Player/TargetVisualizer.cs`, `Player/ArmController.cs` (omuz + `AimDirection`), `Player/Visual/ArmVisual.cs`, `Player/Visual/ArmShapeMath.cs`, `Player/Visual/ArmVisualSettingsSO.cs` (ayarlar: `Player/SO/ArmVisualSettings.asset`)
-- `Player/States/SwingingState.cs`, `DualSwingingState.cs`, `SlingshotState.cs`
-- Kanca girişleri: `NormalState.CheckGroundGrappleInput` (yerde), `NormalState.ProcessGrappleInput` (havada), `SwingingState.CheckOppositeGrappleCast`, `WallSlidingState` (kayarken). Hepsi node'u `PlayerController.AttachAnchor` ile bağlar.
+- `Player/NodeDetector.cs`, `Player/TargetVisualizer.cs`, `Player/ArmController.cs` (omuz + `AimDirection`), `Player/Visual/ArmVisual.cs`, `Player/Visual/ArmShapeMath.cs`, `Player/Visual/ArmSmear.cs`, `Player/Visual/ArmVisualSettingsSO.cs` (ayarlar: `Player/SO/ArmVisualSettings.asset`)
+- `Player/States/SwingingState.cs`, `SlingshotState.cs`; saf mantık `Player/SwingMath.cs` (sarkaç adımı, giriş hızı, pompa; `SwingMathTests`) ve `Player/SlingMath.cs` (yön, çıkış hızı, takılma; `SlingMathTests`). `PlayerController.CastArm` + `ArmCastResult` kol atmanın tek karar noktası. `Player/States/DualSwingingState.cs` (çift kanca). **Silinenler:** `GrappleFlight*` ve `SwingHop*` (KY4/KY5), `SingleSwingGravity`/`SwingInitialBoost`/`SwingCollisionRadius` alanları (KY3, KY15), kol görselindeki `WaveKind.Snap`/`SnapWhipAmplitude` (KY15).
+- Kanca girişleri: `NormalState.CheckGroundGrappleInput` (yerde), `NormalState.ProcessGrappleInput` (havada), `SwingingState.CheckOppositeGrappleCast` (çift kanca/sapan). Duvarda kayarken de havadaki `NormalState` yolu geçerli (kayma artık ayrı durum değil). Hepsi kolu `PlayerController.CastArm` → `AttachAnchor` ile bağlar.
 - `Player/Nodes/Spiral/`: `SpiralNode`, `SpiralDriveMath` ve `SpiralReverseCounter` (saf C#, testli); motor `SwingingState.DriveSpiral`, takılma `IsSpiralBlocked`. Shader `Assets/Shader/SpiralNode.shader`, prefab'lar `Node-Spiral`, `Node-SpiralReversing`.
 - `Player/Nodes/Rotation/`: `FullRotationNode`, `FullRotationTracker` (saf C#, testli), `SpeedBoostRotationEffect`, `RotationEventTrigger`
 - `Player/Nodes/IGrabbableNode.cs`, `Player/States/INodeReleaseHandler.cs` (zamanlı node bırakışı), `PlayerController.ReleaseUngrabbableNodes`; çiçek: `Flower/`
 - Prefab'lar: `Assets/Prefab/New/Node/` (hareketli: `Node-Moving.prefab`)
 - Oda 5'teki yavaş zaman tutorial'ı (`SwingTutorial`, ilk node): [`swing-tutorial.md`](swing-tutorial.md). `NodeDetector` kurallarını `PlayerController.TryCastGrapple` ile kullanır.
 
+## Sallanma vitesi (SV, test aracı)
+
+Arkadaş testinde sallanmanın farklı hızlarını denetmek için (plan: [`../sallanma-vitesi-plani.md`](../sallanma-vitesi-plani.md)). Vites 1–4, `k` = `PlayerStatsSO.SwingGearScales` (0.25 / 0.5 / 0.75 / 1), varsayılan `SwingGearDefault` = 4. Statik `SwingGear` (`Player/SwingGear.cs`) oturum boyu geçerli; `PlayerController.Awake` her açılışta varsayılana döndürür.
+- **Yalnızca sallanmanın ritmi değişir:** `SwingingState` sarkaç yerçekimini `CoreGravity × k`, `MaxSwingSpeed`'i `× √k`, pompayı (`SwingForceMultiplier`) `× k` alır (`SwingMath.GearGravity/GearMaxSpeed/GearPump`); yayın şekli aynı kalır. Spiral aynı yerçekimini kullanır, motor hedef hızı değişmez. `ArmVisual` gerilmeyi vitesli yerçekiminden hesaplar.
+- Bırakış uçuşu, koşu, zıplama, dash, sapan her viteste aynı (H2: tek yerçekimi kuralı). Vites 1–3'te bırakış, yayın vaat ettiğinden alçak kalır (bilinçli).
+- **Vites kolu** (`LevelDesign/SwingGearLever`, prefab `Prefab/New/LevelDesign/SwingGearLever`): katı tutamağa üstten aşağı dash −1, alttan yukarı dash +1 (karar `SwingGearDashRule`); dash'siz temas ve yatay dash değiştirmez, sınırda durur. Vites 4 değilken köşede "Vites n" (`SwingGearCornerLabel`, kendi overlay canvas'ını kurar). Titreşim: `PlayerVibrationSettingsSO.SwingGearShift`. Görünüş bir metronom (SV5): sarkaç süresi `SwingMath.GearPeriod`; her uçta uzaklığa göre kısılan tik-tak (`SwingGear-Tick`).
+- Testler: EditMode `SwingGearTests`, `SwingGearDashRuleTests`; PlayMode `SwingGearRulesTests` (vites 1'de çeyrek salınım 2×, aynı yükseklik, bırakış dünya yerçekiminde), `SwingGearLeverTests`. `PlayerRuleTestBase` her testte vitesi 4'e döndürür.
+
 ## Bilinen kenar durumlar ve GDD ile farklar
 
 1. **Yerden yalnızca sağ tetik:** bilinçli tercih (GDD §5.1).
-2. **Kancadan üç çıkış, üç farklı yerçekimi.** Tek kanca bırakışında yükselirken her zaman 3× (tuştan bağımsız). Slingshot çıkışı da 3× (16 Kasım 2026'dan beri tuştan bağımsız). Dual swing bırakışında sabit 1×. Tek kurala indirmeme kararı bilinçli (`feel-notlari.md`). Tam tablo: [`movement-core.md`](movement-core.md).
-3. **Slingshot fırlatma eğrisi fiilen yok.** `SlingshotLaunchDuration` (0.01) fizik adımından (0.02) kısa olduğu için ease-out tek adımda bitiyor.
+2. **Kancadan çıkışlar tek yerçekimi kuralını kullanır (H2).** Eskiden tek kanca 3×, slingshot 3×, dual 1× idi (16 Kasım 2026 kararı); 10 Aralık 2026'da çekirdek yeniden yazımıyla (CM) ve kanca v3 (KY3) ile kalktı. Girişler yalnızca başlangıç hızıyla ayrılır. Tam tablo: [`movement-core.md`](movement-core.md).
+3. ~~Slingshot fırlatma eğrisi fiilen yok.~~ KY7'de (2026-12-10) sapan sabit hızlı büyük dash oldu; eğri ve alanı kalktı.
 4. **Slingshot hakkı gerilme başında harcanıyor.** Gerilme sırasında vazgeçmek hakkı geri vermez.
 5. **GDD "dönen node hız patlaması verir" diyor.** Kodda bu, 1.2 sn boyunca yalnızca tek kanca sarkaç hız sınırının yükselmesi + tek seferlik ×1.2 hız. Hız patlaması prefab'ı hiçbir odada yok; sahnede kullanılan tek dönen node kapı açıyor.
 6. **`OncePerNode` ölünce sıfırlanmıyor.** Ölmeden önce bir kez tamamlanan node, respawn'dan sonra tekrar tetiklenmez. Kapı açan node için bu sorun olmayabilir; bkz. [`death-respawn.md`](death-respawn.md).
-7. **Ölü kod:** `Player/Grappler.cs` hiçbir sahne ya da prefab'da kullanılmıyor (CLAUDE.md onu aktif sistemin parçası sayıyor). `SwingInitialBoost` okunmuyor.
+7. **Ölü kod:** `Player/Grappler.cs` hiçbir sahne ya da prefab'da kullanılmıyor (CLAUDE.md onu aktif sistemin parçası sayıyor). 
 8. **Hareketli node bir adım geriden izlenir** ve hareketli dönen node test edilmedi (17 Kasım 2026, kapsam dışı bırakıldı). Kolun (`ArmVisual`) elinin node'un gerisinde kalıp kalmadığı gamepad turunda bakılacak.
-9. **Çift kanca çarpışması hâlâ daire.** Tek kanca 5 Kasım 2026'dan beri oyuncu kutusuyla arıyor (eğimde takılma düzeltildi); çift kanca `DualSwingCollisionRadius` (0.4) daireyle arıyor ve eğimde test edilmedi. Ayrıntı: [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md).
+9. **Çift kanca ile tek kanca farklı yerçekiminde** (25 ve 128.6): geçişte his farkı olabilir, gamepad testi söyler.
+10. **Sallanırken dash yok (S3), zıplama yok (S9).** Kancadan çıkış yalnızca tetik. Zıplayarak bırakış 10 Aralık 2026'da denendi ve kaldırıldı.
+11. **Yerde gevşek ip yalnızca sağ kolla** (`CheckGroundGrappleInput`); havada iki kol da atabilir.
+12. **Gamepad ile denenmedi:** KY0–KY11 (hızlı sarkaç, S12 gevşek ip, sapan 55 × 0.3, zincir). Sayılar başlangıç tahmini; `feel-notlari.md`.
 
 ## Testler
 
-`ArmShapeMathTests`, `ClockPendulumMathTests`, `ClockPulseMathTests`, `FullRotationTrackerTests`, `SpiralDriveMathTests`, `SpiralReverseCounterTests`, `SwingRulesTests`, `SlingshotRulesTests`, `MovingNodeRulesTests`, `SpiralNodeRulesTests`. Kurallar: [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md).
+EditMode: `SwingMathTests` (S5–S8), `SlingMathTests` (L6, L7), `SpiralDriveMathTests`, `SpiralReverseCounterTests`, `FullRotationTrackerTests`, `ArmShapeMathTests`, `ClockPendulumMathTests`, `ClockPulseMathTests`, `ClockAcidMathTests`, `PlayerStatsSanityTests` (sapan süresi fizik adımının katı, spiral motoru `CoreGravity`'den büyük, `Sling*` bantları), `SwingTutorialFlowTests`.
+
+PlayMode: `SwingRulesTests` (S1–S5, S9, S10, S12, Z1, Z3), `SlingshotRulesTests` (L1–L7), `MovingNodeRulesTests` (M1–M10), `SpiralNodeRulesTests` (SP1–SP8), `FlowerNodeRulesTests`, `SwingTutorialTests`, ayrıca `DashRulesTests` (D2, Z2) ve `AirEntryRulesTests` (H1, H2). Hangi kural hangi testte: [`../kanca-yeniden-yazim-plani.md`](../kanca-yeniden-yazim-plani.md) sonundaki tablo. Kurallar: [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md).

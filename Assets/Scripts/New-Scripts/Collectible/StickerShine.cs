@@ -1,0 +1,161 @@
+using New_Scripts.Player.IFramePauseable;
+using UnityEngine;
+
+namespace New_Scripts.Collectible
+{
+    /// <summary>
+    /// Yıldız çıkartmasının görsel tarafı (Collectible'ın <c>visualObject</c>'i): ekran hızına göre holo parıltı, boşta
+    /// süzülme, dilim ataması ve "şap" / dalga / beyazlama. Yalnızca görsel çocuk oynar, collider kımıldamaz.
+    /// Ölçekli zamanla ilerler ve hit-stop'ta donar.
+    /// </summary>
+    public sealed class StickerShine : MonoBehaviour
+    {
+        private const float TeleportDistance = 2f; // tek karede bundan fazlası hız sayılmaz (ölüm, oda geçişi)
+        private const float FlashTime = 0.07f;
+
+        private static readonly int SliceFromId = Shader.PropertyToID("_SliceFrom");
+        private static readonly int SliceToId = Shader.PropertyToID("_SliceTo");
+        private static readonly int RadiusId = Shader.PropertyToID("_Radius");
+        private static readonly int ShineId = Shader.PropertyToID("_Shine");
+        private static readonly int PhaseId = Shader.PropertyToID("_ShinePhase");
+        private static readonly int AngleId = Shader.PropertyToID("_ShineAngle");
+        private static readonly int SweepId = Shader.PropertyToID("_Sweep");
+        private static readonly int FlashId = Shader.PropertyToID("_Flash");
+
+        [SerializeField] private StarStickerSettingsSO settings;
+        [Tooltip("Shader'lı quad. Dilim merkezi bu objenin merkezine gelsin diye kaydırılır.")]
+        [SerializeField] private SpriteRenderer face;
+
+        private MaterialPropertyBlock _block;
+        private Vector3 _restPosition;
+        private Vector3 _restScale;
+        private StarSlice _slice = new StarSlice(0f, 360f, Vector2.zero);
+        private Vector2 _lastScreen;
+        private bool _hasLast;
+        private float _shine, _phase, _bobTime;
+        private float _sweepTime, _sweepDuration, _flashTime, _snapTime;
+        private Camera _camera;
+        private bool _initialized;
+
+        public StarStickerSettingsSO Settings => settings;
+        public SpriteRenderer Face => face;
+        public StarSlice Slice => _slice;
+        public bool IsFrozen { get; set; }
+
+        private void Awake() => Initialize();
+
+        private void Initialize()
+        {
+            if (_initialized) return;
+            _initialized = true;
+            _block = new MaterialPropertyBlock();
+            _restPosition = transform.localPosition;
+            _restScale = transform.localScale;
+        }
+
+        private void OnEnable()
+        {
+            Initialize();
+            _hasLast = false;
+            IsFrozen = false;
+            _sweepDuration = _flashTime = _snapTime = 0f;
+            _shine = settings != null ? settings.shineIdle : 0f;
+            _bobTime = Random.value;
+            transform.localPosition = _restPosition;
+            transform.localScale = _restScale;
+            if (face != null) face.color = Color.white;
+            Apply();
+        }
+
+        /// <summary>Yıldızı bulmaca parçasına keser; parçanın ağırlık merkezi bu objenin merkezine oturur.</summary>
+        public void SetSlice(StarSlice slice)
+        {
+            Initialize();
+            _slice = slice;
+            if (face != null && settings != null) face.transform.localPosition = -(Vector3)(slice.Centroid * settings.starRadius);
+            Apply();
+        }
+
+        /// <summary>Hız ne olursa olsun tam parlak bir holo dalgası geçirir.</summary>
+        public void PlayBurst(float seconds)
+        {
+            Initialize();
+            _sweepDuration = Mathf.Max(0.01f, seconds);
+            _sweepTime = 0f;
+            _bobTime = 0f; // birleşmede yıldız parçaların bıraktığı yerde açılsın
+            transform.localPosition = _restPosition;
+            Apply();
+        }
+
+        /// <summary>"Şap": kâğıt kenar bir an beyaz, küçük ezilme.</summary>
+        public void Snap()
+        {
+            if (settings == null) return;
+            _flashTime = FlashTime;
+            _snapTime = settings.snapDuration;
+        }
+
+        private void Update()
+        {
+            if (settings == null || HitStopEvents.IsActive) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            Vector2 velocity = ScreenVelocity(dt);
+            float target = HoloShineMath.Target(velocity.magnitude, settings.shineIdle, settings.shineGain, settings.shineMax);
+            _shine = HoloShineMath.Smooth(_shine, target, dt, target > _shine ? settings.shineRiseTime : settings.shineFallTime);
+            _phase = HoloShineMath.AdvancePhase(_phase, velocity, dt, settings.phasePerVelocity, settings.phasePerSpeed,
+                settings.phaseIdleDrift);
+
+            if (_sweepDuration > 0f)
+            {
+                _sweepTime += dt;
+                if (_sweepTime >= _sweepDuration) _sweepDuration = 0f;
+            }
+
+            if (_flashTime > 0f) _flashTime -= dt;
+
+            if (!IsFrozen) _bobTime += dt * settings.bobSpeed;
+            float bob = IsFrozen ? 0f : Mathf.Sin(_bobTime * 2f * Mathf.PI) * settings.bobAmplitude;
+            transform.localPosition = _restPosition + Vector3.up * bob;
+
+            if (_snapTime > 0f)
+            {
+                _snapTime = Mathf.Max(0f, _snapTime - dt);
+                float squash = _snapTime / Mathf.Max(0.01f, settings.snapDuration) * settings.snapSquash;
+                transform.localScale = Vector3.Scale(_restScale, new Vector3(1f + squash, 1f - squash, 1f));
+            }
+
+            Apply(velocity.x);
+        }
+
+        // Dünya hızı − kamera hızı: kamera kayarken duran yıldız da parlar.
+        private Vector2 ScreenVelocity(float dt)
+        {
+            if (_camera == null) _camera = Camera.main;
+            Vector2 screen = transform.parent != null ? (Vector2)transform.parent.position : (Vector2)transform.position;
+            if (_camera != null) screen -= (Vector2)_camera.transform.position;
+
+            Vector2 delta = screen - _lastScreen;
+            bool valid = _hasLast && delta.sqrMagnitude < TeleportDistance * TeleportDistance;
+            _lastScreen = screen;
+            _hasLast = true;
+            return valid ? delta / dt : Vector2.zero;
+        }
+
+        private void Apply(float horizontalSpeed = 0f)
+        {
+            if (face == null || settings == null) return;
+            face.GetPropertyBlock(_block);
+            _block.SetFloat(SliceFromId, _slice.FromAngle);
+            _block.SetFloat(SliceToId, _slice.ToAngle);
+            _block.SetFloat(RadiusId, settings.starRadius);
+            _block.SetFloat(ShineId, _shine);
+            _block.SetFloat(PhaseId, _phase);
+            _block.SetFloat(AngleId, settings.shineAngle - Mathf.Clamp(horizontalSpeed * 0.05f, -1f, 1f) * settings.shineTilt);
+            _block.SetFloat(SweepId, _sweepDuration > 0f ? _sweepTime / _sweepDuration : -1f);
+            _block.SetFloat(FlashId, _flashTime > 0f ? 1f : 0f);
+            face.SetPropertyBlock(_block);
+        }
+    }
+}

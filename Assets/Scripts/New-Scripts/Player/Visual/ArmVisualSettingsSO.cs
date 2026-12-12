@@ -79,6 +79,30 @@ namespace New_Scripts.Player.Visual
         [field: SerializeField] public float BulgeAmount { get; private set; } = 0.24f;
         [field: SerializeField] public float BulgeTravel { get; private set; } = 0.16f;
         [field: SerializeField] public float BulgeLength { get; private set; } = 0.09f;
+        /// <summary>Ters dönen spiral çevrilince omuzdan ele giden kamçının genliği.</summary>
+        [field: SerializeField] public float ReverseWhipAmplitude { get; private set; } = 0.3f;
+        /// <summary>Tam tur node tetiklenince elden omuza akan yumrunun genişliğe eklediği pay.</summary>
+        [field: SerializeField] public float RotationRewardBulge { get; private set; } = 0.24f;
+
+        [Header("Halftone yük")]
+        /// <summary>Oyuncu kolunun ana çizgi materyali (Custom/ArmHalftone); süpürme izi de bunu kullanır.</summary>
+        [field: SerializeField] public Material LineMaterial { get; private set; }
+        [field: SerializeField] public Color DotColor { get; private set; } = new Color32(0xC8, 0x40, 0x1A, 0xFF);
+        /// <summary>Nokta aralığı (dünya birimi). CRT'de okunması için en az 0.25 (≈ 3.75 piksel).</summary>
+        [field: SerializeField] public float DotSpacing { get; private set; } = 0.28f;
+        [field: SerializeField] public float DotMaxRadius { get; private set; } = 0.11f;
+        /// <summary>Nokta boyu = clamp01(yük × bu − omza uzaklık × DotShoulderFalloff + DotBase).</summary>
+        [field: SerializeField] public float DotTensionGain { get; private set; } = 1.5f;
+        [field: SerializeField] public float DotShoulderFalloff { get; private set; } = 1.1f;
+        [field: SerializeField] public float DotBase { get; private set; } = 0.15f;
+
+        [Header("Süpürme izi")]
+        /// <summary>İzin kapsadığı süre (sn).</summary>
+        [field: SerializeField] public float SmearDuration { get; private set; } = 0.16f;
+        [field: SerializeField] public float SmearAlpha { get; private set; } = 0.32f;
+        /// <summary>Anchor çevresindeki açısal hız (rad/sn): altında iz yok, SmearFullAngularSpeed'de tam.</summary>
+        [field: SerializeField] public float SmearMinAngularSpeed { get; private set; } = 0.9f;
+        [field: SerializeField] public float SmearFullAngularSpeed { get; private set; } = 2.1f;
 
         [Header("El")]
         [field: SerializeField] public Sprite OpenHand { get; private set; }

@@ -72,11 +72,17 @@ namespace RockTheGame.Tests.PlayMode
         private IEnumerator StartIn(int roomId)
         {
             var room = RoomById(roomId);
+            // Oda izleyicisinin başlattığı geçiş (sahne açılışı, önceki test) bitsin; ışınlama onunla yarışmasın.
+            var coordinator = Object.FindFirstObjectByType<RoomTransitionCoordinator>(FindObjectsInactive.Include);
+            float idleEnd = Time.realtimeSinceStartup + Timeout;
+            while (coordinator != null && coordinator.IsTransitioning && Time.realtimeSinceStartup < idleEnd) yield return null;
+
             _roomManager.TransitionToRoom(room);
             _player.OnStartRespawn();
             _player.transform.position = room.InitialCheckpoint.transform.position;
             _player.OnEndRespawn();
             yield return null;
+            while (coordinator != null && coordinator.IsTransitioning && Time.realtimeSinceStartup < idleEnd) yield return null;
 
             _session = new RaceSession(RaceMode.Race);
             _session.OnLocalRoomEntered(roomId);

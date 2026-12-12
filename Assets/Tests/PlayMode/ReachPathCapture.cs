@@ -82,10 +82,10 @@ namespace RockTheGame.Tests.PlayMode
                 DashAtStep(3, new Vector2(1f, 1f).normalized));
 
             yield return Capture("walljump-slide", "Kayarken duvar zıplaması", ReachPathCategory.Wall,
-                "Sağ duvarda kayarken zıpla (WallSlideJumpForce), havada çubuk sola. Başlangıç: duvara değen oyuncunun merkezi.",
+                "Sağ duvarda kayarken zıpla (WallJumpHSpeed, JumpSpeed), havada çubuk sola. Başlangıç: duvara değen oyuncunun merkezi.",
                 WallSlideJump(), withFloor: false);
             yield return Capture("walljump-climb-neutral", "Tutunurken dik zıplama", ReachPathCategory.Wall,
-                "Sağ duvara tutunmuşken zıpla (ClimbVerticalJumpVelocity), bumper bırakılır, çubuk boş.",
+                "Sağ duvara tutunmuşken zıpla (JumpSpeed), bumper bırakılır, çubuk boş.",
                 WallClimbJump(Vector2.zero), withFloor: false);
             yield return Capture("walljump-climb-drift", "Tutunurken zıpla, havada uzaklaş", ReachPathCategory.Wall,
                 "Sağ duvara tutunmuşken zıpla (zıplama hep dik), bumper bırakılır, havada çubuk sola.",
@@ -169,7 +169,7 @@ namespace RockTheGame.Tests.PlayMode
             yield return WaitForAir();
             _wall = SpawnWall(Player.PlayerRigidbody.position.x + WallTouchOffset);
             Input.LeftStick = Vector2.right;
-            yield return WaitForState<WallSlidingState>();
+            yield return WaitForWallSlide();
             yield return WaitForHitStopEnd();
             Input.LeftStick = Vector2.zero;
             Jump(held: true);
@@ -181,7 +181,7 @@ namespace RockTheGame.Tests.PlayMode
             yield return WaitForAir();
             _wall = SpawnWall(Player.PlayerRigidbody.position.x + WallTouchOffset);
             Input.IsRightBumperHeld = true;
-            yield return WaitForState<WallClimbingState>();
+            yield return WaitForState<ClimbState>();
             yield return WaitForHitStopEnd();
             Input.IsRightBumperHeld = false;
             Jump(held: true);
@@ -289,7 +289,7 @@ namespace RockTheGame.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
             }
             AssertOnGround("kenara varmadan yerden ayrıldı");
-            Assert.AreEqual(Player.Stats.MoveSpeed, Player.Velocity.x, 0.01f, "tam hıza ulaşılmadı");
+            Assert.AreEqual(Player.Stats.MaxRun, Player.Velocity.x, 0.01f, "tam hıza ulaşılmadı");
         }
 
         private void Jump(bool held)

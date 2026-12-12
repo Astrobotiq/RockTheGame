@@ -348,6 +348,14 @@ namespace RockTheGame.Tests.PlayMode
             Input.IsRightTriggerHeld = true;
         }
 
+        /// <summary>Sol kolla sabit node'a tutunup birkaç adım sallanır (hız kazansın).</summary>
+        private IEnumerator SwingFromLeft(GameObject node)
+        {
+            EnterAir(Vector2.zero, AirEntry.Fall());
+            yield return GrabExistingWithLeft(node);
+            yield return WaitFixedSteps(12);
+        }
+
         [UnityTest]
         public IEnumerator M4_DualSwing_CarriedAndLaunched()
         {
@@ -437,8 +445,10 @@ namespace RockTheGame.Tests.PlayMode
             GameObject node = FindSpawnedNode(NodeStart);
 
             float deadline = Time.unscaledTime + Timeout;
-            while (Player.CurrentState is SlingshotState && Time.unscaledTime < deadline)
+            Vector2 launchDirection = Vector2.zero;
+            while (Player.CurrentState is SlingshotState sling && Time.unscaledTime < deadline)
             {
+                if (sling.IsLaunching) launchDirection = sling.LaunchDirection;
                 yield return new WaitForFixedUpdate();
                 node.transform.position += new Vector3(0.2f, 0f, 0f);
                 Physics2D.SyncTransforms();
@@ -447,7 +457,13 @@ namespace RockTheGame.Tests.PlayMode
             yield return WaitFixedSteps(1);
 
             AssertInAir();
-            Assert.Greater(Player.Velocity.x, 8f);
+            // Kanca v3: sapanın kendi çıkış hızı yöne bağlı (L7); node'un hızı bunun üstüne eklenir. Node sapan başında
+            // kalkıyor (12 b/sn); bırakış hızı MovingNodeMaxPivotAccel ile yumuşatıldığı için gerilme (0.08 sn) sonunda ~5.
+            float ownX = New_Scripts.Player.SlingMath.EndVelocity(launchDirection, Player.Stats.SlingEndSpeed,
+                Player.Stats.EndDashUpMult, Player.GravitySign).x;
+            float expected = Mathf.Min(12f, Player.Stats.MovingNodeMaxPivotAccel * Player.Stats.SlingshotAnticipationDuration);
+            Assert.Greater(Player.Velocity.x - ownX, expected * 0.8f,
+                $"node hızı taşınmalı: hız {Player.Velocity}, sapanın kendi x'i {ownX:F1}, beklenen taşınan ~{expected:F1}");
         }
 
         private static LineRenderer FindRightArmLine()

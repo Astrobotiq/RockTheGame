@@ -22,6 +22,11 @@ namespace New_Scripts.Player.States
         /// Bir kez altına inince geri açılmaz: düşerken yeniden hızlanmak fırlatış sayılmaz.</summary>
         public bool IsSlingshotFlight { get; set; }
 
+        /// <summary>Duvarda kayıyor (W11; Celeste'teki gibi ayrı durum değil, havadaki düşüş sınırı). Animasyon ve hayalet okur.</summary>
+        public bool IsWallSliding => !IsOnGround && _wallSlideDir != 0;
+        // Kayılan duvarın yönü (−1 sol, 1 sağ, 0 kaymıyor); her hava adımında yeniden hesaplanır.
+        private int _wallSlideDir;
+
         /// <summary>Hyper uçuşu sürüyor (AirEntry.IsHyper); yere inince biter.</summary>
         public bool IsHyperFlight => !IsOnGround && _isHyperFlight;
         private bool _isHyperFlight;
@@ -29,14 +34,18 @@ namespace New_Scripts.Player.States
         // ---- Hava alanları: her havaya girişte BeginAir sıfırlar ----
         private Vector2 _currentVelocity;
         private float _grappleLockoutTimer;
-        private float _wallClimbLockoutTimer;
         private float _coyoteTimer;
         private float _horizontalInputLockoutTimer;
-        private bool _isJumping;
-        private bool _bypassJumpGravity;
-        // Yalnızca boost'lu yüzeyden coyote zıplamasında açılır (HandleCoyoteJump).
-        private bool _bypassApexHangGravity;
-        private float _endEarlyGravityMultiplier;
+        // W14 iade penceresi (Celeste wallBoostTimer / wallBoostDir).
+        private float _wallBoostTimer;
+        private int _wallBoostDir;
+        // W15 hop bekleme (Celeste hopWaitX / hopWaitXSpeed).
+        private int _hopWaitDir;
+        private float _hopWaitSpeed;
+        // Celeste forceMoveX = 0: yatay stick boş sayılır (climb hop).
+        private float _neutralInputTimer;
+        // Düşüş sınırı (K6): stick yerçekimi yönündeyken FastMaxFall'a açılır.
+        private float _maxFall;
         // Taşıyan yüzeyden devralınan yatay hız. Hava sürtünmesi/ivmesi yalnızca oyuncunun kendi hızına
         // işler (yüzeyin referans çerçevesi); aksi halde 0.2 sn içinde sönüp duvar kaçardı.
         private float _carriedVelocityX;
@@ -45,8 +54,13 @@ namespace New_Scripts.Player.States
         private WallSpeedRetention _wallSpeedRetention;
         // Spiral çıkışı (SP8): kalan süre boyunca havadaki fren uygulanmaz (AirEntry.AirBrakeHoldTime).
         private float _airBrakeHoldTimer;
-        // Celeste değişken zıplaması (PlayerStatsSO.CelesteVariableJump): tuş basılıyken bu süre boyunca yukarı hız sabit.
-        private bool _holdJump;
+        // S12: yerden kanca. İp gevşek: yerdeyken boyu o anki mesafe, havada sabit; mesafe boya ulaşınca salınım başlar.
+        private bool _tethered;
+        private float _tetherLength;
+        public bool IsTethered => _tethered;
+        // Celeste AutoJump: zıplama tutması ve tepe yarım yerçekimi tuştan bağımsız (yukarı oda geçişi); yere inince biter.
+        private bool _autoJump;
+        // Zıplama tutması (H1): JumpHoldTime boyunca yukarı hız sabit; ShortHopEnabled açıkken yalnızca tuş basılıyken.
         private float _varJumpTimer;
         private float _varJumpSpeed;
 
@@ -90,7 +104,10 @@ namespace New_Scripts.Player.States
 
         public void ExitState()
         {
+            // İp salınıma ya da kanca durumuna geçmeden bu durumdan çıkılırsa (dash, tırmanma ...) bırakılır.
+            if (_tethered) ReleaseTether();
             _context.GravityChanged -= OnGravityChanged;
+            SetWallSlide(0);
         }
 
         /// <summary>Yerçekimine göre "yukarı" bileşeni: +1'de y, −1'de −y.</summary>
@@ -102,6 +119,14 @@ namespace New_Scripts.Player.States
         {
             if (IsOnGround) LeaveGround(_context.Velocity, AirEntry.WalkOff(_stats.CoyoteTimeDuration));
             else _varJumpTimer = 0f;
+
+            // G6: kayarken yön dönerse duvarda kalınır. Eski yöndeki kayma hızı yeni yönde "yükseliş" sayılıp kaymayı
+            // keserdi; kayma hızı küçük olduğundan dikeyi sıfırlamak yeterli, kayma yeni yönde baştan hızlanır.
+            if (_wallSlideDir != 0)
+            {
+                _currentVelocity.y = 0f;
+                _context.Velocity = new Vector2(_context.Velocity.x, 0f);
+            }
         }
 
         // =====================================================================
@@ -112,15 +137,18 @@ namespace New_Scripts.Player.States
         /// Sıra D2/W2/L2 kurallarına bağlı; değiştirme.</summary>
         private void OnLand()
         {
+            SetWallSlide(0);
             IsOnGround = true;
             IsSlingshotFlight = false;
+            _autoJump = false;
 
             Vector2 currentVelocity = _context.Velocity;
             currentVelocity.y = 0f;
             _context.Velocity = currentVelocity;
 
             _context.LeftAnchor = null;
-            _context.RightAnchor = null;
+            // S12: yerden atılmış gevşek ip zıplayıp inince de kalır (tetik basılıyken).
+            if (!_tethered) _context.RightAnchor = null;
             _context.RefillOnLand();
 
             if (Time.timeSinceLevelLoad > 0.1f)
@@ -152,21 +180,22 @@ namespace New_Scripts.Player.States
             _currentVelocity = inheritedVelocity + new Vector2(0f, entry.CarriedVelocity.y);
             _carriedVelocityX = entry.CarriedVelocity.x;
             _carriedDecayRate = entry.CarriedDecayTime > 0f ? Mathf.Abs(_carriedVelocityX) / entry.CarriedDecayTime : 0f;
-            _isJumping = entry.IsJumping;
             _grappleLockoutTimer = entry.GrappleLockout;
-            _wallClimbLockoutTimer = entry.WallClimbLockout;
             _coyoteTimer = entry.Coyote;
             _horizontalInputLockoutTimer = entry.HorizontalLockout;
-            _bypassJumpGravity = entry.BypassJumpGravity;
-            _bypassApexHangGravity = false;
-            _endEarlyGravityMultiplier = Mathf.Clamp01(entry.EndEarlyGravityMultiplier);
+            _wallBoostTimer = entry.WallBoostTime;
+            _wallBoostDir = entry.WallBoostDirection;
+            _hopWaitDir = entry.HopWaitDirection;
+            _hopWaitSpeed = entry.HopWaitSpeed;
+            _neutralInputTimer = entry.NeutralInputTime;
+            _maxFall = _stats.MaxFall;
             _wallSpeedRetention = default;
             _airBrakeHoldTimer = entry.AirBrakeHoldTime;
-            _holdJump = false;
+            _autoJump = entry.AutoJump;
             _varJumpTimer = 0f;
             _varJumpSpeed = 0f;
 
-            if (entry.VariableJump) TryBeginHoldJump(inheritedVelocity.y, entry.CarriedVelocity.y);
+            if (entry.VariableJump) BeginJumpHold(entry.JumpHoldTime > 0f ? entry.JumpHoldTime : _stats.JumpHoldTime);
         }
 
         private void ApplyAirVelocity()
@@ -190,8 +219,13 @@ namespace New_Scripts.Player.States
 
         private void FixedUpdateGround()
         {
-            float targetVelocityX = IsEditorArmPosing ? 0f : _context.Input.LeftStick.x * _stats.MoveSpeed;
-            _context.Velocity = new Vector2(targetVelocityX, _context.Velocity.y);
+            UpdateTether();
+            _context.RefillDashOnGround();
+            // K1–K3: dijital koşu, hedefe ivmeyle; yere inişte gelen hız kesilmez, buradan söner (K4).
+            int moveX = IsEditorArmPosing ? 0 : RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold);
+            float velocityX = RunMath.Step(_context.Velocity.x, moveX, _stats.MaxRun, _stats.RunAccel, _stats.RunReduce,
+                1f, Time.fixedDeltaTime);
+            _context.Velocity = new Vector2(velocityX, _context.Velocity.y);
         }
 
         private void HandleGroundArmRouting()
@@ -210,24 +244,59 @@ namespace New_Scripts.Player.States
             get
             {
 #if UNITY_EDITOR
-                return _context.Input.IsLeftBumperHeld
-                       && !(_context.CanWallClimb && _context.CanGrabWall(-1));
+                return _context.Input.IsLeftBumperHeld && GrabDirection() == 0;
 #else
                 return false;
 #endif
             }
         }
 
+        /// <summary>S12: yerden yalnızca sağ tetik; sıçrama yok, ip gevşek bağlanır ve oyuncu yerde serbest kalır.</summary>
         private void CheckGroundGrappleInput()
         {
-            if (_context.Input.IsRightTriggerHeld && !_context.RightAnchor.HasValue)
+            if (_tethered || !_context.Input.IsRightTriggerHeld || _context.RightAnchor.HasValue) return;
+            if (_context.TryCastGrapple(_context.Input.RightStick, out Vector2 hitPoint, out Transform node))
             {
-                if (_context.TryCastGrapple(_context.Input.RightStick, out Vector2 hitPoint, out Transform node))
-                {
-                    _context.AttachAnchor(ActiveArm.Right, hitPoint, node);
-                    _context.TransitionToState(new SwingingState(_context, ActiveArm.Right, wasGrounded: true));
-                }
+                _context.AttachAnchor(ActiveArm.Right, hitPoint, node);
+                _tethered = true;
+                _tetherLength = Vector2.Distance(_context.PlayerRigidbody.position, hitPoint);
             }
+        }
+
+        /// <summary>
+        /// S12: gevşek ip. Tetik bırakılınca ip kopar. Yerdeyken boyu o anki mesafe (oyuncu serbestçe koşar); havada
+        /// sabittir ve mesafe boya ulaşınca salınım başlar. Salınıma geçildiyse true.
+        /// </summary>
+        private bool UpdateTether()
+        {
+            if (!_tethered) return false;
+            if (!_context.Input.IsRightTriggerHeld || !_context.RightAnchor.HasValue)
+            {
+                ReleaseTether();
+                return false;
+            }
+
+            Vector2 fromAnchor = _context.PlayerRigidbody.position - _context.RightAnchor.Value;
+            float distance = fromAnchor.magnitude;
+            if (IsOnGround)
+            {
+                _tetherLength = distance;
+                return false;
+            }
+
+            // İp ancak boyuna ulaşmışken ve oyuncu node'dan uzaklaşıyorken gerilir: kalkış anında mesafe boya eşittir,
+            // node'a doğru zıplayan oyuncu gevşek ipte yükselir.
+            bool movingAway = Vector2.Dot(_context.Velocity, fromAnchor) > 0f;
+            if (distance < _tetherLength - 0.001f || !movingAway) return false;
+            _tethered = false;
+            _context.TransitionToState(new SwingingState(_context, ActiveArm.Right));
+            return true;
+        }
+
+        private void ReleaseTether()
+        {
+            _tethered = false;
+            _context.RightAnchor = null;
         }
 
         private void CheckLeaveGround()
@@ -237,19 +306,16 @@ namespace New_Scripts.Player.States
                 _context.ConsumeJumpBuffer();
                 _context.PlayJumpFeedback();
 
-                Vector2 jumpVelocityVector = new Vector2(_context.Velocity.x, _stats.JumpVelocity * _context.GravitySign);
+                float jumpX = JumpMath.HBoost(_context.Velocity.x, RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold), _stats.JumpHBoost);
+                Vector2 jumpVelocityVector = new Vector2(jumpX, _stats.JumpSpeed * _context.GravitySign);
 
                 IMovingSurface movingSurface = _context.PhysicsHandler.CurrentMovingSurface;
                 // Yerden zıplarken yalnızca boost'lu yüzeyde (JumpBoostMultiplier > 0) yüzey hızı eklenir.
                 // Boost'suz yüzeyin hızı aktarılmaz: stick'in hava hızının üstüne binip çok hızlandırıyordu.
-                bool boostedSurface = false;
                 if (movingSurface != null && movingSurface.JumpBoostMultiplier > 0f)
-                {
                     jumpVelocityVector += movingSurface.SurfaceVelocity * movingSurface.JumpBoostMultiplier;
-                    boostedSurface = true;
-                }
 
-                LeaveGround(jumpVelocityVector, AirEntry.Jump(boostedSurface));
+                LeaveGround(jumpVelocityVector, AirEntry.Jump());
             }
             else if (!_context.IsGrounded)
             {
@@ -265,18 +331,17 @@ namespace New_Scripts.Player.States
 
         private void CheckGroundWallClimb()
         {
-            if (!_context.CanWallClimb) return;
+            int wall = GrabDirection();
+            if (wall != 0) _context.TransitionToState(new ClimbState(_context, wall));
+        }
 
-            if (_context.Input.IsLeftBumperHeld && _context.CanGrabWall(-1))
-            {
-                _context.TransitionToState(new WallClimbingState(_context, -1));
-                return;
-            }
-
-            if (_context.Input.IsRightBumperHeld && _context.CanGrabWall(1))
-            {
-                _context.TransitionToState(new WallClimbingState(_context, 1));
-            }
+        /// <summary>W10: iki bumper'dan herhangi biri; önce baktığı yöndeki duvar, yoksa diğeri. Dayanıklılık bittiyse 0.</summary>
+        private int GrabDirection()
+        {
+            if (!_context.CanWallClimb) return 0;
+            bool held = _context.Input.IsLeftBumperHeld || _context.Input.IsRightBumperHeld;
+            int facing = _context.FacingDirection.x < 0f ? -1 : 1;
+            return ClimbMath.GrabDirection(held, facing, _context.CanGrabWall);
         }
 
         // =====================================================================
@@ -293,19 +358,22 @@ namespace New_Scripts.Player.States
 
         private void FixedUpdateAir()
         {
+            if (UpdateTether()) return;
             DecrementTimers();
 
             if (_context.IsGrounded && Up(_currentVelocity.y) <= 0.01f)
             {
-                // Hyper hızı inişte korunmaz: yoksa iniş anında zıplayınca hızın kalması kare hızına bağlı olurdu.
-                if (_isHyperFlight)
-                    _context.Velocity = new Vector2(_context.Input.LeftStick.x * _stats.MoveSpeed, _context.Velocity.y);
+                // Hyper dahil inişte yatay hız korunur ve yerde söner (K4, HY7).
                 OnLand();
                 return;
             }
 
             HandleHorizontalObstructions();
+            ApplyWallBoost();
+            ApplyHopWait();
+            UpdateWallSlide();
             ApplyCustomGravity();
+            if (_wallSlideDir != 0) _context.ConsumeWallSlideTime(Time.fixedDeltaTime);
             ApplyAirMovement();
             HandleVerticalObstructions();
             if (_carriedDecayRate > 0f)
@@ -315,16 +383,14 @@ namespace New_Scripts.Player.States
             if (_context.Velocity.magnitude < _stats.SlingshotSwapMinSpeed) IsSlingshotFlight = false;
         }
 
-        /// <summary>Celeste modunda zıplamanın başlangıç hızını düşürür ve tutma süresini başlatır (tam yükseklik aynı kalır).</summary>
-        private void TryBeginHoldJump(float jumpSpeed, float carriedY)
-        {
-            float upSpeed = Up(jumpSpeed);
-            if (!_stats.CelesteVariableJump || upSpeed <= 0f) return;
+        /// <summary>Zıplama tutmasını şimdiki yukarı hızla başlatır (H1; yüzey boost'u dahil, Celeste varJumpSpeed).</summary>
+        private void BeginJumpHold() => BeginJumpHold(_stats.JumpHoldTime);
 
-            _holdJump = true;
-            _currentVelocity.y = PlayerStatsSO.HoldJumpSpeed(upSpeed, Mathf.Abs(_stats.Gravity), _stats.VarJumpTime) * _context.GravitySign + carriedY;
+        private void BeginJumpHold(float holdTime)
+        {
+            if (Up(_currentVelocity.y) <= 0f) return;
             _varJumpSpeed = _currentVelocity.y;
-            _varJumpTimer = _stats.VarJumpTime;
+            _varJumpTimer = holdTime;
         }
 
         // Celeste gibi (PF-5): coyote once (HandleCoyoteJump buffer'i tuketir), sonra duvar yakinsa duvar ziplamasi;
@@ -338,8 +404,94 @@ namespace New_Scripts.Player.States
                 : _context.IsWallWithin(-1, distance) ? -1 : 0;
             if (wallDirection == 0) return false;
 
-            WallSlidingState.PerformWallJump(_context, wallDirection);
+            PerformWallJump(_context, wallDirection);
             return true;
+        }
+
+        /// <summary>
+        /// W14 (Celeste wallBoost): stick boşken yapılan tırmanma zıplamasından sonraki pencerede duvardan uzağa basmak
+        /// zıplamayı duvar zıplamasına çevirir ve tırmanma zıplamasının dayanıklılığını geri verir. Dikey hız değişmez.
+        /// </summary>
+        private void ApplyHopWait()
+        {
+            if (_hopWaitDir == 0) return;
+            bool wallAhead = _context.IsWallWithin(_hopWaitDir, _stats.WallClimbContactTolerance);
+            int step = ClimbMath.HopWaitStep(Up(_currentVelocity.y), wallAhead);
+            if (step == 0) return;
+            if (step > 0) _currentVelocity.x = _hopWaitSpeed;
+            _hopWaitDir = 0;
+        }
+
+        private void ApplyWallBoost()
+        {
+            if (_wallBoostTimer <= 0f) return;
+            int moveX = RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold);
+            if (!ClimbMath.TriggersWallBoost(_wallBoostTimer, _wallBoostDir, moveX)) return;
+
+            _currentVelocity.x = _wallBoostDir * _stats.WallJumpHSpeed;
+            _context.RefundWallStamina(_stats.ClimbJumpCost);
+            _wallBoostTimer = 0f;
+        }
+
+        /// <summary>
+        /// Duvardan dışarı zıplama (W5, W7, W9; Celeste WallJump): yatay WallJumpHSpeed, dikey tam zıplama (tutmalı),
+        /// stick yatay basılıysa WallJumpForceTime boyunca yatay girdi kilitli, boşsa kilit yok (W13 neutral jump).
+        /// Kayma süresini yenilemez (W4). Tutunurken stick duvardan uzaksa ClimbState de bunu çağırır (W5).
+        /// </summary>
+        internal static void PerformWallJump(PlayerController _context, int wallDirection)
+        {
+            PlayerStatsSO _stats = _context.Stats;
+            _context.ConsumeJumpBuffer();
+            if (_context.VibrationSettings != null && HapticManager.Instance != null)
+                HapticManager.Instance.Vibrate(_context.VibrationSettings.Jump);
+
+            Vector2 jumpVelocity = new Vector2(-wallDirection * _stats.WallJumpHSpeed, _stats.JumpSpeed * _context.GravitySign);
+
+            IMovingSurface movingSurface = wallDirection == -1
+                ? _context.PhysicsHandler.CurrentLeftMovingSurface
+                : _context.PhysicsHandler.CurrentRightMovingSurface;
+
+            // Boost'lu yüzeyde eski formül zıplama hızına eklenir; değilse yüzeyin hızı referans çerçevesi olarak taşınır.
+            Vector2 surfaceAddition = SurfaceCarry.JumpAddition(movingSurface, Time.fixedDeltaTime, out bool boostedSurface);
+            Vector2 carriedVelocity = Vector2.zero;
+            if (boostedSurface) jumpVelocity += surfaceAddition;
+            else carriedVelocity = surfaceAddition;
+
+            _context.TransitionToState(new NormalState(_context, jumpVelocity,
+                AirEntry.WallJump(ClimbMath.WallJumpForceTime(
+                    RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold), _stats.WallJumpForceTime), carriedVelocity)));
+        }
+
+        /// <summary>W11: stick duvara doğru, düşüyorken ve kayma süresi varken düşüş sınırı daralır (Celeste wallSlideDir).</summary>
+        private void UpdateWallSlide()
+        {
+            int moveX = RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold);
+            bool stickTowardGravity = RunMath.MoveX(Up(_context.Input.LeftStick.y), _stats.MoveXThreshold) == -1;
+            bool wall = moveX != 0 && _context.CanGrabWall(moveX);
+            bool slide = WallSlideMath.ShouldSlide(Up(_currentVelocity.y), moveX, stickTowardGravity, wall,
+                _context.CurrentWallSlideTime);
+            SetWallSlide(slide ? moveX : 0);
+        }
+
+        /// <summary>Kayma bayrağı değişince taşıyan duvar ve sürekli titreşim (eski WallSlidingState Enter/Exit).</summary>
+        private void SetWallSlide(int direction)
+        {
+            if (direction == _wallSlideDir) return;
+            bool wasSliding = _wallSlideDir != 0;
+            _wallSlideDir = direction;
+            _context.PhysicsHandler.ClingingWallDirection = direction;
+
+            if (HapticManager.Instance == null) return;
+            if (direction != 0 && _context.VibrationSettings != null)
+            {
+                HapticManager.Instance.StartContinuousVibration(direction == -1
+                    ? _context.VibrationSettings.WallSlideLeft
+                    : _context.VibrationSettings.WallSlideRight);
+            }
+            else if (direction == 0 && wasSliding)
+            {
+                HapticManager.Instance.StopContinuousVibration();
+            }
         }
 
         // Fizik adiminda sayilir (PF-6): sureler kare hizindan bagimsiz, her zaman ayni adim sayisi.
@@ -348,9 +500,9 @@ namespace New_Scripts.Player.States
             float dt = Time.fixedDeltaTime;
             if (_coyoteTimer > 0f) _coyoteTimer -= dt;
             if (_horizontalInputLockoutTimer > 0f) _horizontalInputLockoutTimer -= dt;
+            if (_wallBoostTimer > 0f) _wallBoostTimer -= dt;
+            if (_neutralInputTimer > 0f) _neutralInputTimer -= dt;
             if (_grappleLockoutTimer > 0f) _grappleLockoutTimer -= dt;
-            if (_wallClimbLockoutTimer > 0f) _wallClimbLockoutTimer -= dt;
-            if (_varJumpTimer > 0f) _varJumpTimer -= dt;
             if (_airBrakeHoldTimer > 0f) _airBrakeHoldTimer -= dt;
         }
 
@@ -366,14 +518,14 @@ namespace New_Scripts.Player.States
             {
                 _context.ConsumeJumpBuffer();
                 _coyoteTimer = 0f;
-                _isJumping = true;
                 if (_context.Audio != null) _context.Audio.PlayJump();
                 if (_context.VibrationSettings != null && HapticManager.Instance != null)
                 {
                     HapticManager.Instance.Vibrate(_context.VibrationSettings.Jump);
                 }
 
-                Vector2 jumpVelocityVector = new Vector2(_currentVelocity.x, _stats.JumpVelocity * _context.GravitySign);
+                float jumpX = JumpMath.HBoost(_currentVelocity.x, RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold), _stats.JumpHBoost);
+                Vector2 jumpVelocityVector = new Vector2(jumpX, _stats.JumpSpeed * _context.GravitySign);
 
                 IMovingSurface lastSurface = _context.PhysicsHandler.LastMovingSurface;
                 if (lastSurface != null && lastSurface.JumpBoostMultiplier > 0f)
@@ -381,11 +533,10 @@ namespace New_Scripts.Player.States
                     // Boost taban hızın yerine geçer (platforms.md): devralınan hız tekrar eklenmesin.
                     _carriedVelocityX = 0f;
                     jumpVelocityVector += lastSurface.SurfaceVelocity * lastSurface.JumpBoostMultiplier;
-                    _bypassApexHangGravity = true;
                 }
 
                 _currentVelocity = jumpVelocityVector;
-                if (!_bypassApexHangGravity) TryBeginHoldJump(jumpVelocityVector.y, 0f);
+                BeginJumpHold();
             }
         }
 
@@ -398,92 +549,58 @@ namespace New_Scripts.Player.States
                 ProcessGrappleInput();
             }
 
-            if (_wallClimbLockoutTimer <= 0f)
-            {
-                ProcessWallInteraction();
-            }
+            ProcessWallInteraction();
         }
 
         private bool CheckDashTransition()
         {
-            if (!_context.Input.IsDashPressed || !_context.HasDashCharge) return false;
+            if (!_context.WantsDash) return false;
 
             _context.TransitionToState(new DashState(_context, _context.Input.LeftStick));
             return true;
         }
 
+        // H1, H2, K6: bütün havaya girişlerde tek kural; ShortHopEnabled kapalıyken tuş hiçbir şeyi değiştirmez.
         private void ApplyCustomGravity()
         {
-            float gravityMultiplier = 1f;
-            // Yükselme/düşme koşulları yerçekimine göre: up > 0 = yerçekimine karşı gidiyor.
+            float dt = Time.fixedDeltaTime;
+            bool holdsJump = _autoJump || JumpMath.HoldsJump(_stats.ShortHopEnabled, _context.Input.IsJumpHeld);
             float up = Up(_currentVelocity.y);
+            bool stickTowardGravity = RunMath.MoveX(Up(_context.Input.LeftStick.y), _stats.MoveXThreshold) == -1;
 
-            if (_isJumping)
-            {
-                if (_bypassJumpGravity)
-                {
-                    if (up < 0f)
-                    {
-                        gravityMultiplier = _stats.FallGravityMultiplier;
-                    }
-                    else if (up > 0f)
-                    {
-                        gravityMultiplier = _stats.JumpEndEarlyGravityMultiplier * _endEarlyGravityMultiplier;
-                    }
-                }
-                else
-                {
-                    if (up < 0f)
-                    {
-                        gravityMultiplier = _stats.FallGravityMultiplier;
-                    }
-                    else if (!_holdJump && up > 0f && !_context.Input.IsJumpHeld)
-                    {
-                        gravityMultiplier = _stats.JumpEndEarlyGravityMultiplier * _endEarlyGravityMultiplier;
-                    }
-                    else if (!_bypassApexHangGravity && (!_holdJump || _context.Input.IsJumpHeld)
-                             && Mathf.Abs(_currentVelocity.y) < _stats.ApexThreshold)
-                    {
-                        gravityMultiplier = _stats.ApexHangGravityMultiplier;
-                    }
-                }
-            }
+            _maxFall = JumpMath.MaxFallStep(_maxFall, stickTowardGravity, up, _stats.MaxFall, _stats.FastMaxFall,
+                _stats.FastMaxAccel, dt);
+            // W11: kayarken sınır bu adım için daralır (alanı değişmez, Celeste gibi).
+            float fallLimit = _wallSlideDir != 0
+                ? WallSlideMath.MaxFall(_context.CurrentWallSlideTime, _stats.WallSlideTime, _stats.WallSlideStartMax, _stats.MaxFall)
+                : _maxFall;
+            up = JumpMath.GravityStep(up, fallLimit, _stats.CoreGravity, _stats.HalfGravThreshold, holdsJump, dt);
 
-            float gravityStep = _stats.Gravity * gravityMultiplier * Time.fixedDeltaTime * _context.GravitySign;
-            _currentVelocity.y += gravityStep;
-            _currentVelocity.y = _context.GravitySign * Mathf.Max(Up(_currentVelocity.y), _stats.TerminalVelocity);
-
-            // Celeste: tuş basılıyken yukarı hız tutma süresi boyunca düşmez; bırakınca süre biter.
+            // Zıplama tutması: süre boyunca yukarı hız düşmez; kısa zıplamada tuş bırakılınca süre biter.
             if (_varJumpTimer > 0f)
             {
-                if (_context.Input.IsJumpHeld)
-                    _currentVelocity.y = _context.GravitySign * Mathf.Max(Up(_currentVelocity.y), Up(_varJumpSpeed));
+                if (holdsJump) up = JumpMath.HoldStep(up, Up(_varJumpSpeed));
                 else _varJumpTimer = 0f;
+                // Tutmadan sonra düşer: JumpHoldTime tam adım sayısı kadar tutar (0.2 sn = 12 adım, Celeste ile aynı).
+                _varJumpTimer -= dt;
+                if (_varJumpTimer < 1e-4f) _varJumpTimer = 0f; // float birikimi 13. adımı tutmasın
             }
+
+            _currentVelocity.y = up * _context.GravitySign;
         }
 
         private void ApplyAirMovement()
         {
             if (_horizontalInputLockoutTimer > 0f) return;
 
-            float moveInput = _context.Input.LeftStick.x;
-            float targetX = moveInput * _stats.MoveSpeed * _stats.AirControlMultiplier;
-            float maxX = _stats.MoveSpeed * _stats.AirControlMultiplier;
-            bool hasInput = Mathf.Abs(moveInput) >= 0.05f;
-            float accel = !hasInput ? _stats.AirDrag : _stats.AirAcceleration;
-            bool braking = !hasInput;
-
-            // Celeste RunReduce: sinirin ustundeyken ayni yone basmak momentumu daha yavas sondurur (3.4 #3).
-            if (hasInput && Mathf.Abs(_currentVelocity.x) > maxX && Mathf.Sign(_currentVelocity.x) == Mathf.Sign(moveInput))
-            {
-                accel = _stats.AirOverspeedReduce;
-                braking = true;
-            }
+            // K2–K3: yerdeki kuralın aynısı, ivme AirMult katı.
+            int moveX = _neutralInputTimer > 0f ? 0 : RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold);
 
             // Spiral çıkışı (SP8): tutma süresinde fren yok; stick'le hızlanma ve ters yöne basma çalışır.
-            if (braking && _airBrakeHoldTimer > 0f) return;
+            if (_airBrakeHoldTimer > 0f && RunMath.IsBraking(_currentVelocity.x, moveX, _stats.MaxRun)) return;
 
-            _currentVelocity.x = Mathf.MoveTowards(_currentVelocity.x, targetX, accel * Time.fixedDeltaTime);
+            _currentVelocity.x = RunMath.Step(_currentVelocity.x, moveX, _stats.MaxRun, _stats.RunAccel, _stats.RunReduce,
+                _stats.AirMult, Time.fixedDeltaTime);
         }
 
         // Duvara carpan yatay hiz sifirlanir; duvar WallSpeedRetentionTime icinde biterse geri verilir (PF-4).
@@ -516,65 +633,28 @@ namespace New_Scripts.Player.States
 
         private void AttemptGrappleTransition(Vector2 direction, ActiveArm arm)
         {
-            if (_context.TryCastGrapple(direction, out Vector2 hitPoint, out Transform node))
-            {
-                _context.AttachAnchor(arm, hitPoint, node);
+            PlayerController.ArmCastResult result = _context.CastArm(arm, direction);
+            if (result == PlayerController.ArmCastResult.Miss) return;
 
-                EvaluateFinalGrappleState();
-            }
-        }
+            // Gevşek ip artık gerçek bir kol: kanca durumu onu kullanır, ExitState bırakmasın.
+            _tethered = false;
 
-        private void EvaluateFinalGrappleState()
-        {
-            if (_context.LeftAnchor.HasValue && _context.RightAnchor.HasValue)
-            {
-                if (_context.CheckNodeCoincidence() && _context.CanSlingshot)
-                {
-                    _context.TransitionToState(new SlingshotState(_context));
-                }
-                else
-                {
-                    _context.TransitionToState(new DualSwingingState(_context));
-                }
-            }
-            else if (_context.LeftAnchor.HasValue)
-            {
-                _context.TransitionToState(new SwingingState(_context, ActiveArm.Left));
-            }
-            else if (_context.RightAnchor.HasValue)
-            {
-                _context.TransitionToState(new SwingingState(_context, ActiveArm.Right));
-            }
+            if (result == PlayerController.ArmCastResult.Sling)
+                _context.TransitionToState(new SlingshotState(_context));
+            else if (result == PlayerController.ArmCastResult.Dual)
+                _context.TransitionToState(new DualSwingingState(_context));
+            else
+                _context.TransitionToState(new SwingingState(_context, arm));
         }
 
         private void ProcessWallInteraction()
         {
-            if (_context.CanWallClimb)
-            {
-                if (_context.Input.IsLeftBumperHeld && _context.CanGrabWall(-1))
-                {
-                    _context.TransitionToState(new WallClimbingState(_context, -1));
-                    return;
-                }
-
-                if (_context.Input.IsRightBumperHeld && _context.CanGrabWall(1))
-                {
-                    _context.TransitionToState(new WallClimbingState(_context, 1));
-                    return;
-                }
-            }
-
-            if (Up(_currentVelocity.y) < 0f && _context.CurrentWallSlideTime > 0f)
-            {
-                if (_context.Input.LeftStick.x < -0.1f && _context.CanGrabWall(-1))
-                {
-                    _context.TransitionToState(new WallSlidingState(_context, -1));
-                }
-                else if (_context.Input.LeftStick.x > 0.1f && _context.CanGrabWall(1))
-                {
-                    _context.TransitionToState(new WallSlidingState(_context, 1));
-                }
-            }
+            // Celeste: havada yalnızca yükselmiyorken tutunulur. Tırmanma zıplamasının hemen geri tutunmaması bundan
+            // (eski 0.2 sn kilit kalktı).
+            if (Up(_currentVelocity.y) > 0f) return;
+            int wall = GrabDirection();
+            if (wall != 0) _context.TransitionToState(new ClimbState(_context, wall));
+            // Kayma artık ayrı durum değil: UpdateWallSlide (CM9).
         }
     }
 }

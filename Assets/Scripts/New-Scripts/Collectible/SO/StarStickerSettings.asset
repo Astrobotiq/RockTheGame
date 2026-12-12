@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6cdfcef5b7c1b74aa1fe6b9fd12fe81, type: 3}
+  m_Name: StarStickerSettings
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Collectible.StarStickerSettingsSO
+  starRadius: 0.667
+  bobAmplitude: 0.08
+  bobSpeed: 0.5
+  shineIdle: 0.1
+  shineGain: 0.3
+  shineMax: 1
+  shineRiseTime: 0.1
+  shineFallTime: 0.4
+  phasePerVelocity: {x: 0.13, y: 0.06}
+  phasePerSpeed: 0.03
+  phaseIdleDrift: 0.006
+  shineAngle: 0.9
+  shineTilt: 0.35
+  orbitSpin: 90
+  snapDuration: 0.1
+  snapSquash: 0.22
+  mergeSweep: 0.7
+  popDuration: 0.15
+  popScale: 1.35
+  fxSpark: {fileID: 2100000, guid: 9851df8d4bbd32c458c25456b56a5af0, type: 2}
+  fxDot: {fileID: 2100000, guid: 49375afb11c0a3f40bca5cf2862bbeea, type: 2}
+  sparkCount: 6
+  pieceSparkCount: 3
+  sparkSpeed: 4
+  sparkLife: 0.4
+  sparkSize: 0.35
+  hudMotes: 3
+  hudMoteTime: 0.5
+  hudMoteStagger: 0.05
+  sparkColors:
+  - {r: 1, g: 1, b: 1, a: 1}
+  - {r: 0.7490196, g: 0.9372549, b: 1, a: 1}
+  - {r: 1, g: 0.78039217, b: 0.9490196, a: 1}
+  - {r: 0.9882353, g: 0.68235296, b: 0.015686275, a: 1}

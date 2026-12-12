@@ -34,6 +34,45 @@ MonoBehaviour:
   <ArmColor>k__BackingField: {r: 1, g: 0.40392157, b: 0.21176471, a: 1}
   <OutlineColor>k__BackingField: {r: 0.16862746, g: 0.078431375, b: 0.0627451, a: 1}
   <OutlineExtra>k__BackingField: 0.083
+  <TensionReference>k__BackingField: 2.5
+  <SagPerLength>k__BackingField: 0.13
+  <SagMax>k__BackingField: 0.95
+  <SagStiffness>k__BackingField: 180
+  <SagDamping>k__BackingField: 9
+  <BowPerSpeed>k__BackingField: 0.05
+  <BowMax>k__BackingField: 0.6
+  <BowRefLength>k__BackingField: 4
+  <DragBowStiffness>k__BackingField: 120
+  <DragBowDamping>k__BackingField: 9
+  <SlackSag>k__BackingField: 0.55
+  <SlackLoosePerLength>k__BackingField: 0.05
+  <SlackSagMax>k__BackingField: 1.8
+  <SnapArmSlack>k__BackingField: 0.15
+  <SnapFireSlack>k__BackingField: 0.02
+  <GrabWhipAmplitude>k__BackingField: 0.38
+  <ReleaseWhipAmplitude>k__BackingField: 0.3
+  <SnapWhipAmplitude>k__BackingField: 0.26
+  <WhipDecay>k__BackingField: 0.13
+  <WhipTravel>k__BackingField: 0.22
+  <WaveLife>k__BackingField: 0.35
+  <WhipCycles>k__BackingField: 3
+  <WhipWidth>k__BackingField: 0.22
+  <BulgeAmount>k__BackingField: 0.24
+  <BulgeTravel>k__BackingField: 0.16
+  <BulgeLength>k__BackingField: 0.09
+  <ReverseWhipAmplitude>k__BackingField: 0.8
+  <RotationRewardBulge>k__BackingField: 0.5
+  <LineMaterial>k__BackingField: {fileID: 2100000, guid: d33e339a7fbfede47b5fb0b071c68361, type: 2}
+  <DotColor>k__BackingField: {r: 0.78431374, g: 0.2509804, b: 0.101960786, a: 1}
+  <DotSpacing>k__BackingField: 0.28
+  <DotMaxRadius>k__BackingField: 0.11
+  <DotTensionGain>k__BackingField: 1.5
+  <DotShoulderFalloff>k__BackingField: 1.1
+  <DotBase>k__BackingField: 0.15
+  <SmearDuration>k__BackingField: 0.16
+  <SmearAlpha>k__BackingField: 0.32
+  <SmearMinAngularSpeed>k__BackingField: 0.9
+  <SmearFullAngularSpeed>k__BackingField: 2.1
   <OpenHand>k__BackingField: {fileID: 21300000, guid: 8af00a10871a1d94793ad128f0a0ef22, type: 3}
   <OpenHandPalm>k__BackingField: {fileID: 21300000, guid: c17456f594750504f874ded2070ac4a7, type: 3}
   <ClosedHand>k__BackingField: {fileID: 21300000, guid: 927217d8f5bbbdb4b96ae1175bda4139, type: 3}

@@ -6,7 +6,7 @@ namespace New_Scripts.LevelChange
 {
     public class RoomManager : MonoBehaviour
     {
-        [SerializeField] private List<Room> rooms;
+        private List<Room> rooms;
 
         /// <summary>Oyuncunun bulunduğu oda (<see cref="TransitionToRoom"/> yazar).</summary>
         public Room CurrentRoom { get; private set; }
@@ -27,9 +27,8 @@ namespace New_Scripts.LevelChange
 
         private void Awake()
         {
-            // Liste doluysa onu kullan; boşsa sahnedeki tüm odaları kendimiz bul.
-            if (rooms == null || rooms.Count == 0)
-                rooms = new List<Room>(FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            // Sahnedeki tüm odalar kendiliğinden bulunur; elle liste yok.
+            rooms = new List<Room>(FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None));
 
             BuildGraph();
 

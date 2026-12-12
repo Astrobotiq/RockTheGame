@@ -12,15 +12,12 @@ namespace New_Scripts.LevelChange
         [Tooltip("Oda başlık kartında sarı kirişin üstünde yazan kısa ad (ör. \"swing & slingshot\"). Boşsa kirişte yazı olmaz.")]
         [SerializeField] private string roomTitle;
         [SerializeField] private Collider2D roomBounds;
-        [SerializeField] private List<RoomTransitionTrigger> triggers;
         [SerializeField] private Checkpoint initialCheckpoint;
         
         [Header("Optimization Settings")]
         [Tooltip("Odanın içindeki platformlar, düşmanlar ve efektler bu objenin içinde olmalı.")]
         [SerializeField] private GameObject dynamicContent;
         
-        [Tooltip("Bu odadan doğrudan geçilebilen komşu odalar.")]
-        [SerializeField] private List<Room> neighborRooms;
         
         [Header("Camera Override Settings")]
         [SerializeField] private bool useRoomCameraOverride = false;
@@ -65,10 +62,13 @@ namespace New_Scripts.LevelChange
             return index < 0 ? null : checkpoints[index];
         }
         
-        public List<Room> NeighborRooms => neighborRooms;
+        /// <summary>Komşu odalar; RoomManager oda sınırlarından hesaplar (docs/systems/room-transition.md).</summary>
+        public List<Room> NeighborRooms => _neighborRooms;
 
-        /// <summary>RoomManager grafikten hesaplanan komşuları yazar (serialize alan OG8'de silinir).</summary>
-        internal void SetNeighbors(List<Room> neighbors) => neighborRooms = neighbors;
+        private List<Room> _neighborRooms = new List<Room>();
+
+        /// <summary>RoomManager grafikten hesaplanan komşuları yazar.</summary>
+        internal void SetNeighbors(List<Room> neighbors) => _neighborRooms = neighbors;
 
         /// <summary>
         /// Oda sınırının dünya dikdörtgenleri: tek BoxCollider2D ya da CompositeCollider2D altındaki
@@ -117,20 +117,6 @@ namespace New_Scripts.LevelChange
         /// <summary>Oyuncu şu anda bu odada mı.</summary>
         public bool IsCurrent => _isCurrent;
 
-        private void Awake()
-        {
-            if (triggers == null)
-                triggers = new List<RoomTransitionTrigger>();
-
-            foreach (var trigger in GetComponentsInChildren<RoomTransitionTrigger>(true))
-            {
-                if (!triggers.Contains(trigger))
-                {
-                    triggers.Add(trigger);
-                }
-            }
-        }
-
         // 1. Durum: Oyuncu bu odanın içindeyken (Her şey aktif)
         public void SetAsCurrent()
         {
@@ -139,8 +125,6 @@ namespace New_Scripts.LevelChange
             if (dynamicContent != null)
                 dynamicContent.SetActive(true);
 
-            // Kapı tetikleyicileri artık açılmaz: geçişi RoomTracker oda sınırından verir (OG3).
-            
             if (useRoomCameraOverride && New_Scripts.Player.CameraController.Instance != null)
             {
                 New_Scripts.Player.CameraController.Instance.RegisterOverride(this);
@@ -149,7 +133,7 @@ namespace New_Scripts.LevelChange
             OnRoomEntered?.Invoke();
         }
 
-        // 2. Durum: Oyuncu komşu odadayken (Ön yükleme: İçerik aktif, kapılar kapalı)
+        // 2. Durum: Oyuncu komşu odadayken (Ön yükleme: İçerik aktif)
         public void SetAsNeighbor()
         {
             bool wasCurrent = _isCurrent;
@@ -157,10 +141,6 @@ namespace New_Scripts.LevelChange
 
             if (dynamicContent != null)
                 dynamicContent.SetActive(true);
-
-            // Oyuncu henüz bu odada değil, kapı tetikleyicileri yanlışlıkla çalışmasın
-            foreach (var trigger in triggers)
-                trigger.Disable();
 
             // Yalnız şu anki oda kamera override'ı taşır; komşuda kalırsa geri dönülen odanın zoom'unu ezer.
             if (useRoomCameraOverride && New_Scripts.Player.CameraController.Instance != null)
@@ -183,9 +163,6 @@ namespace New_Scripts.LevelChange
             if (dynamicContent != null)
                 dynamicContent.SetActive(false);
 
-            foreach (var trigger in triggers)
-                trigger.Disable();
-            
             if (useRoomCameraOverride && New_Scripts.Player.CameraController.Instance != null)
             {
                 New_Scripts.Player.CameraController.Instance.UnregisterOverride(this);

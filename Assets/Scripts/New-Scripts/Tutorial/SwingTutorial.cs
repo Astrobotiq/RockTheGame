@@ -40,6 +40,9 @@ namespace New_Scripts.Tutorial
 
         public SwingTutorialStep Step => _flow != null ? _flow.Step : SwingTutorialStep.Waiting;
 
+        /// <summary>Oyuncu assisted modda: nişan kendiliğinden, ipucunda stick yok.</summary>
+        public bool IsAssistedAim => player != null && player.IsAssistedAim;
+
         private void Awake()
         {
             if (settings == null || node == null)
@@ -104,9 +107,11 @@ namespace New_Scripts.Tutorial
                              && player.TryCastGrapple(toNode.normalized, out Vector2 found)
                              && Vector2.Distance(found, nodePos) < threshold;
 
-            // Detector kendi kurallarıyla (yarıçap, koni, engel) öğretilen kolun stick'inin seçtiği node'u verir.
-            Vector2 stick = arm == SwingTutorialArm.Right ? player.Input.RightStick : player.Input.LeftStick;
-            bool aimed = player.TryCastGrapple(stick, out Vector2 aimedPoint)
+            // Öğretilen kol şimdi atılsa hangi node'u bulurdu: normal modda stick'inin seçtiği, assisted modda
+            // otomatik hedef (docs/otomatik-nisan-plani.md §5).
+            bool right = arm == SwingTutorialArm.Right;
+            Vector2 stick = right ? player.Input.RightStick : player.Input.LeftStick;
+            bool aimed = player.TryCastGrapple(right ? ActiveArm.Right : ActiveArm.Left, stick, out Vector2 aimedPoint, out _)
                          && Vector2.Distance(aimedPoint, nodePos) < threshold;
 
             return new SwingTutorialInput

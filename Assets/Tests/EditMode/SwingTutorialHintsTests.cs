@@ -13,9 +13,22 @@ namespace RockTheGame.Tests
         [TestCase(SwingTutorialStep.Done, false, false)]
         public void VisibleHints_MatchesStepTable(SwingTutorialStep step, bool arm, bool fire)
         {
-            SwingTutorialHints.VisibleHints(step, out bool a, out bool f);
+            SwingTutorialHints.VisibleHints(step, false, out bool a, out bool f);
 
             Assert.AreEqual(arm, a, "kolu çevir ipucu");
+            Assert.AreEqual(fire, f, "ateşle ipucu");
+        }
+
+        [TestCase(SwingTutorialStep.Waiting, false)]
+        [TestCase(SwingTutorialStep.Slowing, true)]
+        [TestCase(SwingTutorialStep.Aim, true)]
+        [TestCase(SwingTutorialStep.Fire, true)]
+        [TestCase(SwingTutorialStep.Done, false)]
+        public void Assisted_ShowsOnlyTrigger(SwingTutorialStep step, bool fire)
+        {
+            SwingTutorialHints.VisibleHints(step, true, out bool a, out bool f);
+
+            Assert.IsFalse(a, "assisted modda stick ipucu yok");
             Assert.AreEqual(fire, f, "ateşle ipucu");
         }
     }

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using New_Scripts.Death;
+using New_Scripts.Player;
 using New_Scripts.Player.States;
 using New_Scripts.Tutorial;
 using NUnit.Framework;
@@ -94,6 +95,21 @@ namespace RockTheGame.Tests.PlayMode
             Assert.IsInstanceOf<SwingingState>(Player.CurrentState);
             Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual(_baseFixedDt, Time.fixedDeltaTime, 1e-6f);
+        }
+
+        // Assisted mod (ON9): stick'e dokunmadan nişan onaylanır, tetikle tutunulur.
+        [UnityTest]
+        public IEnumerator Assisted_NoStick_ReachesFire_AndAnchors()
+        {
+            GameplaySettingsSO.Instance.NodeAimMode = NodeAimMode.Auto;
+            Build();
+            yield return null;
+            EnterAir(new Vector2(0f, 22f), AirEntry.Fall());
+            yield return WaitForStep(SwingTutorialStep.Fire);
+
+            Input.IsRightTriggerHeld = true;
+            yield return WaitForStep(SwingTutorialStep.Done);
+            Assert.IsTrue(Player.RightAnchor.HasValue, "Node'a tutunulmalı");
         }
 
         // Yanlış kolun stick'i ilerletmez: Aim'de kalır, zaman durur.

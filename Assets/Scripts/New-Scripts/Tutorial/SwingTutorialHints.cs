@@ -4,7 +4,7 @@ namespace New_Scripts.Tutorial
 {
     /// <summary>
     /// Swing tutorial'ının iki ipucunu (1: kolu çevir + RS, 2: ateşle + RT) <see cref="SwingTutorial.StepChanged"/>'e
-    /// göre gösterir/gizler. Giriş ve çıkış <see cref="TutorialHintGroup"/> (UiSpring ölçeği), unscaled zamanla (tutorial zamanı
+    /// göre gösterir/gizler; assisted modda yalnızca 2. Giriş ve çıkış <see cref="TutorialHintGroup"/> (UiSpring ölçeği), unscaled zamanla (tutorial zamanı
     /// yavaşlatırken/durdururken de çalışmalı). Başta gizli; görünürken düz durur (nefes yok).
     /// <para>
     /// Bir ipucu, grubun yalnızca ikon (<c>Animation</c>) ve yazı (<c>Tutorial-Text</c>) parçalarıdır; grubun kökü
@@ -27,10 +27,12 @@ namespace New_Scripts.Tutorial
         private TutorialHintGroup _fire;
 
         /// <summary>Adıma göre hangi ipucu görünür (saf tablo, EditMode testli).</summary>
-        public static void VisibleHints(SwingTutorialStep step, out bool arm, out bool fire)
+        public static void VisibleHints(SwingTutorialStep step, bool assisted, out bool arm, out bool fire)
         {
-            arm = step == SwingTutorialStep.Slowing || step == SwingTutorialStep.Aim;
-            fire = step == SwingTutorialStep.Fire;
+            bool aiming = step == SwingTutorialStep.Slowing || step == SwingTutorialStep.Aim;
+            // Assisted modda çevrilecek stick yok: baştan yalnızca tetik gösterilir.
+            arm = aiming && !assisted;
+            fire = step == SwingTutorialStep.Fire || (aiming && assisted);
         }
 
         private void Awake()
@@ -56,7 +58,7 @@ namespace New_Scripts.Tutorial
 
         private void Retarget(SwingTutorialStep step, bool snap)
         {
-            VisibleHints(step, out bool arm, out bool fire);
+            VisibleHints(step, tutorial.IsAssistedAim, out bool arm, out bool fire);
             _arm?.SetVisible(arm, snap);
             _fire?.SetVisible(fire, snap);
         }

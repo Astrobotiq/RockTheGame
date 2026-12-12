@@ -31,6 +31,27 @@ Bulmacalar her zaman 5 parçalı olmayacak. Bugün: oda 15 → 2 parça, oda 14 
 - **Her parça kendi kesim çizgisiyle çıkartmadır:** kâğıt kenar ve mürekkep halka kesik kenarları da sarar.
 - Kesim yönü sabit: ilk vadi yukarı-sol, ilk parça `shards[0]`. Tasarımcı hangi parçanın nerede durduğunu `shards` sırasıyla seçer.
 
+## Parça görünümü v2: silüet + dolu parça (kullanıcı, 2026-12-11)
+
+İlk uygulamadaki dilimler oyunda iyi durmadı: havada şekilsiz "kırık pizza" gibi okunuyorlardı, tek kollu dilim de küçük kalıyordu. Alternatifler [`ui-research/toplanabilir/yildiz-parcalari.html`](ui-research/toplanabilir/yildiz-parcalari.html) sayfasındaydı, kullanıcı **P2 "Silüet + dolu parça"** yönünü seçti. Silüetin boş kısmının nasıl çizileceği [`yildiz-p2.html`](ui-research/toplanabilir/yildiz-p2.html) sayfasında karşılaştırıldı; seçim **G0 "İnce kesik çizgi"**, **silüet boyu 1.0** (ilk P2'de 0.8'di, küçük kalıyordu). Bu bölüm, yukarıdaki "Parça sayısı değişken" bölümünün görünüm maddelerinin ve aşağıdaki "Birleşme anı" bölümünün yuva kısmının yerine geçer. Dilim kuralı (`StarSliceLayout`, n ≤ 5 vadiden, n > 5 sırttan) aynen kalır.
+
+- **Her parça bütün yıldızın boyunda çizilir.** Parçanın merkezi yıldızın merkezidir; görsel artık dilimin ağırlık merkezine kaydırılmaz.
+- **Dolu kısım:** parçanın kendi dilimi, bugünkü gibi tam sticker: folyo, sarı baskı, holo. Kesik kenarlar da kâğıt kenar ve mürekkep alır. Kâğıt kenar dolu kısımda bütün yıldızınkinin yarısı kadar ince (≈ 0.07 birim). Mockup'taki `pw: 0.07` değeri, silüetin içinde kalın kâğıdın tıknaz durmaması için.
+- **Boş kısım (silüet), yani yıldızın dilim dışında kalanı:**
+  - Dolgu kâğıt rengi `#F1E6C7`, %55 opak.
+  - Yıldızın dış çizgisi boyunca kesik mürekkep çizgi var. Kalınlığı ≈ 0.08 birim; kesik 0.13 birim, boşluk 0.09 birim, kenar boyunca ölçülür. Kesikler açıya göre yerleştirilirse uçlarda seyrelir, kenar uzunluğuna göre yerleştirmek tercih edilir.
+  - Silüete kâğıt kenar ve holo yok.
+- **Shader:** `StarSticker.shader` zaten tam yıldız SDF'sini ve dilim maskesini hesaplıyor. Silüet için dilim dışında kalan yıldız alanını (`sdStar` içi ve `slice > 0`) yukarıdaki gibi boyamak yeter. Yeni property'ler: `_GhostAlpha` (0.55, tam yıldızda 0), `_GhostDash` (0.13), `_GhostGap` (0.09), `_GhostLine` (0.08), `_SlicePaperWidth` (0.07). Tam yıldız (`_SliceFrom` 0 / `_SliceTo` 360) bugünkü gibi görünür.
+- **Quad boyu:** parça quad'ı tam yıldızı ve silüet çizgisini sığdırmalı. Bugün dilim kadar bir alan çizildiyse büyüt.
+- **Collider:** parçanın collider'ı yıldız merkezinde kalır, boyutu bugünkü gibi. Görsel büyüdü diye toplama alanı büyümez.
+- **Yörünge:** parçalar bugünkü gibi kendi etrafında döner. Silüet tam yıldız olduğu için dönerken de bütün yıldız okunur.
+- **Birleşme (yuva yerine):**
+  - Her parça hedefin **merkezine** uçar; yuva ofseti yok, hepsi aynı noktaya gider. Dönüşü 0'a yumuşar.
+  - Varınca silüetler üst üste biner, dolu kısımlar yıldızı tamamlar.
+  - Birleşmenin son ≈ %25'inde silüetin opaklığı 0'a iner (`_GhostAlpha`).
+  - Sonra "şap", ardından hedef yıldız ve holo dalgası, bugünkü gibi.
+- **Oyunda kontrol:** okunurluk `Shapes` ve `Hatch` zeminde ölçülür, ortho 12'de. Kesik çizgi 1 CRT px'e iner. Kullanıcı mockup'ta bu kalınlıkla seçti, ama oyunda kaybolursa `_GhostLine` değerini 0.14'e çıkar (mockup'taki G1 kalınlığı) ve bunu kullanıcıya göster.
+
 ## Birleşme anı
 
 - Bugün parçalar hedefe uçup kaybolur, hedef `mergeFlyDuration` sonra açılır. Yeni: her parça **kendi yuvasına** (hedef merkezi + dilimin ağırlık merkezi) uçar ve dönüşü yıldızdaki açısına oturur; son ≈ 0.1 sn'de "şap" diye yapışır (küçük ezilme, kâğıt kenarı bir kare beyaz).

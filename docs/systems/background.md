@@ -17,9 +17,9 @@ Yalnız süs. Oyun bilgisi taşımaz, kendi kendine hareket etmez, öne çıkmaz
 
 ## Açık/koyu bilgisi
 
-`LevelBackdropStyle` (`Background/`, `LevelBackground` quad'ında durması gerekir) materyalin `_BaseColor` parlaklığından global `_BackdropDark` shader değerini yazar (0 açık, 1 koyu; eşik 0.5). Arka plan seçici materyali değiştirince yeniler. Bileşen yoksa, quad ya da renderer kapalıysa değer 0'dır (kameranın düz mavisi açık zemin). Bu değeri mercek kavanoz ve kelebek peri okuyacak ([`../peri-kavanoz-mercek-plani.md`](../peri-kavanoz-mercek-plani.md)).
+`LevelBackdropStyle` (`Background/`, `LevelBackground` quad'ında durması gerekir) materyalin `_BaseColor` parlaklığından global `_BackdropDark` shader değerini yazar (0 açık, 1 koyu; eşik 0.5). Arka plan seçici materyali değiştirince yeniler. Bileşen yoksa, quad ya da renderer kapalıysa değer 0'dır (kameranın düz mavisi açık zemin). Bu değeri mercek kavanoz ve kelebek peri okur ([`../peri-kavanoz-mercek-plani.md`](../peri-kavanoz-mercek-plani.md)).
 
-**Bileşen henüz hiçbir sahneye eklenmedi** (2026-12-12): `NewScene` ve `TestRooms` → `Main Camera/LevelBackground` → Add Component → `Level Backdrop Style`.
+Bileşen `NewScene`'de ekli (quad şu an kapalı olduğu için değer 0). `TestRooms`'ta yok: orada koyu zemin denenecekse `Main Camera/LevelBackground`'a eklenmeli.
 
 ## Ayarlar
 

@@ -1,5 +1,7 @@
 # Peri ve cam kavanoz: son görsel planı
 
+> **2026-12-12: J2 + P5 görünümünün yerini [`peri-kavanoz-mercek-plani.md`](peri-kavanoz-mercek-plani.md) (C2) aldı. Zincir (Z2) geçerli.**
+
 *2026-11-30. Seçim kullanıcının: Z2 + J2 + P5. Referans mockup [`ui-research/fairy-jar/fairy-jar-yonler.html`](ui-research/fairy-jar/fairy-jar-yonler.html); sayfa bu seçimle açılır. Değerlendirilen diğer seçenekler (J1, J3, J4, Z1, Z3, Z4, P1–P4) aynı sayfada.*
 
 Yalnızca görünüm değişir. `Fairy`, `FairyJar`, `FairyJarChain` davranışı, kurallar J1–J5 ve testleri değişmez. Davranışa dokunmak gerekirse dur ve sor.

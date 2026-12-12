@@ -1,6 +1,6 @@
 # Kanca ailesi: swing, çift kanca, slingshot, dönen node, spiral node
 
-*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-12-11 (KV8: dönen node olayları kolda; KV5–KV6: tutunan kolda halftone yük ve süpürme izi; çift kanca geri geldi, zincir kalktı; SV1–SV2: sallanma vitesi), 2026-12-10 (KY15: belge baştan sona kanca yeniden yazımına göre güncellendi, çift kanca bölümü yerini zincire verdi, ölü alanlar silindi, tam PlayMode; KY10: zincir, `CastArm`, `DualSwingingState` silindi; KY7: sapan = büyük dash, 8 yön nişan, sabit mesafe; KY5: yerden kanca gevşek ip, sıçrama yok; KY4: kanca uçuşu kalktı, zıplayarak bırakış denenip kaldırıldı; KY3: tek kanca dünya yerçekiminde, `SwingMath`; saat dalgası güvenli yarıçap ve dipte 2 tikte bir; 2026-12-08: inen saat ve asite batış; halkada `clipToRoom`; 2026-12-07: kol poz girdisi, tutunan kolda sarkma, sürüklenme yayı, gevşek kol, kamçı dalgası ve yumru; spiral çizgi rengi; 2026-12-06: eldiven sprite'ları ve avuç içi/dışı; 2026-12-05: saat node'u: kadran halkası ve menzil dalgası; 2026-11-29: halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
+*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-12-12 (ON1–ON9: assisted mod, hedef işareti, kol ipucu; gamepad yok), 2026-12-11 (KV8: dönen node olayları kolda; KV5–KV6: tutunan kolda halftone yük ve süpürme izi; çift kanca geri geldi, zincir kalktı; SV1–SV2: sallanma vitesi), 2026-12-10 (KY15: belge baştan sona kanca yeniden yazımına göre güncellendi, çift kanca bölümü yerini zincire verdi, ölü alanlar silindi, tam PlayMode; KY10: zincir, `CastArm`, `DualSwingingState` silindi; KY7: sapan = büyük dash, 8 yön nişan, sabit mesafe; KY5: yerden kanca gevşek ip, sıçrama yok; KY4: kanca uçuşu kalktı, zıplayarak bırakış denenip kaldırıldı; KY3: tek kanca dünya yerçekiminde, `SwingMath`; saat dalgası güvenli yarıçap ve dipte 2 tikte bir; 2026-12-08: inen saat ve asite batış; halkada `clipToRoom`; 2026-12-07: kol poz girdisi, tutunan kolda sarkma, sürüklenme yayı, gevşek kol, kamçı dalgası ve yumru; spiral çizgi rengi; 2026-12-06: eldiven sprite'ları ve avuç içi/dışı; 2026-12-05: saat node'u: kadran halkası ve menzil dalgası; 2026-11-29: halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
 
 ## Tasarım niyeti
 
@@ -18,7 +18,28 @@ Oyunun kalbi. İki bağımsız kol var, her biri bir node'a tutunabiliyor, iki k
 | Sallanırken öbür kolun tetiği + stick'i | Başka bir node'u yakalarsa çift kanca; aynı node'u yakalarsa ve hak varsa sapan; hak yoksa çift kanca (L4) |
 | Zıplama tuşu | Sallanırken ve sapan fırlatışında hiçbir şey yapmaz (S9, L5) |
 
-Kanca bir tetikleyici değil, **basılı tutulan** bir eylem: tetik eşiği `InputHandler.triggerThreshold` = 0.1. Stick boştayken tetiğe basmak hiçbir şey yapmaz (`NodeDetector` yön ister). GDD §5.1'deki kontrol tablosunda sağ stick'in bu rolü yazmıyor.
+Kanca bir tetikleyici değil, **basılı tutulan** bir eylem: tetik eşiği `InputHandler.triggerThreshold` = 0.1. Normal modda stick boştayken tetiğe basmak hiçbir şey yapmaz (`NodeDetector` yön ister). GDD §5.1'deki kontrol tablosunda sağ stick'in bu rolü yazmıyor.
+
+Yukarıdaki tablo **normal** moddur. **Assisted** modda stick gerekmez: aşağıya bak.
+
+## Assisted mod (stick'siz nişan)
+
+*Plan: [`../otomatik-nisan-plani.md`](../otomatik-nisan-plani.md). Varsayılan normal moddur; normal modda atış yolu değişmedi.*
+
+| Durum | LT | RT |
+|---|---|---|
+| Havada, iki kol boş | Sol kol hedef node'a | Sağ kol hedef node'a |
+| Yerde | Bir şey yapmaz | Gevşek ip hedef node'a (S12) |
+| Bir kolla sallanırken öbür tetik | Başka node menzildeyse ona (çift kanca), yoksa tutulan node'a (sapan; hak yoksa çift kanca, L4) | aynı |
+
+- **Ayar:** `GameplaySettingsSO` (`Resources/Settings/GameplaySettings`), `NodeAimMode` `Classic` / `Auto`, `PlayerPrefs` `Gameplay_NodeAimMode`. Şimdilik yalnızca oyuna girerken mod seçim ekranından değişir (options ekranı yok, ON8).
+- **Hedef:** menzil ve görüş kuralı normal modla aynı (`NodeDetector.TryFindAutoNode`), koni yok. Seçim saf `AutoNodeTargeting`: en yakın node; gidiş yönündeki node'un uzaklığı `AutoAimVelocityBias` (0.25) oranında kısa sayılır; seçili hedef ancak yeni adayın puanı onunkinin `AutoAimSwitchRatio` (0.8) katının altındaysa değişir. Bir kol bağlıyken onun node'u atlanır, başka aday yoksa ona düşülür.
+- **Tek karar noktası:** `PlayerController.AutoTarget` / `AutoTargetNode` fizik adımında ve anchor değişince hesaplanır; işaret, kol ipucu ve atış aynı değeri okur. Atışlar `TryCastGrapple(arm, stick)` üstünden geçer.
+- **Sağ stick geçersiz kılma:** sağ stick ölü bölge (`DashDirection.DeadZone`) dışındaysa **sağ kol** normal moddaki gibi stick yönüne nişan alır; o yönde node yoksa tutunmaz. Sol kol hep otomatik.
+- **Hedef işareti** (`Player/Visual/AssistedAimMarker`, Player prefab'ında; ayar `Player/SO/AimMarkerSettings`): dönen kobalt kesikli halka (`Shader/AimMarkerRing.shader`) ve LT / RT etiketleri, VFX katmanı. Boşta büyük halka; bir kol bağlanınca o sıkışıp kaybolur, öbür kolun hedefinde küçüğü açılır. Atamayacak tetik soluk (bağlı kol, yerde LT, eğik sağ stickte RT); sapan adayında ikisi de sarı. Hedef değişince halka yayla kayar, boşta nefes alır. `TargetVisualizer` assisted modda sol nişangâhı gizler, sağınkini yalnızca eğik sağ stickte gösterir.
+- **Kol ipucu:** boştaki el hedefe `ArmVisualSettingsSO.AutoAimHintAmount` (0.3) oranında çekilir (yerde sol kol, duvarda iki kol da hariç). Yalnızca çizim; hayalette yok.
+- **Titreşim:** hedef yeni bir node'a geçince `PlayerVibrationSettingsSO.AutoAimLock` (0.04 sn, düşük motor 0.25).
+- **Testler:** EditMode `AutoNodeTargetingTests`, `GameplaySettingsTests`, `AimMarkerRulesTests`; PlayMode `AssistedAimRulesTests`. His, okunurluk ve titreşim gamepad ile denenmedi (ON11).
 
 ## Hedef seçimi (`NodeDetector`)
 

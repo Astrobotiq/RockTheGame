@@ -44,6 +44,18 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | S11 | Kancadan sonra havada normal hava kuralı geçer (K2–K3, H2); kancaya özel yatay ya da yerçekimi kuralı yoktur. *(10 Aralık 2026, kanca v3)* |
 | S12 | Yerden kancada sıçrama yoktur: ip yerde gevşektir, oyuncu yerde serbestçe koşar; yerden ayrıldığı an (zıplama, kenardan düşme) salınım başlar. *(10 Aralık 2026, kanca v3)* |
 
+## Nişan modu
+
+| ID | Kural |
+|---|---|
+| A1 | Varsayılan **normal** moddur: tetik, o kolun stick'i yönündeki node'a atar; stick boşken hiçbir şey olmaz. *(12 Aralık 2026)* |
+| A2 | **Assisted** modda stick'siz tetik işaretli node'a atar; işaretlenen node ile tutunulan node aynıdır. Yerde sol tetik yine bir şey yapmaz. *(12 Aralık 2026)* |
+| A3 | Assisted modda bir kol bağlıyken öbür tetik menzilde başka node varsa ona (çift kanca), yoksa aynı node'a (sapan / L4) atar. *(12 Aralık 2026)* |
+| A4 | Assisted modda eğik sağ stick, sağ kola normal moddaki nişanı verir. *(12 Aralık 2026)* |
+| A5 | Nişan modu yalnızca "hangi node" sorusunu değiştirir; fizik, haklar, ceza ve sonuç kuralları moddan habersizdir. *(12 Aralık 2026)* |
+
+Testler: `AssistedAimRulesTests` (A2–A4; A1 aynı sınıfta `ClassicMode_NoStick_DoesNotGrab` ve normal modda koşan bütün kanca testleri).
+
 ## Slingshot
 
 | ID | Kural |

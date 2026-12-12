@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Hayalet yönleri</title>
+<style>
+  body { margin:0; background:#1b1a1f; color:#eee; font:14px/1.45 system-ui, sans-serif; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.lead { margin:0 0 20px; color:#bbb; max-width:900px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(520px,1fr)); gap:18px; }
+  .card { background:#26252b; border-radius:6px; padding:14px; }
+  .card h2 { font-size:16px; margin:0 0 2px; }
+  .card .sub { color:#aaa; margin:0 0 10px; font-size:13px; }
+  .card ul { margin:8px 0 0; padding-left:18px; color:#ccc; font-size:13px; }
+  svg.scene { width:100%; display:block; border-radius:3px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:3px; background:#3a3942; margin-right:4px; }
+</style>
+</head>
+<body>
+<h1>Hayalet: görsel yönler</h1>
+<p class="lead">Her karede soldan sağa: gerçek oyuncu, <b>kendi kayıt hayaletin</b>, <b>multiplayer rakibi</b>.
+Zemin yarı kâğıt, yarı kraft duvar (okunabilirlik iki zeminde). Fikir: oyuncu pembe = <b>magenta</b> mürekkep;
+hayaletler matbaanın öteki mürekkepleri: kendi kaydın <b>siyah (K)</b>, rakip <b>cyan (C)</b>. Hiçbiri oyuncunun renklerini taşımaz.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- kâğıt + kraft zemin -->
+    <pattern id="paperLines" width="6" height="4" patternUnits="userSpaceOnUse">
+      <rect width="6" height="4" fill="#f3ead8"/><rect y="3" width="6" height="1" fill="#e9dfca"/>
+    </pattern>
+    <pattern id="kraftLines" width="6" height="4" patternUnits="userSpaceOnUse">
+      <rect width="6" height="4" fill="#cf8f5c"/><rect y="3" width="6" height="1" fill="#bf7f4e"/>
+    </pattern>
+    <!-- halftone noktaları -->
+    <pattern id="dotsK" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="3.5" cy="3.5" r="2.6" fill="#24222c"/>
+    </pattern>
+    <pattern id="dotsC" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+      <circle cx="3.5" cy="3.5" r="2.6" fill="#0096c7"/>
+    </pattern>
+    <pattern id="dotsKs" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="3.5" cy="3.5" r="1.4" fill="#24222c"/>
+    </pattern>
+    <pattern id="dotsCs" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+      <circle cx="3.5" cy="3.5" r="1.4" fill="#0096c7"/>
+    </pattern>
+    <!-- taranmış çizgi (karakalem) -->
+    <pattern id="hatchK" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+      <rect width="2.2" height="6" fill="#24222c"/>
+    </pattern>
+    <pattern id="hatchC" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+      <rect width="2.2" height="6" fill="#0096c7"/>
+    </pattern>
+
+    <!-- tek renk silüet (currentColor) -->
+    <symbol id="sil" viewBox="0 0 200 200" overflow="visible">
+      <polygon points="80,60 85,36 94,52 100,32 106,52 115,36 120,60"/>
+      <circle cx="100" cy="80" r="26"/>
+      <rect x="80" y="100" width="40" height="42" rx="14"/>
+      <path d="M86 112 Q60 128 38 120" fill="none" stroke-width="11" stroke-linecap="round" stroke="currentColor"/>
+      <path d="M114 112 Q140 96 162 104" fill="none" stroke-width="11" stroke-linecap="round" stroke="currentColor"/>
+      <circle cx="34" cy="120" r="13"/>
+      <circle cx="166" cy="104" r="13"/>
+      <rect x="86" y="138" width="11" height="16" rx="5"/>
+      <rect x="103" y="138" width="11" height="16" rx="5"/>
+    </symbol>
+    <symbol id="eyes" viewBox="0 0 200 200" overflow="visible">
+      <ellipse cx="91" cy="78" rx="8" ry="10" fill="#fff"/><ellipse cx="111" cy="78" rx="8" ry="10" fill="#fff"/>
+      <circle cx="94" cy="80" r="4" fill="#111"/><circle cx="114" cy="80" r="4" fill="#111"/>
+    </symbol>
+    <symbol id="eyesPaper" viewBox="0 0 200 200" overflow="visible">
+      <ellipse cx="91" cy="78" rx="7" ry="9" fill="#f3ead8"/><ellipse cx="111" cy="78" rx="7" ry="9" fill="#f3ead8"/>
+    </symbol>
+    <!-- gerçek oyuncu -->
+    <symbol id="player" viewBox="0 0 200 200" overflow="visible">
+      <g stroke="#f7f1e3" stroke-width="10" stroke-linejoin="round" fill="#f7f1e3"><use href="#sil" color="#f7f1e3"/></g>
+      <polygon points="80,60 85,36 94,52 100,32 106,52 115,36 120,60" fill="#f2c318" stroke="#1d1b22" stroke-width="3"/>
+      <path d="M86 112 Q60 128 38 120" fill="none" stroke="#1d1b22" stroke-width="13" stroke-linecap="round"/>
+      <path d="M86 112 Q60 128 38 120" fill="none" stroke="#e8582a" stroke-width="8" stroke-linecap="round"/>
+      <path d="M114 112 Q140 96 162 104" fill="none" stroke="#1d1b22" stroke-width="13" stroke-linecap="round"/>
+      <path d="M114 112 Q140 96 162 104" fill="none" stroke="#e8582a" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="34" cy="120" r="13" fill="#fff" stroke="#1d1b22" stroke-width="3"/>
+      <circle cx="166" cy="104" r="13" fill="#fff" stroke="#1d1b22" stroke-width="3"/>
+      <rect x="80" y="100" width="40" height="42" rx="14" fill="#e8582a" stroke="#1d1b22" stroke-width="3"/>
+      <rect x="86" y="138" width="11" height="16" rx="5" fill="#e8582a" stroke="#1d1b22" stroke-width="3"/>
+      <rect x="103" y="138" width="11" height="16" rx="5" fill="#e8582a" stroke="#1d1b22" stroke-width="3"/>
+      <circle cx="100" cy="80" r="26" fill="#e23aa8" stroke="#1d1b22" stroke-width="3"/>
+      <use href="#eyes"/>
+    </symbol>
+
+    <!-- ortak sahne: zemin + oyuncu; hayaletler slot 2 ve 3 -->
+    <symbol id="bg" viewBox="0 0 600 230">
+      <rect width="600" height="230" fill="url(#paperLines)"/>
+      <rect x="400" width="200" height="230" fill="url(#kraftLines)"/>
+      <rect y="196" width="600" height="34" fill="#3fbf3a"/>
+      <rect y="214" width="600" height="16" fill="#e4559e"/>
+      <circle cx="260" cy="70" r="40" fill="none" stroke="#f0b8a0" stroke-width="2"/>
+      <polygon points="330,180 360,120 390,180" fill="none" stroke="#f0c8a8" stroke-width="2"/>
+      <path d="M470 0 l10 20 l-10 20 l10 20 l-10 20 l10 20 l-10 20 l10 20 l-10 20 L440 170 L440 0 Z" fill="#4b43a6" opacity=".9"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid">
+
+<!-- 0. ŞU AN -->
+<div class="card">
+  <h2>0 · Şu an</h2>
+  <p class="sub">Oyuncu kopyası, tint × %55 saydam. Kâğıtta soluk pembe, kraftta neredeyse kayboluyor.</p>
+  <svg class="scene" viewBox="0 0 600 230">
+    <use href="#bg"/>
+    <use href="#player" x="10" y="45" width="170" height="170"/>
+    <g opacity=".55" style="filter:sepia(.5) saturate(.6) brightness(1.35)"><use href="#player" x="215" y="45" width="170" height="170"/></g>
+    <g opacity=".55" style="filter:hue-rotate(-20deg) saturate(.45) brightness(1.4)"><use href="#player" x="420" y="45" width="170" height="170"/></g>
+  </svg>
+</div>
+
+<!-- A. HALFTONE -->
+<div class="card">
+  <h2>A · Halftone baskı</h2>
+  <p class="sub">Silüet tamamen tek renk nokta tramından. Noktalar opak, aralar boş: zemin görünüyor ama renk solmuyor.</p>
+  <svg class="scene" viewBox="0 0 600 230">
+    <use href="#bg"/>
+    <use href="#player" x="10" y="45" width="170" height="170"/>
+    <use href="#sil" x="215" y="45" width="170" height="170" fill="url(#dotsK)" stroke="url(#dotsK)" color="#24222c"/>
+    <use href="#eyesPaper" x="215" y="45" width="170" height="170"/>
+    <use href="#sil" x="420" y="45" width="170" height="170" fill="url(#dotsC)" color="#0096c7"/>
+    <use href="#eyesPaper" x="420" y="45" width="170" height="170"/>
+  </svg>
+  <ul><li><span class="tag">+</span>Platformların halftone diliyle aynı aileden</li>
+      <li><span class="tag">+</span>"Arkada, gerçek değil" hissi saydamlık olmadan geliyor</li>
+      <li><span class="tag">−</span>Kollar ince: nokta boyu küçük tutulmalı yoksa kol kopuk görünür</li></ul>
+</div>
+
+<!-- B. RISO KAYMA -->
+<div class="card">
+  <h2>B · Risograf: düz mürekkep + kayık baskı</h2>
+  <p class="sub">Opak, düz tek renk silüet; ikinci baskı birkaç piksel kaymış (yanlış hizalanmış matbaa). Gözler kâğıt boşluğu.</p>
+  <svg class="scene" viewBox="0 0 600 230">
+    <use href="#bg"/>
+    <use href="#player" x="10" y="45" width="170" height="170"/>
+    <g style="mix-blend-mode:multiply">
+      <use href="#sil" x="221" y="41" width="170" height="170" fill="#9aa0a6" color="#9aa0a6" opacity=".7"/>
+      <use href="#sil" x="215" y="45" width="170" height="170" fill="#2b2933" color="#2b2933" opacity=".88"/>
+    </g>
+    <use href="#eyesPaper" x="215" y="45" width="170" height="170"/>
+    <g style="mix-blend-mode:multiply">
+      <use href="#sil" x="426" y="41" width="170" height="170" fill="#f2c318" color="#f2c318" opacity=".75"/>
+      <use href="#sil" x="420" y="45" width="170" height="170" fill="#0096c7" color="#0096c7" opacity=".88"/>
+    </g>
+    <use href="#eyesPaper" x="420" y="45" width="170" height="170"/>
+  </svg>
+  <ul><li><span class="tag">+</span>En güçlü okunan; renk dolu, soluk değil</li>
+      <li><span class="tag">+</span>Kayma hızla büyüyüp küçülebilir (dash'te açılır) — canlı</li>
+      <li><span class="tag">−</span>Fazla dolu: oyuncuyla kalabalıkta yarışabilir</li></ul>
+</div>
+
+<!-- C. KAĞIT KESİK -->
+<div class="card">
+  <h2>C · Kâğıt kesik (sticker'ın negatifi)</h2>
+  <p class="sub">Oyuncu renkli sticker; hayalet aynı sticker'ın arkası: düz renkli kâğıt + kalın kâğıt beyazı kenar, iç detay yok, yalnız göz delikleri.</p>
+  <svg class="scene" viewBox="0 0 600 230">
+    <use href="#bg"/>
+    <use href="#player" x="10" y="45" width="170" height="170"/>
+    <g stroke="#f7f1e3" stroke-width="9" stroke-linejoin="round" style="filter:drop-shadow(3px 4px 0 rgba(0,0,0,.18))">
+      <use href="#sil" x="215" y="45" width="170" height="170" fill="#f7f1e3" color="#f7f1e3"/></g>
+    <use href="#sil" x="215" y="45" width="170" height="170" fill="#3a3746" color="#3a3746"/>
+    <use href="#eyesPaper" x="215" y="45" width="170" height="170"/>
+    <g stroke="#f7f1e3" stroke-width="9" stroke-linejoin="round" style="filter:drop-shadow(3px 4px 0 rgba(0,0,0,.18))">
+      <use href="#sil" x="420" y="45" width="170" height="170" fill="#f7f1e3" color="#f7f1e3"/></g>
+    <use href="#sil" x="420" y="45" width="170" height="170" fill="#18a3c8" color="#18a3c8"/>
+    <use href="#eyesPaper" x="420" y="45" width="170" height="170"/>
+  </svg>
+  <ul><li><span class="tag">+</span>K2 sticker konturuyla doğrudan akraba</li>
+      <li><span class="tag">−</span>Çok "gerçek" duruyor: hayalet değil ikinci oyuncu gibi</li></ul>
+</div>
+
+<!-- D. KARAKALEM TARAMA + KONTUR -->
+<div class="card">
+  <h2>D · Tarama + kesik kontur</h2>
+  <p class="sub">İçi çapraz çizgi taraması, dışı hayalet platform konturundaki gibi kesik çizgi. "Henüz basılmamış eskiz".</p>
+  <svg class="scene" viewBox="0 0 600 230">
+    <use href="#bg"/>
+    <use href="#player" x="10" y="45" width="170" height="170"/>
+    <use href="#sil" x="215" y="45" width="170" height="170" fill="url(#hatchK)" stroke="url(#hatchK)" color="#24222c" opacity=".85"/>
+    <g fill="none" stroke="#24222c" stroke-width="3" stroke-dasharray="7 5"><use href="#sil" x="215" y="45" width="170" height="170" color="#24222c" fill="none"/></g>
+    <use href="#eyesPaper" x="215" y="45" width="170" height="170"/>
+    <use href="#sil" x="420" y="45" width="170" height="170" fill="url(#hatchC)" color="#0096c7" opacity=".9"/>
+    <use href="#eyesPaper" x="420" y="45" width="170" height="170"/>
+  </svg>
+  <ul><li><span class="tag">+</span>En net "hayalet" okuması; oyuncuyla asla karışmaz</li>
+      <li><span class="tag">−</span>Kamera ortho 12'de çizgiler CRT'de bulanıp griye dönebilir</li></ul>
+</div>
+
+<!-- E. KARMA: Halftone + riso kayma -->
+<div class="card">
+  <h2>E · Karma: halftone gövde + düz mürekkep kenar</h2>
+  <p class="sub">A'nın noktaları + B'nin opak kenarı. Kenar net okutur, iç halftone "arkada" der. Hızlanınca kenar kayar.</p>
+  <svg class="scene" viewBox="0 0 600 230">
+    <use href="#bg"/>
+    <use href="#player" x="10" y="45" width="170" height="170"/>
+    <g fill="none" stroke-width="6" stroke-linejoin="round"><use href="#sil" x="219" y="42" width="170" height="170" stroke="#24222c" color="#24222c" fill="none"/></g>
+    <use href="#sil" x="215" y="45" width="170" height="170" fill="url(#dotsKs)" color="#24222c" opacity=".9"/>
+    <use href="#eyesPaper" x="215" y="45" width="170" height="170"/>
+    <g fill="none" stroke-width="6" stroke-linejoin="round"><use href="#sil" x="424" y="42" width="170" height="170" stroke="#0096c7" color="#0096c7" fill="none"/></g>
+    <use href="#sil" x="420" y="45" width="170" height="170" fill="url(#dotsCs)" color="#0096c7"/>
+    <use href="#eyesPaper" x="420" y="45" width="170" height="170"/>
+  </svg>
+  <ul><li><span class="tag">+</span>Okunabilirlik + hayalet hissi dengesi</li>
+      <li><span class="tag">−</span>İki katman: shader tek pass'ta yapabilir ama A/B'den biraz daha iş</li></ul>
+</div>
+
+</div>
+<p class="lead" style="margin-top:18px">Not: çizimler kaba temsil; gerçek oyuncu sprite'ı, CRT filtresi ve ortho 12 kamera ölçeği yok. Taç rengi (dash hakkı) her yönde ayrı bir vurgu olarak korunabilir.</p>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Seviye arka planı
 
-*Son kod doğrulaması: 2026-11-26 (Edit Mode'da Game view çekimleri; Play Mode ve gamepad denemesi yapılmadı).*
+*Son kod doğrulaması: 2026-12-12 (açık/koyu bilgisi: kod ve EditMode testi). Görünüm: 2026-11-26, Edit Mode'da Game view çekimleri; Play Mode ve gamepad denemesi yapılmadı.*
 
 ## Tasarım niyeti
 Yalnız süs. Oyun bilgisi taşımaz, kendi kendine hareket etmez, öne çıkmaz. Tasarım: [`../superpowers/specs/2026-11-26-level-backgrounds-design.md`](../superpowers/specs/2026-11-26-level-backgrounds-design.md).
@@ -14,6 +14,12 @@ Yalnız süs. Oyun bilgisi taşımaz, kendi kendine hareket etmez, öne çıkmaz
 |---|---|---|
 | `M_BackgroundHatch` | `BackgroundHatch.shader` | mavi zemin, yeşil çapraz tarama |
 | `M_BackgroundShapes` (şu an takılı) | `BackgroundShapes.shader` | kırık beyaz zemin, titrek şekiller, kare serpintileri, dama kümeleri |
+
+## Açık/koyu bilgisi
+
+`LevelBackdropStyle` (`Background/`, `LevelBackground` quad'ında durması gerekir) materyalin `_BaseColor` parlaklığından global `_BackdropDark` shader değerini yazar (0 açık, 1 koyu; eşik 0.5). Arka plan seçici materyali değiştirince yeniler. Bileşen yoksa, quad ya da renderer kapalıysa değer 0'dır (kameranın düz mavisi açık zemin). Bu değeri mercek kavanoz ve kelebek peri okuyacak ([`../peri-kavanoz-mercek-plani.md`](../peri-kavanoz-mercek-plani.md)).
+
+**Bileşen henüz hiçbir sahneye eklenmedi** (2026-12-12): `NewScene` ve `TestRooms` → `Main Camera/LevelBackground` → Add Component → `Level Backdrop Style`.
 
 ## Ayarlar
 

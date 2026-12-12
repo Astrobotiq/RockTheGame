@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peri ve kavanoz: v3 yönler</title>
+<style>
+  :root{--ink:#140C1C;--paper:#F1E6C7;--yel:#FCAE04}
+  *{box-sizing:border-box}
+  body{margin:0;background:#dcd8cf;color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;padding:18px 22px 60px}
+  h1{margin:0 0 2px;font-size:25px}
+  h2{margin:34px 0 6px;font-size:19px;border-bottom:3px solid var(--ink);padding-bottom:3px}
+  p{margin:4px 0;max-width:1000px}
+  canvas{display:block;border:3px solid var(--ink);background:#fff}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+  figure{margin:0}
+  figcaption{font-size:12.5px;margin-top:2px}
+  .bar{position:sticky;top:0;z-index:5;background:#dcd8cf;display:flex;gap:10px 20px;flex-wrap:wrap;padding:8px 0;align-items:center;border-bottom:2px solid var(--ink)}
+  label,select{font:inherit}
+  select{border:2px solid var(--ink);padding:3px}
+  .tech{border:3px solid var(--ink);background:var(--paper);padding:6px 12px;font-size:13.5px;max-width:1100px;margin-top:8px}
+  table{border-collapse:collapse;font-size:13.5px;background:var(--paper);margin-top:8px}
+  td,th{border:2px solid var(--ink);padding:4px 8px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<h1>Peri ve kavanoz: v3 yönler</h1>
+<p>Çözülecek üç sorun: peri <b>göz</b> gibi okunuyor, kavanoz <b>kare paket</b> gibi, oda 16'da (ortho 22, 24.5 px/birim) <b>küçücük</b>. Zeminler ve CRT burada <b>taklit</b>; Unity'de hiçbir şey değişmedi.</p>
+<p>Boy: bugün oda 6 kavanozu 1.6 × 2 birim, oda 16 perisi bunun 1x hâli (kanat dahil ~1 birim). Yeni yönler ~2.4 × 3 birim kavanoz, ~2 birim peri. Yalnız görsel büyür, collider ve toplama yarıçapı aynı kalır.</p>
+<div class="bar">
+  <label><input type="checkbox" id="cCrt" checked> <b>CRT taklidi</b></label>
+  <label><input type="checkbox" id="cSlow"> Ağır çekim</label>
+  <label><input type="checkbox" id="cSil"> Siyah silüet testi</label>
+  <label>Yeni yönlerin boyu <select id="sScale"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select></label>
+</div>
+
+<h2>Hepsi yan yana, gerçek ölçek (ortho 22, 1080p)</h2>
+<p>Her karede solda kavanoz, sağda serbest peri. Önce buraya bakıp "bu ne?" sorusuna cevap ver.</p>
+<div class="row" id="stripShapes"></div>
+<div class="row" id="stripHatch"></div>
+
+<div id="sections"></div>
+
+<h2>Karşılaştırma</h2>
+<table>
+<tr><th>Yön</th><th>Silüet</th><th>Zemine uyum</th><th>İş / risk</th></tr>
+<tr><td>K · Bugünkü 2×</td><td>Kare, göz</td><td>Yok</td><td>Yalnız ölçek; sorunun yarısını çözer</td></tr>
+<tr><td>A · Çıkartma Fanus</td><td>Güçlü (boyun + omuz)</td><td>Kontur tersler</td><td>Düşük / düşük</td></tr>
+<tr><td>B · Gece Penceresi</td><td>Güçlü (balon şişe)</td><td>Kendi zeminini açar</td><td>Orta / node ile karışma</td></tr>
+<tr><td>C · Ters Mercek</td><td>İyi (silindir kavanoz)</td><td>Zemini terslenmiş gösterir</td><td>Yüksek / desen hizası, GPU</td></tr>
+<tr><td>D · Fener Kafes</td><td>En güçlü (halka, kubbe, parmaklık)</td><td>Yok (kalın kontur)</td><td>Düşük / "kavanoz" fikri değişir</td></tr>
+</table>
+
+<script>
+'use strict';
+const INK='#140C1C',PAPER='#F1E6C7',RED='#FC1E00',YEL='#FCAE04',BLUE='#597DCE',TEAL='#289AA4',CREAM='#FFFBE0';
+const TAU=Math.PI*2;
+const BG={shapes:{base:'#F2EFE8',dark:false},hatch:{base:'#5270A6',dark:true}};
+const $=id=>document.getElementById(id);
+
+function rng(seed){return()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};}
+function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+function path(g,pts,close=true){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));if(close)g.closePath();}
+function disc(g,x,y,r,fill){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=fill;g.fill();}
+function ell(g,x,y,rx,ry,rot){g.beginPath();g.ellipse(x,y,rx,ry,rot,0,TAU);}
+function fs(g,fill,stroke,w){if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.lineJoin='round';g.stroke();}}
+function star4(g,x,y,r,fill,stroke,w){g.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8-Math.PI/2,q=i%2?r*0.3:r;g[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q);}g.closePath();fs(g,fill,stroke,w);}
+
+/* ---------- zemin (birim uzayında) ---------- */
+// inv: C yönünün merceği için terslenmiş hâl.
+function drawBg(g,kind,W,H,inv){
+  const r=rng(kind==='hatch'?77:31);
+  if(kind==='hatch'){
+    g.fillStyle=inv?PAPER:'#5270A6';g.fillRect(-W,-H,W*2,H*2);
+    g.strokeStyle=inv?'#30346D':'#77C888';g.globalAlpha=inv?0.55:0.25;g.lineWidth=0.15;
+    const L=W+H;
+    for(let d=-L;d<L;d+=0.5){
+      for(const s of[1,-1]){g.beginPath();g.moveTo(-W,s*(-W)+d+(r()-.5)*.15);g.lineTo(W,s*W+d+(r()-.5)*.15);g.stroke();}
+    }
+  }else{
+    g.fillStyle=inv?INK:'#F2EFE8';g.fillRect(-W,-H,W*2,H*2);
+    const cols=['#E55D40','#F57A8E','#1FB7B2','#FDD98A','#AD6A9C','#0A0A0A'];
+    g.globalAlpha=inv?0.8:0.35;
+    for(let x=-W;x<W;x+=4.2)for(let y=-H;y<H;y+=4.2){
+      const cx=x+r()*3,cy=y+r()*3,s=1.2+r()*2,t=Math.floor(r()*4),c=cols[Math.floor(r()*(inv?5:6))],full=r()<.25;
+      g.save();g.translate(cx,cy);g.rotate(r()*TAU);g.beginPath();
+      if(t===0)g.arc(0,0,s/2,0,TAU);else if(t===1)g.rect(-s*.38,-s*.38,s*.76,s*.76);else if(t===2)g.rect(-s/2,-s*.32,s,s*.64);
+      else{g.moveTo(-s*.45,s*.26);g.lineTo(s*.45,s*.26);g.lineTo(0,-s*.52);g.closePath();}
+      fs(g,full?c:null,full?null:c,0.1);g.restore();
+      for(let k=0;k<3;k++){g.fillStyle=cols[Math.floor(r()*5)];g.fillRect(x+r()*4,y+r()*4,.3,.3);}
+    }
+  }
+  g.globalAlpha=1;
+}
+
+/* ---------- oda öğeleri: node, platform, yeşil blok ---------- */
+function drawRoom(g,W,H){
+  const cols=['#EE7284','#04586C','#EEEAC7',TEAL,'#888C03',YEL,'#FF5104',CREAM,'#FFE600'];
+  const nx=W*0.42,ny=-H*0.30;
+  cols.forEach((c,i)=>disc(g,nx,ny,3.4-i*0.37,c));
+  const py=H/2-1.1;
+  g.fillStyle='#E9A261';g.fillRect(-W/2,py,W,1.2);g.fillStyle='#F45FB0';g.fillRect(-W/2,py,W,.42);
+  g.fillStyle=INK;for(let x=-W/2;x<W/2;x+=.45)g.fillRect(x,py+.42,.22,.12);
+  g.beginPath();g.roundRect(-W*0.47,py-1.5,3.2,1.5,.35);fs(g,'#5BEA33',INK,.1);
+}
+
+/* ---------- zincir ---------- */
+function chain(g,x1,y1,x2,y2,r){
+  g.strokeStyle=INK;g.lineWidth=0.09;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+  const len=Math.hypot(x2-x1,y2-y1),n=Math.floor(len/(r*2.7));
+  for(let i=1;i<n;i++){const t=i/n;g.beginPath();g.arc(x1+(x2-x1)*t,y1+(y2-y1)*t,r,0,TAU);fs(g,[RED,YEL,BLUE][i%3],INK,.07);}
+}
+
+/* ================= PERİLER (merkez 0,0; birim) ================= */
+// Kontrol: bugünkü shader'ın yaklaşığı (yatay kanat + halkalı çekirdek).
+function fairyOld(g,t){
+  const k=0.05; // 1 mockup birimi: kök 1x, görsel 2x, gövde 0.8
+  const flap=Math.floor(t*12)%2?0.4:1;
+  g.save();g.globalAlpha*=0.5;
+  for(let i=0;i<3;i++){const a=t*(0.15+i*.2)*(i===1?-1:1)+i;g.save();g.rotate(a);path(g,[[-.8-i*-.1,-.5],[.7,-.75],[.9,.4],[-.3,.8]]);fs(g,'rgba(255,205,130,.5)','rgba(255,80,130,.6)',.03);g.restore();}
+  g.restore();
+  for(const s of[-1,1]){ell(g,s*6*k,-2*k,5*k,Math.max(3*flap,.4)*k,-s*.5);fs(g,'rgba(210,240,255,.75)',INK,1.1*k);}
+  disc(g,0,0,4*k,CREAM);g.beginPath();g.arc(0,0,2.8*k,0,TAU);fs(g,null,YEL,k);g.beginPath();g.arc(0,0,4*k,0,TAU);fs(g,null,INK,1.6*k);
+  for(let j=0;j<3;j++){const a=t*2+j*2.1;star4(g,Math.cos(a)*11*k,-Math.sin(a)*9*k,2.6*k,'#fff',INK,.5*k);}
+}
+// A: dik damla gövde, yukarı açılan iki büyük kanat (V).
+function fairyV(g,t,dark){
+  const f=Math.sin(t*14)*0.22,out=dark?CREAM:INK;
+  for(const s of[-1,1]){
+    g.save();g.translate(s*.12,.05);g.rotate(s*(1.0+f));
+    g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-.42,-.35,-.34,-1.1,0,-1.08);g.bezierCurveTo(.34,-1.1,.42,-.35,0,0);
+    fs(g,dark?'#BFF3FF':TEAL,out,.12);g.restore();
+  }
+  g.beginPath();g.moveTo(0,-.2);g.bezierCurveTo(.42,.18,.44,.82,0,.82);g.bezierCurveTo(-.44,.82,-.42,.18,0,-.2);fs(g,YEL,out,.15);
+  disc(g,0,-.42,.3,YEL);g.beginPath();g.arc(0,-.42,.3,0,TAU);fs(g,null,out,.13);
+  disc(g,0,.5,.15,CREAM);
+}
+// B: minik insan silueti (baş + etek + bacak + değnek yıldızı).
+function fairyGirl(g,t,glow){
+  const f=Math.sin(t*12)*0.25,c=glow,edge=c===INK?CREAM:INK;
+  for(const s of[-1,1]){
+    g.save();g.translate(0,-.1);g.scale(s,1);g.rotate(-.25+f);
+    ell(g,.55,-.28,.55,.28,-.45);fs(g,'rgba(160,235,255,.9)',edge,.07);
+    ell(g,.4,.18,.34,.2,.45);fs(g,'rgba(160,235,255,.9)',edge,.07);g.restore();
+  }
+  g.strokeStyle=c;g.lineWidth=.15;g.lineCap='round';
+  g.beginPath();g.moveTo(-.12,.4);g.lineTo(-.2,.85);g.moveTo(.12,.4);g.lineTo(.3,.76);g.stroke();
+  path(g,[[0,-.3],[.4,.48],[-.4,.48]]);fs(g,c,edge,.07);
+  disc(g,0,-.5,.27,c);g.beginPath();g.arc(0,-.5,.27,0,TAU);fs(g,null,edge,.07);
+  const hx=.62,hy=-.42+Math.sin(t*5)*.1;
+  g.strokeStyle=c;g.lineWidth=.1;g.beginPath();g.moveTo(.15,-.05);g.lineTo(hx,hy);g.stroke();
+  star4(g,hx,hy,.28+Math.sin(t*8)*.05,YEL,edge,.05);
+}
+// C: dört kanatlı kelebek peri, dik ince gövde + anten. Gövde zemine zıt.
+function fairyMoth(g,t,dark){
+  const f=0.55+0.45*Math.abs(Math.sin(t*9)),edge=dark?CREAM:INK;
+  for(const s of[-1,1]){
+    g.save();g.scale(s*f,1);
+    g.beginPath();g.moveTo(.06,-.1);g.bezierCurveTo(.4,-1.05,1.15,-.9,1.0,-.35);g.bezierCurveTo(.9,0,.4,.02,.06,0);fs(g,RED,edge,.13);
+    g.beginPath();g.moveTo(.06,.05);g.bezierCurveTo(.65,.02,.85,.5,.55,.7);g.bezierCurveTo(.3,.82,.12,.45,.06,.15);fs(g,YEL,edge,.13);
+    g.restore();
+  }
+  ell(g,0,.05,.13,.52,0);fs(g,dark?CREAM:INK,dark?INK:null,.07);
+  g.strokeStyle=edge;g.lineWidth=.08;g.beginPath();g.moveTo(0,-.42);g.quadraticCurveTo(-.1,-.75,-.34,-.8);g.moveTo(0,-.42);g.quadraticCurveTo(.1,-.75,.34,-.8);g.stroke();
+}
+// D: kuyruklu yıldız perisi: beş kollu yumuşak yıldız + uzun kıvrık kuyruk + üstte küçük kanat.
+function fairyComet(g,t){
+  for(let i=7;i>=1;i--){const x=-i*.17,y=.12+Math.sin(t*6-i*.7)*.04*i+i*.07;disc(g,x,y,.27*(1-i/9)+.04,INK);disc(g,x,y,.19*(1-i/9),i%2?YEL:RED);}
+  const f=Math.sin(t*13)*.3;
+  for(const s of[-1,1]){g.save();g.translate(s*.2,-.3);g.rotate(s*(.7+f));ell(g,0,-.3,.17,.38,0);fs(g,'#BFF3FF',INK,.09);g.restore();}
+  g.save();g.rotate(Math.sin(t*3)*.25);g.beginPath();
+  for(let i=0;i<10;i++){const a=i*TAU/10-Math.PI/2,q=i%2?.3:.62;g[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}
+  g.closePath();fs(g,CREAM,INK,.17);disc(g,0,0,.17,YEL);g.restore();
+}
+// toplanabilirlik işareti: süzülme + yanıp sönen 4 kollu parıltılar (halka yok: node'larla karışmasın).
+function sparkles(g,t,dark,R){
+  for(let i=0;i<4;i++){const a=i*TAU/4+t*1.1,p=(t*1.3+i*.25)%1,s=Math.sin(p*Math.PI);
+    star4(g,Math.cos(a)*R,Math.sin(a)*R,.34*s,dark?CREAM:YEL,INK,.05);}
+}
+
+/* ================= KAVANOZLAR (ağız üstte, merkez 0,0) ================= */
+// Kontrol: bugünkü, oda 6 boyu (1.6 x 2).
+function jarOld(g,t){
+  const body=()=>{g.beginPath();g.roundRect(-.8,-.54,1.6,1.54,[.34,.34,.25,.25]);};
+  body();fs(g,'rgba(241,230,199,.35)',null);
+  g.save();body();g.clip();g.fillStyle='rgba(40,154,164,.55)';
+  for(let r=0,y=-.55;y<1;y+=.16,r++)for(let x=-.8+(r%2)*.08;x<.85;x+=.16){const d=Math.max(Math.abs(x)/.8,Math.abs(y-.23)/.77);disc(g,x,y,.01+.07*d*d,'rgba(40,154,164,.5)');}
+  g.restore();
+  g.save();g.translate(.06,.05);body();fs(g,null,'rgba(252,30,0,.85)',.1);g.restore();
+  g.save();g.translate(-.05,-.04);body();fs(g,null,TEAL,.1);g.restore();
+  g.beginPath();g.rect(-.58,-.82,1.16,.26);fs(g,YEL,INK,.08);
+}
+// Konturu zemine göre: dış halka zeminin zıddı, iç halka onun zıddı (çıkartma).
+function stickerStroke(g,dark){
+  g.lineJoin='round';
+  g.strokeStyle=dark?CREAM:INK;g.lineWidth=.44;g.stroke();
+  g.strokeStyle=dark?INK:CREAM;g.lineWidth=.18;g.stroke();
+}
+function jarBell(g){g.beginPath();g.moveTo(-.55,-1.05);g.lineTo(.55,-1.05);g.lineTo(.55,-.75);
+  g.bezierCurveTo(1.2,-.6,1.2,-.35,1.2,.1);g.lineTo(1.2,1.0);g.quadraticCurveTo(1.2,1.4,.8,1.4);g.lineTo(-.8,1.4);g.quadraticCurveTo(-1.2,1.4,-1.2,1.0);
+  g.lineTo(-1.2,.1);g.bezierCurveTo(-1.2,-.35,-1.2,-.6,-.55,-.75);g.closePath();}
+function jarA(g,t,dark){
+  jarBell(g);stickerStroke(g,dark);
+  fs(g,dark?'#DDF6F4':'#1F2A52',null);
+  g.save();jarBell(g);g.clip();
+  g.globalAlpha=.9;g.strokeStyle=dark?'#fff':'#8FE3F2';g.lineWidth=.16;g.lineCap='round';
+  g.beginPath();g.moveTo(-.92,-.15);g.lineTo(-.92,.9);g.stroke();g.beginPath();g.moveTo(.9,.95);g.lineTo(.9,1.05);g.stroke();
+  g.restore();
+  // mantar: ağızdan geniş, belirgin
+  g.beginPath();g.roundRect(-.78,-1.56,1.56,.52,.14);stickerStroke(g,dark);fs(g,YEL,null);
+  g.strokeStyle=INK;g.lineWidth=.07;for(const y of[-1.38,-1.22]){g.beginPath();g.moveTo(-.74,y);g.lineTo(.74,y);g.stroke();}
+}
+// B: yuvarlak göbekli iksir şişesi, uzun boyun, mantar. Zemin açar.
+function flask(g){g.beginPath();g.moveTo(-.34,-1.15);g.lineTo(.34,-1.15);g.lineTo(.34,-.62);
+  g.arc(0,.38,1.06,-Math.PI/2+.33,-Math.PI/2-.33+TAU);g.lineTo(-.34,-1.15);g.closePath();}
+function porthole(g,t,dark,env){
+  // zemin deseni silinir, kenarda desen itilir; leke düzensiz (node halkasıyla karışmasın)
+  const R=2.7,blob=(m)=>{g.beginPath();for(let i=0;i<=40;i++){const a=i/40*TAU,q=R*m*(1+.09*Math.sin(a*3+t*1.3)+.05*Math.sin(a*5-t*2));g[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}g.closePath();};
+  g.save();blob(1.22);g.clip();g.scale(1.14,1.14);env.paint(g,env.bg);g.restore(); // itilmiş desen
+  blob(1);fs(g,dark?'#F6EFD6':'#1B1F4A',null);
+  const r=rng(5);for(let i=0;i<7;i++){const a=r()*TAU,q=1.45+r()*.85,p=Math.sin((t*.8+r())*Math.PI);star4(g,Math.cos(a)*q,Math.sin(a)*q,.2*Math.abs(p),dark?'#30346D':CREAM);}
+}
+function jarB(g,t,dark){
+  flask(g);fs(g,dark?'rgba(89,125,206,.28)':'rgba(190,240,255,.2)',dark?INK:CREAM,.22);
+  g.strokeStyle=dark?'#fff':CREAM;g.lineWidth=.14;g.lineCap='round';g.beginPath();g.arc(0,.38,.8,Math.PI*.8,Math.PI*1.2);g.stroke();
+  path(g,[[-.54,-1.6],[.54,-1.6],[.4,-1.08],[-.4,-1.08]]);fs(g,'#B96E54',INK,.12);
+  g.beginPath();g.rect(-.46,-1.13,.92,.18);fs(g,YEL,INK,.08);
+}
+// C: omuzlu reçel kavanozu; içi zeminin terslenmiş + büyütülmüş hâli.
+function jarCyl(g){g.beginPath();g.moveTo(-.72,-1.0);g.lineTo(.72,-1.0);g.lineTo(.72,-.8);g.quadraticCurveTo(1.15,-.65,1.15,-.25);
+  g.lineTo(1.15,1.1);g.quadraticCurveTo(1.15,1.45,.8,1.45);g.lineTo(-.8,1.45);g.quadraticCurveTo(-1.15,1.45,-1.15,1.1);
+  g.lineTo(-1.15,-.25);g.quadraticCurveTo(-1.15,-.65,-.72,-.8);g.closePath();}
+// C2/C3 mercek içi: zemin deseninin ~3x büyütülmüş, tam güçte ters hâli. Kavanoz yürüdükçe desen ters yöne kayar.
+function lensPattern(g,t,dark,env){
+  g.fillStyle=dark?PAPER:INK;g.fillRect(-1.3,-1.6,2.6,3.2);
+  const T=1.9,wrap=v=>((v%T)+T)%T,ox=wrap(-env.x*1.6),oy=wrap(-env.y*1.6+t*.12);
+  if(dark){ // Tarama: iri çapraz çizgi
+    g.strokeStyle='#30346D';g.lineWidth=.24;g.globalAlpha=.75;
+    for(let d=-6;d<=6;d+=T/2){g.beginPath();g.moveTo(-1.6,-1.6+d+oy-ox);g.lineTo(1.6,1.6+d+oy-ox);g.moveTo(-1.6,1.6+d+oy+ox-T);g.lineTo(1.6,-1.6+d+oy+ox-T);g.stroke();}
+  }else{ // Şekiller: iri daire, üçgen, kare
+    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+      const x=i*T+ox+(j&1)*T/2,y=j*T+oy,k=((i+j*2)%3+3)%3;
+      g.beginPath();
+      if(k===0)g.arc(x,y,.55,0,TAU);else if(k===1){g.moveTo(x-.65,y+.45);g.lineTo(x+.65,y+.45);g.lineTo(x,y-.65);g.closePath();}else g.rect(x-.45,y-.45,.9,.9);
+      fs(g,null,['#1FB7B2','#F57A8E','#FDD98A'][k],.22);
+    }
+  }
+  g.globalAlpha=1;
+}
+function jarC(g,t,dark,env,lens){
+  jarCyl(g);g.strokeStyle=dark?CREAM:INK;g.lineWidth=.42;g.lineJoin='round';g.stroke();
+  g.save();jarCyl(g);g.clip();
+  if(lens){lensPattern(g,t,dark,env);}
+  else{g.scale(1.5,1.5);g.translate(-env.x/3,-env.y/3);env.paint(g,env.inv);}
+  g.restore();
+  if(lens===2){ // kalın cam: kenarda kırılma bandı (zeminin kendi rengi), kırmızı/teal kayma, iki sert parlama
+    g.save();jarCyl(g);g.clip();
+    jarCyl(g);g.strokeStyle=dark?'#5270A6':'#F2EFE8';g.lineWidth=.62;g.stroke();
+    g.save();g.translate(.09,.05);jarCyl(g);g.strokeStyle=RED;g.lineWidth=.38;g.stroke();g.restore();
+    g.save();g.translate(-.09,-.05);jarCyl(g);g.strokeStyle=TEAL;g.lineWidth=.38;g.stroke();g.restore();
+    g.strokeStyle='#fff';g.lineCap='round';g.lineWidth=.2;
+    g.beginPath();g.moveTo(-.7,-.35);g.quadraticCurveTo(-.9,.1,-.84,.65);g.stroke();
+    g.beginPath();g.moveTo(.62,1.12);g.lineTo(.84,.9);g.stroke();
+    g.restore();
+  }
+  g.save();jarCyl(g);g.clip();g.fillStyle='rgba(255,255,255,.3)';path(g,[[-1.1,-.6],[-.55,-.8],[-.75,1.4],[-1.1,1.4]]);g.fill();g.restore();
+  jarCyl(g);fs(g,null,dark?INK:CREAM,.12);
+  g.beginPath();g.roundRect(-.96,-1.48,1.92,.5,.1);fs(g,RED,INK,.13);
+  g.fillStyle=CREAM;for(let x=-.8;x<.8;x+=.34)g.fillRect(x,-1.38,.16,.16);
+}
+// D: fener kafes: halka kulp, kubbe, parmaklıklar, geniş taban. "İçinde bir şey hapis" silüeti.
+function cage(g,t,front){
+  const bars=()=>{g.beginPath();for(const x of[-.92,-.31,.31,.92]){g.moveTo(x,1.15);g.lineTo(x,-.1);g.quadraticCurveTo(x,-.95,0,-1.08);}};
+  if(!front){
+    g.beginPath();g.arc(0,-1.45,.3,0,TAU);fs(g,null,INK,.32);fs(g,null,YEL,.13);
+    g.beginPath();g.moveTo(-.98,1.15);g.lineTo(-.98,-.05);g.bezierCurveTo(-.98,-1.45,.98,-1.45,.98,-.05);g.lineTo(.98,1.15);g.closePath();
+    fs(g,'rgba(48,52,109,.82)',null);
+    return;
+  }
+  g.lineCap='round';bars();g.strokeStyle=INK;g.lineWidth=.27;g.stroke();bars();g.strokeStyle=YEL;g.lineWidth=.11;g.stroke();
+  g.beginPath();g.roundRect(-1.3,1.12,2.6,.42,.12);fs(g,YEL,INK,.14);
+  g.beginPath();g.roundRect(-.42,-1.2,.84,.3,.08);fs(g,YEL,INK,.1);
+  disc(g,0,1.72,.16,RED);g.beginPath();g.arc(0,1.72,.16,0,TAU);fs(g,null,INK,.07);
+}
+
+/* ================= YÖNLER ================= */
+const DIRS=[
+ {id:'K',name:'K · Bugünkü tasarım, 2× (kontrol)',old:true,
+  text:'Karşılaştırma için bugünkü görselin yaklaşığı. Büyüyünce görünür oluyor ama peri hâlâ göz, kavanoz hâlâ kare.',
+  tech:'Yalnız görsel çocuğun ölçeği değişir.',top:-.82,
+  jar(g,t,d,env){jarOld(g,t);g.save();g.translate(0,.2);fairyOld(g,t);g.restore();},
+  free(g,t){fairyOld(g,t);}},
+ {id:'A',name:'A · Çıkartma Fanus',
+  text:'Geniş gövde, dar boyun, taşan mantar: silüetten "kavanoz". Peri dik duran: baş + damla gövde + yana açılan iki kanat. Uyum: açık zeminde koyu kontur + koyu cam + sarı peri; mavide hepsi tersine döner (kâğıt kontur, açık cam).',
+  tech:'Unity: kavanoz zaten SDF shader (FairyJarGlass); kontur iki mesafe bandı. Zemin değiştirici (RoomBackground) global <code>_BgLuma</code> yazar, shader iki renk takımı arasında seçer. Maliyet yok denecek kadar az. Risk: oda içinde zemin hem açık hem koyu olursa tek değer yetmez (bugün öyle bir zemin yok).',
+  top:-1.56,
+  jar(g,t,d){jarA(g,t,d);g.save();g.translate(0,.38+Math.sin(t*2.4)*.1);g.scale(.82,.82);fairyV(g,t,false);g.restore();},
+  free(g,t,d){sparkles(g,t,d,1.35);fairyV(g,t,d);}},
+ {id:'B',name:'B · Gece Penceresi',
+  text:'Kavanoz ve peri kendi çevresindeki desenden temiz bir leke açar: açık zeminde gece lekesi, mavide kâğıt lekesi. Desen kenarda itilir. Şişe yuvarlak göbekli, peri minik bir insan silueti.',
+  tech:'Unity: <code>LevelBackground.cginc</code>\'ye global <code>_FocusPoints[8]</code> (xy konum, z yarıçap); fragment içeride deseni susturur, kenarda dünya koordinatını dışa iter. İki zemin shader\'ı da değişir; küçük bir C# kayıt bileşeni gerekir. Piksel başı 8 mesafe hesabı, ucuz. Risk: yuvarlak leke node halkasıyla karışabilir; arka plana "oyun bilgisi taşımaz" kuralı (background.md) değişir.',
+  top:-1.6,
+  under(g,t,d,env){porthole(g,t,d,env);},
+  jar(g,t,d){jarB(g,t,d);g.save();g.translate(-.05,.45+Math.sin(t*2.2)*.12);g.scale(.88,.88);fairyGirl(g,t,d?INK:CREAM);g.restore();},
+  free(g,t,d){g.save();g.scale(1.2,1.2);fairyGirl(g,t,d?INK:CREAM);g.restore();sparkles(g,t,d,1.5);},
+  freeUnder(g,t,d,env){g.save();g.scale(.72,.72);porthole(g,t,d,env);g.restore();}},
+ {id:'C',name:'C · Ters Mercek',
+  text:'Camın içi arkadaki zeminin terslenmiş ve büyütülmüş hâli: açık zeminde içi gece, mavide içi kâğıt. Kavanoz sallandıkça içindeki desen kayar, "cam" hissi verir. Peri dört kanatlı kelebek.',
+  tech:'Unity: 2D Renderer\'da ekran kopyası yerine desen kavanoz shader\'ında yeniden hesaplanır (zemin fonksiyonları .cginc\'ye taşınır, dünya koordinatı ölçeklenir, renkler terslenir). Alan küçük olsa da Şekiller döngüsü pahalı; her zemin stili için ayrı varyant ister. Risk: en çok iş, CRT altında iç desen gürültüye dönebilir.',
+  top:-1.48,
+  jar(g,t,d,env){jarC(g,t,d,env);g.save();g.translate(0,.32+Math.sin(t*2.6)*.12);g.scale(.84,.84);fairyMoth(g,t,!d);g.restore();},
+  free(g,t,d){sparkles(g,t,d,1.35);fairyMoth(g,t,d);}},
+ {id:'C2',name:'C2 · Mercek, iri desen',
+  text:'Seçilen yön C. Tek fark: camın içindeki ters desen iri ve tam güçte (Şekiller’de gece içinde büyük daire, üçgen, kare; Tarama’da kâğıt içinde kalın çapraz çizgi). Küçük boyda da "camın içi başka" okunur.',
+  tech:'Unity: kavanoz shader’ı deseni dünya koordinatını büyüterek kendisi çizer (basit sabit desen, zemin döngüsünü kopyalamaz). C’den ucuz; risk: kelebekle iç desen karışabilir.',
+  top:-1.48,
+  jar(g,t,d,env){jarC(g,t,d,env,1);g.save();g.translate(0,.32+Math.sin(t*2.6)*.12);g.scale(.84,.84);fairyMoth(g,t,!d);g.restore();},
+  free(g,t,d){sparkles(g,t,d,1.35);fairyMoth(g,t,d);}},
+ {id:'C3',name:'C3 · Mercek, kalın cam',
+  text:'C2 + kenarda kalın kırılma bandı: zeminin kendi rengi camın kenarında bükülmüş görünür, kırmızı ve teal ayrışır, iki sert parlama. "Cam" hissini desenden bağımsız verir.',
+  tech:'Unity: C2’ye ek olarak SDF mesafesine bağlı iki bant ve parlama. Maliyet çok küçük. Risk: ortho 22’de renk ayrışması bugünkü "baskı hatası" hissine yaklaşabilir.',
+  top:-1.48,
+  jar(g,t,d,env){jarC(g,t,d,env,2);g.save();g.translate(0,.32+Math.sin(t*2.6)*.12);g.scale(.84,.84);fairyMoth(g,t,!d);g.restore();},
+  free(g,t,d){sparkles(g,t,d,1.35);fairyMoth(g,t,d);}},
+ {id:'D',name:'D · Fener Kafes',
+  text:'Cam yerine kafes: kulp halkası, kubbe, dört parmaklık, geniş taban, püskül. Siyah silüette bile ne olduğu belli: "içinde bir şey hapis, kır". Peri kuyruklu yıldız; kanatlar küçük, gövde yıldız.',
+  tech:'Unity: sprite ya da basit SDF; zemin bilgisi gerekmez, kalın mürekkep + koyu iç iki zeminde de çalışır. Kırılma parçaları parmaklık çubukları olur (mevcut cam kırığı efekti değişir). Risk: GDD\'deki "cam kavanoz" fikri değişir; "dash ile içinden geçilir" kafeste daha az doğal.',
+  top:-1.75,
+  jar(g,t){cage(g,t,false);g.save();g.translate(.15+Math.sin(t*1.9)*.15,.2+Math.sin(t*2.7)*.18);g.scale(.8,.8);fairyComet(g,t);g.restore();cage(g,t,true);},
+  free(g,t,d){sparkles(g,t,d,1.3);g.translate(.2,0);fairyComet(g,t);}}
+];
+
+/* ================= SAHNE ================= */
+const views=[];
+function addView(parent,o){
+  const fig=document.createElement('figure');
+  const c=mk(o.w,o.h);fig.appendChild(c);
+  if(o.cap){const f=document.createElement('figcaption');f.textContent=o.cap;fig.appendChild(f);}
+  parent.appendChild(fig);
+  const v=Object.assign({c,visible:false},o);
+  views.push(v);io.observe(c);c._v=v;
+  return v;
+}
+const io=new IntersectionObserver(es=>es.forEach(e=>e.target._v.visible=e.isIntersecting),{rootMargin:'100px'});
+
+function render(v,t){
+  const crt=$('cCrt').checked&&!v.close,sil=$('cSil').checked;
+  const k=crt?3:1,w=Math.round(v.w/k),h=Math.round(v.h/k),ppu=v.ppu/k;
+  const buf=v.buf&&v.buf.width===w?v.buf:(v.buf=mk(w,h));
+  const g=buf.getContext('2d'),d=BG[v.bg].dark,W=v.w/v.ppu,H=v.h/v.ppu,D=v.dir;
+  const world=()=>g.setTransform(ppu,0,0,ppu,w/2,h/2);
+  world();
+  // zemin önbelleği: normal ve ters
+  const key=w+'x'+h;
+  if(v.key!==key){v.key=key;v.layers=[false,true].map(inv=>{const c=mk(w,h),x=c.getContext('2d');x.setTransform(ppu,0,0,ppu,w/2,h/2);drawBg(x,v.bg,W,H,inv);return c;});}
+  g.setTransform(1,0,0,1,0,0);g.drawImage(v.layers[0],0,0);world();
+  const scale=D.old?1:+$('sScale').value;
+  // env.paint: önbellekteki zemini bulunulan nesnenin yerel uzayına, dünyaya hizalı çizer.
+  const env=(x,y)=>({x,y,bg:v.layers[0],inv:v.layers[1],paint(ctx,img){ctx.save();ctx.translate(-x,-y);ctx.scale(1/scale,1/scale);ctx.drawImage(img,-W/2,-H/2,W,H);ctx.restore();}});
+  const put=(x,y,fn)=>{g.save();g.translate(x,y);g.scale(scale,scale);fn();g.restore();};
+  let jx,jy,fx,fy;
+  if(v.close){jx=-1.7;jy=.5;fx=2.2;fy=.3;}
+  else if(v.strip){jx=-1.9;jy=.6;fx=2.3;fy=.6;}
+  else{jx=-W*.17;jy=.1;fx=W*.25;fy=H*.14;}
+  const sway=Math.sin(t*1.3)*.25;jx+=sway;
+  const bob=Math.sin(t*2.8)*.22;
+  if(!v.strip&&!v.close)drawRoom(g,W,H);
+  if(D.under)put(jx,jy,()=>D.under(g,t,d,env(jx,jy)));
+  if(D.freeUnder)put(fx,fy+bob,()=>D.freeUnder(g,t,d,env(fx,fy+bob)));
+  chain(g,jx-sway,-H/2-.5,jx,jy+D.top*scale,v.old?.13:.17);
+  put(jx,jy,()=>D.jar(g,t,d,env(jx,jy)));
+  put(fx,fy+bob,()=>D.free(g,t,d,env(fx,fy+bob)));
+
+  if(sil){ // nesneleri tek renkte göster: ayrı katman
+    const o=v.sil&&v.sil.width===w?v.sil:(v.sil=mk(w,h)),s=o.getContext('2d');
+    s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,w,h);s.setTransform(ppu,0,0,ppu,w/2,h/2);
+    for(const [x,y,fn] of[[jx,jy,D.jar],[fx,fy+bob,D.free]]){s.save();s.translate(x,y);s.scale(scale,scale);
+      fn(s,t,d,{x,y,bg:v.layers[0],inv:v.layers[1],paint(){}});s.restore();}
+    s.setTransform(1,0,0,1,0,0);s.globalCompositeOperation='source-in';s.fillStyle='#000';s.fillRect(0,0,w,h);s.globalCompositeOperation='source-over';
+    g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(o,0,0);
+  }
+  const out=v.c.getContext('2d');
+  out.imageSmoothingEnabled=false;out.drawImage(buf,0,0,v.w,v.h);
+  if(crt){out.fillStyle='rgba(0,0,0,.13)';for(let y=2;y<v.h;y+=3)out.fillRect(0,y,v.w,1);}
+}
+
+/* ---------- sayfa ---------- */
+for(const [id,bg] of[['stripShapes','shapes'],['stripHatch','hatch']])
+  for(const D of DIRS)addView($(id),{w:230,h:150,ppu:24.5,bg,dir:D,strip:true,cap:D.id==='K'?'K · bugünkü 2×':D.name});
+for(const D of DIRS){
+  const s=document.createElement('section');
+  s.innerHTML=`<h2>${D.name}</h2><p>${D.text}</p><div class="row"></div><div class="row"></div><div class="tech">${D.tech}</div>`;
+  $('sections').appendChild(s);
+  const [r1,r2]=s.querySelectorAll('.row');
+  addView(r1,{w:380,h:270,ppu:48,bg:'shapes',dir:D,close:true,cap:'Yakın plan, Şekiller (CRT\'siz)'});
+  addView(r1,{w:380,h:270,ppu:48,bg:'hatch',dir:D,close:true,cap:'Yakın plan, Tarama (CRT\'siz)'});
+  addView(r1,{w:367,h:270,ppu:24.5,bg:'shapes',dir:D,cap:'Ortho 22, birebir piksel'});
+  addView(r1,{w:367,h:270,ppu:24.5,bg:'hatch',dir:D,cap:'Ortho 22, birebir piksel'});
+  addView(r2,{w:580,h:440,ppu:45,bg:'shapes',dir:D,cap:'Ortho 12, birebir piksel'});
+  addView(r2,{w:580,h:440,ppu:45,bg:'hatch',dir:D,cap:'Ortho 12, birebir piksel'});
+}
+let T=0,last=performance.now();
+function frame(now){
+  T+=Math.min(now-last,100)/1000*($('cSlow').checked?.25:1);last=now;
+  for(const v of views)if(v.visible)render(v,T);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

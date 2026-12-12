@@ -16,6 +16,11 @@ namespace New_Scripts.Player
         private readonly Collider2D[] colliders = new Collider2D[10];
         private static readonly ProfilerMarker detectionProfilerMarker = new ProfilerMarker("NodeDetection");
         
+        // Assisted modun her adımda çalışan araması için (docs/otomatik-nisan-plani.md).
+        private readonly Vector2[] autoPositions = new Vector2[10];
+        private readonly Transform[] autoNodes = new Transform[10];
+        private readonly RaycastHit2D[] autoObstacleHits = new RaycastHit2D[1];
+
         private ContactFilter2D nodeContactFilter;
         private ContactFilter2D obstacleContactFilter;
 
@@ -84,6 +89,43 @@ namespace New_Scripts.Player
 
             detectionProfilerMarker.End();
             return nodeFound;
+        }
+
+        /// <summary>
+        /// Assisted mod: menzildeki, arada engel olmayan node'lardan <see cref="AutoNodeTargeting"/> seçimi.
+        /// <paramref name="heldPoint"/> (öbür kolun tuttuğu node) atlanır; başka aday yoksa ona düşülür.
+        /// </summary>
+        public bool TryFindAutoNode(Vector2 origin, Vector2 velocity, Vector2? heldPoint, float heldRadius,
+            Transform current, float velocityBias, float switchRatio, out Vector2 position, out Transform node)
+        {
+            detectionProfilerMarker.Begin();
+
+            int hitCount = Physics2D.OverlapCircle(origin, detectionRadius, nodeContactFilter, colliders);
+            int count = 0;
+            int currentIndex = -1;
+            for (int i = 0; i < hitCount; i++)
+            {
+                Vector2 nodePos = colliders[i].transform.position;
+                Vector2 toNode = nodePos - origin;
+                if (Physics2D.Raycast(origin, toNode.normalized, obstacleContactFilter, autoObstacleHits, toNode.magnitude) > 0)
+                    continue;
+
+                if (colliders[i].transform == current) currentIndex = count;
+                autoPositions[count] = nodePos;
+                autoNodes[count] = colliders[i].transform;
+                count++;
+            }
+
+            int pick = AutoNodeTargeting.Pick(origin, velocity, autoPositions, count, currentIndex, heldPoint,
+                heldRadius, velocityBias, switchRatio);
+            if (pick < 0 && heldPoint.HasValue)
+                pick = AutoNodeTargeting.Pick(origin, velocity, autoPositions, count, currentIndex, null, 0f,
+                    velocityBias, switchRatio);
+
+            position = pick >= 0 ? autoPositions[pick] : Vector2.zero;
+            node = pick >= 0 ? autoNodes[pick] : null;
+            detectionProfilerMarker.End();
+            return pick >= 0;
         }
     }
 }

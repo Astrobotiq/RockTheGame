@@ -226,6 +226,12 @@ namespace New_Scripts.Player
         [Header("Core Systems")]
         public float HitStopDuration = 0.15f;
         public float NodeCoincidenceThreshold = 0.5f;
+
+        [Header("Assisted Aim")]
+        [Tooltip("Assisted modda gidiş yönündeki node'un uzaklığı bu oranda kısa sayılır (0 = yalnızca en yakın).")]
+        [Range(0f, 0.9f)] public float AutoAimVelocityBias = 0.25f;
+        [Tooltip("Assisted modda seçili hedef, yeni aday ancak puanının bu katının altına inerse değişir (1 = histerezis yok).")]
+        [Range(0.1f, 1f)] public float AutoAimSwitchRatio = 0.8f;
         
         [Header("Advanced Jump Physics")]
         

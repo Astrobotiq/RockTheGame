@@ -35,6 +35,9 @@ namespace RockTheGame.Tests.PlayMode
         // (açık halini AirEntryRulesTests.H1_ShortHopEnabled_ReleasedIsLower ölçer), sonunda asset'in değeri geri yüklenir.
         private bool _shortHopEnabled;
 
+        // Kurallar normal modda sınanır; geliştiricinin kayıtlı nişan modu test sonunda geri yazılır.
+        private NodeAimMode _aimMode;
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {
@@ -58,6 +61,8 @@ namespace RockTheGame.Tests.PlayMode
             Player.Stats.ShortHopEnabled = false;
             // Sallanma vitesi (SV): testler varsayılan vites 4'te koşar; vites testleri kendi kurar, TearDown geri alır.
             SwingGear.Reset();
+            _aimMode = GameplaySettingsSO.Instance.NodeAimMode;
+            GameplaySettingsSO.Instance.NodeAimMode = NodeAimMode.Classic;
 
             yield return WaitForHitStopEnd();
             yield return ResetPlayerAt(Origin);
@@ -67,6 +72,7 @@ namespace RockTheGame.Tests.PlayMode
         public IEnumerator TearDown()
         {
             Player.Stats.ShortHopEnabled = _shortHopEnabled;
+            GameplaySettingsSO.Instance.NodeAimMode = _aimMode;
             SwingGear.Reset();
             Input.Clear();
             foreach (var go in _spawned)

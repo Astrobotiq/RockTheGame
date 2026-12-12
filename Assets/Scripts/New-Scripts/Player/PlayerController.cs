@@ -103,12 +103,12 @@ namespace New_Scripts.Player
         public Vector2? LeftAnchor
         {
             get => _leftAnchor;
-            set { _leftAnchor = value; LeftAnchorNode = null; _leftAnchorDelta = Vector2.zero; _leftSimulatedVelocity = Vector2.zero; }
+            set { _leftAnchor = value; LeftAnchorNode = null; _leftAnchorDelta = Vector2.zero; _leftSimulatedVelocity = Vector2.zero; RefreshAutoTarget(); }
         }
         public Vector2? RightAnchor
         {
             get => _rightAnchor;
-            set { _rightAnchor = value; RightAnchorNode = null; _rightAnchorDelta = Vector2.zero; _rightSimulatedVelocity = Vector2.zero; }
+            set { _rightAnchor = value; RightAnchorNode = null; _rightAnchorDelta = Vector2.zero; _rightSimulatedVelocity = Vector2.zero; RefreshAutoTarget(); }
         }
         /// <summary>Anchor'ın izlediği node; sabit anchor'da null.</summary>
         public Transform LeftAnchorNode { get; private set; }
@@ -265,6 +265,7 @@ namespace New_Scripts.Player
             _gravityTracker.Refresh();
             RefreshMovingAnchors();
             ReleaseUngrabbableNodes();
+            RefreshAutoTarget();
             CurrentState?.FixedUpdateState();
 
             // 2. FSM'in hesapladığı teorik hızı bir delta mesafeye çevirip handler'a veriyoruz.
@@ -296,6 +297,65 @@ namespace New_Scripts.Player
             return nodeDetector.TryFindBestNode(direction, PlayerRigidbody.position, out hitPoint, out node);
         }
 
+        // --- Assisted nişan (docs/otomatik-nisan-plani.md) ---
+
+        /// <summary>Oyuncu assisted modu seçti mi.</summary>
+        public bool IsAssistedAim => GameplaySettingsSO.Instance.NodeAimMode == NodeAimMode.Auto;
+
+        /// <summary>
+        /// Assisted modda boştaki kolun tutunacağı nokta; normal modda, iki kol bağlıyken ya da aday yokken null.
+        /// Fizik adımında ve anchor değişince hesaplanır; işaret de atış da bu değeri okur.
+        /// </summary>
+        public Vector2? AutoTarget { get; private set; }
+        public Transform AutoTargetNode { get; private set; }
+
+        /// <summary>K2: assisted modda eğik sağ stick, sağ kola normal moddaki gibi nişan aldırır.</summary>
+        public static bool IsAimOverride(Vector2 rightStick) =>
+            rightStick.sqrMagnitude > DashDirection.DeadZone * DashDirection.DeadZone;
+
+        private void RefreshAutoTarget()
+        {
+            if (nodeDetector == null || !IsAssistedAim || (_leftAnchor.HasValue && _rightAnchor.HasValue))
+            {
+                ClearAutoTarget();
+                return;
+            }
+
+            if (nodeDetector.TryFindAutoNode(PlayerRigidbody.position, Velocity, _leftAnchor ?? _rightAnchor,
+                    Stats.NodeCoincidenceThreshold, AutoTargetNode, Stats.AutoAimVelocityBias,
+                    Stats.AutoAimSwitchRatio, out Vector2 position, out Transform node))
+            {
+                AutoTarget = position;
+                AutoTargetNode = node;
+            }
+            else
+            {
+                ClearAutoTarget();
+            }
+        }
+
+        private void ClearAutoTarget()
+        {
+            AutoTarget = null;
+            AutoTargetNode = null;
+        }
+
+        /// <summary>
+        /// Bir kolun atışı hangi node'u bulur: normal modda (ve assisted'da eğik sağ stickle sağ kolda) stick yönündeki,
+        /// yoksa <see cref="AutoTarget"/>.
+        /// </summary>
+        public bool TryCastGrapple(ActiveArm arm, Vector2 stick, out Vector2 hitPoint, out Transform node)
+        {
+            if (!IsAssistedAim || (arm == ActiveArm.Right && IsAimOverride(stick)))
+                return TryCastGrapple(stick, out hitPoint, out node);
+
+            hitPoint = AutoTarget ?? Vector2.zero;
+            node = AutoTargetNode;
+            // Hedef son adımdan kalma olabilir: kapanan çiçek ya da uyutulan oda bu arada tutulamaz olmuş olabilir.
+            return node != null && node.gameObject.activeInHierarchy
+                   && node.GetComponent<Collider2D>() is { enabled: true };
+        }
+
         /// <summary>Kanca atışının sonucu (<see cref="CastArm"/>).</summary>
         public enum ArmCastResult
         {
@@ -310,12 +370,12 @@ namespace New_Scripts.Player
         }
 
         /// <summary>
-        /// Kolu stick yönündeki node'a atar. Öbür kolun node'una denk gelirse ve hak varsa sapan; hak yoksa ya da
+        /// Kolu hedefindeki node'a atar (<see cref="TryCastGrapple(ActiveArm, Vector2, out Vector2, out Transform)"/>). Öbür kolun node'una denk gelirse ve hak varsa sapan; hak yoksa ya da
         /// başka node'sa çift kanca (L4).
         /// </summary>
         public ArmCastResult CastArm(ActiveArm arm, Vector2 aimStick)
         {
-            if (!TryCastGrapple(aimStick, out Vector2 hitPoint, out Transform node)) return ArmCastResult.Miss;
+            if (!TryCastGrapple(arm, aimStick, out Vector2 hitPoint, out Transform node)) return ArmCastResult.Miss;
 
             Vector2? other = arm == ActiveArm.Left ? RightAnchor : LeftAnchor;
             ArmCastResult result = ArmCastResult.Single;
@@ -599,6 +659,7 @@ namespace New_Scripts.Player
             Velocity = Vector2.zero;
             LeftAnchor = null;
             RightAnchor = null;
+            ClearAutoTarget();
             ResetDash();
             ResetSlingshot();
             RefillWallStamina();

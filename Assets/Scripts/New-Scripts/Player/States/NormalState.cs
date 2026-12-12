@@ -255,7 +255,7 @@ namespace New_Scripts.Player.States
         private void CheckGroundGrappleInput()
         {
             if (_tethered || !_context.Input.IsRightTriggerHeld || _context.RightAnchor.HasValue) return;
-            if (_context.TryCastGrapple(_context.Input.RightStick, out Vector2 hitPoint, out Transform node))
+            if (_context.TryCastGrapple(ActiveArm.Right, _context.Input.RightStick, out Vector2 hitPoint, out Transform node))
             {
                 _context.AttachAnchor(ActiveArm.Right, hitPoint, node);
                 _tethered = true;

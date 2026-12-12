@@ -266,6 +266,7 @@ namespace New_Scripts.Player
             RefreshMovingAnchors();
             ReleaseUngrabbableNodes();
             RefreshAutoTarget();
+            TickAutoAimLock();
             CurrentState?.FixedUpdateState();
 
             // 2. FSM'in hesapladığı teorik hızı bir delta mesafeye çevirip handler'a veriyoruz.
@@ -332,6 +333,17 @@ namespace New_Scripts.Player
             {
                 ClearAutoTarget();
             }
+        }
+
+        private Transform _lockedNode;
+
+        // Hedef yeni bir node'a geçince hafif tık. Yalnızca fizik adımında: histerezisle birlikte sık çalmaz.
+        private void TickAutoAimLock()
+        {
+            if (AutoTargetNode == _lockedNode) return;
+            _lockedNode = AutoTargetNode;
+            if (_lockedNode != null && vibrationSettings != null && HapticManager.Instance != null)
+                HapticManager.Instance.Vibrate(vibrationSettings.AutoAimLock);
         }
 
         private void ClearAutoTarget()

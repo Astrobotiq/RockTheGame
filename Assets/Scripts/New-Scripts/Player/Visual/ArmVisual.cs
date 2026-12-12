@@ -435,6 +435,7 @@ namespace New_Scripts.Player.Visual
                 Anchor = left ? player.LeftAnchor : player.RightAnchor,
                 AnchorNode = left ? player.LeftAnchorNode : player.RightAnchorNode,
                 AimDirection = armController.AimDirection,
+                HintTarget = ReadHint(left),
                 Velocity = player.Velocity,
                 IsGrounded = player.IsGrounded,
                 WallDirection = player.PhysicsHandler.ClingingWallDirection,
@@ -447,6 +448,15 @@ namespace New_Scripts.Player.Visual
                 RopeLength = player.ArmRopeLength(arm) ?? 0f,
                 SpringStiffness = player.Stats.DualSpringStiffness,
             };
+        }
+
+        /// <summary>Bu kol şimdi atılsa assisted hedefe gidecekse o nokta (docs/otomatik-nisan-plani.md §4a).</summary>
+        private Vector2? ReadHint(bool left)
+        {
+            if ((left ? player.LeftAnchor : player.RightAnchor).HasValue) return null;
+            // Yerde sol tetik atmaz; eğik sağ stickte sağ kol zaten stick yönüne bakar.
+            if (left ? player.IsInNormalGround : PlayerController.IsAimOverride(player.Input.RightStick)) return null;
+            return player.AutoTarget;
         }
 
         private void Draw(in ArmPose pose, float dt)
@@ -532,6 +542,11 @@ namespace New_Scripts.Player.Visual
                     target.y = Mathf.Max(target.y, shoulder.y - settings.IdleDrop);
                 }
                 if (gravity < 0f) target.y = 2f * bodyY - target.y;
+                if (pose.HintTarget.HasValue && !onWall)
+                {
+                    Vector2 toward = (pose.HintTarget.Value - shoulder).normalized;
+                    target = Vector2.Lerp(target, shoulder + toward * settings.IdleReach, settings.AutoAimHintAmount);
+                }
                 _handX.Target = target.x; _handY.Target = target.y;
                 _handX.Step(dt); _handY.Step(dt);
                 _handPos = new Vector2(_handX.Value, _handY.Value);

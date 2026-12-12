@@ -17,6 +17,8 @@ namespace New_Scripts.Player.Visual
         [field: SerializeField] public float GroundTrail { get; private set; } = 0.18f;
         /// <summary>Nişan yokken elin omuzdan en fazla ne kadar aşağı sarkacağı.</summary>
         [field: SerializeField] public float IdleDrop { get; private set; } = 0.3f;
+        [field: Tooltip("Assisted modda boştaki elin hedefe doğru çekilme oranı (0 = kol ipucu yok, 1 = tam hedefe).")]
+        [field: SerializeField, Range(0f, 1f)] public float AutoAimHintAmount { get; private set; } = 0.3f;
         [Header("Duvar")]
         /// <summary>Duvarda elin gövde merkezinden duvara doğru yatay uzaklığı.</summary>
         [field: SerializeField] public float WallHandX { get; private set; } = 0.6f;

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c401db3cc3a4cc44e9cd6137f0c91650, type: 3}
+  m_Name: GhostVisualSettings
+  m_EditorClassIdentifier: RockTheGame.Multiplayer::New_Scripts.Multiplayer.Ghost.GhostVisualSettingsSO
+  inkShader: {fileID: 4800000, guid: f7f49950c18548a4b8a3383c5a8057cb, type: 3}
+  recordingInk: {r: 0.22745098, g: 0.21568628, b: 0.27450982, a: 1}
+  rivalInk: {r: 0.09411765, g: 0.6392157, b: 0.78431374, a: 1}
+  paper: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+  effectAlpha: 0.55
+  crownColor1: {r: 1, g: 1, b: 0.345, a: 1}
+  crownColor2: {r: 0.843, g: 0.737, b: 0.09, a: 1}
+  crownColor3: {r: 0.722, g: 0.624, b: 0.063, a: 1}
+  crownTolerance: 0.225

@@ -79,6 +79,15 @@ oyuncu magenta, hayaletler öteki mürekkepler.
 - Dash kopyalarının ve izin mürekkep alfası (bugünkü sönme eğrisi korunur, yalnız renk düzleşir).
 - Ceza balonu bugünkü haliyle kalır; kenar balona taşmamalı (balon renderer'ı bit almaz).
 
+## Uygulama notları (2026-12-12, HK1–HK4)
+
+- Başlangıç değerleri (gözle ayarlanır): kâğıt kenar 2 CRT pikseli, mürekkep halkası 0, gölge (2, −2) piksel `#1d1a24` %30, efekt alfası 0,55, halka sırası −3.
+- Taç hedefleri `Mat_Player`'dan değil `PlayerColorController`'dan: `Mat_Player`'daki renkler gövde sprite'ıyla eşleşmiyor (çalışma anında eziliyor).
+- "Maske adı ayarlanabilir" yerine maske halkanın materyaline bağlandı (ada gerek kalmadı).
+- Dash kopyaları, iz ve toz kenar **almaz** (yarı saydam; oyuncu konturunda da yoklar).
+- Sapan hakkının el rengiyle gösterimi kalktı (eller tek mürekkep). İstenirse ayrı bir karar.
+- Çekimler Edit Mode'da, oda 25'te, geçici kamera ve geçici oyuncu kopyasıyla: [`hk-oyun-olcegi.png`](ui-research/hayalet/hk-oyun-olcegi.png) (ortho 12), [`hk-yakin.png`](ui-research/hayalet/hk-yakin.png), [`hk-dash-salinim.png`](ui-research/hayalet/hk-dash-salinim.png). Play Mode ve iki pencere MP'de bakılmadı (HK5).
+
 ## Tasklar
 
 - **HK1: Hayalet mürekkep shader'ı ve ayar SO'su** #code - `GhostInk` shader'ı (sprite + LineRenderer: renk = mürekkep,

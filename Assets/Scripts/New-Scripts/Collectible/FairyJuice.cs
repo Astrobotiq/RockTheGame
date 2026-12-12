@@ -39,6 +39,10 @@ namespace New_Scripts.Collectible
         private SpriteRenderer[] _ghostRenderers;
         private float _ghostTime;
 
+        private static readonly int InGlassId = Shader.PropertyToID("_InGlass");
+        private SpriteRenderer _body;
+        private MaterialPropertyBlock _bodyBlock;
+
         private FairySettingsSO S => _fairy.SettingsAsset;
 
         private void Awake()
@@ -54,6 +58,9 @@ namespace New_Scripts.Collectible
             _trail = visual.GetComponent<TrailRenderer>();
             if (_trail != null) _trailWidth = _trail.widthMultiplier;
             _jarJuice = GetComponentInParent<FairyJarJuice>(true);
+            Transform body = _visual.Find("Body");
+            if (body != null) _body = body.GetComponent<SpriteRenderer>();
+            _bodyBlock = new MaterialPropertyBlock();
 
             _fairy.Released += HandleReleased;
             _fairy.Respawned += HandleRespawned;
@@ -73,7 +80,19 @@ namespace New_Scripts.Collectible
             DestroyGhost();
         }
 
+        // Fairy.Awake'in durumu kurmuş olması için Start.
+        private void Start() => SetInGlass(_body, _fairy.State == FairyState.InJar);
+
         private void OnEnable() => _previousRoot = transform.position;
+
+        // Cam içi ve serbest hâlin renk takımı farklı (FairyBody shader'ı).
+        private void SetInGlass(SpriteRenderer body, bool inGlass)
+        {
+            if (body == null) return;
+            body.GetPropertyBlock(_bodyBlock);
+            _bodyBlock.SetFloat(InGlassId, inGlass ? 1f : 0f);
+            body.SetPropertyBlock(_bodyBlock);
+        }
 
         private void OnDisable() => DestroyGhost();
 
@@ -187,6 +206,7 @@ namespace New_Scripts.Collectible
 
         private void HandleReleased(bool spent)
         {
+            SetInGlass(_body, _fairy.State == FairyState.InJar);
             _spent = spent;
             _flightTime = 0f;
             _sparkIn = 0f;
@@ -230,6 +250,8 @@ namespace New_Scripts.Collectible
             copy.transform.localScale = _visual.lossyScale;
             copy.SetActive(true);
             _ghost = copy.transform;
+            Transform ghostBody = _ghost.Find("Body"); // Instantiate özellik bloğunu taşımaz
+            if (ghostBody != null) SetInGlass(ghostBody.GetComponent<SpriteRenderer>(), false);
             _ghostRenderers = copy.GetComponentsInChildren<SpriteRenderer>(true);
             foreach (SpriteRenderer r in _ghostRenderers) r.sortingLayerName = FairyFx.SortingLayerName; // oyuncunun üstünde
             _ghostTime = 0f;
@@ -279,6 +301,7 @@ namespace New_Scripts.Collectible
         // Ölüm / kavanoz sıfırlaması: hiçbir efekt yok, yalnızca temizlik.
         private void HandleReset()
         {
+            SetInGlass(_body, _fairy.State == FairyState.InJar);
             _respawnAt = -1f;
             _popTime = -1f;
             _offset = _offsetVelocity = _dartTarget = Vector2.zero;

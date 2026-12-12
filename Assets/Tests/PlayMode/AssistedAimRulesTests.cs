@@ -1,6 +1,7 @@
 using System.Collections;
 using New_Scripts.Player;
 using New_Scripts.Player.States;
+using New_Scripts.Player.Visual;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -18,6 +19,17 @@ namespace RockTheGame.Tests.PlayMode
         public void UseAssisted() => GameplaySettingsSO.Instance.NodeAimMode = NodeAimMode.Auto;
 
         private IEnumerator Settle() => WaitFixedSteps(2);
+
+        // İşaretin yayı gerçek zaman ister; oyuncu bu arada düşüp menzilden çıkmasın.
+        private IEnumerator HoldStill(float seconds)
+        {
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                Teleport(Origin);
+                Player.Velocity = Vector2.zero;
+                yield return null;
+            }
+        }
 
         private static void AssertAt(Vector2 expected, Vector2? anchor)
         {
@@ -127,6 +139,37 @@ namespace RockTheGame.Tests.PlayMode
 
             AssertOnGround();
             AssertAt(node, Player.RightAnchor);
+        }
+
+        [UnityTest]
+        public IEnumerator Marker_SitsOnTarget_ThenMovesToSecondNodeAfterGrab()
+        {
+            var marker = Player.GetComponent<AssistedAimMarker>();
+            Assert.IsNotNull(marker, "Player prefab'ında AssistedAimMarker yok");
+            SpawnNode(Near);
+            SpawnNode(Far);
+            yield return HoldStill(0.4f);
+            AssertAt(Near, marker.PrimaryPosition);
+            Assert.IsFalse(marker.SecondaryPosition.HasValue);
+
+            Input.IsLeftTriggerHeld = true;
+            yield return WaitForState<SwingingState>();
+            yield return new WaitForSecondsRealtime(0.4f);
+
+            Assert.IsFalse(marker.PrimaryPosition.HasValue, "Ana işaret tutununca kaybolmalı");
+            AssertAt(Far, marker.SecondaryPosition);
+        }
+
+        [UnityTest]
+        public IEnumerator Marker_IsHidden_InClassicMode()
+        {
+            GameplaySettingsSO.Instance.NodeAimMode = NodeAimMode.Classic;
+            var marker = Player.GetComponent<AssistedAimMarker>();
+            SpawnNode(Near);
+            yield return HoldStill(0.3f);
+
+            Assert.IsFalse(marker.PrimaryPosition.HasValue);
+            Assert.IsFalse(marker.SecondaryPosition.HasValue);
         }
 
         [UnityTest]

@@ -1607,6 +1607,7 @@ GameObject:
   - component: {fileID: 46205076484287290}
   - component: {fileID: 8033418504710105461}
   - component: {fileID: 1221669667192861833}
+  - component: {fileID: 4737678152296865511}
   m_Layer: 9
   m_Name: Player
   m_TagString: Untagged
@@ -1924,6 +1925,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Death.PlayerHealth
   deathParticlePrefab: {fileID: 1801322133150058574, guid: f990fa7e6c4497846b0e9d04d9b0f58e, type: 3}
   burstSettings: {fileID: 11400000, guid: 14a10761cb40f164cbf75435f4137b55, type: 2}
+--- !u!114 &4737678152296865511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7025416110817013588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5456e7f6833205d4ca9a9a9a34619455, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Visual.AssistedAimMarker
+  settings: {fileID: 11400000, guid: c39c177f02c8cee4597f34203cdae0e9, type: 2}
 --- !u!1 &7056506996165238842
 GameObject:
   m_ObjectHideFlags: 0

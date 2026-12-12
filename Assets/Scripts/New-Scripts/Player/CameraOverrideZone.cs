@@ -94,14 +94,14 @@ namespace New_Scripts.Player
 
             bool exceedsRoom = false;
             Room room = GetComponentInParent<Room>();
-            if (room != null && room.RoomBounds != null)
+            var areas = room != null ? room.Shape.Areas : null;
+            if (areas != null && areas.Count > 0)
             {
-                Bounds rb = room.RoomBounds.bounds;
                 Gizmos.color = new Color(0.7f, 0.7f, 0.7f, 0.6f);
-                Gizmos.DrawWireCube(rb.center, rb.size);
+                foreach (Rect area in areas)
+                    Gizmos.DrawWireCube(area.center, area.size);
 
-                Rect view = new Rect(fit.center - viewSize * 0.5f, viewSize);
-                exceedsRoom = view.xMin < rb.min.x || view.xMax > rb.max.x || view.yMin < rb.min.y || view.yMax > rb.max.y;
+                exceedsRoom = !RoomGraph.Covers(areas, new Rect(fit.center - viewSize * 0.5f, viewSize));
             }
 
             Gizmos.color = exceedsRoom ? new Color(1f, 0.55f, 0f) : Color.cyan;

@@ -233,6 +233,40 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void ClipRects_StackedAreas_BridgesSeamOnSharedSpan()
+        {
+            var rects = RoomGraph.ClipRects(new[] { new Rect(0, 0, 20, 10), new Rect(10, -10, 10, 10) }, 1f);
+            Assert.That(rects.Count, Is.EqualTo(3));
+            Assert.That(rects[2], Is.EqualTo(Rect.MinMaxRect(10, -1, 20, 1)));
+        }
+
+        [Test]
+        public void ClipRects_SideBySide_BridgesSeam()
+        {
+            var rects = RoomGraph.ClipRects(new[] { new Rect(10, 0, 10, 10), new Rect(0, 0, 10, 8) }, 1f);
+            Assert.That(rects.Count, Is.EqualTo(3));
+            Assert.That(rects[2], Is.EqualTo(Rect.MinMaxRect(9, 0, 11, 8)));
+        }
+
+        [Test]
+        public void ClipRects_ApartOrCornerOnly_NoBridge()
+        {
+            Assert.That(RoomGraph.ClipRects(new[] { new Rect(0, 0, 10, 10), new Rect(15, 0, 10, 10) }, 1f).Count, Is.EqualTo(2));
+            Assert.That(RoomGraph.ClipRects(new[] { new Rect(0, 0, 10, 10), new Rect(10, 10, 10, 10) }, 1f).Count, Is.EqualTo(2));
+        }
+
+        // L: üst kol (0..30 × 10..20) + alt sağ (20..30 × 0..10).
+        [TestCase(1f, 11f, 10f, 5f, true)]   // tek alanın içinde
+        [TestCase(21f, 5f, 8f, 10f, true)]   // iki alana yayılıyor
+        [TestCase(10f, 5f, 15f, 10f, false)] // L'nin boş köşesine taşıyor
+        [TestCase(25f, 11f, 10f, 5f, false)] // sağdan dışarı
+        public void Covers_UnionOfAreas(float x, float y, float w, float h, bool expected)
+        {
+            var areas = new[] { new Rect(0, 10, 30, 10), new Rect(20, 0, 10, 10) };
+            Assert.That(RoomGraph.Covers(areas, new Rect(x, y, w, h)), Is.EqualTo(expected));
+        }
+
+        [Test]
         public void NearestIndex_Empty_ReturnsMinusOne()
         {
             Assert.That(RoomGraph.NearestIndex(Vector2.zero, new List<Vector2>()), Is.EqualTo(-1));

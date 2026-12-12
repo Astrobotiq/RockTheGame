@@ -27,7 +27,7 @@ Yeni oda = odayı sahneye koy, sınır kutusunu çiz. Komşuluk, geçiş hedefi,
 
 ## Çıkış işareti (`RoomExitMarker`)
 
-Odanın altında `BoxCollider2D`. **Wall**: görünmez duvar (`RoomWall` katmanı; tırmanılmaz, duvar sensörleri görmez). **NoTransition**: bu kutudan geçiş yok. **ToRoom**: hedef elle seçilir. Her modda isteğe bağlı checkpoint.
+Odanın altında `BoxCollider2D`. **Wall**: görünmez duvar (`RoomWall` katmanı; tırmanılmaz, duvar sensörleri görmez). **NoTransition**: bu kutudan geçiş yok. **ToRoom**: hedef elle seçilir. Her modda isteğe bağlı checkpoint. Inspector'da mod değişince kutu (trigger/katı) ve katman hemen güncellenir (`OnValidate`); Wall'dan çıkınca katman Default olur.
 
 ## Yarış bayrağı ve ceza
 
@@ -41,6 +41,7 @@ Ortak kenarın `Ground` karosuyla kapalı olmayan en uzun parçasının ortası 
 
 - Kutular eksene hizalı olmalı (döndürülmüş kutu denetimde uyarılır).
 - Duvar paylaşan yan odada "önceki oda" yanlış çıkabilir: `Room.previousRoomId` ile elle verilir (oda 22 = 11).
-- `RoomClippedRenderer` ve `CameraOverrideZone` gizmo'su ek alanlı odayı hâlâ tek dikdörtgen sayar (yalnız görsel). Sonraki adımlar: [`../oda-gecis-sonraki-plan.md`](../oda-gecis-sonraki-plan.md).
+- Ek alanlı oda: `RoomClippedRenderer` halo'yu alanların birleşimine kırpar (alan listesi + dikiş köprüsü, `RoomGraph.ClipRects`, `RoomClip.cginc` en çok 8 dikdörtgen). `CameraOverrideZone` gizmo'su her alanı çizer, kamera görüşü birleşimden taşıyorsa turuncu (`RoomGraph.Covers`).
+- Sonraki adımlar: [`../oda-gecis-sonraki-plan.md`](../oda-gecis-sonraki-plan.md).
 - 15↔16 ve 17↔18 çakışmaları 3 birim eşiğini az aşıyor (uyarı).
 - L biçimli oda: test odası 108 + 109 (`TestRooms`). Duran konumlarda kamera sınır içinde kaldı (2026-12-12); hareket hâlindeki kayma gamepad ile denenmedi.

@@ -251,6 +251,52 @@ namespace New_Scripts.LevelChange
             return list;
         }
 
+        /// <summary>
+        /// Oda alanları ve dikiş köprüleri. Her alan kenarından içeri söndürülerek çizilir (halo kırpma); iki alanın
+        /// değdiği yerde çizgi kalmasın diye ortak kenarın üstüne <paramref name="bridgeHalf"/> yarı kalınlıkta köprü eklenir.
+        /// </summary>
+        public static List<Rect> ClipRects(IReadOnlyList<Rect> areas, float bridgeHalf)
+        {
+            var rects = new List<Rect>(areas);
+            const float touch = 0.01f;
+            for (int i = 0; i < areas.Count; i++)
+            for (int j = 0; j < areas.Count; j++)
+            {
+                if (i == j) continue;
+                Rect a = areas[i], b = areas[j];
+                float xMin = Mathf.Max(a.xMin, b.xMin), xMax = Mathf.Min(a.xMax, b.xMax);
+                float yMin = Mathf.Max(a.yMin, b.yMin), yMax = Mathf.Min(a.yMax, b.yMax);
+                // a solda/altta, b onun kenarından başlıyor ya da içine giriyor.
+                if (yMax - yMin > 0f && a.xMin < b.xMin && a.xMax < b.xMax && b.xMin - a.xMax <= touch)
+                    rects.Add(Rect.MinMaxRect(b.xMin - bridgeHalf, yMin, a.xMax + bridgeHalf, yMax));
+                if (xMax - xMin > 0f && a.yMin < b.yMin && a.yMax < b.yMax && b.yMin - a.yMax <= touch)
+                    rects.Add(Rect.MinMaxRect(xMin, b.yMin - bridgeHalf, xMax, a.yMax + bridgeHalf));
+            }
+            return rects;
+        }
+
+        /// <summary><paramref name="view"/> tamamen alanların birleşimi içinde mi.</summary>
+        public static bool Covers(IReadOnlyList<Rect> areas, Rect view) => Covers(areas, view, 0);
+
+        private static bool Covers(IReadOnlyList<Rect> areas, Rect view, int from)
+        {
+            const float slack = 0.001f;
+            if (view.width <= slack || view.height <= slack) return true;
+
+            // İlk kesişen alanı çıkar, kalan (en çok dört) parçayı sonraki alanlarla dene.
+            for (int i = from; i < areas.Count; i++)
+            {
+                Rect a = areas[i];
+                if (!a.Overlaps(view)) continue;
+                float xMin = Mathf.Max(a.xMin, view.xMin), xMax = Mathf.Min(a.xMax, view.xMax);
+                return Covers(areas, Rect.MinMaxRect(view.xMin, view.yMin, xMin, view.yMax), i + 1)
+                    && Covers(areas, Rect.MinMaxRect(xMax, view.yMin, view.xMax, view.yMax), i + 1)
+                    && Covers(areas, Rect.MinMaxRect(xMin, view.yMin, xMax, Mathf.Max(a.yMin, view.yMin)), i + 1)
+                    && Covers(areas, Rect.MinMaxRect(xMin, Mathf.Min(a.yMax, view.yMax), xMax, view.yMax), i + 1);
+            }
+            return false;
+        }
+
         /// <summary>Yeni oda ile komşusu bu kadar iç içe durur (mevcut sahnelerdeki dikiş).</summary>
         public const float NewRoomSeam = 1f;
 

@@ -301,6 +301,71 @@ namespace RockTheGame.Tests.Multiplayer
             foreach (var pair in before) Assert.AreSame(pair.Value, pair.Key.sharedMaterial, $"oyuncuda {pair.Key.name}");
         }
 
+        // ---------------- HK3: kâğıt kenar ----------------
+
+        [Test]
+        public void RealPlayer_SilhouettePartsGetOutlineBit_FxDoesNot()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            _player = Object.Instantiate(prefab).GetComponent<New_Scripts.Player.PlayerController>();
+            var animation = _player.GetComponentInChildren<New_Scripts.Player.Visual.PlayerAnimationController>(true);
+            var body = animation.GetComponent<SpriteRenderer>();
+            _ghost = GhostView.CreateFrom(body, animation.GetComponent<Animator>(), GhostEyeSourceFactory.From(_player),
+                GhostEyeSourceFactory.ArmsFrom(_player), GhostEyeSourceFactory.DashFrom(_player));
+
+            uint ghostBit = GhostVisualSettingsSO.Load().outlineRenderingLayer;
+            uint playerBit = body.renderingLayerMask & ~1u;
+            Assert.AreNotEqual(0u, playerBit, "oyuncu konturda");
+            Assert.AreNotEqual(playerBit, ghostBit);
+
+            int outlined = 0;
+            foreach (var r in _ghost.GetComponentsInChildren<Renderer>(true))
+            {
+                bool fx = r is TrailRenderer || r is ParticleSystemRenderer;
+                Assert.AreEqual(!fx, (r.renderingLayerMask & ghostBit) != 0, r.name);
+                Assert.AreEqual(0u, r.renderingLayerMask & playerBit, $"{r.name} oyuncu konturuna girmez");
+                if (!fx) outlined++;
+            }
+            Assert.AreEqual(13, outlined, "gövde + 6 göz + 2 x (çizgi, kontur, el)");
+            Assert.IsTrue(New_Scripts.Player.Visual.GhostOutlineCasters.Any);
+        }
+
+        [Test]
+        public void GhostRing_SortsAboveGhost_BelowRealPlayer_PlayerRingUnchanged()
+        {
+            const string rendererPath = "Assets/Settings/New Universal Render Pipeline Asset_Renderer.asset";
+            UnityEditor.SerializedObject ghost = null, player = null;
+            foreach (var asset in UnityEditor.AssetDatabase.LoadAllAssetsAtPath(rendererPath))
+            {
+                if (asset == null) continue;
+                if (asset.name == "GhostOutlineFeature") ghost = new UnityEditor.SerializedObject(asset);
+                if (asset.name == "PlayerOutlineFeature") player = new UnityEditor.SerializedObject(asset);
+            }
+            Assert.IsNotNull(ghost, "GhostOutlineFeature");
+            Assert.IsNotNull(player, "PlayerOutlineFeature");
+
+            int order = ghost.FindProperty("settings.sortingOrder").intValue;
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.sortingLayerName != "Player" || r is ParticleSystemRenderer || !r.gameObject.activeSelf) continue;
+                Assert.Less(order, r.sortingOrder, $"halka oyuncunun {r.name} parçasının altında");
+                Assert.Greater(order, r.sortingOrder - GhostView.SortingOrderOffset, $"halka hayaletin {r.name} parçasının üstünde");
+            }
+
+            Assert.AreEqual((int)GhostVisualSettingsSO.Load().outlineRenderingLayer,
+                ghost.FindProperty("settings.renderingLayer.m_Bits").intValue);
+            Assert.IsTrue(ghost.FindProperty("settings.onlyWithGhosts").boolValue);
+            Assert.AreEqual(2, ghost.FindProperty("settings.paperWidth").intValue);
+            Assert.AreEqual(0, ghost.FindProperty("settings.inkWidth").intValue);
+
+            Assert.AreEqual(1, player.FindProperty("settings.paperWidth").intValue);
+            Assert.AreEqual(1, player.FindProperty("settings.inkWidth").intValue);
+            Assert.AreEqual(short.MaxValue, player.FindProperty("settings.sortingOrder").intValue);
+            Assert.AreEqual(0f, player.FindProperty("settings.shadowColor").colorValue.a);
+            Assert.IsFalse(player.FindProperty("settings.onlyWithGhosts").boolValue);
+        }
+
         // ---------------- HG1: hayaletin kendi materyali ----------------
 
         [Test]

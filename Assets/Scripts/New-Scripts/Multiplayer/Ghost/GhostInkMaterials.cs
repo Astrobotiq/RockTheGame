@@ -43,6 +43,9 @@ namespace New_Scripts.Multiplayer.Ghost
             return material;
         }
 
+        /// <summary>Renderer'ı birleşik silüete katar (kâğıt kenar). Yarı saydam efektler ve balon katılmaz.</summary>
+        public void Outline(Renderer renderer) => renderer.renderingLayerMask |= Settings.outlineRenderingLayer;
+
         private Material Own(Material material)
         {
             _owned.Add(material);

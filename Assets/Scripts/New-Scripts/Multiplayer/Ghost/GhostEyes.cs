@@ -112,13 +112,13 @@ namespace New_Scripts.Multiplayer.Ghost
                 container.localRotation = eye.Container.localRotation;
                 container.localScale = eye.Container.localScale;
 
-                eyes.CopyRenderer(eye.Background, container, materials.Paper, sortingOrderOffset);
-                var pupil = eyes.CopyRenderer(eye.Pupil, container, materials.Ink, sortingOrderOffset);
+                eyes.CopyRenderer(eye.Background, container, materials, materials.Paper, sortingOrderOffset);
+                var pupil = eyes.CopyRenderer(eye.Pupil, container, materials, materials.Ink, sortingOrderOffset);
                 if (pupil != null && eye.DefaultPupilLocalPosition.HasValue)
                     pupil.transform.localPosition = eye.DefaultPupilLocalPosition.Value;
                 if (pupil != null && source.NormalPupil != null) pupil.sprite = source.NormalPupil;
                 // Kırpma katmanı yalnız kırparken açık; kopyalandığı an oyuncu kırpıyorsa o kare takılı kalmasın.
-                var blink = eyes.CopyRenderer(eye.Blink, container, materials.Ink, sortingOrderOffset);
+                var blink = eyes.CopyRenderer(eye.Blink, container, materials, materials.Ink, sortingOrderOffset);
                 if (blink != null)
                 {
                     blink.sprite = null;
@@ -229,7 +229,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 if (eye.Pupil != null) eye.Pupil.localPosition = eye.DefaultPupilPosition + (Vector3)_pupilOffset;
         }
 
-        private SpriteRenderer CopyRenderer(SpriteRenderer source, Transform parent, Material material, int sortingOrderOffset)
+        private SpriteRenderer CopyRenderer(SpriteRenderer source, Transform parent, GhostInkMaterials materials, Material material, int sortingOrderOffset)
         {
             if (source == null) return null;
             var copy = new GameObject(source.name).AddComponent<SpriteRenderer>();
@@ -239,6 +239,7 @@ namespace New_Scripts.Multiplayer.Ghost
             copy.transform.localScale = source.transform.localScale;
             copy.sprite = source.sprite;
             copy.sharedMaterial = material;
+            materials.Outline(copy);
             copy.sortingLayerID = source.sortingLayerID;
             copy.sortingOrder = source.sortingOrder - sortingOrderOffset;
             copy.enabled = false;

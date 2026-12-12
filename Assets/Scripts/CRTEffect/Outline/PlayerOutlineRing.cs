@@ -15,11 +15,16 @@ namespace CRTEffect
         private static readonly int InkColorId = Shader.PropertyToID("_InkColor");
         private static readonly int PaperWidthId = Shader.PropertyToID("_PaperWidth");
         private static readonly int InkWidthId = Shader.PropertyToID("_InkWidth");
+        private static readonly int ShadowColorId = Shader.PropertyToID("_ShadowColor");
+        private static readonly int ShadowOffsetId = Shader.PropertyToID("_ShadowOffset");
 
         private readonly Material _material;
         private readonly Mesh _mesh;
         private readonly GameObject _gameObject;
         private readonly MeshRenderer _renderer;
+
+        /// <summary>Maske pass'i maskeyi buraya bağlar.</summary>
+        public Material Material => _material;
 
         public PlayerOutlineRing(Shader shader)
         {
@@ -38,7 +43,6 @@ namespace CRTEffect
             _renderer.shadowCastingMode = ShadowCastingMode.Off;
             _renderer.receiveShadows = false;
             _renderer.sortingLayerName = SortingLayerName;
-            _renderer.sortingOrder = short.MaxValue;
         }
 
         public void Prepare(PlayerOutlineFeature.Settings settings, bool show)
@@ -46,6 +50,9 @@ namespace CRTEffect
             if (_renderer == null) return;
 
             _renderer.forceRenderingOff = !show;
+            _renderer.sortingOrder = settings.sortingOrder;
+            _material.SetColor(ShadowColorId, settings.shadowColor);
+            _material.SetVector(ShadowOffsetId, new Vector4(settings.shadowOffset.x, settings.shadowOffset.y, 0f, 0f));
             _material.SetColor(PaperColorId, settings.paperColor);
             _material.SetColor(InkColorId, settings.inkColor);
             _material.SetInteger(PaperWidthId, settings.paperWidth);

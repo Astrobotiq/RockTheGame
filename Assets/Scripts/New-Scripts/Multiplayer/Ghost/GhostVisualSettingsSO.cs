@@ -44,6 +44,9 @@ namespace New_Scripts.Multiplayer.Ghost
         public Color crownColor3 = new Color(0.722f, 0.624f, 0.063f);
         [Range(0f, 1f)] public float crownTolerance = 0.225f;
 
+        [Tooltip("Kâğıt kenarın rendering layer biti (GhostOutline = 4); renderer asset'indeki hayalet feature'ıyla aynı")]
+        public uint outlineRenderingLayer = 4;
+
         public static GhostVisualSettingsSO Load() => Resources.Load<GhostVisualSettingsSO>(ResourcePath);
 
         public Color Ink(GhostRole role) => role == GhostRole.Recording ? recordingInk : rivalInk;

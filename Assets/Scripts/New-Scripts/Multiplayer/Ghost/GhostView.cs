@@ -97,6 +97,7 @@ namespace New_Scripts.Multiplayer.Ghost
             view._body = bodyGo.AddComponent<SpriteRenderer>();
             view._body.sprite = bodySource.sprite;
             view._body.sharedMaterial = materials.Body;
+            materials.Outline(view._body);
             view._body.sortingLayerID = bodySource.sortingLayerID;
             view._body.sortingOrder = bodySource.sortingOrder - SortingOrderOffset; // gerçek oyuncunun arkasında
 
@@ -108,7 +109,7 @@ namespace New_Scripts.Multiplayer.Ghost
 
             if (armsSource != null)
             {
-                view._arms = GhostArms.Create(armsSource, root.transform, materials.Ink, SortingOrderOffset);
+                view._arms = GhostArms.Create(armsSource, root.transform, materials, SortingOrderOffset);
                 view._colorSeconds = armsSource.ColorTransitionSeconds;
             }
             if (dashSource != null)
@@ -117,6 +118,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 view._dust = GhostDust.Create(dashSource, view._visual, materials, SortingOrderOffset);
             }
 
+            GhostOutlineCasters.Register(root);
             view.SetVisible(false);
             return view;
         }

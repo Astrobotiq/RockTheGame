@@ -51,19 +51,20 @@ namespace New_Scripts.Multiplayer.Ghost
         private Arm _left;
         private Arm _right;
 
-        public static GhostArms Create(GhostArmSource source, Transform ghostRoot, Material ink, int sortingOrderOffset)
+        public static GhostArms Create(GhostArmSource source, Transform ghostRoot, GhostInkMaterials materials, int sortingOrderOffset)
         {
             var arms = new GhostArms { _source = source };
-            arms._left = CreateArm(source.Left, true, ghostRoot, ink, sortingOrderOffset);
-            arms._right = CreateArm(source.Right, false, ghostRoot, ink, sortingOrderOffset);
+            arms._left = CreateArm(source.Left, true, ghostRoot, materials, sortingOrderOffset);
+            arms._right = CreateArm(source.Right, false, ghostRoot, materials, sortingOrderOffset);
             return arms;
         }
 
-        private static Arm CreateArm(GhostArmSource.Side side, bool left, Transform root, Material ink, int offset)
+        private static Arm CreateArm(GhostArmSource.Side side, bool left, Transform root, GhostInkMaterials materials, int offset)
         {
             if (side?.Visual == null) return null;
             Vector2 shoulder = (Vector2)root.position + side.ShoulderOffset;
-            var view = ArmVisual.CreateDetached(side.Visual, root, shoulder, ink, offset);
+            var view = ArmVisual.CreateDetached(side.Visual, root, shoulder, materials.Ink, offset);
+            foreach (var renderer in view.GetComponentsInChildren<Renderer>(true)) materials.Outline(renderer);
             var keys = new Transform[2];
             for (int i = 0; i < keys.Length; i++)
             {

@@ -63,7 +63,7 @@ Key supporting pieces:
 
 ### Rooms and level transitions
 
-`RoomManager` holds all `Room`s and switches between them (`SetAsCurrent`/`SetAsNeighbor`/`Sleep`) based on adjacency (`Room.NeighborRooms`), so only the current room and its neighbors are active. `RoomTransitionCoordinator` + `RoomTransitionTrigger` + `TransitionDirection` drive the actual transition sequence (camera, player freeze/unfreeze via `PlayerController.FreezeForTransition`/`UnfreezeFromTransition`, and `ICameraTransitionHandler`/`IPlayerTransitionable` interfaces). `LevelBootstrapper` initializes a level/room on scene load.
+`RoomManager` holds all `Room`s and switches between them (`SetAsCurrent`/`SetAsNeighbor`/`Sleep`) based on adjacency (`Room.NeighborRooms`), so only the current room and its neighbors are active. `RoomTracker` (decides, via the pure `RoomGraph` over room bounds; exceptions with `RoomExitMarker`) + `RoomTransitionCoordinator` + `TransitionDirection` drive the actual transition sequence (camera, player freeze/unfreeze via `PlayerController.FreezeForTransition`/`UnfreezeFromTransition`, and `ICameraTransitionHandler`/`IPlayerTransitionable` interfaces). `LevelBootstrapper` initializes a level/room on scene load. There are no door triggers: neighbors come from room bounds (`docs/systems/room-transition.md`).
 
 ### Event-driven, ScriptableObject-based systems
 

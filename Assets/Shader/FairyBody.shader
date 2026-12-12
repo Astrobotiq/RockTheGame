@@ -84,7 +84,8 @@ Shader "RockTheGame/FairyBody"
                 col = fj_over(col, edge, fj_fill(body));
                 if (dark > 0.5) col = fj_over(col, _InkColor.rgb, fj_stroke(body, 0.07));
                 float2 a = float2(abs(m.x), m.y);
-                float antenna = min(segment(a, float2(0.0, 0.42), float2(0.12, 0.7)), segment(a, float2(0.12, 0.7), float2(0.34, 0.8)));
+                // Uçlar mockup'tan (0.8) yüksek: elips kanatlar merkeze yakın daha yüksek, anteni yutuyordu.
+                float antenna = min(segment(a, float2(0.0, 0.42), float2(0.08, 0.86)), segment(a, float2(0.08, 0.86), float2(0.34, 1.02)));
                 col = fj_over(col, edge, fj_fill(antenna - 0.04));
 
                 // Toplanabilirlik parıltıları (yalnızca serbestken; halka yok, node'larla karışmasın).

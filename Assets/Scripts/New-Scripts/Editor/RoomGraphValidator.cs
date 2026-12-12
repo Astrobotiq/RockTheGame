@@ -29,6 +29,8 @@ namespace New_Scripts.Editor
         public const string RotatedKind = "DöndürülmüşKutu";
         public const string TileOutsideKind = "KaroDışarıda";
         public const string NoCheckpointKind = "CheckpointYok";
+        public const string InvalidIdKind = "GeçersizKimlik";
+        public const string BrokenMainPathKind = "AnaYolKopuk";
 
         /// <summary>Bu kadar birimden derin çakışma uyarıdır (dikişlerdeki ~2 birim normaldir).</summary>
         public const float MaxOverlapDepth = 3f;
@@ -38,8 +40,9 @@ namespace New_Scripts.Editor
 
         /// <param name="rotatedRoomIds">Döndürülmüş kutusu olan odalar (sahneden okunur).</param>
         /// <param name="expectedLoneRoomId">Bilerek komşusuz olan oda (ilk oda); uyarı verilmez.</param>
+        /// <param name="roomsWithPreviousId">previousRoomId elle verilmiş odalar (ana yol kontrolünden muaf).</param>
         public static List<RoomIssue> Validate(IReadOnlyList<RoomShape> rooms, IReadOnlyCollection<int> rotatedRoomIds = null,
-            int expectedLoneRoomId = int.MinValue)
+            int expectedLoneRoomId = int.MinValue, IReadOnlyCollection<int> roomsWithPreviousId = null)
         {
             var issues = new List<RoomIssue>();
 
@@ -69,6 +72,25 @@ namespace New_Scripts.Editor
                 if (neighbors.TryGetValue(room.Id, out var list) && list.Count == 0)
                     issues.Add(new RoomIssue { RoomId = room.Id, Kind = NoNeighborsKind, Message = "Hiçbir komşusu yok." });
             }
+
+            // Kimlik yarış sıralamasının temeli: 1'den başlar, ana yol = kimlik − 1.
+            int firstMainId = rooms.Where(r => r.Id > 0).Select(r => r.Id).DefaultIfEmpty(0).Min();
+            foreach (var room in rooms)
+            {
+                if (room.Id <= 0)
+                {
+                    issues.Add(new RoomIssue { RoomId = room.Id, Kind = InvalidIdKind, Message = "Kimlik 0 ya da altı; inspector'da \"Sıradaki boş kimlik\"." });
+                    continue;
+                }
+                if (room.Id == firstMainId || room.Id == expectedLoneRoomId) continue;
+                if (roomsWithPreviousId != null && roomsWithPreviousId.Contains(room.Id)) continue;
+                if (!neighbors[room.Id].Contains(room.Id - 1))
+                    issues.Add(new RoomIssue
+                    {
+                        RoomId = room.Id, Kind = BrokenMainPathKind, InfoOnly = true,
+                        Message = $"Oda {room.Id - 1} komşu değil ve previousRoomId boş (yan oda ise normal)."
+                    });
+            }
             return issues;
         }
 
@@ -94,11 +116,13 @@ namespace New_Scripts.Editor
             var rooms = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             var shapes = new List<RoomShape>();
             var rotated = new List<int>();
+            var withPrevious = new HashSet<int>();
             foreach (var room in rooms)
             {
                 RoomShape shape = room.Shape;
                 if (shape.Areas.Count == 0) continue;
                 shapes.Add(shape);
+                if (room.PreviousRoomId > 0) withPrevious.Add(room.RoomId);
                 foreach (var box in room.GetComponentsInChildren<BoxCollider2D>(true))
                     if (box.compositeOperation != Collider2D.CompositeOperation.None || box == room.RoomBounds)
                         if (Mathf.Abs(Mathf.DeltaAngle(box.transform.eulerAngles.z, 0f)) > 0.01f)
@@ -106,7 +130,7 @@ namespace New_Scripts.Editor
             }
 
             int firstId = shapes.Count > 0 ? shapes.Min(s => s.Id) : int.MinValue;
-            var issues = Validate(shapes, rotated, firstId);
+            var issues = Validate(shapes, rotated, firstId, withPrevious);
 
             int groundLayer = LayerMask.NameToLayer("Ground");
             foreach (var room in rooms)

@@ -39,6 +39,8 @@ namespace New_Scripts.LevelChange
         public UnityEvent OnRoomExited;
 
         public int RoomId => roomId;
+        /// <summary>Elle verilen "önceki oda"; 0 = otomatik.</summary>
+        public int PreviousRoomId => previousRoomId;
         public string RoomTitle => roomTitle;
         public Collider2D RoomBounds => roomBounds;
         /// <summary>Oda uyuyunca kapanan içerik; yoksa null. Multiplayer dash tuzağı buraya eklenir.</summary>

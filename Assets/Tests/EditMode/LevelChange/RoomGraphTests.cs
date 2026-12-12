@@ -267,6 +267,20 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void SuggestId_AfterLargestNeighbor()
+        {
+            var others = new[] { Room(21, 0, 0, 10, 10), Room(22, 10, 0, 10, 10), Room(33, 500, 0, 10, 10) };
+            Assert.That(RoomGraph.SuggestId(Room(0, 20, 0, 10, 10), others), Is.EqualTo(23));
+        }
+
+        [Test]
+        public void SuggestId_NoNeighbors_SmallestFree()
+        {
+            var others = new[] { Room(1, 0, 0, 10, 10), Room(3, 10, 0, 10, 10) };
+            Assert.That(RoomGraph.SuggestId(Room(0, 500, 0, 10, 10), others), Is.EqualTo(2));
+        }
+
+        [Test]
         public void NearestIndex_Empty_ReturnsMinusOne()
         {
             Assert.That(RoomGraph.NearestIndex(Vector2.zero, new List<Vector2>()), Is.EqualTo(-1));

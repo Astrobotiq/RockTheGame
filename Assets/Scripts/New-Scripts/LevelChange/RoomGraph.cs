@@ -358,6 +358,22 @@ namespace New_Scripts.LevelChange
             return id;
         }
 
+        /// <summary>
+        /// Bir oda için önerilen kimlik: en büyük komşu kimliğinden sonraki ilk boş olan (ana yol = kimlik − 1).
+        /// Komşusu yoksa en küçük boş kimlik. <paramref name="others"/> odanın kendisini içermez.
+        /// </summary>
+        public static int SuggestId(RoomShape self, IReadOnlyList<RoomShape> others)
+        {
+            var used = new List<int>(others.Count);
+            int after = 0;
+            foreach (var other in others)
+            {
+                used.Add(other.Id);
+                if (other.Id > after && ShapesAdjacent(self, other)) after = other.Id;
+            }
+            return NextFreeId(used, after);
+        }
+
         /// <summary>Girişe en yakın noktanın indeksi; liste boşsa -1.</summary>
         public static int NearestIndex(Vector2 entry, IReadOnlyList<Vector2> points)
         {

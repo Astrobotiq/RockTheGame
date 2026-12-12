@@ -17,6 +17,10 @@ Yeni oda = odayı sahneye koy, sınır kutusunu çiz. Komşuluk, geçiş hedefi,
 2. Sınır kutusunu çiz (`roomBounds`; sığmıyorsa inspector'daki **Ek alan ekle**).
 3. `Rock The Game/Oda bağlantılarını denetle` menüsünü çalıştır.
 
+## `roomId`
+
+Yarış sıralaması ve ceza "ana yol = kimlik − 1" kuralına dayanır; numara kendiliğinden değiştirilmez (kayıtlı yarışlar bozulur). Room inspector'ındaki **Sıradaki boş kimlik** düğmesi en büyük komşu kimliğinden sonraki ilk boş numarayı yazar (komşu yoksa en küçük boş). Denetim ayrıca şunları bulur: kimlik ≤ 0 (uyarı); `id − 1` komşu değil ve `previousRoomId` boş (bilgi satırı; yan odada normal, ilk oda muaf).
+
 ## Nasıl çalışır
 
 - `RoomGraph` (saf, EditMode testli): komşuluk (≤ 0,5 birim boşluk ya da çakışma; yalnız köşe değen komşu değil), ortak kenar, açıklık, aday seçimi, çıkış yönü, en yakın checkpoint.

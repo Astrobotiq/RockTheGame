@@ -1,3 +1,4 @@
+using System.Linq;
 using New_Scripts.LevelChange;
 using UnityEditor;
 using UnityEngine;
@@ -5,7 +6,7 @@ using UnityEngine;
 namespace New_Scripts.Editor
 {
     /// <summary>
-    /// Room inspector'ı: "Ek alan ekle" düğmesi. Oda tek dikdörtgene sığmıyorsa (L biçimi, gizli köşe) ek kutular
+    /// Room inspector'ı: "Sıradaki boş kimlik" ve "Ek alan ekle" düğmeleri. Oda tek dikdörtgene sığmıyorsa (L biçimi, gizli köşe) ek kutular
     /// bir CompositeCollider2D'de birleşir ve roomBounds onu gösterir. Undo destekli.
     /// </summary>
     [CustomEditor(typeof(Room))]
@@ -16,8 +17,25 @@ namespace New_Scripts.Editor
             DrawDefaultInspector();
 
             EditorGUILayout.Space();
+            if (GUILayout.Button(new GUIContent("Sıradaki boş kimlik",
+                    "roomId = en büyük komşu kimliğinden sonraki ilk boş numara. Numara değişirse kayıtlı yarışlar bozulur.")))
+                AssignNextFreeId((Room)target);
             if (GUILayout.Button("Ek alan ekle"))
                 AddExtraArea((Room)target);
+        }
+
+        /// <summary>Odaya sahnedeki diğer odalarla çakışmayan sıradaki kimliği yazar. Undo destekli.</summary>
+        public static int AssignNextFreeId(Room room)
+        {
+            var others = FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(r => r != room && r.gameObject.scene == room.gameObject.scene)
+                .Select(r => r.Shape).ToList();
+            int id = RoomGraph.SuggestId(room.Shape, others);
+
+            var so = new SerializedObject(room);
+            so.FindProperty("roomId").intValue = id;
+            so.ApplyModifiedProperties();
+            return id;
         }
 
         /// <summary>Odaya bir ek alan (çocuk BoxCollider2D) ekler; ilk çağrıda tek kutuyu composite yapısına çevirir.</summary>

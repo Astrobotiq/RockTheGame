@@ -37,4 +37,4 @@ Ortak kenarın `Ground` karosuyla kapalı olmayan en uzun parçasının ortası 
 - Kutular eksene hizalı olmalı (döndürülmüş kutu denetimde uyarılır).
 - Oda 22'nin kutusu 8, 9, 10 ve 16'ya da değiyor; "önceki oda" 16 çıkıyor (ceza testi `Penalty_SideRoom22_GoesToRoom11` düşüyor). Karar bekliyor.
 - 15↔16 ve 17↔18 çakışmaları 3 birim eşiğini az aşıyor (uyarı).
-- L biçimli odada kamera hedefi AABB ile kısıtlanıyor; oynanarak doğrulanmadı.
+- L biçimli oda: test odası 108 + 109 (`TestRooms`). Duran konumlarda kamera sınır içinde kaldı (2026-12-12); hareket hâlindeki kayma gamepad ile denenmedi.

@@ -19,6 +19,7 @@ namespace New_Scripts.Collectible
         [SerializeField] private ParticleSystem lidPiece;
 
         private static readonly int CrackId = Shader.PropertyToID("_Crack");
+        private static readonly int LensOriginId = Shader.PropertyToID("_LensOrigin");
 
         private FairyJar _jar;
         private PlayerController _player;
@@ -94,6 +95,15 @@ namespace New_Scripts.Collectible
             float q = _squash - stretch;
             glass.transform.localScale = new Vector3(_glassBaseScale.x * (1f + q), _glassBaseScale.y * (1f - 0.8f * q),
                 _glassBaseScale.z);
+        }
+
+        // Cam içindeki desen kavanozun dünya konumuna göre kayar (mercek). Aynı blok _Crack'i de taşır: önce okunur.
+        private void LateUpdate()
+        {
+            if (glass == null) return;
+            glass.GetPropertyBlock(_block);
+            _block.SetVector(LensOriginId, transform.position);
+            glass.SetPropertyBlock(_block);
         }
 
         private void HandleTouched(float playerSpeed)

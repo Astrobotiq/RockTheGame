@@ -2,7 +2,7 @@
 
 *2026-12-12, plan taslağı. Durum: **onay bekliyor**; mod seçiminin yeri, çok oyunculu kuralı ve K1, K2, K4 geliştirici kararıyla netleşti (aynı gün). Task'lar `TASKS.md`'de ON1–ON12. ON4 mockup'ı: [`ui-research/assisted-nisan/index.html`](ui-research/assisted-nisan/index.html) (yayında: https://claude.ai/artifact/8hgdZro6Azb1ThV4zvj4se); **seçim (2026-12-12): hedef işareti C "Damga", mod seçim ekranı M1 "iki levha"**. GDD §12 madde 1 ("Assist / yardım modu olacak mı?") için ilk somut adım.*
 
-*Uygulama (2026-12-12, `feature/assisted-on`): ON1–ON3, ON5–ON7, ON9, ON10 kodda; gamepad ile denenmedi. ON8 Options ekranını bekliyor. ON13 (klipler) yapılmadı: Play Mode'da gerçek oynanış girdisi gerekiyor. Güncel davranış: [`systems/grapple.md`](systems/grapple.md) "Assisted mod".*
+*Uygulama (2026-12-12, `feature/assisted-on`): ON1–ON3, ON5–ON7, ON9, ON10, ON13 kodda; gamepad ile denenmedi. ON8 Options ekranını bekliyor. ON13 klipleri betikle verilen girdiyle Unity Recorder'dan kaydedildi (`Editor/ModeClipRecorder.cs`). Güncel davranış: [`systems/grapple.md`](systems/grapple.md) "Assisted mod".*
 
 ## Amaç
 

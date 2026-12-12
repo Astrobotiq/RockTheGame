@@ -21,6 +21,8 @@ MonoBehaviour:
   <NormalDescription>k__BackingField: aim with the stick. full control.
   <AssistedDescription>k__BackingField: nearby nodes are picked for you. just pull
     the trigger.
+  <NormalClip>k__BackingField: {fileID: 32900000, guid: ed897ed2de125a54b8768a75d4d99e46, type: 3}
+  <AssistedClip>k__BackingField: {fileID: 32900000, guid: 0b0f4a1a01802a24c8cc5933489790d5, type: 3}
   <SelectedLift>k__BackingField: 20
   <SelectedScale>k__BackingField: 1.06
   <UnselectedScale>k__BackingField: 0.95

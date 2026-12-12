@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Video;
 
 namespace New_Scripts.UI.ModeSelect
 {
@@ -19,6 +20,11 @@ namespace New_Scripts.UI.ModeSelect
         [field: SerializeField] public string NormalDescription { get; private set; } = "aim with the stick. full control.";
         [field: SerializeField] public string AssistedDescription { get; private set; } =
             "nearby nodes are picked for you. just pull the trigger.";
+
+        [field: Header("Klipler")]
+        [field: Tooltip("Oyundan kayıt (menü: Rock The Game/Mod seçim kliplerini kaydet).")]
+        [field: SerializeField] public VideoClip NormalClip { get; private set; }
+        [field: SerializeField] public VideoClip AssistedClip { get; private set; }
 
         [field: Header("Seçili levha")]
         [field: SerializeField] public float SelectedLift { get; private set; } = 20f;

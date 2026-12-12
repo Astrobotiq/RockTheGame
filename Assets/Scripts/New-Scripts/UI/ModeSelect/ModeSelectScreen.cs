@@ -6,13 +6,14 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using UnityEngine.Video;
 
 namespace New_Scripts.UI.ModeSelect
 {
     /// <summary>
     /// Mod seçim ekranı, "iki levha" (docs/otomatik-nisan-plani.md §4b): ana menünün üstüne açılır, sol/sağ seçer, A
     /// kaydedip devam eder, B geri döner. İmleç kayıtlı modda başlar. Arayüz açılışta kodla kurulur (sahne kaydı yok);
-    /// hareket <see cref="UiSpring"/> ile, unscaled zaman. Levhalardaki küçük gösterim klip gelene kadar yer tutucu (ON13).
+    /// hareket <see cref="UiSpring"/> ile, unscaled zaman. Levhalarda oyundan kaydedilmiş döngülü, sessiz klipler (ON13).
     /// </summary>
     public sealed class ModeSelectScreen : MonoBehaviour
     {
@@ -20,8 +21,6 @@ namespace New_Scripts.UI.ModeSelect
         private const float CanvasHeight = 1080f;
         private const float CardY = -118f;
         private static readonly Vector2 CardSize = new Vector2(730f, 570f);
-        private static readonly Color Cobalt = new Color32(0x23, 0x43, 0xC8, 0xFF);
-        private static readonly Color PlayerPink = new Color32(0xFF, 0x51, 0xDE, 0xFF);
 
         private ModeSelectSettingsSO _settings;
         private UiThemeSO _theme;
@@ -29,6 +28,7 @@ namespace New_Scripts.UI.ModeSelect
         private Action _onBack;
         private CanvasGroup _group;
         private readonly Card[] _cards = new Card[2];
+        private readonly RenderTexture[] _clipTextures = new RenderTexture[2];
         private RectTransform _title;
         private RectTransform _cursor;
         private RectTransform _cursorRing;
@@ -110,6 +110,16 @@ namespace New_Scripts.UI.ModeSelect
             _back.Dispose();
         }
 
+        private void OnDestroy()
+        {
+            foreach (var texture in _clipTextures)
+            {
+                if (texture == null) continue;
+                texture.Release();
+                Destroy(texture);
+            }
+        }
+
         private void Update()
         {
             if (_settings == null || _closed) return;
@@ -130,7 +140,7 @@ namespace New_Scripts.UI.ModeSelect
             _title.anchoredPosition = new Vector2(115f + _titleX.Value, -75f);
 
             for (int i = 0; i < _cards.Length; i++)
-                _cards[i].Tick(dt, _age, _age >= 0.08f + i * _settings.EntranceStagger);
+                _cards[i].Tick(dt, _age >= 0.08f + i * _settings.EntranceStagger);
 
             _cursorX.Step(dt);
             _spin = Mathf.MoveTowards(_spin, 0f, 1600f * dt);
@@ -268,78 +278,43 @@ namespace New_Scripts.UI.ModeSelect
             Slab(rect, "Border", unit, CardSize + Vector2.one * 12f, _theme.Ink);
             var face = Slab(rect, "Face", unit, CardSize, _theme.ConcreteSlab);
 
-            var demo = BuildDemo(rect, right);
+            BuildClip(rect, index, right ? _settings.AssistedClip : _settings.NormalClip);
 
             var name = Label(rect, "Name", _theme.TitleFont, 72f, _theme.Ink, TextAlignmentOptions.Left,
                 new Vector2(500f, 90f));
             name.text = right ? _settings.AssistedName : _settings.NormalName;
             name.rectTransform.anchoredPosition = new Vector2(-CardSize.x * 0.5f + 310f, -CardSize.y * 0.5f + 80f);
 
-            return new Card(_settings, _theme, rect, group, shadow.rectTransform, face, demo, homeX, right);
+            return new Card(_settings, _theme, rect, group, shadow.rectTransform, face, homeX, right);
         }
 
-        /// <summary>Yer tutucu gösterim: node, oyuncu ve modun işareti (stick + nişangâh ya da kesikli halka).</summary>
-        private Demo BuildDemo(RectTransform card, bool assisted)
+        /// <summary>Levhanın klip penceresi: <c>VideoPlayer</c> → <c>RenderTexture</c> → <c>RawImage</c>.</summary>
+        private void BuildClip(RectTransform card, int index, VideoClip clip)
         {
             var size = new Vector2(CardSize.x * 0.84f, CardSize.y * 0.58f);
-            var holder = Rect("Demo", card, new Vector2(0f, CardSize.y * 0.12f), size);
+            var holder = Rect("Clip", card, new Vector2(0f, CardSize.y * 0.12f), size);
             Box(holder, "Border", _theme.Ink, size + Vector2.one * 10f);
-            Box(holder, "Face", _theme.Paper, size);
-
-            var nodePosition = new Vector2(120f, 30f);
-            var node = Rect("Node", holder, nodePosition, Vector2.one * 100f);
-            Arc(node, _theme.Ink, 0f);
-            Arc(Rect("Sky", node, Vector2.zero, Vector2.one * 80f), _theme.Blue, 0f);
-            Arc(Rect("Core", node, Vector2.zero, Vector2.one * 36f), _theme.Yellow, 0f);
-
-            var player = Rect("Player", holder, new Vector2(-140f, -60f), Vector2.one * 74f);
-            Arc(player, _theme.Ink, 0f);
-            Arc(Rect("Body", player, Vector2.zero, Vector2.one * 62f), PlayerPink, 0f);
-            foreach (float x in new[] { -11f, 11f })
+            var face = Rect("Video", holder, Vector2.zero, size).gameObject.AddComponent<RawImage>();
+            face.raycastTarget = false;
+            if (clip == null)
             {
-                var eye = Rect("Eye", player, new Vector2(x, 8f), Vector2.one * 20f);
-                Arc(eye, Color.white, 0f);
-                Arc(Rect("Pupil", eye, new Vector2(3f, 2f), Vector2.one * 10f), _theme.Ink, 0f);
+                face.color = _theme.Paper;
+                return;
             }
 
-            var mark = Rect("Mark", holder, nodePosition, Vector2.one * 160f);
-            RectTransform knob = null;
-            if (assisted)
-            {
-                for (int i = 0; i < 10; i++)
-                {
-                    var dash = Arc(Rect("Dash" + i, mark, Vector2.zero, mark.sizeDelta), Cobalt, 0.84f);
-                    dash.StartDegrees = i * 36f;
-                    dash.FillAmount = 0.065f;
-                }
+            var texture = new RenderTexture((int)clip.width, (int)clip.height, 0);
+            _clipTextures[index] = texture;
+            face.texture = texture;
 
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    var tag = Rect("Tag", holder, nodePosition + new Vector2(side * 112f, 88f), new Vector2(62f, 42f));
-                    Box(tag, "Face", _theme.Ink, tag.sizeDelta);
-                    Label(tag, "Label", _theme.TitleFont, 26f, _theme.Paper, TextAlignmentOptions.Center, tag.sizeDelta)
-                        .text = side < 0f ? "LT" : "RT";
-                }
-            }
-            else
-            {
-                Arc(Rect("Ring", mark, Vector2.zero, Vector2.one * 132f), _theme.Ink, 0.9f);
-                for (int i = 0; i < 4; i++)
-                {
-                    var spoke = Rect("Spoke" + i, mark, Vector2.zero, Vector2.zero);
-                    spoke.localRotation = Quaternion.Euler(0f, 0f, i * 90f);
-                    Box(spoke, "Line", _theme.Ink, new Vector2(34f, 8f)).rectTransform.anchoredPosition =
-                        new Vector2(72f, 0f);
-                }
-
-                var stick = Rect("Stick", holder, new Vector2(-220f, 90f), Vector2.one * 90f);
-                Arc(stick, _theme.Ink, 0f);
-                Arc(Rect("Base", stick, Vector2.zero, Vector2.one * 76f), _theme.ConcreteSlab, 0f);
-                knob = Rect("Knob", stick, Vector2.zero, Vector2.one * 46f);
-                Arc(knob, Cobalt, 0f);
-            }
-
-            return new Demo(player, mark, knob, nodePosition);
+            var player = face.gameObject.AddComponent<VideoPlayer>();
+            player.playOnAwake = false;
+            player.clip = clip;
+            player.renderMode = VideoRenderMode.RenderTexture;
+            player.targetTexture = texture;
+            player.isLooping = true;
+            player.audioOutputMode = VideoAudioOutputMode.None;
+            player.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+            if (Application.isPlaying) player.Play();
         }
 
         private UiSpring Spring() => new UiSpring(_settings.SpringStiffness, _settings.SpringDamping);
@@ -418,13 +393,12 @@ namespace New_Scripts.UI.ModeSelect
             private readonly CanvasGroup _group;
             private readonly RectTransform _shadow;
             private readonly UiPolygon _face;
-            private readonly Demo _demo;
             private readonly float _direction;
             private readonly UiSpring _lift, _scale, _tilt, _shadowOffset, _enter;
             private float _alpha = 1f;
 
             public Card(ModeSelectSettingsSO settings, UiThemeSO theme, RectTransform root, CanvasGroup group,
-                RectTransform shadow, UiPolygon face, Demo demo, float homeX, bool right)
+                RectTransform shadow, UiPolygon face, float homeX, bool right)
             {
                 _settings = settings;
                 _theme = theme;
@@ -433,7 +407,6 @@ namespace New_Scripts.UI.ModeSelect
                 _group = group;
                 _shadow = shadow;
                 _face = face;
-                _demo = demo;
                 _direction = right ? -1f : 1f;
                 _lift = new UiSpring(settings.SpringStiffness, settings.SpringDamping);
                 _scale = new UiSpring(settings.SpringStiffness, settings.SpringDamping);
@@ -460,7 +433,7 @@ namespace New_Scripts.UI.ModeSelect
                 _group.alpha = 0f;
             }
 
-            public void Tick(float dt, float age, bool entered)
+            public void Tick(float dt, bool entered)
             {
                 if (entered) _enter.Target = 0f;
                 _enter.Step(dt);
@@ -476,40 +449,6 @@ namespace New_Scripts.UI.ModeSelect
                 float offset = _shadowOffset.Value * (1f + ShadowKick.Value);
                 _shadow.anchoredPosition = new Vector2(offset, -offset);
                 _group.alpha = entered ? Mathf.MoveTowards(_group.alpha, _alpha, dt * 8f) : 0f;
-                _demo.Tick(age);
-            }
-        }
-
-        /// <summary>Gösterimin boşta hareketi.</summary>
-        private sealed class Demo
-        {
-            private readonly RectTransform _player, _mark, _knob;
-            private readonly Vector2 _node, _playerHome;
-
-            public Demo(RectTransform player, RectTransform mark, RectTransform knob, Vector2 node)
-            {
-                _player = player;
-                _mark = mark;
-                _knob = knob;
-                _node = node;
-                _playerHome = player.anchoredPosition;
-            }
-
-            public void Tick(float time)
-            {
-                Vector2 player = _playerHome + new Vector2(30f * Mathf.Sin(time * 0.9f), 14f * Mathf.Sin(time * 1.8f));
-                _player.anchoredPosition = player;
-                if (_knob == null)
-                {
-                    _mark.localRotation = Quaternion.Euler(0f, 0f, -time * 35f);
-                    _mark.localScale = Vector3.one * (1f + 0.03f * Mathf.Sin(time * 5.2f));
-                    return;
-                }
-
-                // Nişangâh stick ile node'un üstüne gelip hafifçe gezinir.
-                float wobble = Mathf.Sin(time * 1.6f);
-                _mark.anchoredPosition = _node + new Vector2(14f * wobble, -10f * wobble);
-                _knob.anchoredPosition = (_node - player).normalized * (18f + 2f * wobble);
             }
         }
     }

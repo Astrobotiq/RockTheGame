@@ -12,7 +12,9 @@ Ana menüdeki `options` satırından ve pause'daki options diliminden açılan t
 | titreşim (kare) | açık/kapalı, güç 0–100 | `HapticManager`'da genel çarpan yok | `HapticManager`'a `Strength` (0–1) + `Enabled`; `SetMotorSpeeds` içinde çarp; PlayerPrefs `Haptics_Strength`, `Haptics_Enabled`. Değer değişince 0,15 sn örnek titreşim |
 | görüntü (üçgen) | pencere modu (fullscreen / windowed), çözünürlük, CRT açık/kapalı, CRT gücü | Unity `Screen` API; CRT `Assets/Scripts/CRTEffect/CrtFilterVolume.cs` (Volume) | CRT ayarını okuyup Volume ağırlığına uygulayan küçük bir bileşen; PlayerPrefs `Display_*`. Çözünürlük değişince 10 sn "korunsun mu?" onayı, yoksa geri al |
 
-**Ekranda olmayanlar:** yardım modu (GDD §12, karar yok), dil (UR-12, karar yok), tuş atama (oyun yalnızca gamepad).
+**Dördüncü sekme (2026-12-12):** gameplay → aim: normal / assisted ([`../otomatik-nisan-plani.md`](../otomatik-nisan-plani.md), ON8).
+
+**Ekranda olmayanlar:** dil (UR-12, karar yok), tuş atama (oyun yalnızca gamepad).
 
 ## Kurallar
 

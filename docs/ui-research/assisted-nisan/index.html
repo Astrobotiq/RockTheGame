@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assisted nişan mockup</title>
+<meta name="claude:search" content="Oyun içi hedef işareti ve mod seçim ekranı için görsel yön mockup'ı. Gerçek oda görüntüsü üstünde üç hedef işareti seçeneği canlı oynar; senaryolar ve arka plan değiştirilebilir. Altta normal / assisted mod seçim ekranının iki yönü, klavye ya da tıkla gezilir.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#c9c6bf,#1d1a24);--slab:light-dark(#e2dfd8,#2a2631);--ink:light-dark(#140c1c,#f1e6c7);--mut:light-dark(#4e4a4e,#b9b0a0);--y:#fcae04;--r:#fc1e00;--b:#2343c8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Space Mono',monospace;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1,h2,h3{font-family:Jost,Futura,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-top:56px}h3{font-size:20px}
+p{max-width:70ch;margin:.6em 0}
+.lead{font-size:15px;color:var(--mut)}
+.stage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+canvas{display:block;width:100%;height:auto;border:4px solid #140c1c;box-shadow:8px 8px 0 #140c1c;background:#f1e6c7}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{font:700 14px 'Space Mono',monospace;min-height:44px;padding:8px 14px;border:3px solid #140c1c;background:var(--slab);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 #140c1c}
+button[aria-pressed=true]{background:var(--y);color:#140c1c;transform:translate(-2px,-2px);box-shadow:5px 5px 0 #140c1c}
+button:focus-visible{outline:3px solid var(--b);outline-offset:3px}
+.lbl{font-size:13px;color:var(--mut);margin:16px 0 0}
+.cap{min-height:3.2em;font-size:15px;margin-top:14px;padding:10px 12px;background:var(--slab);border-left:6px solid var(--b)}
+.opt{padding:14px;background:var(--slab);border:3px solid #140c1c;margin-top:12px}
+.opt h3 span{color:var(--b)}
+.note{font-size:13px;color:var(--mut)}
+#menu{position:relative;aspect-ratio:16/9;border:4px solid #140c1c;box-shadow:8px 8px 0 #140c1c;overflow:hidden;background:#cfcabf url(menu.png) center/cover;outline:none}
+#menu:focus-visible{outline:3px solid var(--b);outline-offset:4px}
+#menu .veil{position:absolute;inset:0;background:#cfcabf;opacity:.96}
+#menu .t{position:absolute;left:6%;top:7%;font:800 clamp(18px,4.2vw,54px)/1 Jost,sans-serif;color:#fc1e00;text-shadow:3px 3px 0 #140c1c,5px 5px 0 #140c1c;transform:rotate(-4deg);transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .3s}
+#menu .t small{display:block;font-size:.42em;color:#140c1c;text-shadow:none;margin-top:6px}
+.card{position:absolute;top:30%;width:38%;height:56%;transition:transform .42s cubic-bezier(.3,1.5,.5,1),opacity .3s,filter .3s}
+.card .face{position:absolute;inset:0;background:#e2dfd8;border:4px solid #140c1c;transition:background .25s}
+.card .sh{position:absolute;inset:0;background:#140c1c;transform:translate(8px,8px);transition:transform .25s cubic-bezier(.3,2,.5,1)}
+.card canvas{position:absolute;left:8%;top:9%;width:84%;height:58%;border:3px solid #140c1c;box-shadow:none}
+.card b{position:absolute;left:8%;bottom:7%;font:800 clamp(16px,3.4vw,42px)/1 Jost,sans-serif;color:#140c1c}
+.card.on .face{background:#fcae04}.card.on .sh{transform:translate(14px,14px)}
+.card.off{opacity:.7;filter:saturate(.5)}
+#menu .d{position:absolute;left:6%;right:6%;bottom:4%;font:700 clamp(11px,1.5vw,18px)/1.3 'Space Mono',monospace;color:#140c1c}
+#menu .k{position:absolute;right:3%;top:5%;font:700 clamp(10px,1.2vw,14px) 'Space Mono',monospace;color:#140c1c;background:#e2dfd8;border:3px solid #140c1c;padding:4px 8px}
+.stamp{position:absolute;left:50%;top:50%;font:800 clamp(14px,2.6vw,30px) Jost,sans-serif;color:#fc1e00;border:4px solid #fc1e00;padding:2px 10px;transform:translate(-50%,-50%) rotate(-12deg) scale(2.4);opacity:0;transition:transform .2s cubic-bezier(.3,1.8,.5,1),opacity .15s;pointer-events:none;background:#f1e6c7}
+.stamp.go{transform:translate(-50%,-50%) rotate(-12deg) scale(1);opacity:1}
+/* M2: bölünmüş daire */
+.half{position:absolute;top:22%;height:66%;aspect-ratio:1/2;transition:transform .42s cubic-bezier(.3,1.5,.5,1),opacity .3s,filter .3s}
+.half svg{width:100%;height:100%;overflow:visible}
+.half b{position:absolute;top:76%;font:800 clamp(13px,2.4vw,30px)/1 Jost,sans-serif;color:#f1e6c7;background:#140c1c;padding:2px 10px 6px;white-space:nowrap;box-shadow:4px 4px 0 #fcae04}
+.half canvas{position:absolute;top:30%;width:78%;aspect-ratio:1;height:auto;border:3px solid #140c1c;box-shadow:none;border-radius:50%}
+.half.off{opacity:.7;filter:saturate(.45)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}td,th{border-bottom:2px solid #140c1c;padding:6px 8px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<main>
+<h1>Assisted nişan: görsel yön</h1>
+<p class="lead">ON4 · 2026-12-12 · Hedef işareti için üç seçenek (A, B, C) ve mod seçim ekranı için iki yön (M1, M2). Arka plan oda 25'in gerçek oyun görüntüsü (1080p, CRT açık); tuvalde 1 piksel = 1080p ekranda 1 piksel, yani oyundaki boy. Seçim mantığı plandaki gibi gerçekten çalışıyor: menzil 10 birim (450 px), en yakın node, hız yönüne %25 avantaj, histerezis 0,8. Fazladan iki node, odadaki gerçek node'un kopyası.</p>
+
+<h2>1. Oyun içi hedef işareti</h2>
+<div class="stage">
+ <div>
+  <canvas id="game" width="930" height="760" aria-label="Oda üstünde hedef işareti canlı gösterimi"></canvas>
+  <div class="cap" id="cap"></div>
+ </div>
+ <div>
+  <p class="lbl">İşaret</p>
+  <div class="row" id="styles"></div>
+  <p class="lbl">Senaryo</p>
+  <div class="row" id="scen"></div>
+  <p class="lbl">Arka plan ve ekler</p>
+  <div class="row" id="extra"></div>
+  <div id="optText"></div>
+ </div>
+</div>
+
+<h2>2. Mod seçim ekranı</h2>
+<p>Ana menüde <b>play</b> ya da <b>multiplayer</b>'a basınca açılır. ← → ya da tıkla seç, Enter (A) onayla, “girişi tekrar” ile açılışı izle. Kartlardaki küçük gösterim, yukarıda seçili işaret stiliyle çiziliyor.</p>
+<div class="row" id="mdir"></div>
+<div id="menu" tabindex="0" aria-label="Mod seçim ekranı mockup'ı"></div>
+<div class="row"><button id="replay">girişi tekrar</button><button id="confirm">A: onayla</button></div>
+<div id="mText"></div>
+
+<h2>Karar için</h2>
+<table>
+<tr><th>Soru</th><th>Seçenekler</th></tr>
+<tr><td>Hedef işareti</td><td>A pena halkası · B kıskaç · C damga</td></tr>
+<tr><td>Mod seçim ekranı</td><td>M1 iki levha · M2 bölünmüş tahta</td></tr>
+<tr><td>Kol ipucu payı</td><td>Şu an %30 (boştaki kol hedefe ne kadar döner); “kol ipucu” düğmesiyle aç/kapa</td></tr>
+</table>
+<p class="note">Yazılar İngilizce küçük harf (ana menüyle aynı); açıklama cümleleri ON10'da ux-writing ile netleşir. Hareket süreleri başlangıç önerisi; Unity'de UiSpring ile kurulur ve gamepad ile ayarlanır.</p>
+</main>
+
+<script>
+{
+const INK='#140c1c',PAPER='#f1e6c7',Y='#fcae04',RED='#fc1e00',COB='#2343c8',PINK='#ff51de',ORG='#ff6736';
+const R=450, BIAS=.25, SWITCH=.8, NODE_R=70;
+const img={};let loaded=0;
+for(const n of ['oda','gok']){const i=new Image();i.onload=()=>{loaded++};i.src=n+'.png';img[n]=i}
+
+const STYLES={
+ A:{name:'A · Pena halkası',txt:'Kâğıt halka, mürekkep kontur ve sert gölge; iki yanında sarı yarım daire çentikler, içlerinde L ve R. Boş kolun çentiği dolu, bağlı kolunki soluk. Sakin, oyunun sticker diline en yakını.'},
+ B:{name:'B · Kıskaç',txt:'Node’un çevresinde dört köşe parantezi. Sol iki parantez kırmızı = sol tetik, sağ iki kobalt = sağ tetik. Kilitlenirken dışarıdan içeri kapanır. Tarafı renkle söyler, yazı yok.'},
+ C:{name:'C · Damga',txt:'Yavaş dönen kalın kobalt kesikli halka; yanlarına mürekkep etiketler LT ve RT asılı. En açık anlatan seçenek: oyuncu hangi tuşa basacağını okur. En kalabalık olan da bu.'}
+};
+const SCEN={
+ fly:{name:'uçuş',cap:'Oyuncu odada uçuyor. Menzile giren en yakın node kilitlenir; daha iyi bir node belirgin biçimde öne geçince işaret ona kayar (zıplamaz).'},
+ swing:{name:'sol kolla tutunuyor',cap:'Sol kolla sallanıyor. Öbür kolun hedefi (tutulan node hariç en iyi node) küçük ikinci işaretle gösterilir; yalnız R tarafı dolu. RT = çift kanca.'},
+ stick:{name:'sağ stick eğik',cap:'Sağ stick eğikken sağ kol normal moddaki gibi stick yönüne nişan alır: bugünkü nişangâh (artı) geri gelir, işaretin R tarafı söner. Sol kol hâlâ otomatik.'},
+ sling:{name:'sapan adayı',cap:'Menzilde başka node yok: öbür kolun hedefi aynı node. Sapan hakkı varken L ve R birlikte yanar; RT = sapan.'}
+};
+let st={style:'A',scen:'fly',bg:'oda',range:true,hint:true};
+
+function btns(el,items,key,onChange){
+ el.innerHTML=items.map(([k,l])=>`<button data-k="${k}" aria-pressed="${st[key]===k}">${l}</button>`).join('');
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.k;for(const x of el.children)x.setAttribute('aria-pressed',x.dataset.k===st[key]);onChange&&onChange()};
+}
+const $=s=>document.querySelector(s);
+btns($('#styles'),Object.entries(STYLES).map(([k,v])=>[k,v.name]),'style',showText);
+btns($('#scen'),Object.entries(SCEN).map(([k,v])=>[k,v.name]),'scen',()=>{reset();showText()});
+const ex=$('#extra');
+ex.innerHTML=`<button data-b="oda" aria-pressed="true">oda (Shapes)</button><button data-b="gok" aria-pressed="false">güneş arka planı</button><button data-t="range" aria-pressed="true">menzili göster</button><button data-t="hint" aria-pressed="true">kol ipucu</button>`;
+ex.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.b){st.bg=b.dataset.b;for(const x of ex.querySelectorAll('[data-b]'))x.setAttribute('aria-pressed',x.dataset.b===st.bg)}
+ else{const k=b.dataset.t;st[k]=!st[k];b.setAttribute('aria-pressed',st[k])}};
+function showText(){$('#optText').innerHTML=`<div class="opt"><h3><span>${STYLES[st.style].name}</span></h3><p>${STYLES[st.style].txt}</p></div>`;$('#cap').textContent=SCEN[st.scen].cap}
+
+// ---- nodes & logic
+const NODES_ALL=[{x:618,y:270},{x:230,y:170},{x:790,y:620}];
+const nodesFor=s=>s==='sling'?[NODES_ALL[0]]:NODES_ALL;
+function pick(p,v,nodes,cur,exclude){
+ let best=null,bs=1e9,cs=1e9;const sp=Math.hypot(v.x,v.y)||1;
+ for(const n of nodes){if(n===exclude)continue;const dx=n.x-p.x,dy=n.y-p.y,d=Math.hypot(dx,dy);if(d>R)continue;
+  const c=Math.max(0,(dx*v.x+dy*v.y)/(d*sp||1));const s=d*(1-BIAS*c);if(n===cur)cs=s;if(s<bs){bs=s;best=n}}
+ if(cur&&cs<1e9&&best!==cur&&bs>cs*SWITCH)return cur;return best;
+}
+function classic(p,dir,nodes){let best=null,bd=-1;for(const n of nodes){const dx=n.x-p.x,dy=n.y-p.y,d=Math.hypot(dx,dy);if(d>R)continue;const dot=(dx*dir.x+dy*dir.y)/d;if(dot>=.5&&dot>bd){bd=dot;best=n}}return best}
+
+// ---- springs
+function spring(){return{x:0,y:0,vx:0,vy:0,s:1,vs:0,a:0,tgt:null,init:false}}
+let m1=spring(),m2=spring(),t0=performance.now(),tPrev=t0,cur1=null,cur2=null;
+function reset(){m1=spring();m2=spring();cur1=cur2=null;t0=performance.now()}
+function step(m,tgt,dt){const n=Math.ceil(dt/(1/240));for(let i=0;i<n;i++)step1(m,tgt,dt/n)}
+function step1(m,tgt,dt){
+ if(tgt){
+  if(!m.tgt||m.a<.05){if(m.a<.05){m.x=tgt.x;m.y=tgt.y;m.vx=m.vy=0;m.s=1.4;m.vs=0}}
+  else if(m.tgt!==tgt){m.vs-=2.2}
+  m.tgt=tgt;m.a=Math.min(1,m.a+dt/0.08);
+  m.vx+=(340*(tgt.x-m.x)-22*m.vx)*dt;m.vy+=(340*(tgt.y-m.y)-22*m.vy)*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;
+ }else{m.a=Math.max(0,m.a-dt/0.12);if(m.a===0)m.tgt=null}
+ m.vs+=(340*(1-m.s)-20*m.vs)*dt;m.s+=m.vs*dt;
+}
+
+// ---- drawing
+function nodeImg(c,x,y,sc=1){
+ const im=img.oda;if(!im.complete)return;c.save();c.beginPath();c.arc(x,y,71*sc,0,7);c.clip();c.drawImage(im,768-75,350-75,150,150,x-75*sc,y-75*sc,150*sc,150*sc);c.restore();
+}
+function bg(c,w,h){
+ if(st.bg==='oda'&&img.oda.complete){c.drawImage(img.oda,150,80,930,760,0,0,w,h)}
+ else if(img.gok.complete){c.imageSmoothingEnabled=false;c.drawImage(img.gok,0,10,480,340,0,0,w,h);c.imageSmoothingEnabled=true}
+ else{c.fillStyle=PAPER;c.fillRect(0,0,w,h)}
+}
+function arm(c,x0,y0,x1,y1,fist){
+ c.lineCap='round';c.strokeStyle=INK;c.lineWidth=12;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
+ c.strokeStyle=ORG;c.lineWidth=7;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
+ c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.arc(x1,y1,fist?7:9,0,7);c.fill();c.stroke();
+}
+function player(c,p,v,la,ra){
+ // la/ra: hedef noktası (bağlı) ya da {free:açı}
+ for(const [side,a] of [[-1,la],[1,ra]]){const sx=p.x+side*13,sy=p.y+4;
+  if(a.anchor)arm(c,sx,sy,a.anchor.x,a.anchor.y,true);else arm(c,sx,sy,sx+Math.cos(a.ang)*34,sy+Math.sin(a.ang)*34,false)}
+ c.fillStyle=Y;c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(p.x-12,p.y-18);c.lineTo(p.x-9,p.y-34);c.lineTo(p.x-3,p.y-24);c.lineTo(p.x+3,p.y-36);c.lineTo(p.x+8,p.y-24);c.lineTo(p.x+13,p.y-32);c.lineTo(p.x+12,p.y-18);c.closePath();c.fill();c.stroke();
+ c.lineWidth=7;c.strokeStyle=INK;c.beginPath();c.arc(p.x,p.y,23,0,7);c.stroke();
+ c.lineWidth=3;c.strokeStyle='#fff8e6';c.beginPath();c.arc(p.x,p.y,21,0,7);c.stroke();
+ c.fillStyle=PINK;c.beginPath();c.arc(p.x,p.y,19.5,0,7);c.fill();
+ const lx=Math.max(-3,Math.min(3,v.x*.01));
+ for(const ex of[-7,7]){c.fillStyle='#fff';c.beginPath();c.arc(p.x+ex,p.y-4,6,0,7);c.fill();c.fillStyle=INK;c.beginPath();c.arc(p.x+ex+lx,p.y-4,3,0,7);c.fill()}
+}
+function tag(c,x,y,txt,on,fill){
+ c.save();c.globalAlpha*=on?1:.32;c.font='800 15px Jost, sans-serif';const w=c.measureText(txt).width+12;
+ c.fillStyle=INK;c.fillRect(x-w/2+3,y-11+3,w,22);c.fillStyle=fill||INK;c.fillRect(x-w/2,y-11,w,22);
+ c.fillStyle=fill?INK:PAPER;c.textAlign='center';c.textBaseline='middle';c.fillText(txt,x,y+1);c.restore();
+}
+function marker(c,style,x,y,s,a,L,Rr,glow,t){
+ if(a<=0)return;s=Math.max(.3,s);c.save();c.globalAlpha=a;c.translate(x,y);
+ const br=1+.03*Math.sin(t*2*Math.PI/1.2);const r=(NODE_R+16)*s*br;
+ if(style==='A'){
+  c.lineWidth=7;c.strokeStyle=INK;c.beginPath();c.arc(5,5,r,0,7);c.stroke();
+  c.lineWidth=11;c.beginPath();c.arc(0,0,r,0,7);c.stroke();c.lineWidth=5;c.strokeStyle=glow?Y:PAPER;c.beginPath();c.arc(0,0,r,0,7);c.stroke();
+  for(const [sx,on,l] of [[-1,L,'L'],[1,Rr,'R']]){c.save();c.globalAlpha*=on?1:.3;const cx=sx*(r+4);
+   c.fillStyle=INK;c.beginPath();c.arc(cx+4,4,17,0,7);c.fill();c.fillStyle=on?Y:PAPER;c.strokeStyle=INK;c.lineWidth=3.5;c.beginPath();c.arc(cx,0,16,0,7);c.fill();c.stroke();
+   c.fillStyle=INK;c.font='800 18px Jost, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(l,cx,1);c.restore()}
+ }else if(style==='B'){
+  const q=r*.95,len=r*.5;
+  for(const [sx,sy] of [[-1,-1],[-1,1],[1,-1],[1,1]]){const on=sx<0?L:Rr;c.save();c.globalAlpha*=on?1:.3;
+   const px=sx*q,py=sy*q;const path=()=>{c.beginPath();c.moveTo(px,py-sy*len);c.lineTo(px,py);c.lineTo(px-sx*len,py)};
+   c.lineJoin='miter';c.lineCap='square';c.translate(4,4);c.strokeStyle=INK;c.lineWidth=12;path();c.stroke();c.translate(-4,-4);
+   c.lineWidth=12;path();c.stroke();c.strokeStyle=glow?Y:(sx<0?RED:COB);c.lineWidth=6;path();c.stroke();c.restore()}
+  tag(c,-q,q+26,'LT',L);tag(c,q,q+26,'RT',Rr);
+ }else{
+  c.save();c.rotate(t*.6);c.setLineDash([22,12]);c.lineWidth=10;c.strokeStyle=INK;c.beginPath();c.arc(0,0,r,0,7);c.stroke();c.lineWidth=6;c.strokeStyle=glow?Y:COB;c.beginPath();c.arc(0,0,r,0,7);c.stroke();c.restore();
+  for(const [sx,on,l] of [[-1,L,'LT'],[1,Rr,'RT']]){c.lineWidth=3;c.strokeStyle=INK;c.globalAlpha=a*(on?1:.3);c.beginPath();c.moveTo(sx*r*.72,-r*.72);c.lineTo(sx*(r+18),-r-14);c.stroke();c.globalAlpha=a;tag(c,sx*(r+30),-r-18,l,on,on&&glow?Y:null)}
+ }
+ c.restore();
+}
+function crosshair(c,x,y){c.save();c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.arc(x,y,24,0,7);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(x+a*14,y+b*14);c.lineTo(x+a*36,y+b*36)}c.stroke();c.restore()}
+function lerpAng(a,b,k){let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*k}
+
+const cv=$('#game'),ctx=cv.getContext('2d');
+let lastF=0;
+function loop(now){frame(now);requestAnimationFrame(loop)}
+// arka planda (rAF durunca) yine de çiz
+setInterval(()=>{const n=performance.now();if(n-lastF>200)frame(n)},100);
+function frame(now){
+ lastF=now;const dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;const t=(now-t0)/1000;
+ const c=ctx,W=cv.width,H=cv.height;bg(c,W,H);
+ const nodes=nodesFor(st.scen);for(const n of nodes)nodeImg(c,n.x,n.y);
+ let p,v,la,ra,t1=null,t2=null,L1=true,R1=true,L2=false,R2=true,glow2=false,stickDir=null,cls=null;
+ const restL=Math.PI*.62,restR=Math.PI*.38;
+ if(st.scen==='swing'||st.scen==='sling'){
+  const an=NODES_ALL[0],Ln=st.scen==='sling'?260:300,th=.95*Math.sin(t*2.1),dth=.95*2.1*Math.cos(t*2.1);
+  p={x:an.x+Ln*Math.sin(th),y:an.y+Ln*Math.cos(th)};v={x:Ln*dth*Math.cos(th),y:-Ln*dth*Math.sin(th)};
+  cur2=pick(p,v,nodes,cur2,an)||an; t2=cur2; glow2=t2===an;L2=glow2;
+  la={anchor:{x:an.x,y:an.y}};
+  let ang=Math.atan2(-v.y,-v.x)*.3+restR*.7; if(st.hint&&t2)ang=lerpAng(ang,Math.atan2(t2.y-p.y,t2.x-p.x),.3);ra={ang};
+ }else{
+  const w=.42;p={x:465+360*Math.sin(w*t),y:400+250*Math.sin(2*w*t+.6)};v={x:360*w*Math.cos(w*t),y:500*w*Math.cos(2*w*t+.6)};
+  cur1=pick(p,v,nodes,cur1,null);t1=cur1;
+  const trail=Math.atan2(-v.y,-v.x);
+  let al=lerpAng(restL,trail,.35),ar=lerpAng(restR,trail,.35);
+  if(st.scen==='stick'){const sa=-Math.PI/2-.9+.5*Math.sin(t*.7);stickDir={x:Math.cos(sa),y:Math.sin(sa)};cls=classic(p,stickDir,nodes);R1=false;ar=sa}
+  if(st.hint&&t1){const ta=Math.atan2(t1.y-p.y,t1.x-p.x);al=lerpAng(al,ta,.3);if(st.scen!=='stick')ar=lerpAng(ar,ta,.3)}
+  la={ang:al};ra={ang:ar};
+ }
+ if(st.range){c.save();c.setLineDash([10,10]);c.lineWidth=2;c.strokeStyle='rgba(20,12,28,.35)';c.beginPath();c.arc(p.x,p.y,R,0,7);c.stroke();c.restore()}
+ step(m1,t1,dt);step(m2,t2,dt);
+ marker(c,st.style,m1.x,m1.y,m1.s,m1.a,L1,R1,false,t);
+ marker(c,st.style,m2.x,m2.y,m2.s*.78,m2.a*.85,L2,R2,glow2,t);
+ if(cls)crosshair(c,cls.x,cls.y);
+ player(c,p,v,la,ra);
+ if(stickDir){const sx=60,sy=H-60;c.fillStyle='rgba(241,230,199,.9)';c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.arc(sx,sy,34,0,7);c.fill();c.stroke();c.fillStyle=COB;c.beginPath();c.arc(sx+stickDir.x*18,sy+stickDir.y*18,14,0,7);c.fill();c.stroke();c.fillStyle=INK;c.font='700 14px Space Mono, monospace';c.fillText('sağ stick',sx+44,sy+5)}
+ drawMini(t,dt);
+}
+
+// ---- mod seçim ekranı
+const DIRS={M1:{name:'M1 · iki levha',txt:'İki eğik beton levha (ana menünün levhası ve sert gölgesi). Seçilen sarıya boyanır, öne çıkar ve büyür, gölgesi çakılır; öbürü soluklaşır. Her levhada modun canlı küçük gösterimi.'},
+ M2:{name:'M2 · bölünmüş tahta',txt:'Ana menüdeki halkalı hedef ikiye bölünür: sol yarım normal, sağ yarım assisted. Seçilen yarım dışa kayar ve döner, öbürü soluklaşır. Menüden geçiş en akıcı olan bu: aynı şekil yerinde kırılıyor.'}};
+let ms={dir:'M1',sel:1};
+const DESC=['aim with the stick. full control.','nearby nodes are picked for you. just pull the trigger.'];
+btns($('#mdir'),Object.entries(DIRS).map(([k,v])=>[k,v.name]),'dir',()=>{});
+// btns writes into st; mirror to ms
+$('#mdir').addEventListener('click',()=>{ms.dir=st.dir;buildMenu()});
+st.dir='M1';
+const menu=$('#menu');let minis=[];
+function buildMenu(){
+ const m2=ms.dir==='M2';
+ menu.innerHTML=`<div class="veil"></div><div class="t">how do you<br>want to aim?<small>you can change this later in options</small></div><div class="k">A select · B back</div>`+
+ (m2?[0,1].map(i=>`<div class="half" data-i="${i}" style="${i?'left:56%':'right:56%'}"><svg viewBox="0 0 100 200">${halfSvg(i)}</svg><canvas width="240" height="240" style="${i?'left:6%':'right:6%'}"></canvas><b style="${i?'left:10%':'right:10%'}">${i?'assisted':'normal'}</b></div>`).join('')
+ :[0,1].map(i=>`<div class="card" data-i="${i}" style="left:${i?54:8}%;clip-path:none"><div class="sh" style="clip-path:${poly(i)}"></div><div class="face" style="clip-path:${poly(i)}"></div><canvas width="320" height="200"></canvas><b>${i?'assisted':'normal'}</b></div>`).join(''))+
+ `<div class="d"></div><div class="stamp">${ms.sel?'assisted':'normal'}</div>`;
+ minis=[...menu.querySelectorAll('canvas')];
+ menu.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{select(+e.dataset.i)});
+ enter();
+ $('#mText').innerHTML=`<div class="opt"><h3><span>${DIRS[ms.dir].name}</span></h3><p>${DIRS[ms.dir].txt}</p></div>`;
+}
+const poly=i=>i?'polygon(4% 0,100% 5%,96% 100%,0 94%)':'polygon(0 5%,96% 0,100% 94%,4% 100%)';
+function halfSvg(i){
+ const cols=['#5a7fd0','#76b9e9','#e48a8a','#2aa0a0','#f3ecd0','#8a8c1d','#fcae04','#fc4a1a'];
+ const rs=[100,88,66,56,46,36,26,16];const x=i?0:100,sw=i?1:0;
+ return `<path d="M${x} 0 A100 100 0 0 ${sw} ${x} 200" fill="#140c1c" transform="translate(6 6)"/>`+rs.map((r,k)=>`<path d="M${x} ${100-r} A${r} ${r} 0 0 ${sw} ${x} ${100+r} Z" fill="${cols[k]}" stroke="#140c1c" stroke-width="${k<2?4:0}"/>`).join('');
+}
+function apply(){
+ const els=[...menu.querySelectorAll('[data-i]')];
+ els.forEach((e,i)=>{const on=i===ms.sel;e.classList.toggle('on',on);e.classList.toggle('off',!on);
+  if(e.classList.contains('card'))e.style.transform=on?`translateY(-12px) scale(1.06) rotate(${i?1.5:-1.5}deg)`:'scale(.96)';
+  else e.style.transform=on?`translateX(${i?24:-24}px) rotate(${i?6:-6}deg) scale(1.04)`:'scale(.95)'});
+ const d=menu.querySelector('.d');d.textContent=DESC[ms.sel];
+}
+function select(i){if(i===ms.sel)return;ms.sel=i;apply()}
+function enter(){
+ const els=[...menu.querySelectorAll('[data-i]')],t=menu.querySelector('.t');
+ t.style.transition='none';t.style.opacity=0;t.style.transform='translateX(-40px) rotate(-4deg)';
+ els.forEach((e,i)=>{e.style.transition='none';e.style.opacity=0;e.style.transform=e.classList.contains('half')?`translateX(${i?60:-60}px) rotate(${i?20:-20}deg)`:'translateY(60px) scale(.7)'});
+ void menu.offsetWidth;setTimeout((()=>{t.style.transition='';t.style.opacity=1;t.style.transform='rotate(-4deg)';
+  els.forEach((e,i)=>setTimeout(()=>{e.style.transition='';e.style.opacity='';apply()},80+i*70))}),20);
+}
+function confirmSel(){const s=menu.querySelector('.stamp');s.textContent=ms.sel?'assisted':'normal';s.classList.remove('go');void s.offsetWidth;s.classList.add('go');setTimeout(()=>s.classList.remove('go'),1100)}
+menu.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){select(0);e.preventDefault()}else if(e.key==='ArrowRight'){select(1);e.preventDefault()}else if(e.key==='Enter'||e.key===' '){confirmSel();e.preventDefault()}});
+$('#replay').onclick=()=>buildMenu();$('#confirm').onclick=()=>{confirmSel();menu.focus()};
+let mm1=spring();
+function drawMini(t,dt){
+ minis.forEach((cn,i)=>{const c=cn.getContext('2d'),W=cn.width,H=cn.height,sc=W/930*1.9;
+  c.save();c.fillStyle=PAPER;c.fillRect(0,0,W,H);c.translate(W/2,H/2);c.scale(sc,sc);
+  const node={x:90,y:-55},p={x:-110+40*Math.sin(t*.9),y:40+20*Math.sin(t*1.8)};
+  nodeImg(c,node.x,node.y);
+  if(i===0){const sa=Math.atan2(node.y-p.y,node.x-p.x)+.35*Math.sin(t*1.3);c.fillStyle='rgba(35,67,200,.18)';c.beginPath();c.moveTo(p.x,p.y);c.arc(p.x,p.y,300,sa-Math.PI/3,sa+Math.PI/3);c.closePath();c.fill();crosshair(c,node.x,node.y);
+   player(c,p,{x:0,y:0},{ang:Math.PI*.62},{ang:sa});
+   c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.arc(-190,-90,34,0,7);c.fill();c.stroke();c.fillStyle=COB;c.beginPath();c.arc(-190+Math.cos(sa)*16,-90+Math.sin(sa)*16,15,0,7);c.fill();c.stroke()}
+  else{const ph=(t%3)/3,inR=ph<.8;if(!inR)mm1.a=0;step(mm1,inR?node:null,dt/2);marker(c,st.style,mm1.x,mm1.y,mm1.s,mm1.a,true,true,false,t);
+   const ta=Math.atan2(node.y-p.y,node.x-p.x);player(c,p,{x:0,y:0},{ang:lerpAng(Math.PI*.62,ta,.3)},{ang:lerpAng(Math.PI*.38,ta,.3)})}
+  c.restore()});
+}
+buildMenu();showText();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

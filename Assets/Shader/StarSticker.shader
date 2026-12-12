@@ -3,7 +3,8 @@ Shader "RockTheGame/StarSticker"
     // Yıldız toplanabiliri: holografik die-cut çıkartma (docs/ui-research/toplanabilir/yildiz.html Y4). Tek quad, doku yok,
     // her şey SDF ile birim cinsinden çizilir. Dıştan içe: mürekkep halka, kâğıt kenar, gümüşi folyo, basılı sarı yıldız,
     // holo parıltı. _SliceFrom/_SliceTo (derece, saat yönünün tersine) yıldızı bulmaca parçasına keser; kenar kesikleri de
-    // sarar. _Shine/_ShinePhase/_ShineAngle StickerShine'dan gelir (hit-stop'ta donar, o yüzden _Time kullanılmaz).
+    // sarar. Parçada yıldızın dilim dışında kalanı soluk kâğıt silüet + kesik mürekkep çizgidir (tam yıldızda yok).
+    // _Shine/_ShinePhase/_ShineAngle StickerShine'dan gelir (hit-stop'ta donar, o yüzden _Time kullanılmaz).
     Properties
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
@@ -16,6 +17,14 @@ Shader "RockTheGame/StarSticker"
         _InkWidth ("Mürekkep halka (birim)", Float) = 0.067
         _SliceFrom ("Dilim başı (derece)", Float) = 0
         _SliceTo ("Dilim sonu (derece)", Float) = 360
+
+        [Header(Parca silueti)]
+        _SlicePaperWidth ("Parçada kâğıt kenar (birim)", Float) = 0.07
+        _GhostAlpha ("Silüet dolgusu opaklığı", Range(0, 1)) = 0.55
+        _GhostLine ("Silüet çizgisi (birim)", Float) = 0.08
+        _GhostDash ("Kesik (birim)", Float) = 0.13
+        _GhostGap ("Boşluk (birim)", Float) = 0.09
+        _GhostFade ("Silüet solması (StickerShine)", Range(0, 1)) = 1
 
         _InkColor ("Mürekkep", Color) = (0.0784, 0.0471, 0.1098, 1)
         _PaperColor ("Kâğıt", Color) = (0.9451, 0.9020, 0.7804, 1)
@@ -54,6 +63,7 @@ Shader "RockTheGame/StarSticker"
             float4 _InkColor, _PaperColor, _Foil0, _Foil1, _Foil2, _Foil3, _StarColor;
             float _QuadSize, _Radius, _Round, _PaperWidth, _InkWidth, _SliceFrom, _SliceTo;
             float _StarScale, _PrintLine, _ShineType, _Shine, _ShinePhase, _ShineAngle, _Sweep, _Flash;
+            float _SlicePaperWidth, _GhostAlpha, _GhostLine, _GhostDash, _GhostGap, _GhostFade;
 
             fj_v2f vert (fj_appdata v)
             {
@@ -79,6 +89,26 @@ Shader "RockTheGame/StarSticker"
                 float2 ba = 0.5 * float2(0.587785252, 0.809016994) - float2(0.0, 1.0);
                 float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
                 return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+            }
+
+            // Silüet çizgisinin kesikleri: açıya göre değil kenar uzunluğuna göre (uçlarda seyrelmesin). Her kenara tam sayı
+            // periyot sığar, böylece uçlarda ve iç köşelerde birer kesik ortalanır. r = uç yarıçapı; dönüş 0..1 kesik maskesi.
+            float dashMask(float2 p, float r)
+            {
+                const float seg = 0.628318531; // 36°
+                float a = atan2(p.x, p.y);     // 0 = tepe ucu
+                float k = floor(a / seg);
+                bool odd = abs(fmod(k, 2.0)) > 0.5; // tek kenar iç köşeden başlar
+                float f = a - k * seg;
+                if (odd) f = seg - f;
+                float2 tip = float2(0.0, r);
+                float2 ba = r * 0.5 * float2(0.587785252, 0.809016994) - tip;
+                float len = length(ba);
+                float h = saturate(dot(length(p) * float2(sin(f), cos(f)) - tip, ba) / dot(ba, ba));
+                float s = (k + (odd ? 1.0 - h : h)) * len;
+                float period = len / max(1.0, floor(len / (_GhostDash + _GhostGap) + 0.5));
+                float x = frac(s / period);
+                return fj_fill(min(x, 1.0 - x) * period - period * 0.5 * _GhostDash / (_GhostDash + _GhostGap));
             }
 
             // Merkezden açılan dilim: içeride negatif.
@@ -175,11 +205,19 @@ Shader "RockTheGame/StarSticker"
             {
                 float2 p = (i.uv.xy - 0.5) * _QuadSize;
                 float slice = sdSlice(p);
-                float d = sdBoth(sdStar(p, _Radius - _Round * 2.0) - _Round, slice);
+                float star = sdStar(p, _Radius - _Round * 2.0) - _Round;
+                float d = sdBoth(star, slice);
+                bool piece = _SliceTo - _SliceFrom < 359.9;
+                float paper = piece ? _SlicePaperWidth : _PaperWidth;
 
                 float4 col = 0;
-                col = fj_over(col, _InkColor.rgb, fj_fill(d - _PaperWidth - _InkWidth));
-                col = fj_over(col, lerp(_PaperColor.rgb, float3(1, 1, 1), _Flash), fj_fill(d - _PaperWidth));
+                if (piece)
+                {
+                    col = fj_over(col, _PaperColor.rgb, _GhostAlpha * _GhostFade * fj_fill(star));
+                    col = fj_over(col, _InkColor.rgb, _GhostFade * fj_stroke(star, _GhostLine) * dashMask(p, _Radius - _Round));
+                }
+                col = fj_over(col, _InkColor.rgb, fj_fill(d - paper - _InkWidth));
+                col = fj_over(col, lerp(_PaperColor.rgb, float3(1, 1, 1), _Flash), fj_fill(d - paper));
 
                 // Folyo: sol üstten sağ alta eğik dört duraklı gradyan.
                 float g = saturate((p.x - p.y) / (_Radius * 2.6) + 0.5) * 3.0;

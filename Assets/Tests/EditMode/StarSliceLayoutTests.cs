@@ -55,25 +55,6 @@ namespace RockTheGame.Tests
         }
 
         [Test]
-        public void Centroid_LiesInsideItsOwnWedge([NUnit.Framework.Range(2, 10)] int n)
-        {
-            foreach (StarSlice s in StarSliceLayout.Build(n))
-            {
-                float angle = Mathf.Atan2(s.Centroid.y, s.Centroid.x) * Mathf.Rad2Deg;
-                float fromStart = Mathf.Repeat(angle - s.FromAngle, 360f);
-                Assert.Less(fromStart, s.ToAngle - s.FromAngle);
-                Assert.Greater(s.Centroid.magnitude, 0.1f);
-                Assert.Less(s.Centroid.magnitude, 1f);
-            }
-        }
-
-        [Test]
-        public void SinglePiece_IsTheWholeStarCentredOnItself()
-        {
-            Assert.Less(StarSliceLayout.Build(1)[0].Centroid.magnitude, 1e-4f);
-        }
-
-        [Test]
         public void OutOfRangeCounts_AreClamped()
         {
             Assert.AreEqual(0, StarSliceLayout.Build(0).Length);

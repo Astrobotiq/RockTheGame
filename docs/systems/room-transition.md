@@ -8,6 +8,11 @@ Yeni oda = odayı sahneye koy, sınır kutusunu çiz. Komşuluk, geçiş hedefi,
 
 ## Yeni oda yapma
 
+**Tek tık:** komşu odayı seç, `Rock The Game/Yeni oda` penceresinde yanı (sağ, sol, üst, alt) ve boyutu ver.
+`RoomCreator`, `RoomNew.prefab`'dan bir `Room` koyar: komşuyla 1 birim dikişli sınır kutusu (yan odalar alttan hizalı, üst/alt odalar ortalı; L odada o yöne en çok uzanan alan esas), boş Tilemap'ler, tek checkpoint, komşunun kimliğinden sonraki ilk boş `roomId`. Şablonun örnek node'ları ve ikinci checkpoint'i kaldırılır. "Prefab olarak kaydet" açıksa (varsayılan) `Assets/Prefab/New/Room/` altına variant kaydedilir. Başka bir odayla 3 birimden derin çakışacaksa hiçbir şey yapmaz. Sonra: zemini boya, komşunun duvarında geçit aç.
+
+**Elle:**
+
 1. Odayı sahneye koy (`Room` bileşeni, `roomId` elle).
 2. Sınır kutusunu çiz (`roomBounds`; sığmıyorsa inspector'daki **Ek alan ekle**).
 3. `Rock The Game/Oda bağlantılarını denetle` menüsünü çalıştır.
@@ -30,7 +35,7 @@ Ortak kenarın `Ground` karosuyla kapalı olmayan en uzun parçasının ortası 
 
 ## Kod
 
-`Assets/Scripts/New-Scripts/LevelChange/` (`Room`, `RoomManager`, `RoomGraph`, `RoomTracker`, `RoomExitMarker`, `RoomTransitionCoordinator`), `Editor/RoomEditor.cs`, `RoomGraphValidator.cs`, `RoomGraphGizmos.cs`.
+`Assets/Scripts/New-Scripts/LevelChange/` (`Room`, `RoomManager`, `RoomGraph`, `RoomTracker`, `RoomExitMarker`, `RoomTransitionCoordinator`), `Editor/RoomEditor.cs`, `RoomCreator.cs`, `RoomGraphValidator.cs`, `RoomGraphGizmos.cs`.
 
 ## Bilinen kenar durumlar
 

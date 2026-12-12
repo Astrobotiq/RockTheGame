@@ -251,6 +251,67 @@ namespace New_Scripts.LevelChange
             return list;
         }
 
+        /// <summary>Yeni oda ile komşusu bu kadar iç içe durur (mevcut sahnelerdeki dikiş).</summary>
+        public const float NewRoomSeam = 1f;
+
+        /// <summary>
+        /// Komşunun verilen yanına yapışık yeni oda dikdörtgeni. Komşunun o yöne en çok uzanan alanı esas alınır
+        /// (L biçimli odada da bitişiklik garanti). Yan odalar alttan hizalanır (zeminler aynı yükseklikte),
+        /// üst/alt odalar ortalanır. Komşunun alanı yoksa false.
+        /// </summary>
+        public static bool TryPlaceBeside(RoomShape neighbor, TransitionDirection side, Vector2 size, out Rect rect)
+        {
+            rect = default;
+            if (neighbor.Areas == null || neighbor.Areas.Count == 0) return false;
+
+            bool sideways = side == TransitionDirection.Left || side == TransitionDirection.Right;
+            Rect anchor = neighbor.Areas[0];
+            float best = Reach(anchor, side);
+            for (int i = 1; i < neighbor.Areas.Count; i++)
+            {
+                Rect a = neighbor.Areas[i];
+                float reach = Reach(a, side);
+                // Eşitlikte yanlarda en alttaki, üst/altta en geniş alan.
+                bool tie = Mathf.Approximately(reach, best) && (sideways ? a.yMin < anchor.yMin : a.width > anchor.width);
+                if (!tie && (reach < best || Mathf.Approximately(reach, best))) continue;
+                anchor = a;
+                best = reach;
+            }
+
+            Vector2 min;
+            switch (side)
+            {
+                case TransitionDirection.Right: min = new Vector2(anchor.xMax - NewRoomSeam, anchor.yMin); break;
+                case TransitionDirection.Left: min = new Vector2(anchor.xMin + NewRoomSeam - size.x, anchor.yMin); break;
+                case TransitionDirection.Up: min = new Vector2(anchor.center.x - size.x * 0.5f, anchor.yMax - NewRoomSeam); break;
+                default: min = new Vector2(anchor.center.x - size.x * 0.5f, anchor.yMin + NewRoomSeam - size.y); break;
+            }
+            rect = new Rect(min, size);
+            return true;
+        }
+
+        private static float Reach(Rect r, TransitionDirection side)
+        {
+            switch (side)
+            {
+                case TransitionDirection.Right: return r.xMax;
+                case TransitionDirection.Left: return -r.xMin;
+                case TransitionDirection.Up: return r.yMax;
+                default: return -r.yMin;
+            }
+        }
+
+        /// <summary>
+        /// <paramref name="after"/> kimliğinden sonraki ilk boş kimlik (ana yol = kimlik − 1: komşunun kimliği verilir).
+        /// </summary>
+        public static int NextFreeId(IEnumerable<int> usedIds, int after = 0)
+        {
+            var used = new HashSet<int>(usedIds);
+            int id = Mathf.Max(after, 0) + 1;
+            while (used.Contains(id)) id++;
+            return id;
+        }
+
         /// <summary>Girişe en yakın noktanın indeksi; liste boşsa -1.</summary>
         public static int NearestIndex(Vector2 entry, IReadOnlyList<Vector2> points)
         {

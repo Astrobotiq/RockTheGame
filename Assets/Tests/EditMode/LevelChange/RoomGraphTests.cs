@@ -185,6 +185,53 @@ namespace RockTheGame.Tests
             Assert.That(RoomGraph.NearestIndex(new Vector2(6, 0), pts), Is.EqualTo(1));
         }
 
+        [TestCase(TransitionDirection.Right, 19f, 0f)]
+        [TestCase(TransitionDirection.Left, -29f, 0f)]
+        [TestCase(TransitionDirection.Up, -5f, 9f)]
+        [TestCase(TransitionDirection.Down, -5f, -7f)]
+        public void TryPlaceBeside_SeamAndAlignment(TransitionDirection side, float x, float y)
+        {
+            var neighbor = Room(1, 0, 0, 20, 10);
+            Assert.That(RoomGraph.TryPlaceBeside(neighbor, side, new Vector2(30, 8), out Rect r), Is.True);
+            Assert.That(r, Is.EqualTo(new Rect(x, y, 30, 8)));
+            var n = RoomGraph.BuildNeighbors(new[] { neighbor, Room(2, r) });
+            Assert.That(n[1], Contains.Item(2));
+        }
+
+        [Test]
+        public void TryPlaceBeside_LShape_UsesAreaReachingFarthest()
+        {
+            // Üst kol sağa daha çok uzanıyor: yeni oda onun yanına gelir.
+            var neighbor = Room(1, new Rect(0, 0, 10, 10), new Rect(0, 10, 30, 10));
+            Assert.That(RoomGraph.TryPlaceBeside(neighbor, TransitionDirection.Right, new Vector2(20, 10), out Rect r), Is.True);
+            Assert.That(r.position, Is.EqualTo(new Vector2(29, 10)));
+        }
+
+        [Test]
+        public void TryPlaceBeside_LShape_TiePicksLowestArea()
+        {
+            var neighbor = Room(1, new Rect(0, 10, 30, 10), new Rect(20, 0, 10, 10));
+            RoomGraph.TryPlaceBeside(neighbor, TransitionDirection.Right, new Vector2(20, 10), out Rect r);
+            Assert.That(r.position, Is.EqualTo(new Vector2(29, 0)));
+        }
+
+        [Test]
+        public void TryPlaceBeside_NoAreas_False()
+        {
+            Assert.That(RoomGraph.TryPlaceBeside(Room(1, new Rect[0]), TransitionDirection.Up, Vector2.one, out _), Is.False);
+        }
+
+        [TestCase(new[] { 1, 2, 3 }, 0, 4)]
+        [TestCase(new[] { 1, 2, 3 }, 3, 4)]
+        [TestCase(new[] { 1, 22, 33 }, 22, 23)]
+        [TestCase(new[] { 1, 23, 24, 25 }, 22, 26)]
+        [TestCase(new[] { 2, 3 }, 0, 1)]
+        [TestCase(new int[0], -5, 1)]
+        public void NextFreeId_FirstUnusedAfter(int[] used, int after, int expected)
+        {
+            Assert.That(RoomGraph.NextFreeId(used, after), Is.EqualTo(expected));
+        }
+
         [Test]
         public void NearestIndex_Empty_ReturnsMinusOne()
         {

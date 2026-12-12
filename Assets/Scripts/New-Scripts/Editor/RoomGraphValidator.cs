@@ -72,8 +72,8 @@ namespace New_Scripts.Editor
             return issues;
         }
 
-        // İki odanın alanları arasındaki en derin iç içe geçme (iki eksende çakışmanın küçüğü).
-        private static float OverlapDepth(RoomShape a, RoomShape b)
+        /// <summary>İki odanın alanları arasındaki en derin iç içe geçme (iki eksende çakışmanın küçüğü).</summary>
+        public static float OverlapDepth(RoomShape a, RoomShape b)
         {
             float best = 0f;
             foreach (var ra in a.Areas)

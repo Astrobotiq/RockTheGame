@@ -27,14 +27,11 @@ namespace New_Scripts.Player.Visual
         public ActiveArm Side => arm;
         public SpriteRenderer HandRenderer => _handRenderer;
 
-        // Hayalet kolunda çizgi ve kontur rengi bununla çarpılır.
-        private Color _tint = Color.white;
-
         /// <summary>
         /// Oyuncusuz kol (HG3, hayalet): <paramref name="source"/>'un çizgi, kontur, el ve ayarlarının kopyası. Kendi
         /// LateUpdate'inde çizmez; sahibi her kare <see cref="DrawPose"/> çağırır. Hesap oyuncu koluyla aynı koddur.
         /// </summary>
-        public static ArmVisual CreateDetached(ArmVisual source, Transform parent, Vector2 shoulder, Color tint,
+        public static ArmVisual CreateDetached(ArmVisual source, Transform parent, Vector2 shoulder, Material material,
             int sortingOrderOffset)
         {
             var go = new GameObject(source.name);
@@ -45,11 +42,10 @@ namespace New_Scripts.Player.Visual
             var view = go.AddComponent<ArmVisual>();
             view.arm = source.arm;
             view.settings = source.settings;
-            view._tint = tint;
-            view.line = CopyLine(source.line, go, sortingOrderOffset);
+            view.line = CopyLine(source.line, go, material, sortingOrderOffset);
             var outlineGo = new GameObject(source.outlineLine.name);
             outlineGo.transform.SetParent(go.transform, false);
-            view.outlineLine = CopyLine(source.outlineLine, outlineGo, sortingOrderOffset);
+            view.outlineLine = CopyLine(source.outlineLine, outlineGo, material, sortingOrderOffset);
 
             var srcHand = source.hand.GetComponent<SpriteRenderer>();
             var handGo = new GameObject(source.hand.name);
@@ -57,10 +53,10 @@ namespace New_Scripts.Player.Visual
             handGo.transform.localPosition = new Vector3(0f, 0f, source.hand.localPosition.z);
             var hand = handGo.AddComponent<SpriteRenderer>();
             hand.sprite = srcHand.sprite;
-            hand.sharedMaterial = srcHand.sharedMaterial;
+            hand.sharedMaterial = material;
             hand.sortingLayerID = srcHand.sortingLayerID;
             hand.sortingOrder = srcHand.sortingOrder - sortingOrderOffset;
-            hand.color = srcHand.color * tint;
+            hand.color = srcHand.color;
             view.hand = handGo.transform;
 
             view.Init();
@@ -68,10 +64,10 @@ namespace New_Scripts.Player.Visual
             return view;
         }
 
-        private static LineRenderer CopyLine(LineRenderer source, GameObject target, int sortingOrderOffset)
+        private static LineRenderer CopyLine(LineRenderer source, GameObject target, Material material, int sortingOrderOffset)
         {
             var copy = target.AddComponent<LineRenderer>();
-            copy.sharedMaterial = source.sharedMaterial;
+            copy.sharedMaterial = material;
             copy.alignment = source.alignment;
             copy.textureMode = source.textureMode;
             copy.numCapVertices = source.numCapVertices;
@@ -179,7 +175,7 @@ namespace New_Scripts.Player.Visual
             _width = new AnimationCurve(
                 new Keyframe(0f, settings.ShoulderWidth), new Keyframe(1f, settings.HandWidth));
             line.widthCurve = _width;
-            line.startColor = line.endColor = settings.ArmColor * _tint;
+            line.startColor = line.endColor = settings.ArmColor;
             _points = new Vector3[settings.Resolution];
 
             outlineLine.useWorldSpace = true;
@@ -196,7 +192,7 @@ namespace New_Scripts.Player.Visual
             _bulgeOutlineWidth = new AnimationCurve(keys);
             _sag = new UiSpring(settings.SagStiffness, settings.SagDamping);
             _drag = new UiSpring(settings.DragBowStiffness, settings.DragBowDamping);
-            outlineLine.startColor = outlineLine.endColor = settings.OutlineColor * _tint;
+            outlineLine.startColor = outlineLine.endColor = settings.OutlineColor;
 
             _punch = new UiSpring(settings.PunchStiffness, settings.PunchDamping);
             _handRenderer = hand.GetComponent<SpriteRenderer>();

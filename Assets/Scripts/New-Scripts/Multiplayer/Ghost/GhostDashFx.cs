@@ -49,27 +49,28 @@ namespace New_Scripts.Multiplayer.Ghost
             }
         }
 
-        public static GhostDashFx Create(GhostDashSource source, Transform ghostRoot, SpriteRenderer body, Color tint, int sortingOrderOffset)
+        public static GhostDashFx Create(GhostDashSource source, Transform ghostRoot, GhostInkMaterials materials, int sortingOrderOffset)
         {
             var fx = new GhostDashFx
             {
                 _interval = Mathf.Max(0.01f, source.SpawnInterval),
                 _duration = Mathf.Max(0.01f, source.Duration),
-                _color = new Color(source.Color.r * tint.r, source.Color.g * tint.g, source.Color.b * tint.b, source.Color.a * tint.a)
+                // Renk mürekkep materyalinden gelir; buradaki yalnız sönme alfası.
+                _color = new Color(1f, 1f, 1f, source.Color.a * materials.Settings.effectAlpha)
             };
             fx._container = new GameObject(ContainerName);
             if (Application.isPlaying) Object.DontDestroyOnLoad(fx._container);
 
-            if (source.Trail != null) fx._trail = CopyTrail(source.Trail, ghostRoot, tint, sortingOrderOffset);
+            if (source.Trail != null) fx._trail = CopyTrail(source.Trail, ghostRoot, materials, sortingOrderOffset);
             return fx;
         }
 
-        private static TrailRenderer CopyTrail(TrailRenderer source, Transform ghostRoot, Color tint, int offset)
+        private static TrailRenderer CopyTrail(TrailRenderer source, Transform ghostRoot, GhostInkMaterials materials, int offset)
         {
             var trail = new GameObject("Trail").AddComponent<TrailRenderer>();
             trail.transform.SetParent(ghostRoot, false);
             trail.transform.localPosition = source.transform.localPosition;
-            trail.sharedMaterial = source.sharedMaterial;
+            trail.sharedMaterial = materials.InkFor(source.sharedMaterial);
             trail.time = source.time;
             trail.widthMultiplier = source.widthMultiplier;
             trail.widthCurve = source.widthCurve;
@@ -77,10 +78,8 @@ namespace New_Scripts.Multiplayer.Ghost
             trail.numCapVertices = source.numCapVertices;
             var gradient = source.colorGradient;
             var alphas = gradient.alphaKeys;
-            for (int i = 0; i < alphas.Length; i++) alphas[i].alpha *= tint.a;
-            var colors = gradient.colorKeys;
-            for (int i = 0; i < colors.Length; i++) colors[i].color *= new Color(tint.r, tint.g, tint.b, 1f);
-            gradient.SetKeys(colors, alphas);
+            for (int i = 0; i < alphas.Length; i++) alphas[i].alpha *= materials.Settings.effectAlpha;
+            gradient.SetKeys(gradient.colorKeys, alphas);
             trail.colorGradient = gradient;
             trail.sortingLayerID = source.sortingLayerID;
             trail.sortingOrder = source.sortingOrder - offset;

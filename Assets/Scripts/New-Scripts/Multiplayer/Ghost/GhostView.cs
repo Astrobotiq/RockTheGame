@@ -5,7 +5,7 @@ using UnityEngine;
 namespace New_Scripts.Multiplayer.Ghost
 {
     /// <summary>
-    /// Rakibin ya da kaydın hayaleti: yarı saydam gövde, gözler ve oyuncunun kol koduyla çizilen iki kol. Görsel çalışırken
+    /// Rakibin ya da kaydın hayaleti: tek düz mürekkep renginde ("kâğıt kesik") gövde, gözler ve oyuncunun kol koduyla çizilen iki kol. Görsel çalışırken
     /// oyuncunun kendi sprite, animator ve kol kaynaklarından kurulur (karakter değişince hayalet de güncel kalır).
     /// Collider ve oyuncu script'i yok. Gövde ve gözler bir görsel kökte durur; ters yerçekiminde o kök oyuncudaki gibi
     /// 180° takla atar. Sahne kökünde durur; hiçbir Room'un altında olmadığı için oda uyutulunca kapanmaz.
@@ -15,8 +15,6 @@ namespace New_Scripts.Multiplayer.Ghost
         public const string ObjectName = "[MP Ghost]";
         /// <summary>Hayaletin bütün sprite'ları bu kadar geri alınır: kendi içindeki sıra korunur, hepsi gerçek oyuncunun arkasında kalır.</summary>
         public const int SortingOrderOffset = 10;
-        /// <summary>Rakip hayaletinin rengi; kayıt hayaleti (SelfRace) kendi rengini verir.</summary>
-        public static readonly Color DefaultTint = new Color(0.55f, 0.85f, 1f, 0.55f);
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
@@ -33,7 +31,7 @@ namespace New_Scripts.Multiplayer.Ghost
         public const string VisualName = "Visual";
 
         private SpriteRenderer _body;
-        private Material _bodyMaterial;
+        private GhostInkMaterials _materials;
         private float _blend;
         private float _colorSeconds = 0.15f;
         private Transform _visual;
@@ -71,8 +69,8 @@ namespace New_Scripts.Multiplayer.Ghost
         /// <summary>Balondaki uçuş pozu: kökün z açısı (oyuncuda PenaltyHandler, ~70°).</summary>
         public float LeanAngle => _leanAngle;
 
-        /// <summary>Gövdenin kendi materyali (HG1): oyuncunun çalışma anı materyalini paylaşmaz.</summary>
-        public Material BodyMaterial => _bodyMaterial;
+        /// <summary>Gövdenin kendi mürekkep materyali: taç <c>_Blend</c>'i rakibin dash hakkını izler (HG1, HG4).</summary>
+        public Material BodyMaterial => _materials?.Body;
 
         /// <summary>Görsel kökün z açısı (0 ya da 180, takla sırasında arası).</summary>
         public float VisualAngle => _angle;
@@ -80,12 +78,12 @@ namespace New_Scripts.Multiplayer.Ghost
         /// <param name="gravityFlipSeconds">Yarım taklanın süresi (PlayerStatsSO.GravityFlipVisualDuration).</param>
         public static GhostView CreateFrom(SpriteRenderer bodySource, Animator animatorSource,
             GhostEyeSource eyesSource = null, GhostArmSource armsSource = null, GhostDashSource dashSource = null,
-            Color? tint = null, string objectName = null, float gravityFlipSeconds = 0.15f)
+            GhostRole role = GhostRole.Rival, string objectName = null, float gravityFlipSeconds = 0.15f)
         {
-            Color color = tint ?? DefaultTint;
             var root = new GameObject(objectName ?? ObjectName);
             var view = root.AddComponent<GhostView>();
             view._flipSeconds = gravityFlipSeconds;
+            var materials = view._materials = new GhostInkMaterials(GhostVisualSettingsSO.Load(), role);
 
             view._visual = new GameObject(VisualName).transform;
             view._visual.SetParent(root.transform, false);
@@ -98,33 +96,25 @@ namespace New_Scripts.Multiplayer.Ghost
 
             view._body = bodyGo.AddComponent<SpriteRenderer>();
             view._body.sprite = bodySource.sprite;
-            // Oyuncunun materyali çalışma anında kopyalanmış olabilir (PlayerColorController, taç rengi): hayalet kendi
-            // kopyasını alır, yoksa oyuncunun dash hakkı bitince hayaletin tacı da griye döner.
-            if (bodySource.sharedMaterial != null)
-            {
-                view._bodyMaterial = new Material(bodySource.sharedMaterial) { name = bodySource.sharedMaterial.name + " (Ghost)" };
-                if (view._bodyMaterial.HasProperty(BlendId)) view._bodyMaterial.SetFloat(BlendId, 0f);
-                view._body.sharedMaterial = view._bodyMaterial;
-            }
+            view._body.sharedMaterial = materials.Body;
             view._body.sortingLayerID = bodySource.sortingLayerID;
             view._body.sortingOrder = bodySource.sortingOrder - SortingOrderOffset; // gerçek oyuncunun arkasında
-            view._body.color = color;
 
             view._animator = bodyGo.AddComponent<Animator>();
             if (animatorSource != null) view._animator.runtimeAnimatorController = animatorSource.runtimeAnimatorController;
 
             if (eyesSource?.Root != null)
-                view._eyes = GhostEyes.Create(eyesSource, view._visual, bodyGo.transform, bodySource.transform, color, SortingOrderOffset);
+                view._eyes = GhostEyes.Create(eyesSource, view._visual, bodyGo.transform, bodySource.transform, materials, SortingOrderOffset);
 
             if (armsSource != null)
             {
-                view._arms = GhostArms.Create(armsSource, root.transform, color, SortingOrderOffset);
+                view._arms = GhostArms.Create(armsSource, root.transform, materials.Ink, SortingOrderOffset);
                 view._colorSeconds = armsSource.ColorTransitionSeconds;
             }
             if (dashSource != null)
             {
-                view._dashFx = GhostDashFx.Create(dashSource, root.transform, view._body, color, SortingOrderOffset);
-                view._dust = GhostDust.Create(dashSource, view._visual, color, SortingOrderOffset);
+                view._dashFx = GhostDashFx.Create(dashSource, root.transform, materials, SortingOrderOffset);
+                view._dust = GhostDust.Create(dashSource, view._visual, materials, SortingOrderOffset);
             }
 
             view.SetVisible(false);
@@ -275,22 +265,18 @@ namespace New_Scripts.Multiplayer.Ghost
             if (_leanAngle != before) transform.rotation = Quaternion.Euler(0f, 0f, _leanAngle);
         }
 
-        // Taç rengi gönderenin dash hakkını izler (PlayerColorController._Blend gibi kısa geçişle).
+        // Dash hakkı bitince taç silüet rengine döner: taç rengi gönderenin dash hakkını izler (PlayerColorController._Blend gibi kısa geçişle).
         private void TickCrown(float deltaTime)
         {
-            if (_bodyMaterial == null || !_bodyMaterial.HasProperty(BlendId)) return;
             float target = _pose.DashExhausted ? 1f : 0f;
             if (_blend == target) return;
             _blend = Mathf.MoveTowards(_blend, target, deltaTime / Mathf.Max(0.01f, _colorSeconds));
-            _bodyMaterial.SetFloat(BlendId, _blend);
+            _materials.Body.SetFloat(BlendId, _blend);
         }
 
         private void OnDestroy()
         {
-            if (_bodyMaterial != null)
-            {
-                if (Application.isPlaying) Destroy(_bodyMaterial); else DestroyImmediate(_bodyMaterial);
-            }
+            _materials?.Dispose();
             _dashFx?.Dispose();
             if (_bubble != null) DestroyView(_bubble);
         }

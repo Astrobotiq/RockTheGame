@@ -8,6 +8,7 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 
 | Dosya | Kapsam | GDD |
 |---|---|---|
+| [`room-transition.md`](room-transition.md) | Otomatik komşuluk, oda izleyici, çıkış işareti, ek alan, denetim | §5 |
 | [`movement-core.md`](movement-core.md) | Celeste tarzı koşma, zıplama, tek yerçekimi kuralı, havaya giriş profilleri, coyote/buffer, 8 yön dash, hyper/super/wallbounce, hit-stop | §5.1, §5.2 |
 | [`grapple.md`](grapple.md) | Hedef seçimi, yerden kanca (gevşek ip), tek kanca, çift kanca, slingshot (yönlü büyük dash), dönen node, spiral node | §5.2 |
 | [`wall-movement.md`](wall-movement.md) | Tırmanma ve dayanıklılık, kayma, duvar/tırmanma zıplaması ve iade, climb hop | §5.2 |
@@ -34,6 +35,6 @@ Her dosyada aynı bölümler var: tasarım niyeti, nasıl çalıştığı, tunab
 
 Dosyalar 2026-10-05'te koda karşı doğrulandı. Kod değiştiğinde ilgili dosyayı güncelle ve "Son kod doğrulaması" tarihini yenile.
 
-Henüz dosyası olmayan sistemler (gerektiğinde oluştur): oda ve geçiş sistemi (`LevelChange/`), ses, titreşim (`HapticManager`).
+Henüz dosyası olmayan sistemler (gerektiğinde oluştur): ses, titreşim (`HapticManager`).
 
 **Test odaları** `Assets/Scenes/TestRooms.unity` sahnesinde (2026-11-30'da `NewScene`'den ayrıldı; build listesinde değil). Birinde oynamak için `Tools > Seviye Başlatıcı` penceresinde odanın yanındaki ▶ (sahneyi açar, o odadan Play; `startingRoom` değişmez, seçim `SessionState` ile `LevelBootstrapper`a gider).

@@ -114,7 +114,7 @@ Hareket Celeste gibi oynar (2026-12-10 yeniden yazımı, [`hareket-yeniden-yazim
 ## 6. Seviye tasarımı
 
 ### 6.1 Yapı
-Oyun odalardan oluşur. Oyuncu bir kapıdan/çıkıştan diğer odaya geçer; geçiş sırasında kamera ve ekran akıcı biçimde değişir. Performans için yalnızca bulunduğun oda ve komşuları aktiftir.
+Oyun odalardan oluşur. Oyuncu bir odanın sınırından komşu odaya girince geçiş olur (duvarla kapanmamış her kenar iki yönlü çıkıştır); geçiş sırasında kamera ve ekran akıcı biçimde değişir. Performans için yalnızca bulunduğun oda ve komşuları aktiftir.
 
 Her odanın kendi checkpoint'i ve gerekirse kendi kamera ayarı (yakınlık/uzaklık) vardır. Odaların çoğunda kısa öğretici ipuçları bulunur.
 

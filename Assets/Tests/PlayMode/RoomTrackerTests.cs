@@ -244,5 +244,24 @@ namespace RockTheGame.Tests.PlayMode
             Assert.IsTrue(IsActivated(other), "işaretin checkpoint'i etkinleşmeli");
             Assert.IsFalse(IsActivated(nearest), "en yakın checkpoint etkinleşmemeli");
         }
+
+        [UnityTest]
+        public IEnumerator OpenTop_LeavingBounds_KeepsRoom()
+        {
+            Room one = RoomById(1);
+            PlaceIn(one);
+            yield return WaitIdle();
+
+            _roomManager.TryGetShape(1, out RoomShape shape);
+            Rect area = shape.Areas[0];
+            // Oda 1'in üstünde oda yok: sınırın 5 birim üstüne çıkmak geçiş de ölüm de getirmez.
+            Teleport(new Vector2(area.center.x, area.yMax + 5f));
+            _tracker.Evaluate();
+            yield return new WaitForSeconds(0.2f);
+
+            Assert.IsFalse(_coordinator.IsTransitioning);
+            Assert.AreEqual(1, _roomManager.CurrentRoom.RoomId);
+            Assert.IsTrue(_player.gameObject.activeSelf, "oyuncu ölmemeli");
+        }
     }
 }

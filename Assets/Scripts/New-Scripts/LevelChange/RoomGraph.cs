@@ -238,6 +238,19 @@ namespace New_Scripts.LevelChange
             return true;
         }
 
+        /// <summary>
+        /// Yan oda için elle verilen "önceki oda": verilmişse bu odadan küçük diğer komşular elenir, o oda eklenir.
+        /// 0 ya da altı = otomatik (liste aynen döner).
+        /// </summary>
+        public static List<int> ApplyPreviousRoom(int roomId, IEnumerable<int> neighborIds, int previousRoomId)
+        {
+            var list = new List<int>(neighborIds);
+            if (previousRoomId <= 0) return list;
+            list.RemoveAll(id => id < roomId && id != previousRoomId);
+            if (!list.Contains(previousRoomId)) list.Add(previousRoomId);
+            return list;
+        }
+
         /// <summary>Girişe en yakın noktanın indeksi; liste boşsa -1.</summary>
         public static int NearestIndex(Vector2 entry, IReadOnlyList<Vector2> points)
         {

@@ -13497,6 +13497,10 @@ PrefabInstance:
       value: 6.015793
       objectReference: {fileID: 0}
     - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: previousRoomId
+      value: 11
+      objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: useRoomCameraOverride
       value: 1
       objectReference: {fileID: 0}

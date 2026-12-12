@@ -55,9 +55,16 @@ namespace New_Scripts.Multiplayer.Trap
             Room room = _roomById(record.RoomId);
             if (room == null || room.RoomBounds == null) return;
 
-            Bounds bounds = room.RoomBounds.bounds;
-            var area = Rect.MinMaxRect(bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y);
-            if (!DashTrapMath.TryClip(record.Start, record.End, area, out Vector2 a, out Vector2 b)) return;
+            // Ek alanlı oda tek dikdörtgen değil: iki uç da odanın içindeyse olduğu gibi, değilse ucu içeren alana kırpılır.
+            RoomShape shape = room.Shape;
+            Vector2 a = record.Start, b = record.End;
+            if (!RoomGraph.Contains(shape, a) || !RoomGraph.Contains(shape, b))
+            {
+                int index = 0;
+                for (int i = 0; i < shape.Areas.Count; i++)
+                    if (shape.Areas[i].Contains(record.Start) || shape.Areas[i].Contains(record.End)) { index = i; break; }
+                if (shape.Areas.Count == 0 || !DashTrapMath.TryClip(record.Start, record.End, shape.Areas[index], out a, out b)) return;
+            }
 
             var messages = _session.CreateDashTrap(record.RoomId, a, b);
             if (messages.Count == 0) return;

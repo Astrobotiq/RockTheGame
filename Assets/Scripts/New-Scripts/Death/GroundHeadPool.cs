@@ -248,7 +248,7 @@ namespace New_Scripts.Death
             if (_rooms == null) _rooms = FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var room in _rooms)
             {
-                if (room != null && room.RoomBounds != null && room.RoomBounds.bounds.Contains(position)) return room;
+                if (room != null && RoomGraph.Contains(room.Shape, position)) return room; // ek alanlı odada boş girinti oda sayılmaz
             }
             return null;
         }

@@ -74,9 +74,7 @@ namespace New_Scripts.Multiplayer.Penalty
 
             Pending--;
             Room current = FindRoom(_session.LocalRoomId);
-            var neighbors = new List<int>();
-            if (current != null && current.NeighborRooms != null)
-                foreach (var n in current.NeighborRooms) if (n != null) neighbors.Add(n.RoomId);
+            var neighbors = current != null ? current.RaceNeighborIds() : new List<int>();
 
             if (!_session.TryGetPenaltyTarget(neighbors, out int targetId))
             {

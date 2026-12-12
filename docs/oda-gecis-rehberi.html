@@ -160,7 +160,7 @@
   <tr><td>Yanlış yerde doğuyorum</td><td>Giriş noktasına en yakın checkpoint açıldı. İşaretle <code>Checkpoint Override</code> ata.</td></tr>
 </table></div>
 
-<div class="warn"><strong>Yarış modu notu:</strong> ceza "önceki oda"yı komşulardan bulur: <code>roomId − 1</code> komşuysa o, değilse daha küçük en büyük komşu. Duvar paylaşan odalar da komşu sayıldığı için yan odalarda yanlış sonuç çıkabilir; bugün oda 22'de böyle (11 yerine 16).</div>
+<div class="warn"><strong>Yarış modu notu:</strong> ceza "önceki oda"yı komşulardan bulur: <code>roomId − 1</code> komşuysa o, değilse daha küçük en büyük komşu. Duvar paylaşan odalar da komşu sayıldığı için yan odalarda yanlış sonuç çıkabilir. O zaman <code>Room</code> bileşeninde <code>Previous Room Id</code> alanına doğru numarayı yaz (oda 22 için 11). 0 = otomatik.</div>
 
 <p style="color:var(--mute)">Teknik ayrıntı: <code>docs/systems/room-transition.md</code> · 2026-12-12</p>
 </main>

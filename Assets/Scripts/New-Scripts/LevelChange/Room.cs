@@ -13,6 +13,8 @@ namespace New_Scripts.LevelChange
         [SerializeField] private string roomTitle;
         [SerializeField] private Collider2D roomBounds;
         [SerializeField] private Checkpoint initialCheckpoint;
+        [Tooltip("Yarış cezası ve sıralaması için \"önceki oda\". 0 = otomatik (roomId − 1 komşuysa o, değilse daha küçük en büyük komşu). Duvar paylaşan yan odalarda elle ver.")]
+        [SerializeField] private int previousRoomId;
         
         [Header("Optimization Settings")]
         [Tooltip("Odanın içindeki platformlar, düşmanlar ve efektler bu objenin içinde olmalı.")]
@@ -66,6 +68,15 @@ namespace New_Scripts.LevelChange
         public List<Room> NeighborRooms => _neighborRooms;
 
         private List<Room> _neighborRooms = new List<Room>();
+
+        /// <summary>Yarış kurallarının (ceza, sıralama) gördüğü komşu kimlikleri.</summary>
+        public List<int> RaceNeighborIds()
+        {
+            var ids = new List<int>();
+            foreach (var n in _neighborRooms)
+                if (n != null) ids.Add(n.RoomId);
+            return RoomGraph.ApplyPreviousRoom(roomId, ids, previousRoomId);
+        }
 
         /// <summary>RoomManager grafikten hesaplanan komşuları yazar.</summary>
         internal void SetNeighbors(List<Room> neighbors) => _neighborRooms = neighbors;

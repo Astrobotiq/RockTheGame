@@ -517,9 +517,7 @@ namespace New_Scripts.Multiplayer
         private Room RoomById(int roomId) => _rooms.TryGetValue(roomId, out Room room) ? room : null;
 
         private IEnumerable<int> NeighborIdsOf(int roomId) =>
-            _rooms.TryGetValue(roomId, out Room room) && room != null && room.NeighborRooms != null
-                ? room.NeighborRooms.Where(n => n != null).Select(n => n.RoomId)
-                : null;
+            _rooms.TryGetValue(roomId, out Room room) && room != null ? room.RaceNeighborIds() : null;
 
         /// <summary>
         /// Kayıtlı yarışa devam: LevelBootstrapper.Start oyuncuyu başlangıç odasına koyduktan sonra kayıttaki odanın

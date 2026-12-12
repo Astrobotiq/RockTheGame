@@ -166,6 +166,19 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void ApplyPreviousRoom_SideRoom_KeepsOnlyChosenLowerNeighbor()
+        {
+            var ids = RoomGraph.ApplyPreviousRoom(22, new[] { 8, 9, 10, 11, 16, 23 }, 11);
+            Assert.That(ids, Is.EquivalentTo(new[] { 11, 23 }));
+        }
+
+        [Test]
+        public void ApplyPreviousRoom_Zero_LeavesList()
+        {
+            Assert.That(RoomGraph.ApplyPreviousRoom(5, new[] { 4, 6 }, 0), Is.EquivalentTo(new[] { 4, 6 }));
+        }
+
+        [Test]
         public void NearestIndex_PicksClosest()
         {
             var pts = new List<Vector2> { new Vector2(0, 0), new Vector2(5, 0), new Vector2(20, 0) };

@@ -141,6 +141,7 @@ namespace New_Scripts.Editor
 
             if (roomId.HasValue) SessionState.SetInt(LevelBootstrapper.EditorStartRoomKey, roomId.Value);
             else SessionState.EraseInt(LevelBootstrapper.EditorStartRoomKey);
+            SessionState.EraseVector3(LevelBootstrapper.EditorStartPosKey);
 
             EditorApplication.isPlaying = true;
         }

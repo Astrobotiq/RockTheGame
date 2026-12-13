@@ -46,6 +46,34 @@ namespace RockTheGame.Tests
             Assert.That(issues.Any(i => i.Kind == RoomGraphValidator.DuplicateIdKind && i.RoomId == 1));
         }
 
+        [TestCase(0)]
+        [TestCase(-3)]
+        public void Validate_IdZeroOrBelow_Warns(int id)
+        {
+            var issues = RoomGraphValidator.Validate(new[] { Room(1, 0, 0, 10, 10), Room(id, 10, 0, 10, 10) });
+            var issue = issues.Single(i => i.Kind == RoomGraphValidator.InvalidIdKind);
+            Assert.That(issue.RoomId, Is.EqualTo(id));
+            Assert.That(issue.InfoOnly, Is.False);
+        }
+
+        [Test]
+        public void Validate_PreviousIdNotNeighbor_Info()
+        {
+            // 1-2-4 sırayla dizili: 4'ün önceki numarası (3) komşu değil.
+            var issues = RoomGraphValidator.Validate(new[] { Room(1, 0, 0, 10, 10), Room(2, 10, 0, 10, 10), Room(4, 20, 0, 10, 10) });
+            var issue = issues.Single(i => i.Kind == RoomGraphValidator.BrokenMainPathKind);
+            Assert.That(issue.RoomId, Is.EqualTo(4));
+            Assert.That(issue.InfoOnly, Is.True);
+        }
+
+        [Test]
+        public void Validate_PreviousRoomIdSet_NoMainPathLine()
+        {
+            var rooms = new[] { Room(1, 0, 0, 10, 10), Room(2, 10, 0, 10, 10), Room(4, 20, 0, 10, 10) };
+            var issues = RoomGraphValidator.Validate(rooms, null, int.MinValue, new[] { 4 });
+            Assert.That(issues.Any(i => i.Kind == RoomGraphValidator.BrokenMainPathKind), Is.False);
+        }
+
         [Test]
         public void Validate_RotatedBox_Warns()
         {

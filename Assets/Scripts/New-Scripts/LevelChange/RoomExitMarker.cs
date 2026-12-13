@@ -26,6 +26,18 @@ namespace New_Scripts.LevelChange
 
         private void Awake() => Apply();
 
+#if UNITY_EDITOR
+        // Inspector'da mod değişince kutu ve katman hemen güncellensin. Katman değişimi OnValidate içinde
+        // SendMessage uyarısı verdiği için bir editör adımı ertelenir.
+        private void OnValidate()
+        {
+            UnityEditor.EditorApplication.delayCall += () =>
+            {
+                if (this != null) Apply();
+            };
+        }
+#endif
+
         /// <summary>Kodla kurulum (testler, editör araçları).</summary>
         public void Configure(ExitMarkerMode newMode, Room target = null, Checkpoint checkpoint = null)
         {
@@ -45,6 +57,10 @@ namespace New_Scripts.LevelChange
                 int layer = LayerMask.NameToLayer(WallLayerName);
                 if (layer >= 0) gameObject.layer = layer;
                 else Debug.LogWarning($"RoomExitMarker: '{WallLayerName}' katmanı yok, duvar oyuncuyu durdurmaz.");
+            }
+            else if (gameObject.layer == LayerMask.NameToLayer(WallLayerName))
+            {
+                gameObject.layer = 0; // duvar modundan çıkınca Default
             }
         }
 

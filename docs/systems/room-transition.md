@@ -8,9 +8,18 @@ Yeni oda = odayı sahneye koy, sınır kutusunu çiz. Komşuluk, geçiş hedefi,
 
 ## Yeni oda yapma
 
+**Tek tık:** komşu odayı seç, `Rock The Game/Yeni oda` penceresinde yanı (sağ, sol, üst, alt) ve boyutu ver.
+`RoomCreator`, `RoomNew.prefab`'dan bir `Room` koyar: komşuyla 1 birim dikişli sınır kutusu (yan odalar alttan hizalı, üst/alt odalar ortalı; L odada o yöne en çok uzanan alan esas), boş Tilemap'ler, tek checkpoint, komşunun kimliğinden sonraki ilk boş `roomId`. Şablonun örnek node'ları ve ikinci checkpoint'i kaldırılır. "Prefab olarak kaydet" açıksa (varsayılan) `Assets/Prefab/New/Room/` altına variant kaydedilir. Başka bir odayla 3 birimden derin çakışacaksa hiçbir şey yapmaz. Sonra: zemini boya, komşunun duvarında geçit aç.
+
+**Elle:**
+
 1. Odayı sahneye koy (`Room` bileşeni, `roomId` elle).
 2. Sınır kutusunu çiz (`roomBounds`; sığmıyorsa inspector'daki **Ek alan ekle**).
 3. `Rock The Game/Oda bağlantılarını denetle` menüsünü çalıştır.
+
+## `roomId`
+
+Yarış sıralaması ve ceza "ana yol = kimlik − 1" kuralına dayanır; numara kendiliğinden değiştirilmez (kayıtlı yarışlar bozulur). Room inspector'ındaki **Sıradaki boş kimlik** düğmesi en büyük komşu kimliğinden sonraki ilk boş numarayı yazar (komşu yoksa en küçük boş). Denetim ayrıca şunları bulur: kimlik ≤ 0 (uyarı); `id − 1` komşu değil ve `previousRoomId` boş (bilgi satırı; yan odada normal, ilk oda muaf).
 
 ## Nasıl çalışır
 
@@ -22,7 +31,7 @@ Yeni oda = odayı sahneye koy, sınır kutusunu çiz. Komşuluk, geçiş hedefi,
 
 ## Çıkış işareti (`RoomExitMarker`)
 
-Odanın altında `BoxCollider2D`. **Wall**: görünmez duvar (`RoomWall` katmanı; tırmanılmaz, duvar sensörleri görmez). **NoTransition**: bu kutudan geçiş yok. **ToRoom**: hedef elle seçilir. Her modda isteğe bağlı checkpoint.
+Odanın altında `BoxCollider2D`. **Wall**: görünmez duvar (`RoomWall` katmanı; tırmanılmaz, duvar sensörleri görmez). **NoTransition**: bu kutudan geçiş yok. **ToRoom**: hedef elle seçilir. Her modda isteğe bağlı checkpoint. Inspector'da mod değişince kutu (trigger/katı) ve katman hemen güncellenir (`OnValidate`); Wall'dan çıkınca katman Default olur.
 
 ## Yarış bayrağı ve ceza
 
@@ -30,12 +39,13 @@ Ortak kenarın `Ground` karosuyla kapalı olmayan en uzun parçasının ortası 
 
 ## Kod
 
-`Assets/Scripts/New-Scripts/LevelChange/` (`Room`, `RoomManager`, `RoomGraph`, `RoomTracker`, `RoomExitMarker`, `RoomTransitionCoordinator`), `Editor/RoomEditor.cs`, `RoomGraphValidator.cs`, `RoomGraphGizmos.cs`.
+`Assets/Scripts/New-Scripts/LevelChange/` (`Room`, `RoomManager`, `RoomGraph`, `RoomTracker`, `RoomExitMarker`, `RoomTransitionCoordinator`), `Editor/RoomEditor.cs`, `RoomCreator.cs`, `RoomGraphValidator.cs`, `RoomGraphGizmos.cs`.
 
 ## Bilinen kenar durumlar
 
 - Kutular eksene hizalı olmalı (döndürülmüş kutu denetimde uyarılır).
 - Duvar paylaşan yan odada "önceki oda" yanlış çıkabilir: `Room.previousRoomId` ile elle verilir (oda 22 = 11).
-- `RoomClippedRenderer` ve `CameraOverrideZone` gizmo'su ek alanlı odayı hâlâ tek dikdörtgen sayar (yalnız görsel). Sonraki adımlar: [`../oda-gecis-sonraki-plan.md`](../oda-gecis-sonraki-plan.md).
+- Ek alanlı oda: `RoomClippedRenderer` halo'yu alanların birleşimine kırpar (alan listesi + dikiş köprüsü, `RoomGraph.ClipRects`, `RoomClip.cginc` en çok 8 dikdörtgen). `CameraOverrideZone` gizmo'su her alanı çizer, kamera görüşü birleşimden taşıyorsa turuncu (`RoomGraph.Covers`).
+- Sonraki adımlar: [`../oda-gecis-sonraki-plan.md`](../oda-gecis-sonraki-plan.md).
 - 15↔16 ve 17↔18 çakışmaları 3 birim eşiğini az aşıyor (uyarı).
 - L biçimli oda: test odası 108 + 109 (`TestRooms`). Duran konumlarda kamera sınır içinde kaldı (2026-12-12); hareket hâlindeki kayma gamepad ile denenmedi.

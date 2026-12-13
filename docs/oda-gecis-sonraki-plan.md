@@ -1,6 +1,6 @@
 # Oda sistemi: sonraki adımlar planı
 
-*2026-12-12 · Durum: plan, hiçbiri uygulanmadı. Temel sistem: [`systems/room-transition.md`](systems/room-transition.md).*
+*2026-12-12 · Durum: 1, 2 ve 4 uygulandı (`feature/oda-os`, gözle kontrol bekliyor); 3 (geçiş animasyonu) açık. Temel sistem: [`systems/room-transition.md`](systems/room-transition.md).*
 
 Sıra öneridir; her madde tek başına yapılabilir.
 

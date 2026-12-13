@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA3).*
+*Son kod doğrulaması: 2026-12-14 (OA5).*
 
 ## Tasarım niyeti
 
@@ -51,6 +51,22 @@ Kod: `Editor/PlayFromHere.cs`, `Editor/PlayFromHereLogic.cs`, `LevelChange/Level
 - Koni (stick yönü) ve görüş engeli hesaba katılmaz; daire "en fazla nereden" sorusunun cevabıdır ([`grapple.md`](grapple.md) → Hedef seçimi).
 
 Kod: `Editor/NodeRangeGizmos.cs`, `Editor/NodeRangeMath.cs`. Testler: `Assets/Tests/EditMode/LevelTools/NodeRangeMathTests.cs`.
+
+## Mekanik paleti (OA5)
+
+`Rock The Game/Oda araçları/Mekanik paleti`: `Assets/Prefab/New/` altındaki mekanik prefab'ları küçük resimleriyle, tıklayınca odaya konur. Pencere yuvalanabilir (dock).
+
+- Gruplar, bu sırayla: `Node`, `Platforms`, `Death`, `Collectable`, `Clock`, `Clockwork`, `Door`, `Gravity` (alt klasörler dahil). Listede olmayan klasörler (`Room`, `VFX`, `UI`, …) ve `Prefab/New` kökündeki dosyalar görünmez.
+- Üstte arama kutusu (prefab adı). En üstte son kullanılan 8 prefab (`EditorPrefs`, makineye özel).
+- Tık: prefab, Scene view'un **ortasındaki** noktaya (x, y yarım birime yuvarlanır), o noktayı içeren odanın `DynamicContent`'i altına (yoksa oda kökü) bağlantılı prefab örneği olarak konur ve seçilir. Tek `Undo` adımı; sahne kaydedilmez.
+- Nokta hiçbir odada değilse, Play sırasında ya da prefab düzenleme açıkken koymaz; pencerede ve konsolda uyarır.
+- Palet sahneye çizim yapmaz.
+- Küçük resim `AssetPreview`'dan gelir: görünüşünü çalışırken kuran prefab'larda (bazı node ve platformlar) resim boş ya da çok küçük kalır; adı ve ipucundaki yol yeterli.
+- `FairyJar` yerleştirilip geri alınınca sahne "kaydedilmemiş" görünebilir: zincirini çizen `FairyJarChain` kendini değişmiş işaretliyor. Obje kalmaz.
+
+Başka araçlar için: `MechanicPalette.Place(prefab, nokta, out error)` aynı kuralla yerleştirir. Saf kısım `MechanicPaletteCatalog`: `Group`, `Folders`, `SnapToHalf`, `PushRecent`, `Matches`.
+
+Kod: `Editor/MechanicPalette.cs`, `Editor/MechanicPaletteCatalog.cs`. Testler: `Assets/Tests/EditMode/LevelTools/MechanicPaletteCatalogTests.cs`.
 
 ## Bilinen kenar durumlar
 

@@ -12,6 +12,7 @@ namespace New_Scripts.Player.Visual
 
         private PlayerController _player;
         private Vector2 _scale = Vector2.one;
+        private Vector2 _pose = Vector2.one;
 
         public PlayerSquashSettingsSO Settings => settings;
 
@@ -21,6 +22,13 @@ namespace New_Scripts.Player.Visual
         public void Squash(Vector2 scale)
         {
             _scale = scale;
+            Apply();
+        }
+
+        /// <summary>Kalıcı taban ölçek (çömelik duruş); esneme bunun üstüne çarpılır.</summary>
+        public void SetPose(Vector2 pose)
+        {
+            _pose = pose;
             Apply();
         }
 
@@ -34,6 +42,6 @@ namespace New_Scripts.Player.Visual
             Apply();
         }
 
-        private void Apply() => transform.localScale = new Vector3(_scale.x, _scale.y, 1f);
+        private void Apply() => transform.localScale = new Vector3(_pose.x * _scale.x, _pose.y * _scale.y, 1f);
     }
 }

@@ -86,6 +86,16 @@ namespace New_Scripts.Player
         public float SuperWallJumpH = U(CelesteReference.SuperWallJumpH);
         public float SuperWallJumpVarTime = CelesteReference.SuperWallJumpVarTime;
 
+        [Header("Çömelme (KH6)")]
+        [Tooltip("Çömelik kutu boyu / ayakta kutu boyu; ayak sabit kalır. Celeste 6/11.")]
+        [Range(0.3f, 1f)] public float DuckHeightRatio = 0.55f;
+        [Tooltip("Yerde çömelikken yatay hızın sönme ivmesi (b/sn²). Celeste DuckFriction.")]
+        public float DuckFriction = U(CelesteReference.DuckFriction);
+        [Tooltip("Tavan kenarında kalkmak için yanlara bakılan en fazla mesafe (b). Celeste DuckCorrectCheck.")]
+        public float DuckCorrectCheck = U(CelesteReference.DuckCorrectCheck);
+        [Tooltip("Kalkılabilecek yöne kayma hızı (b/sn). Celeste DuckCorrectSlide.")]
+        public float DuckCorrectSlide = U(CelesteReference.DuckCorrectSlide);
+
         private static float U(float celestePixels) => CelesteReference.ToUnits(celestePixels, CelesteReference.DefaultScale);
 
         /// <summary>
@@ -128,6 +138,9 @@ namespace New_Scripts.Player
             ClimbHopX = Px(CelesteReference.ClimbHopX);
             ClimbHopY = Px(CelesteReference.ClimbHopY);
             ClimbHopForceTime = CelesteReference.ClimbHopForceTime;
+            DuckFriction = Px(CelesteReference.DuckFriction);
+            DuckCorrectCheck = Px(CelesteReference.DuckCorrectCheck);
+            DuckCorrectSlide = Px(CelesteReference.DuckCorrectSlide);
             SuperJumpH = Px(CelesteReference.SuperJumpH);
             SuperWallJumpSpeed = Px(CelesteReference.SuperWallJumpSpeed);
             SuperWallJumpH = Px(CelesteReference.SuperWallJumpH);

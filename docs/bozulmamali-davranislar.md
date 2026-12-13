@@ -27,6 +27,20 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | K5 | Zıplamak stick yönünde sabit bir ek yatay hız verir. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 | K6 | Düşerken stick yerçekimi yönüne basılıysa düşüş sınırı daha yüksektir (hızlı düşüş); ters yerçekiminde aynalı. *(10 Aralık 2026, hareket yeniden yazımı v2)* |
 
+## Çömelme
+
+*(13 Aralık 2026, KH6; Celeste davranışı. Testler `DuckRulesTests` geliştirici onayı bekliyor.)*
+
+| ID | Kural |
+|---|---|
+| DK1 | Yerde stick yerçekimi yönüne basılıyken oyuncu çömelir: kutu kısalır, ayak yerinde kalır. Ters yerçekiminde ayak tavan tarafıdır. |
+| DK2 | Stick bırakılınca, üstte yer varsa kalkar. |
+| DK3 | Üstte yer yoksa kalkılmaz. Durmuşken tavan kenarında sıkışıldıysa açık tarafa kayıp kalkar. |
+| DK4 | Yerde çömelikken yürünmez; hız sönerek durulur. |
+| DK5 | Aşağı basılıyken zıplama çömelik yapılır; düşerken yer varsa kendiliğinden kalkılır. |
+| DK6 | Yerden ayrılınca (düşme), dash, kanca, launch pad ve duvar zıplamasında yer varsa kalkılır. Respawn ayakta başlar. |
+| DK7 | Çömelikken duvara tutunulmaz. |
+
 ## Swing
 
 | ID | Kural |

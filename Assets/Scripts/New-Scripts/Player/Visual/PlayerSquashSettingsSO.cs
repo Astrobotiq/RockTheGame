@@ -20,6 +20,12 @@ namespace New_Scripts.Player.Visual
         [Tooltip("Yana fırlatan launch pad (Celeste yandan yay).")]
         public Vector2 LaunchPadSide = new Vector2(1.5f, 0.5f);
 
+        [Header("Çömelme (KH6)")]
+        public Vector2 DuckEnter = new Vector2(1.4f, 0.6f);
+        public Vector2 DuckExit = new Vector2(0.8f, 1.2f);
+        [Tooltip("Çömelik kaldıkça gövdenin taban ölçeği; esneme bunun üstüne çarpılır. Çömelme animasyonu gelince 1, 1.")]
+        public Vector2 DuckPose = new Vector2(1.15f, 0.6f);
+
         [Header("Kanca bırakışı (salınım, spiral, sapan; Celeste'te yok)")]
         public Vector2 ReleaseUp = new Vector2(0.6f, 1.4f);
         public Vector2 ReleaseSide = new Vector2(1.4f, 0.6f);

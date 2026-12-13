@@ -168,12 +168,61 @@ namespace New_Scripts.Player
             if (sign == GravitySign) return;
 
             GravitySign = sign;
+            ApplyDuckBox(); // ayak tarafı yerçekimiyle döner
             if (physicsHandler != null)
             {
                 physicsHandler.GravitySign = sign;
                 physicsHandler.RefreshSensors();
             }
             GravityChanged?.Invoke(sign);
+        }
+
+        // --- Çömelme (KH6) ---
+
+        /// <summary>Küçük kutu: ayak sabit, boy <see cref="PlayerStatsSO.DuckHeightRatio"/> katı. Kanca ve nişan
+        /// noktası (gövde konumu) yerinde kalır.</summary>
+        public bool IsDucking { get; private set; }
+
+        private Vector2 _standSize;
+        private Vector2 _standOffset;
+
+        public void Duck()
+        {
+            if (IsDucking) return;
+            IsDucking = true;
+            ApplyDuckBox();
+            if (squash == null) return;
+            squash.SetPose(squash.Settings.DuckPose);
+            squash.Squash(squash.Settings.DuckEnter);
+        }
+
+        /// <summary>Üstte yer varsa kalkar; ayaktaysa (ya da kalktıysa) true. <paramref name="stretch"/> yerden kalkışın esnemesi.</summary>
+        public bool TryUnduck(bool stretch = false)
+        {
+            if (!IsDucking) return true;
+            if (!CanStandAt(PlayerRigidbody.position)) return false;
+            StandUp();
+            if (stretch && squash != null) squash.Squash(squash.Settings.DuckExit);
+            return true;
+        }
+
+        /// <summary>Gövde <paramref name="position"/>'da olsaydı ayakta kutu sığar mıydı.</summary>
+        public bool CanStandAt(Vector2 position) => !physicsHandler.OverlapsSolid(position + _standOffset, _standSize);
+
+        private void StandUp()
+        {
+            IsDucking = false;
+            ApplyDuckBox();
+            if (squash != null) squash.SetPose(Vector2.one);
+        }
+
+        private void ApplyDuckBox()
+        {
+            if (_standSize == Vector2.zero) return; // Awake'ten önce
+            float height = _standSize.y * (IsDucking ? Stats.DuckHeightRatio : 1f);
+            var box = (BoxCollider2D)PlayerCollider;
+            box.size = new Vector2(_standSize.x, height);
+            box.offset = _standOffset - new Vector2(0f, (_standSize.y - height) * 0.5f * GravitySign);
         }
 
         /// <summary>Spiral motoru çalışırken sprite'ın baktığı yön: +1 sağ (CCW), −1 sol (CW), 0 = kilit yok.</summary>
@@ -211,6 +260,8 @@ namespace New_Scripts.Player
                 spriteRenderer = GetComponentInChildren<SpriteRenderer>();
             }
 
+            _standSize = ((BoxCollider2D)PlayerCollider).size;
+            _standOffset = PlayerCollider.offset;
             PlayerRigidbody.bodyType = RigidbodyType2D.Kinematic;
             if (!TryGetComponent(out _gravityTracker)) _gravityTracker = gameObject.AddComponent<GravityZoneTracker>();
             CurrentWallStamina = Stats.ClimbMaxStamina;
@@ -269,6 +320,8 @@ namespace New_Scripts.Player
             ReleaseUngrabbableNodes();
             RefreshAutoTarget();
             TickAutoAimLock();
+            // Kanca, duvar, dash: ayakta durulur; yalnızca üstte yer yoksa küçük kutu korunur.
+            if (IsDucking && CurrentState is not NormalState) TryUnduck();
             CurrentState?.FixedUpdateState();
 
             // 2. FSM'in hesapladığı teorik hızı bir delta mesafeye çevirip handler'a veriyoruz.
@@ -688,6 +741,7 @@ namespace New_Scripts.Player
             ClearAutoTarget();
             ResetSlingshot();
             RefillWallStamina();
+            StandUp();
             if (squash != null) squash.ResetScale();
             if (HapticManager.Instance != null)
             {

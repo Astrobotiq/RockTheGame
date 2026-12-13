@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-13 (KH1: gövde esnemesi; 12-10: KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-13 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; 12-10: KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -133,6 +133,22 @@ Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçe
 | Hızlı düşüş | (MaxFall+FastMaxFall)/2'den FastMaxFall'a `1 → (0.5, 1.5)` | `NormalState.ApplyCustomGravity` |
 
 Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda geçişi esnemez.
+
+## Çömelme (KH6)
+
+Yerde stick aşağıda (`MoveXThreshold`, 0.3) → `PlayerController.Duck()`: `BoxCollider2D` boyu `DuckHeightRatio` katı, offset ayak sabit kalacak şekilde kayar (yerçekimi işaretine göre). Gövde konumu, kanca ve nişan noktası yerinde kalır. Kalkma `TryUnduck()`: ayakta kutu `KinematicPhysicsHandler.OverlapsSolid` ile sınanır (tek yönlü platform sayılmaz).
+
+- Yerde: koşu yerine `DuckFriction` ile söner; durmuş ve sıkışmışsa `DuckCorrectCheck` içinde açık tarafa `DuckCorrectSlide` ile kayar.
+- Yerden zıplama aşağı basılıysa çömelik kalır (küçük kutuyla yükselir), düşerken kalkar. Zıplama hızı değişmez; çömelik super ayrı bir teknik değildir (hyper dash yönünden belirlenir, `DashState`).
+- Diğer havaya girişlerde ve `NormalState` dışındaki durumlarda (dash, kanca, tırmanma, geçiş) yer varsa kalkılır; yer yoksa küçük kutu korunur.
+- Çömelikken duvara tutunulmaz. Çapraz aşağı dash karakteri çömeltmez; demo dash yok (KH9, Someday).
+- Görsel: taban ölçek `DuckPose` (1.15, 0.6), girişte 1.4, 0.6, kalkışta 0.8, 1.2 (`PlayerSquashSettings`). Çömelme animasyonu gelince `DuckPose` 1, 1 yapılır.
+
+| Alan | Değer | Celeste |
+|---|---|---|
+| `DuckHeightRatio` | 0.55 | 6/11 |
+| `DuckFriction` | 71.4 | 500 px/sn² |
+| `DuckCorrectCheck` / `DuckCorrectSlide` | 0.57 / 7.14 | 4 / 50 px |
 
 ## Game feel bağlantıları
 

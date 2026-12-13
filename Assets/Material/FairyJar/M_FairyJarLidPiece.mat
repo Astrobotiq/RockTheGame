@@ -34,6 +34,6 @@ Material:
     m_Colors:
     - _GlassColor: {r: 0.1569, g: 0.6039, b: 0.6431, a: 0.6}
     - _InkColor: {r: 0.0784, g: 0.0471, b: 0.1098, a: 1}
-    - _LidColor: {r: 0.9882, g: 0.6824, b: 0.0157, a: 1}
+    - _LidColor: {r: 0.9882, g: 0.1176, b: 0, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

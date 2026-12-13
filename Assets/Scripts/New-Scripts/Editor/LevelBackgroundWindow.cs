@@ -1,3 +1,4 @@
+using New_Scripts.Background;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -63,6 +64,7 @@ namespace New_Scripts.Editor
         {
             Undo.RecordObject(background, "Arka plan materyali");
             background.sharedMaterial = material;
+            if (background.TryGetComponent(out LevelBackdropStyle style)) style.Apply();
 
             // Play Mode'daki değişiklik zaten geçici; sahne yalnız Edit Mode'da işaretlenir.
             if (!Application.isPlaying)

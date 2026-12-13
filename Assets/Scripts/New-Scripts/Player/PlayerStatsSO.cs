@@ -168,6 +168,7 @@ namespace New_Scripts.Player
         public float DashDistance = 5f;
         [Tooltip("Dash eyleminin başlangıcından bitişine kadar geçen süre (Saniye).")]
         public float DashDuration = 0.15f;
+        [Tooltip("Dash ekran sarsıntısının gücü (impulse hızı); yön donmadan sonra okunan dash yönü.")]
         public float DashImpactMultiplier = 2f;
         [Tooltip("Dash takas bloğu malzemesini yararken hız çarpanı. Süre aynı kalır, mesafe kısalır. 1 = direnç yok.")]
         [Range(0.1f, 1f)]

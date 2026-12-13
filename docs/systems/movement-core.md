@@ -94,6 +94,8 @@ Fabrikaların parametreleri `AirEntryTests`'te, kural testleri `AirEntryRulesTes
 - **Bitiş** (saf `DashState.EndVelocity`, `DashEndVelocityTests`): yatay ve yukarı dash'ler `EndDashSpeed` (22.9) ile biter, yukarı bileşen `EndDashUpMult` (0.75) katı; aşağı ve çapraz aşağı dash'ler hızını korur. Malzeme içinde biten dash yavaş çıkar (× `DashMaterialSpeedMultiplier`, SB7). Bitince `AirEntry.Fall`; yerde bitse bile sonraki adımda iner.
 - **Buffer** (D7): hak ya da durum uygun değilken basılan dash `DashBufferTime` (0.08 sn) saklanır ve uygun olunca atılır. Fizik adımında azalır, hit-stop'ta azalmaz.
 
+Geri bildirim: yön kesinleşince (donmadan sonraki ilk adım) dash yönünde bir ekran sarsıntısı, güç `DashImpactMultiplier` (asset 0.5; KH3). Hak geri gelince gövde 0.12 sn beyaza parlar (`PlayerColorController.FlashRefill`, miktar 0.8; KH4); hak zaten varken ve respawn'da parlamaz, ses ve titreşim yok.
+
 ### Dash teknikleri (HY)
 
 Her dash adımında bitiş kontrolünden önce sırayla `TryHyper` → `TrySuper` → `TryWallbounce` denenir. Hepsi zıplama buffer'ının dolu olmasını ister. Saf yön kuralları `DashState`'te (`HyperDashMathTests`).

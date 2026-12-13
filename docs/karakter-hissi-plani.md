@@ -98,7 +98,8 @@ Yani dash yönünde 0.2 sn sarsıntı, güçlü titreşim ve oyuncunun etrafınd
 ### Bizde
 
 - Titreşim zaten var: `DashState.EnterState` (satır ~85) `HapticManager.Instance.Vibrate(_context.VibrationSettings.Dash)`.
-- Sarsıntı yok. `CameraController.ShakeImpulse(Vector3 velocity)` (satır ~521) Cinemachine impulse üretiyor; bugün yalnızca ölüm ve peri kavanozu kullanıyor.
+- **Düzeltme (uygulama, 2026-12-13):** sarsıntı aslında vardı: `DashState.EnterState` → `NotifyImpact` → `OnHighImpact` → `CameraController.TriggerShake`, güç `DashImpactMultiplier` (asset 0.5), ama donmadan önceki yönle. İkinci bir sarsıntı eklenmedi; var olan, yönün okunduğu yere taşındı ve gücü korundu (`DashShakeImpulse` alanı açılmadı).
+- ~~Sarsıntı yok.~~ `CameraController.ShakeImpulse(Vector3 velocity)` (satır ~521) Cinemachine impulse üretiyor; bugün yalnızca ölüm ve peri kavanozu kullanıyor.
 - Dalga (displacement) yok. Bu planın dışında; ileride bir shader işi.
 
 ### Kod

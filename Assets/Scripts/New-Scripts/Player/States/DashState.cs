@@ -80,7 +80,7 @@ namespace New_Scripts.Player.States
             _dashTimer = 0f;
             
             _context.Velocity = _dashDirection * _stats.DashSpeed;
-            _context.NotifyImpact(_dashDirection * _stats.DashImpactMultiplier);
+            _context.FreezeForImpact();
 
             if (_context.VibrationSettings != null && HapticManager.Instance != null)
             {
@@ -116,13 +116,15 @@ namespace New_Scripts.Player.States
             _dashTimer += Time.fixedDeltaTime;
         }
 
-        /// <summary>D6: hit-stop sırasında çevrilen stick dash'i o yöne gönderir. Stick boşsa basış anındaki yön kalır.</summary>
+        /// <summary>D6: hit-stop sırasında çevrilen stick dash'i o yöne gönderir. Stick boşsa basış anındaki yön kalır.
+        /// Ekran sarsıntısı yön kesinleşince, dash başına bir kez (KH3, Celeste DirectionalShake).</summary>
         private void ReadDirectionAfterFreeze()
         {
             if (_directionRead) return;
             _directionRead = true;
-            if (_context.Input.LeftStick.sqrMagnitude <= DashDirection.DeadZone * DashDirection.DeadZone) return;
-            _dashDirection = DashDirection.Snap8(_context.Input.LeftStick, _stats.DashAxisSnapAngle, _dashDirection);
+            if (_context.Input.LeftStick.sqrMagnitude > DashDirection.DeadZone * DashDirection.DeadZone)
+                _dashDirection = DashDirection.Snap8(_context.Input.LeftStick, _stats.DashAxisSnapAngle, _dashDirection);
+            _context.ShakeCamera(_dashDirection * _stats.DashImpactMultiplier);
         }
 
         public void ExitState() { }

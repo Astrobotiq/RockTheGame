@@ -31,6 +31,11 @@ namespace New_Scripts.Player.Visual
         [SerializeField] private Color crownReplaceColor3 = new Color(0.3f, 0.3f, 0.3f); // Replacement 3
         [SerializeField] private float tolerance3 = 0.05f;
 
+        [Header("Dash hakkı dönüşü (KH4; Celeste saçı 0.12 sn beyaz)")]
+        [SerializeField] private Color refillFlashColor = Color.white;
+        [SerializeField, Range(0f, 1f)] private float refillFlashAmount = 0.8f;
+        [SerializeField] private float refillFlashSeconds = 0.12f;
+
         private static readonly int FlashAmountId = Shader.PropertyToID("_FlashAmount");
         private static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
 
@@ -111,6 +116,8 @@ namespace New_Scripts.Player.Visual
             SetFlash(amount, color);
             _flashTween = DOVirtual.DelayedCall(seconds, () => SetFlash(0f, color), false).SetLink(gameObject);
         }
+
+        public void FlashRefill() => FlashOnce(refillFlashColor, refillFlashAmount, refillFlashSeconds);
 
         public void SetDashExhausted()
         {

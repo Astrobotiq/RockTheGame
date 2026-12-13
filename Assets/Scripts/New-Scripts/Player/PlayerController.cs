@@ -533,7 +533,16 @@ namespace New_Scripts.Player
 
         public void NotifyImpact(Vector3 velocity)
         {
-            OnHighImpact?.Invoke(velocity);
+            ShakeCamera(velocity);
+            FreezeForImpact();
+        }
+
+        /// <summary>Yalnızca ekran sarsıntısı (dash: yön donmadan sonra belli olur).</summary>
+        public void ShakeCamera(Vector3 velocity) => OnHighImpact?.Invoke(velocity);
+
+        /// <summary>Darbe donması ve titreşimi, sarsıntısız.</summary>
+        public void FreezeForImpact()
+        {
             HitStopEvents.RequestHitStop?.Invoke(Stats.HitStopDuration);
             if (vibrationSettings != null && HapticManager.Instance != null)
             {
@@ -543,8 +552,10 @@ namespace New_Scripts.Player
 
         // --- Ability & Resource Management ---
 
+        /// <summary>Hak geri gelirse gövde kısaca parlar (KH4); yerde, hyper ve kavanoz yenilemeleri buradan geçer.</summary>
         public void ResetDash()
         {
+            if (!HasDashCharge) ColorController.FlashRefill();
             HasDashCharge = true;
         }
 
@@ -671,10 +682,10 @@ namespace New_Scripts.Player
             ConsumeDashBuffer();
             _dashRefillCooldownTimer = 0f;
             Velocity = Vector2.zero;
+            HasDashCharge = true; // respawn yenilemesi parlamaz (ResetDash değil)
             LeftAnchor = null;
             RightAnchor = null;
             ClearAutoTarget();
-            ResetDash();
             ResetSlingshot();
             RefillWallStamina();
             if (squash != null) squash.ResetScale();

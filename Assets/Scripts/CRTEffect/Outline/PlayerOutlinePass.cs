@@ -8,8 +8,8 @@ using UnityEngine.Rendering.Universal;
 namespace CRTEffect
 {
     /// <summary>
-    /// Oyuncu renderer'larını, sprite çiziminden önce, CRT çözünürlüğünde tek kanallı maskeye çizer ve
-    /// _PlayerOutlineMask olarak yayınlar; halkayı sahnedeki PlayerOutlineRing çizer.
+    /// Layer'daki renderer'ları, sprite çiziminden önce, CRT çözünürlüğünde tek kanallı maskeye çizer ve halkayı çizen
+    /// PlayerOutlineRing'in materyaline bağlar. Global doku değil: iki feature (oyuncu, hayalet) birbirini ezerdi.
     /// Maske CRT ızgarasında olduğu için 1 maske pikseli = 1 CRT pikseli; kontur titremez.
     /// </summary>
     public class PlayerOutlinePass : ScriptableRenderPass
@@ -26,12 +26,14 @@ namespace CRTEffect
 
         private PlayerOutlineFeature.Settings _settings;
         private Shader _maskShader;
+        private Material _ringMaterial;
 
         // Kalıcı doku: 2D çizim geçişi global dokuları graph'a bildirmediği için geçici doku erken geri verilirdi.
         private RTHandle _mask;
 
-        public void Setup(PlayerOutlineFeature.Settings settings, Shader maskShader)
+        public void Setup(PlayerOutlineFeature.Settings settings, Shader maskShader, Material ringMaterial)
         {
+            _ringMaterial = ringMaterial;
             _settings = settings;
             _maskShader = maskShader;
         }
@@ -45,7 +47,6 @@ namespace CRTEffect
         private class PassData
         {
             public RendererListHandle renderers;
-            public Vector4 size;
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -64,6 +65,9 @@ namespace CRTEffect
             var descriptor = new RenderTextureDescriptor(width, height, GraphicsFormat.R8_UNorm, GraphicsFormat.None);
             RenderingUtils.ReAllocateHandleIfNeeded(ref _mask, descriptor, FilterMode.Point, name: "_PlayerOutlineMask");
 
+            _ringMaterial.SetTexture(MaskId, _mask.rt);
+            _ringMaterial.SetVector(MaskSizeId, new Vector4(width, height, 0f, 0f));
+
             TextureHandle mask = renderGraph.ImportTexture(_mask,
                 new ImportResourceParams { clearOnFirstUse = true, clearColor = Color.clear });
 
@@ -79,16 +83,12 @@ namespace CRTEffect
                     overrideShaderPassIndex = 0
                 };
                 passData.renderers = renderGraph.CreateRendererList(desc);
-                passData.size = new Vector4(width, height, 0f, 0f);
 
                 builder.UseRendererList(passData.renderers);
                 builder.SetRenderAttachment(mask, 0);
-                builder.SetGlobalTextureAfterPass(mask, MaskId);
-                builder.AllowGlobalStateModification(true);
                 builder.AllowPassCulling(false);
                 builder.SetRenderFunc<PassData>((data, context) =>
                 {
-                    context.cmd.SetGlobalVector(MaskSizeId, data.size);
                     context.cmd.DrawRendererList(data.renderers);
                 });
             }

@@ -19,14 +19,7 @@ namespace New_Scripts.Multiplayer.Ghost
                     Visual = visual,
                     ShoulderOffset = shoulder != null ? (Vector2)(shoulder.transform.position - player.transform.position) : Vector2.zero
                 };
-                var hand = visual.GetComponentInChildren<SpriteRenderer>(true);
-                if (hand != null) side.HandColor = side.ExhaustedHandColor = hand.color;
                 var colors = player.ColorController;
-                if (colors != null && hand != null && colors.TryGetArmColors(hand, out Color normal, out Color exhausted))
-                {
-                    side.HandColor = normal;
-                    side.ExhaustedHandColor = exhausted;
-                }
                 if (colors != null) source.ColorTransitionSeconds = colors.TransitionDuration;
                 if (left) source.Left = side; else source.Right = side;
             }

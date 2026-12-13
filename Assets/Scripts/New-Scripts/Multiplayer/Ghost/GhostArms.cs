@@ -15,9 +15,6 @@ namespace New_Scripts.Multiplayer.Ghost
             public ArmVisual Visual;
             /// <summary>Omuzun (ArmController) oyuncu konumuna göre yeri.</summary>
             public Vector2 ShoulderOffset;
-            public Color HandColor = Color.white;
-            /// <summary>Sapan hakkı bitince elin rengi.</summary>
-            public Color ExhaustedHandColor = Color.white;
         }
 
         public Side Left;
@@ -28,7 +25,7 @@ namespace New_Scripts.Multiplayer.Ghost
         public float Gravity = 30f;
         public float SwingGravity = 30f;
         public float SpringStiffness;
-        /// <summary>El rengi geçişi (PlayerColorController ile aynı).</summary>
+        /// <summary>Taç rengi geçişi (PlayerColorController ile aynı).</summary>
         public float ColorTransitionSeconds = 0.15f;
     }
 
@@ -48,34 +45,33 @@ namespace New_Scripts.Multiplayer.Ghost
             public Transform[] Keys;
             public uint? NodeId;
             public int Key;
-            public Color HandColor;
         }
 
         private GhostArmSource _source;
-        private Color _tint;
         private Arm _left;
         private Arm _right;
 
-        public static GhostArms Create(GhostArmSource source, Transform ghostRoot, Color tint, int sortingOrderOffset)
+        public static GhostArms Create(GhostArmSource source, Transform ghostRoot, GhostInkMaterials materials, int sortingOrderOffset)
         {
-            var arms = new GhostArms { _source = source, _tint = tint };
-            arms._left = CreateArm(source.Left, true, ghostRoot, tint, sortingOrderOffset);
-            arms._right = CreateArm(source.Right, false, ghostRoot, tint, sortingOrderOffset);
+            var arms = new GhostArms { _source = source };
+            arms._left = CreateArm(source.Left, true, ghostRoot, materials, sortingOrderOffset);
+            arms._right = CreateArm(source.Right, false, ghostRoot, materials, sortingOrderOffset);
             return arms;
         }
 
-        private static Arm CreateArm(GhostArmSource.Side side, bool left, Transform root, Color tint, int offset)
+        private static Arm CreateArm(GhostArmSource.Side side, bool left, Transform root, GhostInkMaterials materials, int offset)
         {
             if (side?.Visual == null) return null;
             Vector2 shoulder = (Vector2)root.position + side.ShoulderOffset;
-            var view = ArmVisual.CreateDetached(side.Visual, root, shoulder, tint, offset);
+            var view = ArmVisual.CreateDetached(side.Visual, root, shoulder, materials.Ink, offset);
+            foreach (var renderer in view.GetComponentsInChildren<Renderer>(true)) materials.Outline(renderer);
             var keys = new Transform[2];
             for (int i = 0; i < keys.Length; i++)
             {
                 keys[i] = new GameObject("NodeKey").transform;
                 keys[i].SetParent(view.transform, false);
             }
-            return new Arm { View = view, Source = side, Left = left, Keys = keys, HandColor = side.HandColor * tint };
+            return new Arm { View = view, Source = side, Left = left, Keys = keys };
         }
 
         public void SetShown(bool shown)
@@ -104,11 +100,6 @@ namespace New_Scripts.Multiplayer.Ghost
             if (arm == null) return;
             Transform node = NodeKey(arm, arm.Left ? pose.LeftNode : pose.RightNode);
             arm.View.DrawPose(GhostArmPose.Build(pose, arm.Left, arm.Source.ShoulderOffset, node, _source), deltaTime);
-
-            Color target = (pose.SlingshotExhausted ? arm.Source.ExhaustedHandColor : arm.Source.HandColor) * _tint;
-            float step = deltaTime / Mathf.Max(0.01f, _source.ColorTransitionSeconds);
-            arm.HandColor = Vector4.MoveTowards(arm.HandColor, target, step);
-            arm.View.HandRenderer.color = arm.HandColor;
         }
 
         private static Transform NodeKey(Arm arm, SurfacePose? node)

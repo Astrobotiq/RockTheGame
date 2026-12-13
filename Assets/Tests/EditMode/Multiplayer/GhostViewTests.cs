@@ -36,6 +36,9 @@ namespace RockTheGame.Tests.Multiplayer
             // Patlayan balon kendini Update'te siler; EditMode'da Update yok.
             foreach (var bubble in Object.FindObjectsByType<New_Scripts.Multiplayer.Penalty.PenaltyBubbleView>(FindObjectsSortMode.None))
                 Object.DestroyImmediate(bubble.gameObject);
+            // EditMode'da GhostView.OnDestroy çalışmaz: dash kopyalarının kökü burada silinir.
+            for (var go = GameObject.Find("[MP Ghost Afterimages]"); go != null; go = GameObject.Find("[MP Ghost Afterimages]"))
+                Object.DestroyImmediate(go);
             Object.DestroyImmediate(_source);
         }
 
@@ -48,7 +51,7 @@ namespace RockTheGame.Tests.Multiplayer
             Assert.IsNotNull(sprite);
             Assert.AreEqual(_body.sortingLayerID, sprite.sortingLayerID);
             Assert.AreEqual(5 - GhostView.SortingOrderOffset, sprite.sortingOrder);
-            Assert.AreEqual(0.55f, sprite.color.a, 1e-3f);
+            Assert.AreEqual(1f, sprite.color.a, 1e-3f, "gövde opak");
             Assert.IsNotNull(_ghost.GetComponentInChildren<Animator>());
             Assert.IsEmpty(_ghost.GetComponentsInChildren<LineRenderer>(true), "kol kaynağı yoksa kol da yok");
             Assert.IsEmpty(_ghost.GetComponentsInChildren<Collider2D>(true));
@@ -135,7 +138,7 @@ namespace RockTheGame.Tests.Multiplayer
                 if (r.name == "Body") continue;
                 Assert.Greater(r.sortingOrder, bodyOrder, $"{r.name} hayalet gövdesinin önünde olmalı");
                 Assert.Less(r.sortingOrder, 0, $"{r.name} gerçek oyuncunun arkasında olmalı");
-                Assert.AreEqual(0.55f, r.color.a, 1e-3f);
+                Assert.AreEqual(1f, r.color.a, 1e-3f);
             }
         }
 
@@ -260,19 +263,107 @@ namespace RockTheGame.Tests.Multiplayer
             foreach (var r in _ghost.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.enabled, r.name);
         }
 
-        [Test]
-        public void RealPlayer_SlingshotExhausted_TurnsGhostHandsToExhaustedColor()
+        // ---------------- HK2: bütün renderer'lar mürekkep ----------------
+
+        [TestCase(GhostRole.Rival)]
+        [TestCase(GhostRole.Recording)]
+        public void RealPlayer_EveryRendererIsInk_EyeWhitesPaper_PlayerUntouched(GhostRole role)
         {
-            _ghost = GhostFromRealPlayer();
-            var source = GhostEyeSourceFactory.ArmsFrom(_player);
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            _player = Object.Instantiate(prefab).GetComponent<New_Scripts.Player.PlayerController>();
+            var before = new System.Collections.Generic.Dictionary<Renderer, Material>();
+            foreach (var r in _player.GetComponentsInChildren<Renderer>(true)) before[r] = r.sharedMaterial;
+            var animation = _player.GetComponentInChildren<New_Scripts.Player.Visual.PlayerAnimationController>(true);
 
-            Tick(_ghost, new GhostPose { Position = Vector2.zero, SlingshotExhausted = true }, 60);
+            _ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
+                GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player),
+                GhostEyeSourceFactory.DashFrom(_player), role);
+            _ghost.SetVisible(true);
+            Tick(_ghost, new GhostPose { Position = Vector2.zero, IsDashing = true, SlingshotExhausted = true }, 5);
 
-            Color expected = source.Left.ExhaustedHandColor * GhostView.DefaultTint;
-            Color actual = GhostArm(_ghost, New_Scripts.Player.ActiveArm.Left).HandRenderer.color;
-            Assert.AreEqual(expected.r, actual.r, 1e-3f);
-            Assert.AreEqual(expected.g, actual.g, 1e-3f);
-            Assert.AreEqual(expected.b, actual.b, 1e-3f);
+            var settings = GhostVisualSettingsSO.Load();
+            var renderers = new System.Collections.Generic.List<Renderer>(_ghost.GetComponentsInChildren<Renderer>(true));
+            var afterimages = GameObject.Find("[MP Ghost Afterimages]");
+            Assert.IsNotNull(afterimages);
+            renderers.AddRange(afterimages.GetComponentsInChildren<Renderer>(true));
+
+            foreach (var r in renderers)
+            {
+                Assert.AreEqual(settings.inkShader, r.sharedMaterial.shader, r.name);
+                Color expected = r.name == "EyeBg" ? settings.paper : settings.Ink(role);
+                Color actual = r.sharedMaterial.GetColor("_InkColor");
+                Assert.AreEqual(expected.r, actual.r, 1e-3f, r.name);
+                Assert.AreEqual(expected.g, actual.g, 1e-3f, r.name);
+                Assert.AreEqual(expected.b, actual.b, 1e-3f, r.name);
+                Assert.AreEqual(r.name == "Body" || r.name == "Afterimage",
+                    r.sharedMaterial.GetFloat("_CrownTolerance") > 0f, $"{r.name}: taç yalnız gövdede");
+            }
+            foreach (var pair in before) Assert.AreSame(pair.Value, pair.Key.sharedMaterial, $"oyuncuda {pair.Key.name}");
+        }
+
+        // ---------------- HK3: kâğıt kenar ----------------
+
+        [Test]
+        public void RealPlayer_SilhouettePartsGetOutlineBit_FxDoesNot()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            _player = Object.Instantiate(prefab).GetComponent<New_Scripts.Player.PlayerController>();
+            var animation = _player.GetComponentInChildren<New_Scripts.Player.Visual.PlayerAnimationController>(true);
+            var body = animation.GetComponent<SpriteRenderer>();
+            _ghost = GhostView.CreateFrom(body, animation.GetComponent<Animator>(), GhostEyeSourceFactory.From(_player),
+                GhostEyeSourceFactory.ArmsFrom(_player), GhostEyeSourceFactory.DashFrom(_player));
+
+            uint ghostBit = GhostVisualSettingsSO.Load().outlineRenderingLayer;
+            uint playerBit = body.renderingLayerMask & ~1u;
+            Assert.AreNotEqual(0u, playerBit, "oyuncu konturda");
+            Assert.AreNotEqual(playerBit, ghostBit);
+
+            int outlined = 0;
+            foreach (var r in _ghost.GetComponentsInChildren<Renderer>(true))
+            {
+                bool fx = r is TrailRenderer || r is ParticleSystemRenderer;
+                Assert.AreEqual(!fx, (r.renderingLayerMask & ghostBit) != 0, r.name);
+                Assert.AreEqual(0u, r.renderingLayerMask & playerBit, $"{r.name} oyuncu konturuna girmez");
+                if (!fx) outlined++;
+            }
+            Assert.AreEqual(13, outlined, "gövde + 6 göz + 2 x (çizgi, kontur, el)");
+            Assert.IsTrue(New_Scripts.Player.Visual.GhostOutlineCasters.Any);
+        }
+
+        [Test]
+        public void GhostRing_SortsAboveGhost_BelowRealPlayer_PlayerRingUnchanged()
+        {
+            const string rendererPath = "Assets/Settings/New Universal Render Pipeline Asset_Renderer.asset";
+            UnityEditor.SerializedObject ghost = null, player = null;
+            foreach (var asset in UnityEditor.AssetDatabase.LoadAllAssetsAtPath(rendererPath))
+            {
+                if (asset == null) continue;
+                if (asset.name == "GhostOutlineFeature") ghost = new UnityEditor.SerializedObject(asset);
+                if (asset.name == "PlayerOutlineFeature") player = new UnityEditor.SerializedObject(asset);
+            }
+            Assert.IsNotNull(ghost, "GhostOutlineFeature");
+            Assert.IsNotNull(player, "PlayerOutlineFeature");
+
+            int order = ghost.FindProperty("settings.sortingOrder").intValue;
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.sortingLayerName != "Player" || r is ParticleSystemRenderer || !r.gameObject.activeSelf) continue;
+                Assert.Less(order, r.sortingOrder, $"halka oyuncunun {r.name} parçasının altında");
+                Assert.Greater(order, r.sortingOrder - GhostView.SortingOrderOffset, $"halka hayaletin {r.name} parçasının üstünde");
+            }
+
+            Assert.AreEqual((int)GhostVisualSettingsSO.Load().outlineRenderingLayer,
+                ghost.FindProperty("settings.renderingLayer.m_Bits").intValue);
+            Assert.IsTrue(ghost.FindProperty("settings.onlyWithGhosts").boolValue);
+            Assert.AreEqual(2, ghost.FindProperty("settings.paperWidth").intValue);
+            Assert.AreEqual(0, ghost.FindProperty("settings.inkWidth").intValue);
+
+            Assert.AreEqual(1, player.FindProperty("settings.paperWidth").intValue);
+            Assert.AreEqual(1, player.FindProperty("settings.inkWidth").intValue);
+            Assert.AreEqual(short.MaxValue, player.FindProperty("settings.sortingOrder").intValue);
+            Assert.AreEqual(0f, player.FindProperty("settings.shadowColor").colorValue.a);
+            Assert.IsFalse(player.FindProperty("settings.onlyWithGhosts").boolValue);
         }
 
         // ---------------- HG1: hayaletin kendi materyali ----------------
@@ -307,7 +398,7 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void GravityFlipped_FirstPoseSnaps_LaterChangeFlipsOverTime_EyesHiddenDuringFlip()
         {
-            _ghost = GhostView.CreateFrom(_body, _animator, FakeEyes(out _), null, null, null, null, 0.15f);
+            _ghost = GhostView.CreateFrom(_body, _animator, FakeEyes(out _), null, null, GhostRole.Rival, null, 0.15f);
             _ghost.SetVisible(true);
             var eye = _ghost.transform.Find("Visual/Eyes/RightContainer/Eye").GetComponent<SpriteRenderer>();
 

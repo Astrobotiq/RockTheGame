@@ -5,6 +5,8 @@ kayıt hayaleti (`SelfRace/SelfRaceRoom`). Aşağıdaki her eksik, aksi yazılma
 
 Kaynak: kod okuma + açık sahnedeki Player hiyerarşisi (Edit Mode). Play Mode'da gözle doğrulanmadı.
 
+**Not (2026-12-12):** görünüş "Kâğıt kesik" ile değişti ([`hayalet-kagit-kesik-plani.md`](hayalet-kagit-kesik-plani.md)): tint, yarı saydamlık ve sapan hakkının el rengi kalktı; kollar, gözler, takla, taç, kırpma, toz ve balon davranışı aynı.
+
 **Durum (2026-12-07):** HG1–HG5 kodda; EditMode 1177/1177. PlayMode suite ve gözle kontrol bekliyor (HG6).
 Uygulamada plandan sapmalar: kayıt sürüm 2 **sürüm 1'i de okur** (yeni bitler eski kanca baytının boş bitlerinde,
 eskide 0), oda 24'ü yeniden koşmak gerekmiyor. Hayalet tozu ve kırpma gönderilmiyor, alıcıda pozdan çıkarılıyor.

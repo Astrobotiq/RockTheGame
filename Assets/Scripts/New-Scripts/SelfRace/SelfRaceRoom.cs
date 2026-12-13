@@ -27,8 +27,6 @@ namespace New_Scripts.SelfRace
         }
 
         public const string GhostObjectName = "[Self Ghost]";
-        /// <summary>Geçici renk (sıcak sarı); son renk ve gösterge KR5/KR7'de.</summary>
-        private static readonly Color GhostTint = new Color(1f, 0.85f, 0.4f, 0.55f);
 
         [SerializeField] private RaceMode mode = RaceMode.Record;
         [Tooltip("Kayıt dosyasının adı; kayıt odası ile yarış odası aynı kimliği kullanır.")]
@@ -207,7 +205,7 @@ namespace New_Scripts.SelfRace
             if (animation == null) return;
             _ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
                 GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player),
-                GhostEyeSourceFactory.DashFrom(_player), GhostTint, GhostObjectName, _player.Stats.GravityFlipVisualDuration);
+                GhostEyeSourceFactory.DashFrom(_player), GhostRole.Recording, GhostObjectName, _player.Stats.GravityFlipVisualDuration);
         }
 
         private void SaveRun(RecordedFrame frame)

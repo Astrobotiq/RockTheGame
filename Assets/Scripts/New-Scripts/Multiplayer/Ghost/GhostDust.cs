@@ -3,7 +3,7 @@ using UnityEngine;
 namespace New_Scripts.Multiplayer.Ghost
 {
     /// <summary>
-    /// Hayaletin koşma, zıplama ve iniş tozu (HG5): PlayerVFXManager'daki üç parçacığın soluk kopyaları. Rakibin girdisi
+    /// Hayaletin koşma, zıplama ve iniş tozu (HG5): PlayerVFXManager'daki üç parçacığın mürekkep renginde soluk kopyaları. Rakibin girdisi
     /// gelmediği için zıplama yerden yükselerek ayrılmaktan, iniş yere değmekten çıkarılır.
     /// </summary>
     internal sealed class GhostDust
@@ -15,18 +15,18 @@ namespace New_Scripts.Multiplayer.Ghost
         private ParticleSystem _land;
         private bool? _wasGrounded;
 
-        public static GhostDust Create(GhostDashSource source, Transform visualRoot, Color tint, int sortingOrderOffset)
+        public static GhostDust Create(GhostDashSource source, Transform visualRoot, GhostInkMaterials materials, int sortingOrderOffset)
         {
             if (source.RunDust == null && source.JumpDust == null && source.LandDust == null) return null;
             return new GhostDust
             {
-                _run = Copy(source.RunDust, visualRoot, tint, sortingOrderOffset),
-                _jump = Copy(source.JumpDust, visualRoot, tint, sortingOrderOffset),
-                _land = Copy(source.LandDust, visualRoot, tint, sortingOrderOffset)
+                _run = Copy(source.RunDust, visualRoot, materials, sortingOrderOffset),
+                _jump = Copy(source.JumpDust, visualRoot, materials, sortingOrderOffset),
+                _land = Copy(source.LandDust, visualRoot, materials, sortingOrderOffset)
             };
         }
 
-        private static ParticleSystem Copy(ParticleSystem source, Transform parent, Color tint, int offset)
+        private static ParticleSystem Copy(ParticleSystem source, Transform parent, GhostInkMaterials materials, int offset)
         {
             if (source == null) return null;
             var copy = Object.Instantiate(source, parent, false);
@@ -39,12 +39,17 @@ namespace New_Scripts.Multiplayer.Ghost
             var main = copy.main;
             main.playOnAwake = false;
             var color = main.startColor;
-            color.colorMin *= tint; // tek renkte color == colorMax
-            color.colorMax *= tint;
+            var alpha = new Color(1f, 1f, 1f, materials.Settings.effectAlpha);
+            color.colorMin *= alpha; // tek renkte color == colorMax
+            color.colorMax *= alpha;
             main.startColor = color;
 
             var renderer = copy.GetComponent<ParticleSystemRenderer>();
-            if (renderer != null) renderer.sortingOrder -= offset;
+            if (renderer != null)
+            {
+                renderer.sortingOrder -= offset;
+                renderer.sharedMaterial = materials.InkFor(renderer.sharedMaterial);
+            }
             return copy;
         }
 

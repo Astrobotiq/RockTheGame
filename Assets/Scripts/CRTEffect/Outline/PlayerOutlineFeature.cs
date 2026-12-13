@@ -1,3 +1,4 @@
+using New_Scripts.Player.Visual;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -6,6 +7,7 @@ namespace CRTEffect
 {
     /// <summary>
     /// Oyuncunun birleşik siluetinin çevresine "çıkartma" konturu çizer (docs/systems/player-outline.md).
+    /// Renderer asset'inde ikinci kez, hayaletlerin kâğıt kenarı için de durur (kendi layer'ı, sırası ve gölgesiyle).
     /// Maske sprite'lardan önce üretilir; halkaları sorting layer "Player"ın en üstünde duran bir renderer çizer,
     /// böylece sonraki katmanlar (VFX, UI: iris, HUD, pause) konturu örter.
     /// CrtFilterVolume'u okuduğu için CRT ile aynı assembly'de (Assembly-CSharp) durur.
@@ -29,6 +31,18 @@ namespace CRTEffect
 
             [Tooltip("CRT pikseli")]
             [Range(0, 2)] public int inkWidth = 1;
+
+            [Tooltip("Halkanın sorting layer \"Player\" içindeki sırası. Oyuncu: en üst. Hayalet: hayalet renderer'larının üstü, oyuncunun altı.")]
+            public int sortingOrder = short.MaxValue;
+
+            [Tooltip("Gölgenin kayması, CRT pikseli (x sağa, y yukarı)")]
+            public Vector2Int shadowOffset;
+
+            [Tooltip("Alfa 0 = gölge yok")]
+            public Color shadowColor = Color.clear;
+
+            [Tooltip("Yalnız sahnede hayalet varken çalışır (GhostOutlineCasters)")]
+            public bool onlyWithGhosts;
         }
 
         [SerializeField] private Settings settings = new Settings();
@@ -41,7 +55,8 @@ namespace CRTEffect
         private PlayerOutlineRing _ring;
 
         private bool Ready => isActive && maskShader != null && compositeShader != null
-                              && settings.renderingLayer != 0 && settings.paperWidth + settings.inkWidth > 0;
+                              && settings.renderingLayer != 0 && settings.paperWidth + settings.inkWidth > 0
+                              && (!settings.onlyWithGhosts || GhostOutlineCasters.Any);
 
         public override void Create()
         {
@@ -53,9 +68,9 @@ namespace CRTEffect
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (renderingData.cameraData.cameraType != CameraType.Game || !Ready) return;
+            if (renderingData.cameraData.cameraType != CameraType.Game || !Ready || _ring == null) return;
 
-            _pass.Setup(settings, maskShader);
+            _pass.Setup(settings, maskShader, _ring.Material);
             renderer.EnqueuePass(_pass);
         }
 

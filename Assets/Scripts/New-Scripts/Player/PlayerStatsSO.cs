@@ -145,6 +145,10 @@ namespace New_Scripts.Player
         public float DualSwingCollisionRadius = 0.4f;
 
         [Header("Swinging")]
+        [Tooltip("Yerden kanca (S12): kenardan yürüyüp node boşluk tarafındaysa ip bu kadar kısalır, geri sallanış kenara çarpmaz (birim; 0 = kapalı).")]
+        public float TetherReelLength = 1f;
+        [Tooltip("Yukarıdaki kısalmanın süresi (sn).")]
+        public float TetherReelTime = 0.25f;
         public float SwingForceMultiplier = 10f;
         [Tooltip("Sallanırken stick X bunun altına inince bırakılmış sayılır; dönüş yönü yeniden okunur.")]
         public float SwingStickReleaseThreshold = 0.2f;

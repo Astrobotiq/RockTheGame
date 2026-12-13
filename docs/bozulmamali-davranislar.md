@@ -42,7 +42,7 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | S9 | Sallanırken zıplama tuşu bir şey yapmaz; kancadan yalnızca tetiği bırakarak çıkılır (S10). *(10 Aralık 2026, kanca v3; aynı gün denendi: zıplayarak bırakış beğenilmedi, kaldırıldı)* |
 | S10 | Tetiği bırakmak zıplamasız bırakıştır: teğet hız, tutma yok. *(10 Aralık 2026, kanca v3)* |
 | S11 | Kancadan sonra havada normal hava kuralı geçer (K2–K3, H2); kancaya özel yatay ya da yerçekimi kuralı yoktur. *(10 Aralık 2026, kanca v3)* |
-| S12 | Yerden kancada sıçrama yoktur: ip yerde gevşektir, oyuncu yerde serbestçe koşar; yerden ayrıldığı an (zıplama, kenardan düşme) salınım başlar. İp boyu yerden ayrıldığı andaki boyda kilitlenir; salınım o boyla başlar, düşüşte uzamaz. *(10 Aralık 2026, kanca v3; boy kilidi 13 Aralık 2026, geliştirici kararı)* |
+| S12 | Yerden kancada sıçrama yoktur: ip yerde gevşektir, oyuncu yerde serbestçe koşar; yerden ayrıldığı an (zıplama, kenardan düşme) salınım başlar. İp boyu yerden ayrıldığı andaki boyda kilitlenir; salınım o boyla başlar, düşüşte uzamaz. Kenardan yürüyerek düşülüp node boşluk tarafındaysa ip salınımın başında biraz kısalır ki geri sallanış bırakılan kenara çarpmasın; zıplayınca ve node arkadayken kısalmaz. *(10 Aralık 2026, kanca v3; boy kilidi ve yürüyerek düşmede kısalma 13 Aralık 2026, geliştirici kararı)* |
 
 ## Nişan modu
 

@@ -44,6 +44,7 @@ namespace New_Scripts.Player
         private ArmController leftArm;
 
         [SerializeField] private ArmController rightArm;
+        [SerializeField] private PlayerSquash squash;
 
         [Header("Environment Settings")] [SerializeField]
         private LayerMask groundLayerMask;
@@ -65,6 +66,7 @@ namespace New_Scripts.Player
         public KinematicPhysicsHandler PhysicsHandler => physicsHandler;
         public ArmController LeftArm => leftArm;
         public ArmController RightArm => rightArm;
+        public PlayerSquash Squash => squash;
         public PlayerColorController ColorController => colorController;
         public PlayerUIController UIController => uiController;
         public PlayerAudioController Audio => audioController;
@@ -675,6 +677,7 @@ namespace New_Scripts.Player
             ResetDash();
             ResetSlingshot();
             RefillWallStamina();
+            if (squash != null) squash.ResetScale();
             if (HapticManager.Instance != null)
             {
                 HapticManager.Instance.StopContinuousVibration();

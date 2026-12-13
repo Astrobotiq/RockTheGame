@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-13 (KH1: gövde esnemesi; 12-10: KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -117,6 +117,20 @@ Havada hız duvara doğruyken duvara çarpılırsa yatay hız sıfırlanır, ça
 - **Dash:** yalnızca `DashState`'te. Yatay hareket köşeye takılırsa en fazla `DashCornerCorrection` (0.25) dikey kaydırılır; önce dikey hızın yönü, yoksa aşağı.
 
 Celeste'ten farklar: Celeste 4 px (0.5 birim) kullanır, burada gamepad'de fazla kaygan geldiği için 0.25. Celeste'in aşağı dash'te yere değince yaptığı yan kaydırma yok. Tırmanmada tavan düzeltmesi yok.
+
+## Gövde esnemesi (KH1)
+
+Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçeklenir, altında `Animation` (gövde sprite'ı ve kontur) ile `Eyes` durur. Kollar, ipler, eller, toz ve çarpışma kutusu esnemez. Ölçek bir kerede ayarlanır, her karede iki eksen ayrı ayrı 1'e döner (`SquashMath.Step`, 1.75/sn); hit-stop'ta donar, respawn sıfırlar. Değerler `Player/SO/PlayerSquashSettings.asset`'te (en, boy):
+
+| An | Ölçek | Tetik |
+|---|---|---|
+| Zıplama, coyote, duvar/tırmanma zıplaması, super/hyper, wallbounce | 0.6, 1.4 | `AirEntry.Kind`; coyote `HandleCoyoteJump` |
+| Launch pad dikey / yana | 0.5, 1.5 / 1.5, 0.5 | hızın baskın ekseni |
+| Kanca bırakışı (salınım, spiral, sapan) yukarı / yana | 0.6, 1.4 / 1.4, 0.6 | hız ≥ MaxRun; aşağı ağırlıklıysa yok (Celeste'te yok) |
+| Yere iniş | `Lerp(1, (1.6, 0.4), düşüş / FastMaxFall)` | `NormalState.OnLand` |
+| Hızlı düşüş | (MaxFall+FastMaxFall)/2'den FastMaxFall'a `1 → (0.5, 1.5)` | `NormalState.ApplyCustomGravity` |
+
+Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda geçişi esnemez.
 
 ## Game feel bağlantıları
 

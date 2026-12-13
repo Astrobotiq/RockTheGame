@@ -1,4 +1,5 @@
 using New_Scripts.Platform;
+using New_Scripts.Player.Visual;
 using UnityEngine;
 
 namespace New_Scripts.Player.States
@@ -66,6 +67,8 @@ namespace New_Scripts.Player.States
         // Zıplama tutması (H1): JumpHoldTime boyunca yukarı hız sabit; ShortHopEnabled açıkken yalnızca tuş basılıyken.
         private float _varJumpTimer;
         private float _varJumpSpeed;
+        // Gövde esnemesi için son havaya giriş; EnterState bir kez tüketir.
+        private AirEntryKind? _pendingSquash;
 
         /// <summary>Yerde başlar: girişte iniş yan etkileri (<see cref="OnLand"/>) çalışır.</summary>
         public NormalState(PlayerController context)
@@ -90,7 +93,20 @@ namespace New_Scripts.Player.States
             _context.GravityChanged -= OnGravityChanged;
             _context.GravityChanged += OnGravityChanged;
             if (IsOnGround) OnLand();
-            else ApplyAirVelocity();
+            else
+            {
+                ApplyAirVelocity();
+                ApplyEntrySquash();
+            }
+        }
+
+        private void ApplyEntrySquash()
+        {
+            if (_pendingSquash is not { } kind) return;
+            _pendingSquash = null;
+            var squash = _context.Squash;
+            if (squash != null && squash.Settings.TryGetEntryScale(kind, _context.Velocity, _context.GravitySign, out Vector2 scale))
+                squash.Squash(scale);
         }
 
         public void UpdateState()
@@ -138,8 +154,12 @@ namespace New_Scripts.Player.States
 
         /// <summary>Yere iniş: hızın y'si sıfırlanır, kancalar bırakılır, kaynaklar yenilenir, iniş sesi/tozu/titreşimi.
         /// Sıra D2/W2/L2 kurallarına bağlı; değiştirme.</summary>
-        private void OnLand()
+        private void OnLand(float fallSpeed = 0f)
         {
+            var squash = _context.Squash;
+            if (squash != null && fallSpeed > 0f)
+                squash.Squash(SquashMath.LandingScale(fallSpeed, _stats.FastMaxFall, squash.Settings.Land));
+
             SetWallSlide(0);
             IsOnGround = true;
             IsSlingshotFlight = false;
@@ -195,6 +215,7 @@ namespace New_Scripts.Player.States
             _wallSpeedRetention = default;
             _airBrakeHoldTimer = entry.AirBrakeHoldTime;
             _autoJump = entry.AutoJump;
+            _pendingSquash = entry.Kind;
             _varJumpTimer = 0f;
             _varJumpSpeed = 0f;
 
@@ -372,7 +393,7 @@ namespace New_Scripts.Player.States
             if (_context.IsGrounded && Up(_currentVelocity.y) <= 0.01f)
             {
                 // Hyper dahil inişte yatay hız korunur ve yerde söner (K4, HY7).
-                OnLand();
+                OnLand(-Up(_currentVelocity.y));
                 return;
             }
 
@@ -546,6 +567,7 @@ namespace New_Scripts.Player.States
                 _currentVelocity = jumpVelocityVector;
                 _tetherReelIn = false;
                 BeginJumpHold();
+                if (_context.Squash != null) _context.Squash.Squash(_context.Squash.Settings.Jump);
             }
         }
 
@@ -596,6 +618,13 @@ namespace New_Scripts.Player.States
             }
 
             _currentVelocity.y = up * _context.GravitySign;
+
+            // Hızlı düşüşte gövde uzar (Celeste spriteLerp).
+            if (stickTowardGravity && _context.Squash != null)
+            {
+                float amount = SquashMath.FastFallAmount(-up, _stats.MaxFall, _stats.FastMaxFall);
+                if (amount > 0f) _context.Squash.Squash(Vector2.Lerp(Vector2.one, _context.Squash.Settings.FastFall, amount));
+            }
         }
 
         private void ApplyAirMovement()

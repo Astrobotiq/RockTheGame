@@ -205,6 +205,75 @@ namespace RockTheGame.Tests.PlayMode
             Assert.IsNotNull(Player.RightAnchor);
         }
 
+        /// <summary>Kenardan yürür (ya da zıplar); sallanmaya girene kadarki son yer mesafesini <see cref="_lengthAtEdge"/>'e yazar.</summary>
+        private IEnumerator SwingOffLedge(Vector2 offset, bool jump)
+        {
+            Vector2 start = Player.PlayerRigidbody.position;
+            yield return TetherFromGround(offset, start.x + 1f);
+            _tetherNode = new Vector2(start.x + offset.x, Player.PlayerRigidbody.position.y + offset.y);
+
+            Input.LeftStick = Vector2.right;
+            _lengthAtEdge = 0f;
+            float deadline = Time.unscaledTime + Timeout;
+            while (!(Player.CurrentState is SwingingState) && Time.unscaledTime < deadline)
+            {
+                if (Player.IsGrounded && Player.IsInNormalGround) _lengthAtEdge = Vector2.Distance(Player.PlayerRigidbody.position, _tetherNode);
+                if (jump && Player.PlayerRigidbody.position.x > start.x + 0.5f) Input.IsJumpPressed = Input.IsJumpHeld = true;
+                yield return new WaitForFixedUpdate();
+                if (Player.JumpBufferTimer > 0f) Input.IsJumpPressed = false;
+            }
+            Assert.IsInstanceOf<SwingingState>(Player.CurrentState);
+        }
+
+        private Vector2 _tetherNode;
+        private float _lengthAtEdge;
+
+        private float RopeNow => Vector2.Distance(Player.PlayerRigidbody.position, _tetherNode);
+
+        [UnityTest]
+        public IEnumerator S12_WalkOff_NodeAhead_ReelsIn()
+        {
+            yield return SwingOffLedge(new Vector2(4f, 4f), jump: false);
+            yield return WaitFixedSteps(30);
+
+            Assert.AreEqual(_lengthAtEdge - Player.Stats.TetherReelLength, RopeNow, 0.05f,
+                "kenardan yürüyünce ip kenardaki boydan kısalır");
+        }
+
+        [UnityTest]
+        public IEnumerator S12_WalkOff_NodeAhead_BackSwingClearsTheLedge()
+        {
+            yield return SwingOffLedge(new Vector2(6f, 4.5f), jump: false);
+            Input.LeftStick = Vector2.zero;
+            // Sağ stick node'a tutulu kalır (oyuncunun atış yaptığı gibi): pompa geri sallanışı yükseltir.
+
+            for (int i = 0; i < 220; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.IsInstanceOf<SwingingState>(Player.CurrentState,
+                    $"geri sallanma bırakılan kenara çarpmamalı (adım {i}, node'a göre {Player.PlayerRigidbody.position - _tetherNode})");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator S12_WalkOff_NodeBehind_KeepsLengthAtTheEdge()
+        {
+            yield return SwingOffLedge(new Vector2(-4f, 4f), jump: false);
+            yield return WaitFixedSteps(3);
+
+            Assert.AreEqual(_lengthAtEdge, RopeNow, 0.05f, "node arkadayken ip kısalmaz");
+        }
+
+        [UnityTest]
+        public IEnumerator S12_Jump_NodeAhead_KeepsLengthAtTheGround()
+        {
+            yield return SwingOffLedge(new Vector2(4f, 4f), jump: true);
+            yield return WaitFixedSteps(30);
+
+            // Zıplama Update'te olur: son yer boyu bir fizik adımı geriden gelebilir.
+            Assert.AreEqual(_lengthAtEdge, RopeNow, 0.2f, "zıplayınca ip kısalmaz");
+        }
+
         [UnityTest]
         public IEnumerator S12_JumpUnderNode_RopeStaysSlack()
         {

@@ -17,8 +17,17 @@ namespace New_Scripts.Player
 
         private void LateUpdate()
         {
-            UpdateReticle(leftReticle, playerContext.Input.LeftStick, playerContext.LeftAnchor);
-            UpdateReticle(rightReticle, playerContext.Input.RightStick, playerContext.RightAnchor);
+            Vector2 left = playerContext.Input.LeftStick;
+            Vector2 right = playerContext.Input.RightStick;
+            // Assisted modda nişangâhın yerini hedef işareti alır; yalnızca eğik sağ stickte sağınki geri gelir (K2).
+            if (playerContext.IsAssistedAim)
+            {
+                left = Vector2.zero;
+                if (!PlayerController.IsAimOverride(right)) right = Vector2.zero;
+            }
+
+            UpdateReticle(leftReticle, left, playerContext.LeftAnchor);
+            UpdateReticle(rightReticle, right, playerContext.RightAnchor);
         }
 
         private void UpdateReticle(Transform reticle, Vector2 aimDirection, Vector2? activeAnchor)

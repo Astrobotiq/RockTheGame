@@ -54,10 +54,13 @@ namespace New_Scripts.Player.States
         private WallSpeedRetention _wallSpeedRetention;
         // Spiral çıkışı (SP8): kalan süre boyunca havadaki fren uygulanmaz (AirEntry.AirBrakeHoldTime).
         private float _airBrakeHoldTimer;
-        // S12: yerden kanca. İp gevşek: yerdeyken boyu o anki mesafe, havada sabit; mesafe boya ulaşınca salınım başlar.
+        // S12: yerden kanca. İp gevşek: yerdeyken boyu o anki mesafe, yerden ayrılınca kilitli; mesafe boya ulaşınca
+        // salınım o boyla başlar.
         private bool _tethered;
         private float _tetherLength;
         public bool IsTethered => _tethered;
+        // Kenardan yürüyerek, node boşluk tarafındayken düşüldü: salınımda ip kısalır (TetherReelLength).
+        private bool _tetherReelIn;
         // Celeste AutoJump: zıplama tutması ve tepe yarım yerçekimi tuştan bağımsız (yukarı oda geçişi); yere inince biter.
         private bool _autoJump;
         // Zıplama tutması (H1): JumpHoldTime boyunca yukarı hız sabit; ShortHopEnabled açıkken yalnızca tuş basılıyken.
@@ -255,7 +258,7 @@ namespace New_Scripts.Player.States
         private void CheckGroundGrappleInput()
         {
             if (_tethered || !_context.Input.IsRightTriggerHeld || _context.RightAnchor.HasValue) return;
-            if (_context.TryCastGrapple(_context.Input.RightStick, out Vector2 hitPoint, out Transform node))
+            if (_context.TryCastGrapple(ActiveArm.Right, _context.Input.RightStick, out Vector2 hitPoint, out Transform node))
             {
                 _context.AttachAnchor(ActiveArm.Right, hitPoint, node);
                 _tethered = true;
@@ -264,8 +267,8 @@ namespace New_Scripts.Player.States
         }
 
         /// <summary>
-        /// S12: gevşek ip. Tetik bırakılınca ip kopar. Yerdeyken boyu o anki mesafe (oyuncu serbestçe koşar); havada
-        /// sabittir ve mesafe boya ulaşınca salınım başlar. Salınıma geçildiyse true.
+        /// S12: gevşek ip. Tetik bırakılınca ip kopar. Yerdeyken boyu o anki mesafe (oyuncu serbestçe koşar); yerden
+        /// ayrıldığı andaki boyda kilitlenir, mesafe boya ulaşınca salınım o boyla başlar. Salınıma geçildiyse true.
         /// </summary>
         private bool UpdateTether()
         {
@@ -280,7 +283,8 @@ namespace New_Scripts.Player.States
             float distance = fromAnchor.magnitude;
             if (IsOnGround)
             {
-                _tetherLength = distance;
+                // Sensör yerden kesildiyse durum henüz havaya geçmemiş olabilir (Update'i bekliyor): boy artık uzamaz.
+                if (_context.IsGrounded) _tetherLength = distance;
                 return false;
             }
 
@@ -289,7 +293,8 @@ namespace New_Scripts.Player.States
             bool movingAway = Vector2.Dot(_context.Velocity, fromAnchor) > 0f;
             if (distance < _tetherLength - 0.001f || !movingAway) return false;
             _tethered = false;
-            _context.TransitionToState(new SwingingState(_context, ActiveArm.Right));
+            float reel = _tetherReelIn ? _stats.TetherReelLength : 0f;
+            _context.TransitionToState(new SwingingState(_context, ActiveArm.Right, _tetherLength, reel));
             return true;
         }
 
@@ -315,6 +320,7 @@ namespace New_Scripts.Player.States
                 if (movingSurface != null && movingSurface.JumpBoostMultiplier > 0f)
                     jumpVelocityVector += movingSurface.SurfaceVelocity * movingSurface.JumpBoostMultiplier;
 
+                _tetherReelIn = false;
                 LeaveGround(jumpVelocityVector, AirEntry.Jump());
             }
             else if (!_context.IsGrounded)
@@ -326,6 +332,8 @@ namespace New_Scripts.Player.States
         /// <summary>Kenardan yürüyerek düşme: coyote açık (zıplanırsa coyote zıplaması).</summary>
         private void OnLeaveGround()
         {
+            _tetherReelIn = _tethered && _context.RightAnchor.HasValue &&
+                (_context.RightAnchor.Value.x - _context.PlayerRigidbody.position.x) * _context.Velocity.x > 0f;
             LeaveGround(_context.Velocity, AirEntry.WalkOff(_stats.CoyoteTimeDuration));
         }
 
@@ -536,6 +544,7 @@ namespace New_Scripts.Player.States
                 }
 
                 _currentVelocity = jumpVelocityVector;
+                _tetherReelIn = false;
                 BeginJumpHold();
             }
         }

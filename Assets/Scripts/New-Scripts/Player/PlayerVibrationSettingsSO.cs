@@ -33,5 +33,9 @@ namespace New_Scripts.Player
         [Header("Sallanma vitesi (SV2)")]
         [Tooltip("Vites kolunun tutamağı bir çentik kayınca. Kısa.")]
         public RumbleProfile SwingGearShift;
+
+        [Header("Assisted nişan")]
+        [Tooltip("Hedef yeni bir node'a kilitlenince. Çok kısa, hafif tık.")]
+        public RumbleProfile AutoAimLock;
     }
 }

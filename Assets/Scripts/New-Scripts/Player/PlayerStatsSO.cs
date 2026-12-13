@@ -145,6 +145,10 @@ namespace New_Scripts.Player
         public float DualSwingCollisionRadius = 0.4f;
 
         [Header("Swinging")]
+        [Tooltip("Yerden kanca (S12): kenardan yürüyüp node boşluk tarafındaysa ip bu kadar kısalır, geri sallanış kenara çarpmaz (birim; 0 = kapalı).")]
+        public float TetherReelLength = 1f;
+        [Tooltip("Yukarıdaki kısalmanın süresi (sn).")]
+        public float TetherReelTime = 0.25f;
         public float SwingForceMultiplier = 10f;
         [Tooltip("Sallanırken stick X bunun altına inince bırakılmış sayılır; dönüş yönü yeniden okunur.")]
         public float SwingStickReleaseThreshold = 0.2f;
@@ -226,6 +230,12 @@ namespace New_Scripts.Player
         [Header("Core Systems")]
         public float HitStopDuration = 0.15f;
         public float NodeCoincidenceThreshold = 0.5f;
+
+        [Header("Assisted Aim")]
+        [Tooltip("Assisted modda gidiş yönündeki node'un uzaklığı bu oranda kısa sayılır (0 = yalnızca en yakın).")]
+        [Range(0f, 0.9f)] public float AutoAimVelocityBias = 0.25f;
+        [Tooltip("Assisted modda seçili hedef, yeni aday ancak puanının bu katının altına inerse değişir (1 = histerezis yok).")]
+        [Range(0.1f, 1f)] public float AutoAimSwitchRatio = 0.8f;
         
         [Header("Advanced Jump Physics")]
         

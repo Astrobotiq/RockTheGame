@@ -71,6 +71,8 @@ Bir karar tereddütte kalırsa bu dört maddeye bakılır.
 
 Yerdeyken kanca yalnızca **sağ tetikle** atılır. Bu bilinçli bir tercih; iki tetik de havadayken çalışır.
 
+Her kanca, o kolun stick'inin gösterdiği node'a atılır (**normal** nişan). İsteyen oyuncu oyuna girerken **assisted** nişanı seçebilir: menzildeki node kendiliğinden seçilir ve işaretlenir, tetik yeter; eğik sağ stick sağ kola nişanı geri verir. Fizik, kancalar ve haklar aynıdır; çok oyunculuda herkes kendi seçimini kullanır, ceza yoktur (`systems/grapple.md`).
+
 ### 5.2 Hareket seti
 
 > Nasıl çalıştığı, değerler ve koddaki farklar: [`systems/movement-core.md`](systems/movement-core.md), [`systems/grapple.md`](systems/grapple.md), [`systems/wall-movement.md`](systems/wall-movement.md).
@@ -275,7 +277,7 @@ Bunlar için Play Mode'da oyun içi kameradan (oyuncu ve HUD dahil, `source=scre
 ## 12. Açık kararlar ve riskler
 
 **Kararlar bekleyenler**
-1. **Assist / yardım modu** olacak mı? Hem hardcore hem orta seviye hedeflendiği için bu önemli bir karar.
+1. **Assist / yardım modu** olacak mı? Hem hardcore hem orta seviye hedeflendiği için bu önemli bir karar. İlk adım atıldı (12 Aralık 2026): stick'siz node nişanı (§5.1, assisted). Oda atlama, oyun hızı gibi diğer yardımlar hâlâ açık.
 2. **Hamster topu** koruyucusu yapılacak mı? Yapılırsa tek vuruşta ölüm felsefesini ve zorluk dengesini değiştirir.
 3. ~~**Çok oyunculu:** yarış mı, yalnızca birlikte oynama mı?~~ Karar verildi (6 Kasım 2026): ikisi de var, oyuncular birbirini engellemez (§9).
 4. ~~**Toplanabilirlerin amacı:** ananas/altın neye yarıyor?~~ Karar verildi (11 Aralık 2026): bir amacı olması gerekmiyor. Celeste'in çilekleri gibi yalnızca isteğe bağlı ek meydan okuma sunar. Ananasın yerine holografik sticker yıldız geldi (`docs/yildiz-toplanabilir-plani.md`).

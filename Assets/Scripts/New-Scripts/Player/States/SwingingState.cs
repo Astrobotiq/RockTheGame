@@ -44,11 +44,19 @@ namespace New_Scripts.Player.States
         private bool _spiralMotorStarted;
         private bool _spiralFeedbackStarted;
 
-        public SwingingState(PlayerController context, ActiveArm swingingArm)
+        // Yerden gevşek ipten girişte kilitli ip boyu (S12); null = tutunma anındaki mesafe.
+        private readonly float? _lockedRopeLength;
+        // Kenardan yürüyerek girişte ipin daha ne kadar kısalacağı.
+        private float _reelRemaining;
+
+        public SwingingState(PlayerController context, ActiveArm swingingArm, float? lockedRopeLength = null,
+            float reelLength = 0f)
         {
+            _reelRemaining = reelLength;
             _context = context;
             _stats = context.Stats;
             _swingingArm = swingingArm;
+            _lockedRopeLength = lockedRopeLength;
         }
 
         public void EnterState()
@@ -283,7 +291,8 @@ namespace New_Scripts.Player.States
 
         private void InitializePendulum()
         {
-            _ropeLength = Vector2.Distance(_context.PlayerRigidbody.position, _anchorPoint);
+            // İp ancak gerildiği adımda fark edilir, mesafe boyu o adım kadar aşmış olur: ilk yay adımı oyuncuyu boya çeker.
+            _ropeLength = _lockedRopeLength ?? Vector2.Distance(_context.PlayerRigidbody.position, _anchorPoint);
             // Gelen hız dünyaya göre: tutunma anında korunur, node'a göre hız = dünya − node. Hareket eden node'u
             // yakalayınca ip oyuncuyu çeker.
             _pivotVelocity = _context.AnchorVelocity(_swingingArm);
@@ -305,6 +314,8 @@ namespace New_Scripts.Player.States
                 ? _context.Input.LeftStick.x
                 : _context.Input.RightStick.x;
             float dt = Time.fixedDeltaTime;
+
+            ReelRope(dt);
 
             // Hareketli node: node'un ivmesi ters yönde salınıma geçer (radyal kısmı aşağıdaki izdüşüm atar).
             ApplyNodeInertia();
@@ -357,6 +368,16 @@ namespace New_Scripts.Player.States
         }
 
         // --- YARDIMCI METOTLAR (Değişmedi) ---
+
+        /// <summary>İpi <see cref="PlayerStatsSO.TetherReelTime"/> içinde yumuşakça kısaltır; 1 birimin altına indirmez.</summary>
+        private void ReelRope(float dt)
+        {
+            if (_reelRemaining <= 0f) return;
+            float step = _stats.TetherReelTime > 0f ? _stats.TetherReelLength * dt / _stats.TetherReelTime : _reelRemaining;
+            step = Mathf.Min(step, _reelRemaining);
+            _reelRemaining -= step;
+            _ropeLength = Mathf.Max(_ropeLength - step, Mathf.Min(_ropeLength, 1f));
+        }
 
         /// <summary>Node hızının (sınırlı ivmeyle yumuşatılmış) bu adımdaki değişimi × atalet, node'a göre hızdan çıkarılır.
         /// Sabit node'da hız hep 0, etkisi yok.</summary>

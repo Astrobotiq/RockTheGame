@@ -27,6 +27,8 @@ namespace New_Scripts.Player.Visual
         /// <summary>Anchor'ın izlediği node; sabit anchor'da null.</summary>
         public Transform AnchorNode;
         public Vector2 AimDirection;
+        /// <summary>Assisted modda boştaki kolun tutunacağı nokta; el hafifçe oraya uzanır. Yoksa null.</summary>
+        public Vector2? HintTarget;
         public Vector2 Velocity;
         public bool IsGrounded;
         /// <summary>Yapışılan duvarın yönü (-1/1), duvarda değilse 0.</summary>

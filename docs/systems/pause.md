@@ -1,6 +1,6 @@
 # Pause
 
-*GDD §11 (pause yok denmişti). Son kod doğrulaması: 2026-12-07 (merkez disk).*
+*GDD §11 (pause yok denmişti). Son kod doğrulaması: 2026-12-12 (nişan modu pause'dan henüz değiştirilemiyor); önceki 2026-12-07 (merkez disk).*
 
 ## Tasarım niyeti
 
@@ -31,7 +31,7 @@ Saf mantık `Pause/PauseState.cs` ve `PauseRules.cs`'te (EditMode testli: `Pause
 | B / Start | Devam eder (kilitlenmez). |
 
 - **Resume:** `PauseManager.Resume()`.
-- **Options:** ayar ekranı yok; soluk ve seçilemez, gezinme atlar (ana menüdeki `options` gibi). Ayar ekranı gelince `Slice.Enabled` açılır ve eylemi bağlanır.
+- **Options:** ayar ekranı yok; soluk ve seçilemez, gezinme atlar (ana menüdeki `options` gibi). Ayar ekranı gelince `Slice.Enabled` açılır ve eylemi bağlanır. Nişan modu (normal / assisted, [`grapple.md`](grapple.md)) oraya gameplay sekmesi olarak gelecek (ON8), çok oyunculu pause'da da açılacak; o zamana kadar mod yalnızca oyuna girerken mod seçim ekranından seçilir.
 - **Quit:** devam eder, sonra `MainMenu` sahnesine döner. Onay sorusu yok.
 - **Retry:** devam eder, sonra `PlayerHealth.Kill()`: mevcut ölüm/respawn akışı (son checkpoint, ölüm sayılır). Sahneyi baştan yüklemez.
 - **Hareket (`ui-motion.md` listesi):** seçili dilim sarıya boyanır, dışarı kayar (6 birim), büyür (106→118), gölgesi çakılır. Hepsi `UiSpring` + unscaled zaman. Değerler başlangıç önerisi, gamepad ile ayarlanır (`PauseMenuPanel` Inspector alanları).

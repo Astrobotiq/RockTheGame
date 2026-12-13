@@ -1,6 +1,6 @@
 # Toplanabilirler, anahtarlar ve kapılar
 
-*GDD §5.3, §6.2 "Toplanabilirler" ve "Diğer", §12 madde 4. Son kod doğrulaması: 2026-12-11 (yıldız toplanabilir; önceki: 2026-12-01, telli kapı; önceki: 2026-11-30, peri ve cam kavanoz; kavanoz geçirgen).*
+*GDD §5.3, §6.2 "Toplanabilirler" ve "Diğer", §12 madde 4. Son kod doğrulaması: 2026-12-12 (yıldız parçası v2: silüet + dolu parça; önceki: 2026-12-11, yıldız toplanabilir; önceki: 2026-12-01, telli kapı; önceki: 2026-11-30, peri ve cam kavanoz; kavanoz geçirgen).*
 
 ## Tasarım niyeti
 
@@ -42,11 +42,13 @@ Prefab'lar: `Assets/Prefab/New/Collectable/`.
 
 Prefab: `StarPieceManager` (+ `Collectable-Star-Piece Variant` parçaları; parçalar `CoinEffect`'i kaldırır, sayılmazlar). Odalardaki örnek adları eski (`...Pineaplle...`) kalabilir.
 
-**Parça sayısı değişken:** yıldız, `shards` listesinin uzunluğuna göre 10 yarım kola bölünerek kesilir (`StarSliceLayout`, EditMode testli). 5 parçaya kadar kesikler yalnızca vadilerden geçer (2 → 3+2 kol, 3 → 2+2+1); 6–10'da ilk `n−5` kol sırtından ikiye bölünür. İlk kesik yukarı-sol vadi, parçalar saat yönünde; hangi parçanın nerede durduğunu `shards` sırası seçer. Bugün: oda 15 → 2, oda 14 ve 17 → 3, oda 26 → 4.
+**Parça sayısı değişken:** yıldız, `shards` listesinin uzunluğuna göre 10 yarım kola bölünerek kesilir (`StarSliceLayout`, EditMode testli). 5 parçaya kadar kesikler yalnızca vadilerden geçer (2 → 3+2 kol, 3 → 2+2+1); 6–10'da ilk `n−5` kol sırtından ikiye bölünür. İlk kesik yukarı-sol vadi, parçalar saat yönünde; hangi parçanın nerede durduğunu `shards` sırası seçer.
+
+**Parçanın görünümü (v2, 2026-12-12):** her parça bütün yıldız boyunda çizilir, merkezi yıldızın merkezidir. Kendi dilimi dolu çıkartmadır (ince kâğıt kenar, folyo, sarı baskı, holo); dilim dışı %55 kâğıt rengi silüet ve kenar boyunca kesik mürekkep çizgisi. Collider merkezde ve boyu değişmedi. Bugün: oda 15 → 2, oda 14 ve 17 → 3, oda 26 → 4.
 
 1. Hedef yıldız başta gizlidir. Parçalar havada toplanır ve toplanan her parça oyuncunun etrafında yörüngeye girer (`orbitRadius`, `orbitSpeed`) ve kendi etrafında döner (`orbitSpin`).
 2. **Bütün parçalar toplanmadan yere basılırsa** parçalar kavis çizerek yerlerine uçar (`flybackDuration`), açıları da başa döner ve yeniden toplanabilir olur.
-3. Bütün parçalar toplandıktan sonra ilk yere basışta her parça **kendi yuvasına** uçup açısına oturur (`mergeFlyDuration`), "şap" diye yapışır (`snapDuration`), aynı karede parçalar kapanıp **hedef yıldız belirir** ve üstünden holo dalgası geçer. Sayaca giren yalnızca bu hedef yıldızdır, ve onu da ayrıca toplamak gerekir.
+3. Bütün parçalar toplandıktan sonra ilk yere basışta her parça **hedef yıldızın merkezine** uçup açısı 0'a döner (`mergeFlyDuration`); uçuşun son %25'inde silüet solar (`ghostFadePortion`, `StarMergeMath`), dolu dilimler üst üste binip yıldızı tamamlar, "şap" diye yapışır (`snapDuration`), aynı karede parçalar kapanıp **hedef yıldız belirir** ve üstünden holo dalgası geçer. Sayaca giren yalnızca bu hedef yıldızdır, ve onu da ayrıca toplamak gerekir.
 4. Ölünce, hedef yıldız kalıcı değilse bütün bulmaca başa döner.
 5. Hedef yıldız zaten toplanmış ya da kalıcıysa yönetici `Start`'ta kendini kapatır.
 
@@ -56,7 +58,7 @@ Prefab: `StarPieceManager` (+ `Collectable-Star-Piece Variant` parçaları; par�
 
 Plan ve seçim: [`../yildiz-toplanabilir-plani.md`](../yildiz-toplanabilir-plani.md) (mockup Y4 holografik sticker).
 
-- **Görsel:** `Visual` (`StickerShine`) → `Face` (tek quad, `RockTheGame/StarSticker`, `Material/Collectible/M_StarSticker`): mürekkep halka, kâğıt kenar, gümüşi folyo, basılı sarı yıldız, holo parıltı. Parıltı tipi malzemede (`_ShineType`: bant, glitter, tarama).
+- **Görsel:** `Visual` (`StickerShine`) → `Face` (tek quad, `RockTheGame/StarSticker`, `Material/Collectible/M_StarSticker`): mürekkep halka, kâğıt kenar, gümüşi folyo, basılı sarı yıldız, holo parıltı. Parça silüeti aynı shader'da (`_SlicePaperWidth`, `_GhostAlpha`, `_GhostLine`, `_GhostDash`, `_GhostGap`; `_GhostFade`'i `StickerShine` yazar). Parıltı tipi malzemede (`_ShineType`: bant, glitter, tarama).
 - **Parıltı ekran hızına bağlı** (dünya hızı − kamera hızı, `HoloShineMath`); dururken hafif süzülür. Hit-stop'ta donar.
 - **Toplama (`StarCollectEffect`):** parıltılar (`FairyFx`), titreşim; bütün yıldızda ayrıca büyüyüp kaybolan kopya ve sayaca uçan damlalar. Hit-stop yok.
 - **Ayarlar:** `Collectible/SO/StarStickerSettings.asset`; titreşim `Assets/Vibration/StarVibrationSettings.asset`. Hepsi başlangıç önerisi, gamepad testiyle doğrulanmadı.
@@ -123,7 +125,7 @@ Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers
 - `Collectible/Fairy.cs`, `FairyMotionMath.cs`, `FairyJar.cs`, `FairyJarFallMath.cs`, `FairySettingsSO.cs`
 - `Collectible/CollectibleInventorySO.cs`, `CollectibleInventoryManager.cs`, `CollectibleUIController.cs`
 - `Collectible/AirborneCoinShardManager.cs`, `RoomKeyManager.cs`
-- `Collectible/StarSliceLayout.cs`, `HoloShineMath.cs`, `StickerShine.cs`, `StarCollectEffect.cs`, `StarStickerSettingsSO.cs`, `StarVibrationSettingsSO.cs`
+- `Collectible/StarSliceLayout.cs`, `StarMergeMath.cs`, `HoloShineMath.cs`, `StickerShine.cs`, `StarCollectEffect.cs`, `StarStickerSettingsSO.cs`, `StarVibrationSettingsSO.cs`
 - `Door/RoomDoor.cs`, `Door/DoorJuicyVisual.cs`, `Door/DoorStringsVisual.cs`, `Door/DoorStringMath.cs`, `Door/DoorVisualSettingsSO.cs`
 - `Player/Visual/PlayerEyesController.cs` (göz şekli)
 

@@ -42,6 +42,8 @@ namespace New_Scripts.Collectible
         [Tooltip("Yuvaya yapışmadan önceki 'şap' ezilmesinin süresi (sn).")]
         public float snapDuration = 0.1f;
         public float snapSquash = 0.22f;
+        [Tooltip("Parça silüeti, birleşme uçuşunun bu son oranında solup kaybolur.")]
+        [Range(0.01f, 1f)] public float ghostFadePortion = 0.25f;
         [Tooltip("Birleşmeden sonra yıldızın üstünden geçen holo dalgası (sn).")]
         public float mergeSweep = 0.7f;
 

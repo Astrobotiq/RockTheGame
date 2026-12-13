@@ -77,7 +77,6 @@ namespace New_Scripts.Collectible
         private List<Collectible> followingShards = new();
         private bool isAllCollected = false;
         private readonly Dictionary<Collectible, StickerShine> shines = new();
-        private readonly Dictionary<Collectible, StarSlice> slices = new();
         private Dictionary<Collectible, Quaternion> originalRotations = new();
         private Tween mergeUnlock;
 
@@ -153,7 +152,6 @@ namespace New_Scripts.Collectible
                 if (!shard.VisualObject.TryGetComponent(out StickerShine shine)) continue;
                 shine.SetSlice(layout[i]);
                 shines[shard] = shine;
-                slices[shard] = layout[i];
             }
         }
 
@@ -307,17 +305,13 @@ namespace New_Scripts.Collectible
 
                 shard.transform.DOKill();
 
-                // Her parça kendi yuvasına: hedef merkezi + dilimin ağırlık merkezi.
+                // Her parça tam yıldız boyunda bir silüet: hepsi hedefin merkezine uçar, dolu dilimler yıldızı tamamlar.
                 Quaternion r2 = targetCoin != null ? targetCoin.transform.rotation : Quaternion.identity;
-                Vector3 slot = Vector3.zero;
                 if (shines.TryGetValue(shard, out StickerShine shine))
-                {
-                    slot = r2 * (Vector3)(slices[shard].Centroid * shine.Settings.starRadius);
-                    shine.IsFrozen = true; // süzülme yuvadan kaydırmasın
-                }
+                    shine.IsFrozen = true; // süzülme merkezden kaydırmasın
 
                 Vector3 p0 = shard.transform.position;
-                Vector3 p2 = targetMergePos + slot;
+                Vector3 p2 = targetMergePos;
                 Quaternion r0 = shard.transform.rotation;
                 Vector3 mid = (p0 + p2) * 0.5f;
 
@@ -326,7 +320,7 @@ namespace New_Scripts.Collectible
                 Vector3 p1 = mid + (Vector3.up * mergeArcHeight) + (perpendicular * Random.Range(-mergeArcDeviation, mergeArcDeviation));
 
                 float t = 0f;
-                DOTween.To(() => t, x =>
+                Tween flight = DOTween.To(() => t, x =>
                 {
                     t = x;
                     Vector3 m1 = Vector3.Lerp(p0, p1, t);
@@ -335,8 +329,14 @@ namespace New_Scripts.Collectible
                     shard.transform.rotation = Quaternion.Slerp(r0, r2, t);
                 }, 1f, mergeFlyDuration)
                 .SetTarget(shard.transform)
-                .SetEase(mergeEaseCurve)
-                .OnComplete(() =>
+                .SetEase(mergeEaseCurve);
+
+                // Varırken silüet solar; geriye dolu dilimler kalır.
+                if (shine != null)
+                    flight.OnUpdate(() => shine.GhostFade =
+                        StarMergeMath.GhostFade(flight.ElapsedPercentage(), shine.Settings.ghostFadePortion));
+
+                flight.OnComplete(() =>
                 {
                     if (shines.TryGetValue(shard, out StickerShine placed)) placed.Snap();
                 });
@@ -396,6 +396,13 @@ namespace New_Scripts.Collectible
                         shard.transform.DOKill();
                         shard.gameObject.SetActive(true);
                         shard.ForceReset();
+                        if (shines.TryGetValue(shard, out StickerShine shine))
+                        {
+                            // Birleşme ortasında ölümde görsel kapanmaz, OnEnable çalışmaz: elle geri al.
+                            shine.IsFrozen = false;
+                            shine.GhostFade = 1f;
+                        }
+
                         if (originalPositions.ContainsKey(shard))
                         {
                             shard.transform.position = originalPositions[shard];

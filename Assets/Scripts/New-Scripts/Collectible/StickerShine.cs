@@ -5,7 +5,7 @@ namespace New_Scripts.Collectible
 {
     /// <summary>
     /// Yıldız çıkartmasının görsel tarafı (Collectible'ın <c>visualObject</c>'i): ekran hızına göre holo parıltı, boşta
-    /// süzülme, dilim ataması ve "şap" / dalga / beyazlama. Yalnızca görsel çocuk oynar, collider kımıldamaz.
+    /// süzülme, dilim ataması, silüet solması ve "şap" / dalga / beyazlama. Yalnızca görsel çocuk oynar, collider kımıldamaz.
     /// Ölçekli zamanla ilerler ve hit-stop'ta donar.
     /// </summary>
     public sealed class StickerShine : MonoBehaviour
@@ -21,15 +21,16 @@ namespace New_Scripts.Collectible
         private static readonly int AngleId = Shader.PropertyToID("_ShineAngle");
         private static readonly int SweepId = Shader.PropertyToID("_Sweep");
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
+        private static readonly int GhostFadeId = Shader.PropertyToID("_GhostFade");
 
         [SerializeField] private StarStickerSettingsSO settings;
-        [Tooltip("Shader'lı quad. Dilim merkezi bu objenin merkezine gelsin diye kaydırılır.")]
+        [Tooltip("Shader'lı quad. Merkezi yıldızın merkezidir (parçada da).")]
         [SerializeField] private SpriteRenderer face;
 
         private MaterialPropertyBlock _block;
         private Vector3 _restPosition;
         private Vector3 _restScale;
-        private StarSlice _slice = new StarSlice(0f, 360f, Vector2.zero);
+        private StarSlice _slice = new StarSlice(0f, 360f);
         private Vector2 _lastScreen;
         private bool _hasLast;
         private float _shine, _phase, _bobTime;
@@ -41,6 +42,8 @@ namespace New_Scripts.Collectible
         public SpriteRenderer Face => face;
         public StarSlice Slice => _slice;
         public bool IsFrozen { get; set; }
+        /// <summary>Parça silüetinin görünürlüğü (1 tam, 0 yok); birleşmede yönetici indirir.</summary>
+        public float GhostFade { get; set; } = 1f;
 
         private void Awake() => Initialize();
 
@@ -58,6 +61,7 @@ namespace New_Scripts.Collectible
             Initialize();
             _hasLast = false;
             IsFrozen = false;
+            GhostFade = 1f;
             _sweepDuration = _flashTime = _snapTime = 0f;
             _shine = settings != null ? settings.shineIdle : 0f;
             _bobTime = Random.value;
@@ -67,12 +71,11 @@ namespace New_Scripts.Collectible
             Apply();
         }
 
-        /// <summary>Yıldızı bulmaca parçasına keser; parçanın ağırlık merkezi bu objenin merkezine oturur.</summary>
+        /// <summary>Yıldızı bulmaca parçasına keser: dilim dolu, kalanı silüet; merkez yıldızın merkezinde kalır.</summary>
         public void SetSlice(StarSlice slice)
         {
             Initialize();
             _slice = slice;
-            if (face != null && settings != null) face.transform.localPosition = -(Vector3)(slice.Centroid * settings.starRadius);
             Apply();
         }
 
@@ -155,6 +158,7 @@ namespace New_Scripts.Collectible
             _block.SetFloat(AngleId, settings.shineAngle - Mathf.Clamp(horizontalSpeed * 0.05f, -1f, 1f) * settings.shineTilt);
             _block.SetFloat(SweepId, _sweepDuration > 0f ? _sweepTime / _sweepDuration : -1f);
             _block.SetFloat(FlashId, _flashTime > 0f ? 1f : 0f);
+            _block.SetFloat(GhostFadeId, GhostFade);
             face.SetPropertyBlock(_block);
         }
     }

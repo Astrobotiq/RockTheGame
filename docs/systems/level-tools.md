@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA1).*
+*Son kod doğrulaması: 2026-12-14 (OA3).*
 
 ## Tasarım niyeti
 
@@ -32,6 +32,25 @@ Menüde iki satırdan biri soluktur: checkpoint seçiliyse "Buradan oyna", deği
 Nasıl çalışır: `PlayFromHere` noktayı `SessionState`'e yazar (`LevelBootstrapper.EditorStartPosKey`); `LevelBootstrapper.SetupLevel` bir kez okuyup siler, odayı noktadan seçer ve respawn için Play boyunca yaşayan gizli bir `EditorSpawnPoint` objesi verir. Seviye Başlatıcı'nın oda ▶ düğmesi bu anahtarı temizler. Runtime tarafındaki kısım `#if UNITY_EDITOR` içindedir.
 
 Kod: `Editor/PlayFromHere.cs`, `Editor/PlayFromHereLogic.cs`, `LevelChange/LevelBootstrapper.cs`, `LevelChange/RoomGraph.cs`. Testler: `Assets/Tests/EditMode/LevelTools/`.
+
+## Kanca menzili dairesi (OA3)
+
+| Ne | Nasıl görünür |
+|---|---|
+| Node seç | Node'un etrafında menzil dairesi (kobalt, kesik çizgi) ve soluk dolgu |
+| Scene view overlay'i **Kanca menzili** → `Tüm node menzilleri` | Görünümün **ortasındaki** odanın bütün node'ları; daireleri kesişen (uzaklık ≤ 2 × yarıçap) çiftler ince çizgiyle bağlanır |
+
+- Overlay'de yarıçap, kaynağı (sahnedeki oyuncu ya da Player prefab'ı), oda kimliği ve node sayısı yazar. Overlay gizlenmişse Scene view'un Overlay menüsünden açılır.
+- Yarıçap tek kaynaktan okunur: `NodeDetector.DetectionRadius` (sahnede 10).
+- Node = `NodeDetector`'ın node katmanında, açık ve aktif collider'ı olan obje. Prefab kökü seçiliyse çocuklarındaki node'lar da çizilir; oda (ya da oda taşıyan bir kök) seçiliyse çizilmez.
+- Prefab düzenleme modunda ve Play Mode'da da çizer. Sahneye yazmaz.
+
+**Daire ile oyundaki yakalama arasındaki fark:**
+
+- Detektör node'un collider'ı menzile **değdiğinde** yakalar: merkezden ölçülen gerçek mesafe yarıçap + collider yarıçapıdır (bugünkü node'larda 0,5–1 birim fazlası). Daire ve bağlantı çizgisi yalnız `DetectionRadius`'u gösterir.
+- Koni (stick yönü) ve görüş engeli hesaba katılmaz; daire "en fazla nereden" sorusunun cevabıdır ([`grapple.md`](grapple.md) → Hedef seçimi).
+
+Kod: `Editor/NodeRangeGizmos.cs`, `Editor/NodeRangeMath.cs`. Testler: `Assets/Tests/EditMode/LevelTools/NodeRangeMathTests.cs`.
 
 ## Bilinen kenar durumlar
 

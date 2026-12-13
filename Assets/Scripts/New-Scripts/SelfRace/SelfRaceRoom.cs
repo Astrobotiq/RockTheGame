@@ -242,7 +242,8 @@ namespace New_Scripts.SelfRace
                 RightAnchor = _player.RightAnchor,
                 GravityFlipped = _player.GravitySign < 0,
                 DashExhausted = _player.ColorController != null && _player.ColorController.DashExhaustedShown,
-                SlingshotExhausted = _player.ColorController != null && _player.ColorController.SlingshotExhaustedShown
+                SlingshotExhausted = _player.ColorController != null && _player.ColorController.SlingshotExhaustedShown,
+                BodyScale = _player.Squash != null ? (Vector2)_player.Squash.transform.localScale : Vector2.zero
             };
             return RoomSpace.ToLocal(transform, world);
         }

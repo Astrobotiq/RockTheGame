@@ -641,5 +641,28 @@ namespace RockTheGame.Tests.Multiplayer
             Assert.IsFalse(_ghost.GetComponentInChildren<SpriteRenderer>().enabled);
             foreach (var rope in _ghost.GetComponentsInChildren<LineRenderer>(true)) Assert.IsFalse(rope.enabled);
         }
+
+        // KH8: oyuncuda gövde ayak pivotlu Squash altında; hayalet aynı yerde çizer ve aynı ölçeği uygular.
+        [Test]
+        public void Squash_BodyStaysWhereThePlayersIs_AndTakesThePoseScale()
+        {
+            var squash = new GameObject("Squash");
+            squash.transform.SetParent(_source.transform, false);
+            squash.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+            squash.AddComponent<New_Scripts.Player.Visual.PlayerSquash>();
+            _body.transform.SetParent(squash.transform, false);
+            _body.transform.localPosition = new Vector3(0f, 0.75f, 0f);
+
+            _ghost = GhostView.CreateFrom(_body, _animator);
+            _ghost.SetVisible(true);
+            _ghost.Apply(new GhostPose { Position = new Vector2(3f, 4f) });
+            var body = _ghost.GetComponentInChildren<SpriteRenderer>().transform;
+            Assert.AreEqual(4.25f, body.position.y, 1e-4f, "ölçek 1'ken oyuncudaki yükseklik");
+
+            _ghost.Apply(new GhostPose { Position = new Vector2(3f, 4f), BodyScale = new Vector2(1.4f, 0.6f) });
+            Assert.AreEqual(1.4f, body.lossyScale.x, 1e-4f);
+            Assert.AreEqual(0.6f, body.lossyScale.y, 1e-4f);
+            Assert.AreEqual(3.5f + 0.75f * 0.6f, body.position.y, 1e-4f, "pivot ayakta");
+        }
     }
 }

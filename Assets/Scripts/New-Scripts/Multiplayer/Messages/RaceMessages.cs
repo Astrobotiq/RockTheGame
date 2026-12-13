@@ -75,6 +75,8 @@ namespace New_Scripts.Multiplayer.Messages
         public bool DashExhausted;
         /// <summary>Sapan hakkı bitti, eller "hak yok" renginde (v8).</summary>
         public bool SlingshotExhausted;
+        /// <summary>Gövde ölçeği (esneme ve çömelik duruş, v11); <see cref="New_Scripts.Multiplayer.Ghost.GhostBodyScale"/>.</summary>
+        public Vector2 BodyScale;
         public Vector2? LeftAnchor;
         public Vector2? RightAnchor;
         /// <summary>Gönderenin üstünde durduğu ya da tutunduğu hareketli yüzey (kimlik + gönderenin dünyasındaki poz), yoksa null.</summary>

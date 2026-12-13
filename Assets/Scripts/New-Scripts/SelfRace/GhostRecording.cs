@@ -33,6 +33,8 @@ namespace New_Scripts.SelfRace
         public bool DashExhausted;
         /// <summary>Sapan hakkı bitti (sürüm 2).</summary>
         public bool SlingshotExhausted;
+        /// <summary>Gövde ölçeği (esneme ve çömelik duruş, sürüm 3); <see cref="GhostBodyScale"/>.</summary>
+        public Vector2 BodyScale;
     }
 
     /// <summary>
@@ -124,6 +126,7 @@ namespace New_Scripts.SelfRace
             pose.Position = Vector2.Lerp(a.Position, b.Position, t);
             pose.Speed = Mathf.Lerp(a.Speed, b.Speed, t);
             pose.VerticalVelocity = Mathf.Lerp(a.VerticalVelocity, b.VerticalVelocity, t);
+            pose.BodyScale = Vector2.Lerp(GhostBodyScale.Resolve(a.BodyScale), GhostBodyScale.Resolve(b.BodyScale), t);
             pose.LeftAnchor = BlendAnchor(a.LeftAnchor, b.LeftAnchor, t);
             pose.RightAnchor = BlendAnchor(a.RightAnchor, b.RightAnchor, t);
             return true;
@@ -153,7 +156,8 @@ namespace New_Scripts.SelfRace
             RightAnchor = f.RightAnchor,
             GravityFlipped = f.GravityFlipped,
             DashExhausted = f.DashExhausted,
-            SlingshotExhausted = f.SlingshotExhausted
+            SlingshotExhausted = f.SlingshotExhausted,
+            BodyScale = GhostBodyScale.Resolve(f.BodyScale)
         };
     }
 
@@ -164,8 +168,9 @@ namespace New_Scripts.SelfRace
     public static class GhostRecordingCodec
     {
         private const uint Magic = 0x52545347; // "GSTR"
-        /// <summary>2: yerçekimi ve hak bitleri kanca baytında (HG4). Sürüm 1 de okunur; o bitler orada hep 0.</summary>
-        public const byte Version = 2;
+        /// <summary>2: yerçekimi ve hak bitleri kanca baytında (HG4). 3: gövde ölçeği, yalnız 1'den farklıyken (KH8).
+        /// Sürüm 1 ve 2 de okunur; o bitler orada hep 0.</summary>
+        public const byte Version = 3;
         private const int MaxFrames = 30 * 60 * 60; // 30 Hz'de bir saat
 
         private const byte FlagFacingRight = 1 << 0;
@@ -180,6 +185,7 @@ namespace New_Scripts.SelfRace
         private const byte FlagGravityFlipped = 1 << 2;
         private const byte FlagDashExhausted = 1 << 3;
         private const byte FlagSlingshotExhausted = 1 << 4;
+        private const byte FlagBodyScale = 1 << 5;
 
         public static byte[] Encode(GhostRecording recording)
         {
@@ -214,9 +220,12 @@ namespace New_Scripts.SelfRace
                     if (f.GravityFlipped) anchors |= FlagGravityFlipped;
                     if (f.DashExhausted) anchors |= FlagDashExhausted;
                     if (f.SlingshotExhausted) anchors |= FlagSlingshotExhausted;
+                    bool scaled = !GhostBodyScale.IsNeutral(f.BodyScale);
+                    if (scaled) anchors |= FlagBodyScale;
                     w.Write(anchors);
                     if (f.LeftAnchor.HasValue) { w.Write(f.LeftAnchor.Value.x); w.Write(f.LeftAnchor.Value.y); }
                     if (f.RightAnchor.HasValue) { w.Write(f.RightAnchor.Value.x); w.Write(f.RightAnchor.Value.y); }
+                    if (scaled) { w.Write(GhostBodyScale.Pack(f.BodyScale.x)); w.Write(GhostBodyScale.Pack(f.BodyScale.y)); }
                 }
             }
             return stream.ToArray();
@@ -261,6 +270,8 @@ namespace New_Scripts.SelfRace
                     f.SlingshotExhausted = (anchors & FlagSlingshotExhausted) != 0;
                     if ((anchors & FlagLeftAnchor) != 0) f.LeftAnchor = new Vector2(r.ReadSingle(), r.ReadSingle());
                     if ((anchors & FlagRightAnchor) != 0) f.RightAnchor = new Vector2(r.ReadSingle(), r.ReadSingle());
+                    if ((anchors & FlagBodyScale) != 0)
+                        f.BodyScale = new Vector2(GhostBodyScale.Unpack(r.ReadByte()), GhostBodyScale.Unpack(r.ReadByte()));
                     recording.Frames.Add(f);
                 }
                 return recording;

@@ -223,10 +223,10 @@ namespace RockTheGame.Tests.Multiplayer
         }
 
         [Test]
-        public void ProtocolVersion_IsTen_AfterGrappleRewrite()
+        public void ProtocolVersion_IsEleven_AfterBodyScale()
         {
-            // 8: yerçekimi + haklar (HG4); 9: Celeste hareketi (CM14); 10: yeni sallanma, sapan büyük dash (KY); mesaj biçimi aynı.
-            Assert.AreEqual(10, New_Scripts.Multiplayer.RaceProtocol.Version);
+            // 8: yerçekimi + haklar (HG4); 9: Celeste hareketi (CM14); 10: yeni sallanma, sapan büyük dash (KY); mesaj biçimi aynı; 11: gövde ölçeği (KH8).
+            Assert.AreEqual(11, New_Scripts.Multiplayer.RaceProtocol.Version);
         }
 
         [Test]
@@ -416,6 +416,20 @@ namespace RockTheGame.Tests.Multiplayer
             BitConverter.GetBytes(int.MaxValue).CopyTo(bytes, 9);
 
             Assert.IsFalse(RaceMessageCodec.TryDecode(bytes, out _));
+        }
+
+        [Test]
+        public void Snapshot_BodyScale_RoundTrips_AndCostsNothingAtRest()
+        {
+            var rest = new SnapshotMessage { Sequence = 3, BodyScale = Vector2.one };
+            var squashed = new SnapshotMessage { Sequence = 3, BodyScale = new Vector2(1.15f, 0.6f) };
+
+            var result = RoundTrip<SnapshotMessage>(squashed);
+
+            Assert.AreEqual(1.15f, result.BodyScale.x, 0.005f);
+            Assert.AreEqual(0.6f, result.BodyScale.y, 0.005f);
+            Assert.AreEqual(Vector2.zero, RoundTrip<SnapshotMessage>(rest).BodyScale, "1, 1 yazılmaz");
+            Assert.AreEqual(RaceMessageCodec.Encode(new SnapshotMessage { Sequence = 3 }).Length, RaceMessageCodec.Encode(rest).Length);
         }
     }
 }

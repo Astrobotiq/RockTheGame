@@ -192,6 +192,8 @@ Düz zeminde çömel-kalk; koşarken çömel (kayarak durma); alçak geçide ç�
 
 Kendine karşı yarış hayaleti ve MP rakibi aynı `GhostView`'u kullanıyor (HG planı). Esneme ölçeği ve çömelme durumu `SnapshotBuilder`/`GhostRecording`'e girmezse hayalet ne esner ne çömelir. `Squash` objesinin ölçeği her kayıt karesinde yazılır, `GhostView` aynı hiyerarşide uygular. MP mesaj biçimi (`RaceMessageCodec`) değişirse sürüm uyumuna dikkat. KH1 ve KH6'dan sonra.
 
+**Uygulama (2026-12-13):** ayrı çömelme bayrağı yok, ölçek duruşu da taşıyor. Ölçek yalnız 1'den farklıyken yazılır; protokol 11, kayıt sürüm 3 (eski kayıtlar okunur). Eski sürümle MP bağlanmaz.
+
 ---
 
 ## 6. Kararlar ve açık sorular

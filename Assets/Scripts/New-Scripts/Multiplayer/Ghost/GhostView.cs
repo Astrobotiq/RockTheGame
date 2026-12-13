@@ -35,6 +35,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private float _blend;
         private float _colorSeconds = 0.15f;
         private Transform _visual;
+        private Transform _squash;
         private float _angle;
         private float _targetAngle;
         private int _flipDirection = 1;
@@ -88,8 +89,19 @@ namespace New_Scripts.Multiplayer.Ghost
             view._visual = new GameObject(VisualName).transform;
             view._visual.SetParent(root.transform, false);
 
+            // Oyuncuda gövde ve gözler ayak pivotlu Squash altında (KH1): hayalette de aynı ara obje.
+            Transform bodyRoot = view._visual;
+            var squashSource = bodySource.GetComponentInParent<PlayerSquash>();
+            if (squashSource != null)
+            {
+                view._squash = new GameObject(squashSource.name).transform;
+                view._squash.SetParent(view._visual, false);
+                view._squash.localPosition = squashSource.transform.localPosition;
+                bodyRoot = view._squash;
+            }
+
             var bodyGo = new GameObject("Body");
-            bodyGo.transform.SetParent(view._visual, false);
+            bodyGo.transform.SetParent(bodyRoot, false);
             bodyGo.transform.localPosition = bodySource.transform.localPosition;
             bodyGo.transform.localRotation = bodySource.transform.localRotation;
             bodyGo.transform.localScale = bodySource.transform.localScale;
@@ -105,7 +117,7 @@ namespace New_Scripts.Multiplayer.Ghost
             if (animatorSource != null) view._animator.runtimeAnimatorController = animatorSource.runtimeAnimatorController;
 
             if (eyesSource?.Root != null)
-                view._eyes = GhostEyes.Create(eyesSource, view._visual, bodyGo.transform, bodySource.transform, materials, SortingOrderOffset);
+                view._eyes = GhostEyes.Create(eyesSource, bodyRoot, bodyGo.transform, bodySource.transform, materials, SortingOrderOffset);
 
             if (armsSource != null)
             {
@@ -144,6 +156,11 @@ namespace New_Scripts.Multiplayer.Ghost
             }
             // Gönderenin flipX'i ters yerçekiminde zaten aynalı (PlayerAnimationController); döndürülen kökte aynen doğru.
             _body.flipX = !pose.FacingRight;
+            if (_squash != null)
+            {
+                Vector2 scale = GhostBodyScale.Resolve(pose.BodyScale);
+                _squash.localScale = new Vector3(scale.x, scale.y, 1f);
+            }
             ApplyAnimator(pose);
             UpdateRenderers();
         }

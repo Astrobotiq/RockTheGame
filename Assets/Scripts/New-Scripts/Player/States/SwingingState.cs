@@ -44,11 +44,15 @@ namespace New_Scripts.Player.States
         private bool _spiralMotorStarted;
         private bool _spiralFeedbackStarted;
 
-        public SwingingState(PlayerController context, ActiveArm swingingArm)
+        // Yerden gevşek ipten girişte kilitli ip boyu (S12); null = tutunma anındaki mesafe.
+        private readonly float? _lockedRopeLength;
+
+        public SwingingState(PlayerController context, ActiveArm swingingArm, float? lockedRopeLength = null)
         {
             _context = context;
             _stats = context.Stats;
             _swingingArm = swingingArm;
+            _lockedRopeLength = lockedRopeLength;
         }
 
         public void EnterState()
@@ -283,7 +287,8 @@ namespace New_Scripts.Player.States
 
         private void InitializePendulum()
         {
-            _ropeLength = Vector2.Distance(_context.PlayerRigidbody.position, _anchorPoint);
+            // İp ancak gerildiği adımda fark edilir, mesafe boyu o adım kadar aşmış olur: ilk yay adımı oyuncuyu boya çeker.
+            _ropeLength = _lockedRopeLength ?? Vector2.Distance(_context.PlayerRigidbody.position, _anchorPoint);
             // Gelen hız dünyaya göre: tutunma anında korunur, node'a göre hız = dünya − node. Hareket eden node'u
             // yakalayınca ip oyuncuyu çeker.
             _pivotVelocity = _context.AnchorVelocity(_swingingArm);

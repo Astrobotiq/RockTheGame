@@ -54,7 +54,8 @@ namespace New_Scripts.Player.States
         private WallSpeedRetention _wallSpeedRetention;
         // Spiral çıkışı (SP8): kalan süre boyunca havadaki fren uygulanmaz (AirEntry.AirBrakeHoldTime).
         private float _airBrakeHoldTimer;
-        // S12: yerden kanca. İp gevşek: yerdeyken boyu o anki mesafe, havada sabit; mesafe boya ulaşınca salınım başlar.
+        // S12: yerden kanca. İp gevşek: yerdeyken boyu o anki mesafe, yerden ayrılınca kilitli; mesafe boya ulaşınca
+        // salınım o boyla başlar.
         private bool _tethered;
         private float _tetherLength;
         public bool IsTethered => _tethered;
@@ -264,8 +265,8 @@ namespace New_Scripts.Player.States
         }
 
         /// <summary>
-        /// S12: gevşek ip. Tetik bırakılınca ip kopar. Yerdeyken boyu o anki mesafe (oyuncu serbestçe koşar); havada
-        /// sabittir ve mesafe boya ulaşınca salınım başlar. Salınıma geçildiyse true.
+        /// S12: gevşek ip. Tetik bırakılınca ip kopar. Yerdeyken boyu o anki mesafe (oyuncu serbestçe koşar); yerden
+        /// ayrıldığı andaki boyda kilitlenir, mesafe boya ulaşınca salınım o boyla başlar. Salınıma geçildiyse true.
         /// </summary>
         private bool UpdateTether()
         {
@@ -280,7 +281,8 @@ namespace New_Scripts.Player.States
             float distance = fromAnchor.magnitude;
             if (IsOnGround)
             {
-                _tetherLength = distance;
+                // Sensör yerden kesildiyse durum henüz havaya geçmemiş olabilir (Update'i bekliyor): boy artık uzamaz.
+                if (_context.IsGrounded) _tetherLength = distance;
                 return false;
             }
 
@@ -289,7 +291,7 @@ namespace New_Scripts.Player.States
             bool movingAway = Vector2.Dot(_context.Velocity, fromAnchor) > 0f;
             if (distance < _tetherLength - 0.001f || !movingAway) return false;
             _tethered = false;
-            _context.TransitionToState(new SwingingState(_context, ActiveArm.Right));
+            _context.TransitionToState(new SwingingState(_context, ActiveArm.Right, _tetherLength));
             return true;
         }
 

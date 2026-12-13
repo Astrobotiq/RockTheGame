@@ -206,6 +206,29 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator S12_LeavingGround_RopeKeepsLengthAtTheEdge()
+        {
+            Vector2 offset = new Vector2(4f, 4f);
+            Vector2 node = Player.PlayerRigidbody.position + offset;
+            yield return TetherFromGround(offset, Player.PlayerRigidbody.position.x + 1f);
+            node.y = Player.PlayerRigidbody.position.y + offset.y;
+
+            Input.LeftStick = Vector2.right;
+            float lengthAtEdge = 0f;
+            float deadline = Time.unscaledTime + Timeout;
+            while (!(Player.CurrentState is SwingingState) && Time.unscaledTime < deadline)
+            {
+                if (Player.IsGrounded) lengthAtEdge = Vector2.Distance(Player.PlayerRigidbody.position, node);
+                yield return new WaitForFixedUpdate();
+            }
+            yield return WaitFixedSteps(5);
+
+            Assert.IsInstanceOf<SwingingState>(Player.CurrentState);
+            Assert.AreEqual(lengthAtEdge, Vector2.Distance(Player.PlayerRigidbody.position, node), 0.05f,
+                "ip kenardan ayrıldığı andaki boyda kalmalı, düşüşte uzamamalı");
+        }
+
+        [UnityTest]
         public IEnumerator S12_JumpUnderNode_RopeStaysSlack()
         {
             yield return TetherFromGround(new Vector2(0f, 6f));

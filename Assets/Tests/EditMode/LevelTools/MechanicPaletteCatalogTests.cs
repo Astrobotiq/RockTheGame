@@ -44,6 +44,20 @@ namespace RockTheGame.Tests.LevelTools
         }
 
         [Test]
+        public void Group_PutsStampsInLastGroup_AndSkipsOtherLevelDesignPrefabs()
+        {
+            var groups = MechanicPaletteCatalog.Group(new[]
+            {
+                Root + "LevelDesign/Stamps/Zincir.prefab",
+                Root + "LevelDesign/ReachProbe.prefab",
+                Root + "Node/Node-Normal.prefab",
+            });
+
+            CollectionAssert.AreEqual(new[] { "Node", "Damgalar" }, groups.Select(g => g.group).ToArray());
+            CollectionAssert.AreEqual(new[] { Root + "LevelDesign/Stamps/Zincir.prefab" }, groups[1].paths.ToArray());
+        }
+
+        [Test]
         public void SnapToHalf_RoundsBothAxes()
         {
             Assert.AreEqual(new Vector2(1.5f, -0.5f), MechanicPaletteCatalog.SnapToHalf(new Vector2(1.26f, -0.74f)));

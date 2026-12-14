@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA5).*
+*Son kod doğrulaması: 2026-12-14 (OA7).*
 
 ## Tasarım niyeti
 
@@ -67,6 +67,24 @@ Kod: `Editor/NodeRangeGizmos.cs`, `Editor/NodeRangeMath.cs`. Testler: `Assets/Te
 Başka araçlar için: `MechanicPalette.Place(prefab, nokta, out error)` aynı kuralla yerleştirir. Saf kısım `MechanicPaletteCatalog`: `Group`, `Folders`, `SnapToHalf`, `PushRecent`, `Matches`.
 
 Kod: `Editor/MechanicPalette.cs`, `Editor/MechanicPaletteCatalog.cs`. Testler: `Assets/Tests/EditMode/LevelTools/MechanicPaletteCatalogTests.cs`.
+
+## Mekanik damgaları (OA7)
+
+Sık kurulan bir düzeneği (ör. anahtarlar + yönetici + kapı, node zinciri) bir kez seçip kaydet, sonra paletten tek tıkla koy.
+
+**Kaydetme:** Hiyerarşide objeleri seç → sağ tık `Rock The Game/Oda araçları/Damga olarak kaydet` (üst menüde de aynı ad) → ad yaz → `Kaydet`. Damga `Assets/Prefab/New/LevelDesign/Stamps/<ad>.prefab` olur (klasör ilk kayıtta oluşur); aynı ad varsa üzerine yazmadan önce sorar.
+
+- Objeler seçimin sınır kutusunun merkezine göre konumlarıyla yazılır. İç prefab bağlantıları ve seçimdeki objelerin birbirine referansları korunur.
+- Sahne ve seçim değişmez.
+- **Karo (tilemap) içeriği damgalanmaz:** seçimdeki karo katmanı (`Grid`, ya da prefab örneği olmayan `Tilemap` taşıyan obje) atlanır, pencerede yazar. Mekanik prefab'ının kendi karosu (ör. `SwapBlockPair`) kalır.
+- **Uyarılar** (pencerede ve kayıttan sonra konsolda): seçim dışındaki bir sahne objesine referans (ör. `RoomKeyManager.door`, `CircularMovementStrategy.centerTransform`) kopyada boş kalır; seçimde `Room` varsa.
+
+**Koyma:** Palette en alttaki **Damgalar** grubu. Paletin kuralıyla konur (Scene view ortası, yarım birim, odanın `DynamicContent`'i), sonra dış kabuk açılır: objeler odada sıradan prefab örnekleri olarak kalır ve seçilir, boş kök silinir. Tek `Undo` adımı. Damgayı sonradan değiştirmek ya da silmek eski odaları etkilemez.
+
+- Yarım birime yuvarlanan damganın merkezidir: merkez yarım birim ızgarasına denk gelmiyorsa objeler çeyrek birim kayık durabilir.
+- Damga koymadan önce sahne çizimi (önizleme) yoktur.
+
+Kod: `Editor/MechanicStamps.cs`, `Editor/MechanicPaletteCatalog.cs`. Testler: `Assets/Tests/EditMode/LevelTools/MechanicStampsTests.cs`, `MechanicPaletteCatalogTests.cs`.
 
 ## Bilinen kenar durumlar
 

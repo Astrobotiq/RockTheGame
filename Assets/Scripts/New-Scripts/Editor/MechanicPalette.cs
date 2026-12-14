@@ -107,7 +107,10 @@ namespace New_Scripts.Editor
             SceneView view = SceneView.lastActiveSceneView;
             GameObject placed = null;
             string error = "Açık bir Scene view yok.";
-            if (view != null) placed = Place(prefab, view.pivot, out error);
+            if (view != null)
+                placed = MechanicPaletteCatalog.IsStamp(AssetDatabase.GetAssetPath(prefab))
+                    ? MechanicStamps.Place(prefab, view.pivot, out error)?.FirstOrDefault()
+                    : Place(prefab, view.pivot, out error);
 
             if (placed == null)
             {

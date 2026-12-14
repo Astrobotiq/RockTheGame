@@ -19,7 +19,13 @@ namespace New_Scripts.Editor
         public static readonly IReadOnlyList<string> Folders = new[]
             { "Node", "Platforms", "Death", "Collectable", "Clock", "Clockwork", "Door", "Gravity" };
 
-        /// <summary>Prefab yollarını klasörüne göre gruplar (alt klasörler dahil). Boş gruplar dönmez.</summary>
+        /// <summary>Kayıtlı damgaların klasörü; palette en sondaki <see cref="StampsGroup"/> grubudur.</summary>
+        public const string StampsFolder = Root + "LevelDesign/Stamps/";
+        public const string StampsGroup = "Damgalar";
+
+        public static bool IsStamp(string assetPath) => assetPath.StartsWith(StampsFolder, StringComparison.Ordinal);
+
+        /// <summary>Prefab yollarını klasörüne göre gruplar (alt klasörler dahil), damgalar sonda. Boş gruplar dönmez.</summary>
         public static IReadOnlyList<(string group, IReadOnlyList<string> paths)> Group(IEnumerable<string> assetPaths)
         {
             var prefabs = assetPaths
@@ -33,6 +39,8 @@ namespace New_Scripts.Editor
                 var paths = prefabs.Where(p => p.StartsWith($"{Root}{folder}/", StringComparison.Ordinal)).ToList();
                 if (paths.Count > 0) groups.Add((folder, paths));
             }
+            var stamps = prefabs.Where(IsStamp).ToList();
+            if (stamps.Count > 0) groups.Add((StampsGroup, stamps));
             return groups;
         }
 

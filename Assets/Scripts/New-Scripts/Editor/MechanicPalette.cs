@@ -11,7 +11,8 @@ namespace New_Scripts.Editor
 {
     /// <summary>
     /// Mekanik prefab'larını küçük resimlerinden odaya koyan pencere: Scene view'un ortasındaki noktayı içeren
-    /// odanın DynamicContent'i altına. Sahneyi değiştirir (tek Undo adımı), kaydetmez.
+    /// odanın DynamicContent'i altına. Oda prefab'ı düzenlenirken açık prefab'ın içine koyar. Tek Undo adımı;
+    /// sahneyi ve prefab'ı kaydetmez.
     /// Belge: docs/systems/level-tools.md.
     /// </summary>
     public class MechanicPalette : EditorWindow
@@ -127,7 +128,8 @@ namespace New_Scripts.Editor
         /// <summary>
         /// Prefab'ı yarım birime yuvarlanmış <paramref name="point"/> noktasına, o noktayı içeren odanın
         /// DynamicContent'i (yoksa oda kökü) altına bağlantılı örnek olarak koyar, seçer; tek Undo adımı.
-        /// Nokta odada değilse, Play'de ya da prefab düzenlemede hiçbir şey yapmadan null döner ve nedenini yazar.
+        /// Prefab düzenlemede hedef açık prefab'ın kökündeki odadır (<see cref="TryGetStageTarget"/>).
+        /// Nokta odada değilse ya da Play'de hiçbir şey yapmadan null döner ve nedenini yazar.
         /// </summary>
         public static GameObject Place(GameObject prefab, Vector2 point, out string error)
         {
@@ -137,25 +139,29 @@ namespace New_Scripts.Editor
                 error = "Play sırasında yerleştirilmez (çıkınca kaybolur).";
                 return null;
             }
-            if (PrefabStageUtility.GetCurrentPrefabStage() != null)
-            {
-                error = "Prefab düzenleme açıkken çalışmaz, sahneye dön.";
-                return null;
-            }
 
             Vector2 snapped = MechanicPaletteCatalog.SnapToHalf(point);
-            Room room = FindRoom(snapped);
-            if (room == null)
+            Transform parent;
+            PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null)
             {
-                error = $"{snapped} hiçbir odanın içinde değil.";
-                return null;
+                if (!TryGetStageTarget(stage.prefabContentsRoot, snapped, out parent, out error)) return null;
+            }
+            else
+            {
+                Room room = FindRoom(snapped);
+                if (room == null)
+                {
+                    error = $"{snapped} hiçbir odanın içinde değil.";
+                    return null;
+                }
+                parent = ContentParent(room);
             }
 
             Undo.IncrementCurrentGroup();
             Undo.SetCurrentGroupName(Title);
             int group = Undo.GetCurrentGroup();
 
-            Transform parent = room.DynamicContent != null ? room.DynamicContent.transform : room.transform;
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             Undo.RegisterCreatedObjectUndo(go, Title);
             go.transform.position = new Vector3(snapped.x, snapped.y, go.transform.position.z);
@@ -164,6 +170,26 @@ namespace New_Scripts.Editor
             Undo.CollapseUndoOperations(group);
             return go;
         }
+
+        /// <summary>
+        /// Prefab düzenlemede yerleştirme hedefi: açık prefab'ın kökü bir oda ve <paramref name="point"/> o odanın
+        /// sınırı içindeyse DynamicContent'i (yoksa oda kökü). RoomManager aranmaz.
+        /// </summary>
+        public static bool TryGetStageTarget(GameObject prefabRoot, Vector2 point, out Transform parent, out string error)
+        {
+            parent = null;
+            error = null;
+            if (!prefabRoot.TryGetComponent(out Room room))
+                error = "Açık prefab bir oda değil, sahneye dön.";
+            else if (!RoomGraph.Contains(room.Shape, point))
+                error = $"{point} açık odanın ({room.name}) sınırı dışında.";
+            else
+                parent = ContentParent(room);
+            return error == null;
+        }
+
+        private static Transform ContentParent(Room room) =>
+            room.DynamicContent != null ? room.DynamicContent.transform : room.transform;
 
         private static Room FindRoom(Vector2 point)
         {

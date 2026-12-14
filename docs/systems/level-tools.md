@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA17).*
+*Son kod doğrulaması: 2026-12-14 (palet ve damgalar oda prefab'ında).*
 
 ## Tasarım niyeti
 
@@ -59,7 +59,9 @@ Kod: `Editor/NodeRangeGizmos.cs`, `Editor/NodeRangeMath.cs`. Testler: `Assets/Te
 - Gruplar, bu sırayla: `Node`, `Platforms`, `Death`, `Collectable`, `Clock`, `Clockwork`, `Door`, `Gravity` (alt klasörler dahil). Listede olmayan klasörler (`Room`, `VFX`, `UI`, …) ve `Prefab/New` kökündeki dosyalar görünmez.
 - Üstte arama kutusu (prefab adı). En üstte son kullanılan 8 prefab (`EditorPrefs`, makineye özel).
 - Tık: prefab, Scene view'un **ortasındaki** noktaya (x, y yarım birime yuvarlanır), o noktayı içeren odanın `DynamicContent`'i altına (yoksa oda kökü) bağlantılı prefab örneği olarak konur ve seçilir. Tek `Undo` adımı; sahne kaydedilmez.
-- Nokta hiçbir odada değilse, Play sırasında ya da prefab düzenleme açıkken koymaz; pencerede ve konsolda uyarır.
+- **Oda prefab'ı düzenlenirken** (prefab modu) açık prefab'ın içine koyar: kökte `Room` varsa hedef onun `DynamicContent`'i (yoksa oda kökü). `RoomManager` aranmaz; nokta o odanın sınırı (`Room.Shape`) dışındaysa koymaz.
+- Nokta hiçbir odada değilse, Play sırasında ya da açık prefab'ın kökü `Room` değilse koymaz; pencerede ve konsolda uyarır.
+- Araç prefab'ı kaydetmez. Prefab modunda **Auto Save** açıksa Unity prefab'ı kendisi kaydeder.
 - Palet sahneye çizim yapmaz.
 - Küçük resim `AssetPreview`'dan gelir: görünüşünü çalışırken kuran prefab'larda (bazı node ve platformlar) resim boş ya da çok küçük kalır; adı ve ipucundaki yol yeterli.
 - `FairyJar` yerleştirilip geri alınınca sahne "kaydedilmemiş" görünebilir: zincirini çizen `FairyJarChain` kendini değişmiş işaretliyor. Obje kalmaz.
@@ -79,10 +81,11 @@ Sık kurulan bir düzeneği (ör. anahtarlar + yönetici + kapı, node zinciri) 
 - **Karo (tilemap) içeriği damgalanmaz:** seçimdeki karo katmanı (`Grid`, ya da prefab örneği olmayan `Tilemap` taşıyan obje) atlanır, pencerede yazar. Mekanik prefab'ının kendi karosu (ör. `SwapBlockPair`) kalır.
 - **Uyarılar** (pencerede ve kayıttan sonra konsolda): seçim dışındaki bir sahne objesine referans (ör. `RoomKeyManager.door`, `CircularMovementStrategy.centerTransform`) kopyada boş kalır; seçimde `Room` varsa.
 
-**Koyma:** Palette en alttaki **Damgalar** grubu. Paletin kuralıyla konur (Scene view ortası, yarım birim, odanın `DynamicContent`'i), sonra dış kabuk açılır: objeler odada sıradan prefab örnekleri olarak kalır ve seçilir, boş kök silinir. Tek `Undo` adımı. Damgayı sonradan değiştirmek ya da silmek eski odaları etkilemez.
+**Koyma:** Palette en alttaki **Damgalar** grubu. Paletin kuralıyla konur (Scene view ortası, yarım birim, odanın `DynamicContent`'i; oda prefab'ı açıkken de), sonra dış kabuk açılır: objeler odada sıradan prefab örnekleri olarak kalır ve seçilir, boş kök silinir. Tek `Undo` adımı. Damgayı sonradan değiştirmek ya da silmek eski odaları etkilemez.
 
 - Yarım birime yuvarlanan damganın merkezidir: merkez yarım birim ızgarasına denk gelmiyorsa objeler çeyrek birim kayık durabilir.
 - Damga koymadan önce sahne çizimi (önizleme) yoktur.
+- Damga **kaydetmek** yalnız sahnede çalışır; prefab modunda reddedilir.
 
 Kod: `Editor/MechanicStamps.cs`, `Editor/MechanicPaletteCatalog.cs`. Testler: `Assets/Tests/EditMode/LevelTools/MechanicStampsTests.cs`, `MechanicPaletteCatalogTests.cs`.
 

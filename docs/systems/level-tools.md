@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA21; Play turu denenmedi).*
+*Son kod doğrulaması: 2026-12-14 (OA21).*
 
 ## Tasarım niyeti
 
@@ -195,7 +195,7 @@ Play'de ayarladığın bir değeri (platform ucu, periyot, diken yolu, kamera b�
 
 Nasıl çalışır: `KeepPlayModeChanges` her izinli bileşeni `GlobalObjectId` + `EditorJsonUtility` görüntüsü olarak bir `ScriptableSingleton`'da tutar. Play sahnesi prefab bağlantısını taşımadığı için oradaki kimlik edit moddakinden farklı olabilir; `SameObject` iki biçimi eşler.
 
-**Doğrulanmadı:** gerçek bir Play turu (tut → çık → uygula). Edit modda denenenler: EditMode testleri; bir oda prefab örneğinde Play biçimli kimliğin bulunması, uygulamanın override bırakması ve tek `Undo` ile dönmesi (OA22 bu turu dener).
+**2026-12-14 Play turu** (`_Recovery` sahne kopyası): platform ucu ve periyot Play'de tutulup çıkışta uygulandı; prefab override olarak kaldı, sahne nesnesi referansları korundu, sahne kaydedilmedi. Play'de yaratılmış obje tutarken "tutuldu" der, atlandığı uyarısı **çıkışta** gelir. Ölçülen dört turda tek `Undo` iki objeyi birden geri aldı; ilk turda ise bir `Undo` değerleri geri almadı, sebebi bulunamadı ve yeniden üretilemedi (OA22'de `Ctrl+Z` ile bak).
 
 Kod: `Editor/KeepPlayModeChanges.cs`. Testler: `Assets/Tests/EditMode/LevelTools/KeepPlayModeChangesTests.cs`.
 

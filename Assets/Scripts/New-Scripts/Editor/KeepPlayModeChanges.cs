@@ -191,7 +191,7 @@ namespace New_Scripts.Editor
             {
                 Component component = Resolve(entry);
                 if (component != null) held.Add(new Snapshot { component = component, json = entry.json });
-                else Debug.LogWarning($"{Prefix}{entry.label}: edit modda karşılığı bulunamadı, atlandı.");
+                else Debug.LogWarning($"{Prefix}{entry.label}: edit modda karşılığı bulunamadı (Play'de yaratılmış olabilir), atlandı.");
             }
 
             kept.Clear();

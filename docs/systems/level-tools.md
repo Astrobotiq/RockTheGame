@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA15).*
+*Son kod doğrulaması: 2026-12-14 (OA9).*
 
 ## Tasarım niyeti
 
@@ -129,6 +129,27 @@ Kod: `Editor/RoomAuditRules.cs` (kurallar), `Editor/RoomGraphValidator.cs` (sahn
 **2026-12-14 ilk çalıştırma** (`_Recovery` sahne kopyası, 25 oda): oda 22 için kimlik, checkpoint ve denetim ✓; başlık boş ve bayrağın altında 6 birim içinde zemin yok. Tüm odalarda: bayrak havada görünenler 4, 6, 13, 16, 21, 22; zeminin içinde 10; bayraksız 33, 34, 35. Dikey çıkışlı odalarda bayrağın havada olması bilerek olabilir.
 
 Kod: `Editor/RoomSetupWindow.cs`, `Editor/RoomSetupChecklist.cs`. Testler: `Assets/Tests/EditMode/LevelTools/RoomSetupChecklistTests.cs`.
+
+## Ölüm ve rota izi (OA9)
+
+Play'de oynadığın yollar ve öldüğün yerler, Play'den çıkınca Scene view'da kalır. Açma adımı yok: kayıt her Play'de kendiliğinden tutulur.
+
+| Ne | Nasıl görünür |
+|---|---|
+| Deneme yolu | Kobalt çizgi, altında açık renkli ince kenar (koyu arka planda okunsun diye); en yeni tam, eskidikçe soluk |
+| Ölüm noktası | Aynı renkte çarpı (boyu ekran ölçekli) |
+| Scene view overlay'i **Deneme izi** | `İzi göster` (çizimi açar/kapatır, kayıt sürer), `Temizle` |
+
+- Deneme ölümle ya da Play'den çıkışla biter; yeni deneme oyuncu yeniden doğunca başlar. Son **5** deneme tutulur, Play oturumları arasında da. Hiç kıpırdamadan biten (tek noktalık, ölümsüz) deneme saklanmaz.
+- Noktalar arası en az 0,25 birim; duran oyuncu nokta eklemez.
+- Veri yalnız editör belleğinde (`ScriptableSingleton`): domain reload'dan sağ çıkar, diske yazılmaz, editör kapanınca gider.
+- İz kaydedildiği sahneye aittir: başka sahne açıkken çizilmez, başka sahnede oynanınca silinir.
+- Play sırasında ve prefab düzenleme modunda çizilmez. Overlay gizlenmişse Scene view'un Overlay menüsünden açılır.
+- Ölüm dışındaki ışınlanmalar (ör. multiplayer cezası) yolda düz bir çizgi bırakır.
+
+Nasıl çalışır: `AttemptTrail` editör tarafında `EditorApplication.update` ile `PlayerController`'ın konumunu okur, `PlayerHealth.OnDeath`'e abone olur, Play'den çıkarken aboneliği bırakır. Runtime koduna dokunulmaz, sahneye yazılmaz. Kayıt hayaletinin `GhostRecorder`'ı kullanılmadı: oda yerel koordinatında, sabit aralıklı ve tek koşuluk.
+
+Kod: `Editor/AttemptTrail.cs`, `Editor/AttemptTrailBuffer.cs`. Testler: `Assets/Tests/EditMode/LevelTools/AttemptTrailBufferTests.cs`.
 
 ## Bilinen kenar durumlar
 

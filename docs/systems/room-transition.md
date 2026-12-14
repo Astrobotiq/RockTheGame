@@ -19,7 +19,7 @@ Yeni oda = odayı sahneye koy, sınır kutusunu çiz. Komşuluk, geçiş hedefi,
 
 ## `roomId`
 
-Yarış sıralaması ve ceza "ana yol = kimlik − 1" kuralına dayanır; numara kendiliğinden değiştirilmez (kayıtlı yarışlar bozulur). Room inspector'ındaki **Sıradaki boş kimlik** düğmesi en büyük komşu kimliğinden sonraki ilk boş numarayı yazar (komşu yoksa en küçük boş). Denetim ayrıca şunları bulur: kimlik ≤ 0 (uyarı); `id − 1` komşu değil ve `previousRoomId` boş (bilgi satırı; yan odada normal, ilk oda muaf).
+Yarış sıralaması ve ceza "ana yol = kimlik − 1" kuralına dayanır; numara kendiliğinden değiştirilmez (kayıtlı yarışlar bozulur). Room inspector'ındaki **Sıradaki boş kimlik** düğmesi en büyük komşu kimliğinden sonraki ilk boş numarayı yazar (komşu yoksa en küçük boş). Denetim ayrıca şunları bulur: kimlik ≤ 0 (uyarı); `id − 1` komşu değil ve `previousRoomId` boş (bilgi satırı; yan odada normal, ilk oda muaf). Oda içeriği kontrolleri (anahtar, olay, `DynamicContent`, checkpoint, node) için bkz. [`level-tools.md`](level-tools.md) → Oda denetimi.
 
 ## Nasıl çalışır
 

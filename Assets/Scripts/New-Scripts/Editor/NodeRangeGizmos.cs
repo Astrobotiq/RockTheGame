@@ -164,12 +164,7 @@ namespace New_Scripts.Editor
             if (EditorApplication.timeSinceStartup - _lastRefresh < RefreshSeconds) return;
             _lastRefresh = EditorApplication.timeSinceStartup;
 
-            _detector = Object.FindFirstObjectByType<NodeDetector>(FindObjectsInactive.Include);
-            if (_detector == null)
-            {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
-                if (prefab != null) _detector = prefab.GetComponentInChildren<NodeDetector>(true);
-            }
+            _detector = FindDetector();
 
             Nodes.Clear();
             Rooms.Clear();
@@ -179,6 +174,15 @@ namespace New_Scripts.Editor
             int mask = _detector.NodeLayers;
             Nodes.AddRange(InView<Collider2D>(stage).Where(c => (mask & (1 << c.gameObject.layer)) != 0));
             Rooms.AddRange(InView<Room>(stage).Select(r => r.Shape).Where(s => s.Areas.Count > 0));
+        }
+
+        /// <summary>Node tanımının ve menzilin kaynağı: sahnedeki oyuncu, yoksa Player prefab'ı.</summary>
+        public static NodeDetector FindDetector()
+        {
+            var detector = Object.FindFirstObjectByType<NodeDetector>(FindObjectsInactive.Include);
+            if (detector != null) return detector;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            return prefab != null ? prefab.GetComponentInChildren<NodeDetector>(true) : null;
         }
 
         private static IEnumerable<T> InView<T>(PrefabStage stage) where T : Component

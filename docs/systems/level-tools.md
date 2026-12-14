@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA7).*
+*Son kod doğrulaması: 2026-12-14 (OA13).*
 
 ## Tasarım niyeti
 
@@ -85,6 +85,27 @@ Sık kurulan bir düzeneği (ör. anahtarlar + yönetici + kapı, node zinciri) 
 - Damga koymadan önce sahne çizimi (önizleme) yoktur.
 
 Kod: `Editor/MechanicStamps.cs`, `Editor/MechanicPaletteCatalog.cs`. Testler: `Assets/Tests/EditMode/LevelTools/MechanicStampsTests.cs`, `MechanicPaletteCatalogTests.cs`.
+
+## Oda denetimi: içerik kontrolleri (OA13)
+
+Menü yeri değişmedi: `Rock The Game/Oda bağlantılarını denetle`. Bağlantı kurallarına ([`room-transition.md`](room-transition.md)) şu uyarılar eklendi. Denetim sahneyi yalnız okur; "düzelt" eylemi yoktur. Uyarılı odalar Scene view'da kırmızı görünür.
+
+| Kind | Ne zaman uyarır | Uyarmaz |
+|---|---|---|
+| `AnahtarBağsız` | `RoomKeyManager`'ın anahtar listesi boş ya da satırı boş, veya kapısı atanmamış (yönetici başına bir satır) | |
+| `OlayKopuk` | `Room.OnRoomEntered`'da hedefi boş ya da metodu bulunamayan kalıcı çağrı | "Off" yapılmış çağrı; `OnRoomExited` |
+| `DinamikDışı` | Odanın altındaki `MovementStrategy` objesi `DynamicContent` altında değil | `DynamicContent` atanmamış oda |
+| `CheckpointTehlikede` | Checkpoint'in konumu bir `DeathZone` (asit dahil) collider'ının ya da `Death` katmanındaki tilemap collider'ının içinde | Halka biçimli `SpikePath`'in ortası; kapalı ya da pasif collider |
+| `NodeDışarıda` | Odanın altındaki node (OA3 tanımı) odanın hiçbir alanında değil | Ek alandaki node; kapalı collider ya da kapatılmış obje; hiçbir odanın altında olmayan node |
+
+- `CheckpointTehlikede` yalnız checkpoint'in **merkez noktasına** bakar: tehlikeye bitişik ama merkezi dışarıda olan checkpoint geçer. Diken karolarında gerçek diken şekli esas alınır (iki diken arasındaki boşluk tehlike değildir).
+- Hareketli tehlikeler sahnede durdukları konumda denetlenir, yollarının tamamı değil.
+- Diken tilemap'leri bileşik collider'da yalnız dış çizgi verir; denetim içini kendisi hesaplar (`OverlapPoint` burada işe yaramaz).
+- Anahtar yöneticisi ve checkpoint hiçbir odanın altında değilse oda konumdan bulunur (`RoomGraph.FindContaining`), o da yoksa satır `Oda 0` yazar.
+
+**2026-12-14 ilk çalıştırma:** yeni kontroller iki sahnede de 0 uyarı verdi (`Assets/Scenes/NewScene.unity` ve `Assets/_Recovery/otonom-2026-12-12/NewScene.unity`). Toplam 2 uyarı, ikisi de eski `Çakışma` kuralından (oda 15–16: 3,1 birim; oda 17–18: 3,2 birim). Kurtarma kopyasında taranan: 25 oda, 36 checkpoint, 47 node, 44 hareketli, 4 anahtar yöneticisi, 3 kalıcı çağrı.
+
+Kod: `Editor/RoomAuditRules.cs` (kurallar), `Editor/RoomGraphValidator.cs` (sahneden toplama). Testler: `Assets/Tests/EditMode/LevelTools/RoomAuditRulesTests.cs`.
 
 ## Bilinen kenar durumlar
 

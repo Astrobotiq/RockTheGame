@@ -42,15 +42,25 @@ namespace New_Scripts.Platform
 
         public override Vector2 GetPositionAtTime(float time)
         {
+#if UNITY_EDITOR
+            // Edit modda Awake çalışmaz (zaman önizlemesi): uçlar her çağrıda Transform'lardan okunur, önbelleğe yazılmaz.
+            if (!Application.isPlaying && startTransform != null && endTransform != null)
+                return PointAt(time, startTransform.position, endTransform.position);
+#endif
             if (!_isInitialized)
                 return Vector2.zero;
 
-            if (period <= 0f) return _startPosition;
+            return PointAt(time, _startPosition, _endPosition);
+        }
+
+        private Vector2 PointAt(float time, Vector2 start, Vector2 end)
+        {
+            if (period <= 0f) return start;
 
             float evaluatedTime = (time + phaseOffset) % period;
             float t = Mathf.PingPong(evaluatedTime, period / 2f) / (period / 2f);
 
-            return Vector2.Lerp(_startPosition, _endPosition, t);
+            return Vector2.Lerp(start, end, t);
         }
 
 #if UNITY_EDITOR

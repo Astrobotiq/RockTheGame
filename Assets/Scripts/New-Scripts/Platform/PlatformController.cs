@@ -45,6 +45,19 @@ namespace New_Scripts.Platform
             }
         }
 
+        public MovementStrategy Strategy => movementStrategy;
+
+        /// <summary>
+        /// Hareket saatinde <paramref name="elapsed"/> saniyedeki konum. Oyun (<c>FixedUpdate</c>, sıfırlama) ve editör
+        /// önizlemesi aynı eşlemeyi buradan okur. Strateji yoksa platformun olduğu yer.
+        /// </summary>
+        public Vector2 EvaluatePosition(float elapsed) =>
+            movementStrategy != null ? movementStrategy.GetPositionAtTime(elapsed) : (Vector2)transform.position;
+
+        /// <summary>Aynı andaki z açısı; strateji yoksa ya da açıyı sürmüyorsa null.</summary>
+        public float? EvaluateRotation(float elapsed) =>
+            movementStrategy != null ? movementStrategy.GetRotationAtTime(elapsed) : null;
+
         private void Awake()
         {
             EnsureRigidbody();
@@ -87,7 +100,8 @@ namespace New_Scripts.Platform
                 return;
             }
 
-            Vector2 newPosition = movementStrategy.GetPositionAtTime(Time.time - _timeOffset);
+            float elapsed = Time.time - _timeOffset;
+            Vector2 newPosition = EvaluatePosition(elapsed);
             
             DeltaPosition = newPosition - _previousPosition;
             Vector2 currentVelocity = DeltaPosition / Time.fixedDeltaTime;
@@ -98,7 +112,7 @@ namespace New_Scripts.Platform
             
             _rigidbody2D.MovePosition(newPosition);
 
-            float? newRotation = movementStrategy.GetRotationAtTime(Time.time - _timeOffset);
+            float? newRotation = EvaluateRotation(elapsed);
             if (newRotation.HasValue)
             {
                 _rigidbody2D.MoveRotation(newRotation.Value);
@@ -160,14 +174,14 @@ namespace New_Scripts.Platform
         {
             _timeOffset = Time.time;
             Vector2 startPos = movementStrategy != null 
-                ? movementStrategy.GetPositionAtTime(0f) 
+                ? EvaluatePosition(0f) 
                 : _initialPosition;
 
             TeleportTo(startPos);
 
             if (movementStrategy != null)
             {
-                float? startRot = movementStrategy.GetRotationAtTime(0f);
+                float? startRot = EvaluateRotation(0f);
                 if (startRot.HasValue)
                 {
                     EnsureRigidbody();

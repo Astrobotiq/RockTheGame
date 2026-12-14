@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA21).*
+*Son kod doğrulaması: 2026-12-14 (OA17).*
 
 ## Tasarım niyeti
 
@@ -198,6 +198,62 @@ Nasıl çalışır: `KeepPlayModeChanges` her izinli bileşeni `GlobalObjectId` 
 **2026-12-14 Play turu** (`_Recovery` sahne kopyası): platform ucu ve periyot Play'de tutulup çıkışta uygulandı; prefab override olarak kaldı, sahne nesnesi referansları korundu, sahne kaydedilmedi. Play'de yaratılmış obje tutarken "tutuldu" der, atlandığı uyarısı **çıkışta** gelir. Ölçülen dört turda tek `Undo` iki objeyi birden geri aldı; ilk turda ise bir `Undo` değerleri geri almadı, sebebi bulunamadı ve yeniden üretilemedi (OA22'de `Ctrl+Z` ile bak).
 
 Kod: `Editor/KeepPlayModeChanges.cs`. Testler: `Assets/Tests/EditMode/LevelTools/KeepPlayModeChangesTests.cs`.
+
+## Hızlı Play (OA17)
+
+`Rock The Game/Oda araçları/Hızlı Play (aç/kapa)`: Play'e girerken **domain reload**'u atlar (yalnız `DisableDomainReload`); sahne yine yeniden yüklenir. **Varsayılan kapalı.** Ayar `ProjectSettings/EditorSettings.asset`'te durur, yani açarsan o dosya değişmiş görünür. Script değişikliğinden sonraki derleme domain'i yine yeniler.
+
+**2026-12-14 ölçümü** (`_Recovery` sahne kopyası; `editor_play` komutundan Play'in ilk karesine kadar): kapalıyken **4,0–4,3 sn**, açıkken **3,1–3,2 sn**. Komutun yanıt verir hâle gelmesi dahil duvar saati: kapalıyken 15–16 sn, açıkken 5–10 sn (bu ikincisi Pipeline'ın yeniden bağlanmasını da içerir; insanın hissettiği değil). Açıkken art arda iki girişte hit stop, oda geçişi ve ölüm/respawn konsol hatasız çalıştı; ilk girişte bilerek kirletilen statik değerler ve bırakılan abonelikler ikincide yoktu, olay abone sayıları aynıydı.
+
+**Dikkat:** menü yalnız domain reload'u atlar. Project Settings'te *Reload Scene*'i de kapatırsan `DoorStringsVisual` `MissingReferenceException` verir (o mod desteklenmiyor).
+
+Kod: `Editor/FastPlayMenu.cs`. Test: `Assets/Tests/EditMode/LevelTools/FastPlayMenuTests.cs`.
+
+**Kural:** yeni bir statik alan/olay ya da ScriptableObject'te kaydedilmeyen çalışma anı alanı eklersen, sınıfın `ResetStatics`'ine de ekle (`[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]`) ve aşağıdaki tabloya yaz. Unutulursa hata yalnız Hızlı Play açıkken, ikinci Play'de görünür.
+
+### Sıfırlananlar
+
+| Sınıf | Alan / olay | Neden |
+|---|---|---|
+| `AudioManager`, `LevelResetManager`, `CameraController`, `HapticManager`, `NPCDialogueBubble` | `Instance` | Sahne objesine statik referans |
+| `PauseManager` | `Instance`, `PauseChanged`, `Blockers`, `_multiplayerOwner/CanPause/Quit` | Bırakılmayan engel duraklatmayı kilitler |
+| `HitStopEvents` | `IsActive`, `RequestHitStop`, `HitStopStarted`, `HitStopEnded` | Statik olaylar; hit-stop ortasında çıkılırsa `IsActive` açık kalır |
+| `PlayerController` | `OnHighImpact`, `OnStaminaWarning`, `OnSlingshotLaunch` | Statik olaylar |
+| `SwingGear` | `_scales`, `_defaultLevel`, `_level`, `Changed` | Oturum boyu ayar, yeni Play'de vites 4 |
+| `RoomSunLight` | `_owner` | Önceki sahnenin ışık sahibi |
+| `AcidHeadPool`, `GroundHeadPool`, `SwingGearCornerLabel`, `FairyFx` | tekil referans | Sahne objesine statik referans |
+| `DeathBurst` | `_claimed`, `_behind` | Tüketilmeden çıkılan talep sonraki ölüme kalır |
+| `Fairy` | `s_twinkleGate` | Zaman damgalı ses kapısı |
+| `LiquidLightBurst` | `_limiter`, `_limiterMax` | Zaman damgalı flaş sınırı |
+| `MultiplayerSession` | `Current`, `LastExitReason` | Eski çıkış sebebi lobide görünür |
+| `MultiplayerLobbyUI` | `_autoStartUsed` | Açılışta bir kez |
+| `RaceSaveStore` | `Enabled` | Varsayılan kapalı |
+| `InviteServices`, `SteamBootstrap` | `Current`, `_pump`, `_service` | Eski davet servisi Facepunch'ın statik olaylarından ayrılır (`SteamInviteService.Detach`); ayrılmazsa abonelik ikilenir |
+| `GameplaySettingsSO` | `_instance`; asset'te `_nodeAimMode`, `Changed` | Asset bellekte kalır |
+| `CollectibleInventorySO` (asset) | `sessionCoins`, `OnCoinsChanged` | `OnEnable` yeniden çalışmaz, geçici sayaç taşınır |
+| `BounceNotePlayerSO` (asset) | `gate`, `sequencer` | Nota geçmişi taşınır |
+| `FlowerPollen` | `s_nextCueTime` | Zaten vardı |
+
+### Dokunulmayanlar
+
+| Alan | Neden |
+|---|---|
+| Bütün `const`, `static readonly` değerler ve shader/animator kimlikleri (CRT kodu dahil) | Değişmez |
+| `UiArc.Positions/Alphas/Triangles`, `NodeHaloLink.Others/Candidates/Selected`, `FlowerBloom._block` | Her kullanımda temizlenen tampon |
+| `FlowerBloom._fallbackStyle`, `FlowerBloom.CoronaMeshes`, `FairyFx.s_quad`, `PenaltyBubbleView._circleSprite/_quadSprite` | Kendini onaran önbellek (yok olmuşsa yeniden kurar), oyun durumu taşımaz |
+| `AcidAttractor.ActiveList`, `NodeHaloLink.Active` | `OnEnable`/`OnDisable` dengeler |
+| `NodeHaloLink._nextId` | Yalnız benzersiz kimlik üretir |
+| `GhostOutlineCasters.Casters` | Yok edilenleri okurken ayıklar |
+| Ses/olay kanalı SO'larındaki olaylar (`AudioCue*EventChannelSO`, `TransformEventChannelSO`, `GravityDirectionEventChannelSO`) | Bütün abonelikler `OnEnable`/`OnDisable` eşli |
+| `CrtRendererFeature`, `PlayerOutlineFeature` alanları | `Create()` yeniden kurar |
+| `EasyTextEffects.TimeUtil._editorStartTime`, boş listeler | Yalnız edit modda zaman kaynağı / değişmez |
+
+Editör tarafındaki `[InitializeOnLoad]` araçları bu statik olayların hiçbirine abone değil; sıfırlama onların aboneliğini silmez.
+
+### DOTween ve UniTask
+
+- **DOTween 1.2.825:** kendi `RuntimeOnLoad`'u `isQuitting`'i sıfırlar; `[DOTween]` objesi Play'den çıkarken yok edilip tween'leri temizler.
+- **UniTask:** domain reload kapalıysa `PlayerLoopHelper.Init` player loop'u yeniden kurar, Play'den çıkarken bekleyen devamları boşaltır.
 
 ## Bilinen kenar durumlar
 

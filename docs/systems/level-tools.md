@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA13).*
+*Son kod doğrulaması: 2026-12-14 (OA15).*
 
 ## Tasarım niyeti
 
@@ -106,6 +106,29 @@ Menü yeri değişmedi: `Rock The Game/Oda bağlantılarını denetle`. Bağlant
 **2026-12-14 ilk çalıştırma:** yeni kontroller iki sahnede de 0 uyarı verdi (`Assets/Scenes/NewScene.unity` ve `Assets/_Recovery/otonom-2026-12-12/NewScene.unity`). Toplam 2 uyarı, ikisi de eski `Çakışma` kuralından (oda 15–16: 3,1 birim; oda 17–18: 3,2 birim). Kurtarma kopyasında taranan: 25 oda, 36 checkpoint, 47 node, 44 hareketli, 4 anahtar yöneticisi, 3 kalıcı çağrı.
 
 Kod: `Editor/RoomAuditRules.cs` (kurallar), `Editor/RoomGraphValidator.cs` (sahneden toplama). Testler: `Assets/Tests/EditMode/LevelTools/RoomAuditRulesTests.cs`.
+
+## Oda kurulum listesi (OA15)
+
+`Rock The Game/Oda araçları/Oda kurulumu`: seçili odanın (ya da seçili objenin odasının) bitirme listesi. Obje bir odanın altında değilse konumunu içeren oda alınır; hiçbiri yoksa son gösterilen oda kalır. Üstte uyarı sayısı ve `Yenile`. Liste seçim, hiyerarşi ve özellik değişikliklerinden 0,3 sn sonra kendini yeniler. Play ve prefab düzenleme sırasında çalışmaz.
+
+| Satır | Uyarı | `Düzelt` | `Seç` |
+|---|---|---|---|
+| Kimlik | `GeçersizKimlik` ya da `AynıKimlik` (denetim kuralı) | `Sıradaki boş kimlik` | oda |
+| Başlık | `roomTitle` boş | | oda |
+| Checkpoint | `initialCheckpoint` atanmamış | | checkpoint |
+| Bayrak | `RaceFlagPoint` yok; zemine 0,5 birimden uzak; zeminin 0,5 birimden derininde | yalnız havadaysa ve 6 birim içinde zemin varsa: bayrağı zemine indirir | bayrak |
+| Kamera | hep bilgi: oda override'ı açık/kapalı, `CameraOverrideZone` sayısı | | ilk bölge |
+| Çıkış işareti | hep bilgi: `RoomExitMarker` sayısı, `previousRoomId` | | ilk işaret |
+| Denetim | odanın kalan denetim satırları (çakışma iki odada da görünür); yoksa ✓ | | oda |
+
+- `Düzelt` tek `Undo` adımıdır; sahne **kaydedilmez**. Listenin kendi durumu yoktur, hiçbir yere yazılmaz.
+- Kimlik değişirse kayıtlı yarışlar bozulur ([`room-transition.md`](room-transition.md) → `roomId`); düğmeye yalnız bilerek bas.
+- Bayrak zemini `RaceFlagPlacer.TryFindGround` ile aranır (`Ground`/`OneWay`, trigger'lar sayılmaz). Zemin dış çizgi veren bileşik collider olduğu için önce noktanın zemine değip değmediğine denetimin şekil kuralıyla (`RoomAuditRules`) bakılır; yoksa yüzeyin üstündeki bayrak "havada" çıkar.
+- Aynı kimliği taşıyan iki odanın denetim satırları listede karışır.
+
+**2026-12-14 ilk çalıştırma** (`_Recovery` sahne kopyası, 25 oda): oda 22 için kimlik, checkpoint ve denetim ✓; başlık boş ve bayrağın altında 6 birim içinde zemin yok. Tüm odalarda: bayrak havada görünenler 4, 6, 13, 16, 21, 22; zeminin içinde 10; bayraksız 33, 34, 35. Dikey çıkışlı odalarda bayrağın havada olması bilerek olabilir.
+
+Kod: `Editor/RoomSetupWindow.cs`, `Editor/RoomSetupChecklist.cs`. Testler: `Assets/Tests/EditMode/LevelTools/RoomSetupChecklistTests.cs`.
 
 ## Bilinen kenar durumlar
 

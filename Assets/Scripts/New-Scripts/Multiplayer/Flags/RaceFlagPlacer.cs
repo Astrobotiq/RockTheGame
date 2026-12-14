@@ -107,13 +107,20 @@ namespace New_Scripts.Multiplayer.Flags
         /// <summary>Aşağıda MaxGroundDrop içinde Ground/OneWay zemini varsa işareti onun yüzeyine indirir (trigger'lar sayılmaz).</summary>
         private static Vector2 SnapToGround(Vector2 position)
         {
+            if (TryFindGround(position, out float y)) position.y = y;
+            return position;
+        }
+
+        /// <summary>Aşağıda MaxGroundDrop içindeki Ground/OneWay yüzeyinin yüksekliği.</summary>
+        public static bool TryFindGround(Vector2 position, out float groundY)
+        {
             Physics2D.SyncTransforms(); // editörde yeni oluşturulan ya da taşınan collider'lar sorguya girsin
             var filter = new ContactFilter2D { useTriggers = false };
             filter.SetLayerMask(LayerMask.GetMask("Ground", "OneWay"));
             var hits = new RaycastHit2D[1];
-            if (Physics2D.Raycast(position, Vector2.down, filter, hits, RaceFlagPlacement.MaxGroundDrop) > 0)
-                position.y = hits[0].point.y;
-            return position;
+            bool found = Physics2D.Raycast(position, Vector2.down, filter, hits, RaceFlagPlacement.MaxGroundDrop) > 0;
+            groundY = found ? hits[0].point.y : 0f;
+            return found;
         }
 
         /// <summary>

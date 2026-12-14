@@ -17,6 +17,8 @@ namespace New_Scripts.Editor
         public string Message;
         /// <summary>true: bilgi satırı (uyarı sayılmaz).</summary>
         public bool InfoOnly;
+        /// <summary>İki odayı ilgilendiren satırda (çakışma) öteki oda.</summary>
+        public int? OtherRoomId;
     }
 
     /// <summary>
@@ -67,7 +69,7 @@ namespace New_Scripts.Editor
                 if (depth > MaxOverlapDepth)
                     issues.Add(new RoomIssue
                     {
-                        RoomId = rooms[i].Id, Kind = OverlapKind,
+                        RoomId = rooms[i].Id, OtherRoomId = rooms[j].Id, Kind = OverlapKind,
                         Message = $"Oda {rooms[i].Id} ile oda {rooms[j].Id} {depth:0.0} birim iç içe (en fazla {MaxOverlapDepth})."
                     });
             }

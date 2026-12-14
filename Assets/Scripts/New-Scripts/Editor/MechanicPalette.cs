@@ -19,6 +19,7 @@ namespace New_Scripts.Editor
     {
         private const string Title = "Mekanik paleti";
         private const string RecentKey = "RockTheGame.MechanicPalette.Recent";
+        private const string OpenKey = "RockTheGame.MechanicPalette.Open.";
         private const float CellWidth = 96f;
         private const float CellHeight = 100f;
 
@@ -78,7 +79,7 @@ namespace New_Scripts.Editor
             var shown = paths.Where(p => MechanicPaletteCatalog.Matches(p, _search)).ToList();
             if (shown.Count == 0) return;
 
-            EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
+            if (!DrawHeader(title)) return;
             int columns = Mathf.Max(1, Mathf.FloorToInt((position.width - 20f) / CellWidth));
             for (int i = 0; i < shown.Count; i += columns)
             {
@@ -88,6 +89,25 @@ namespace New_Scripts.Editor
                     GUILayout.FlexibleSpace();
                 }
             }
+        }
+
+        /// <summary>
+        /// Grup başlığı; grubun içeriği çizilecekse true. Yalnız Bauhaus grupları açılıp kapanır (arka plan kapalı
+        /// başlar); arama sırasında hepsi açıktır.
+        /// </summary>
+        private bool DrawHeader(string title)
+        {
+            bool background = title == MechanicPaletteCatalog.BackgroundGroup;
+            if (!string.IsNullOrWhiteSpace(_search) || !background && title != MechanicPaletteCatalog.BlocksGroup)
+            {
+                EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
+                return true;
+            }
+
+            bool open = EditorPrefs.GetBool(OpenKey + title, !background);
+            bool next = EditorGUILayout.Foldout(open, title, true, EditorStyles.foldoutHeader);
+            if (next != open) EditorPrefs.SetBool(OpenKey + title, next);
+            return next;
         }
 
         private void DrawButton(string path)

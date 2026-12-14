@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (damga kaydı oda prefab'ında).*
+*Son kod doğrulaması: 2026-12-14 (palette Bauhaus grupları).*
 
 ## Tasarım niyeti
 
@@ -56,7 +56,8 @@ Kod: `Editor/NodeRangeGizmos.cs`, `Editor/NodeRangeMath.cs`. Testler: `Assets/Te
 
 `Rock The Game/Oda araçları/Mekanik paleti`: `Assets/Prefab/New/` altındaki mekanik prefab'ları küçük resimleriyle, tıklayınca odaya konur. Pencere yuvalanabilir (dock).
 
-- Gruplar, bu sırayla: `Node`, `Platforms`, `Death`, `Collectable`, `Clock`, `Clockwork`, `Door`, `Gravity` (alt klasörler dahil). Listede olmayan klasörler (`Room`, `VFX`, `UI`, …) ve `Prefab/New` kökündeki dosyalar görünmez.
+- Gruplar, bu sırayla: `Node`, `Platforms`, `Death`, `Collectable`, `Clock`, `Clockwork`, `Door`, `Gravity`, **Bauhaus blokları** (`Bauhaus/Platform`), **Bauhaus arka plan** (`Bauhaus/Background`); alt klasörler dahil. Listede olmayan klasörler (`Room`, `VFX`, `UI`, …) ve `Prefab/New` kökündeki dosyalar görünmez.
+- Yalnız iki Bauhaus grubu başlığından açılıp kapanır (`EditorPrefs`); arka plan (84 şekil) kapalı başlar. Arama yazılıyken hepsi açıktır.
 - Üstte arama kutusu (prefab adı). En üstte son kullanılan 8 prefab (`EditorPrefs`, makineye özel).
 - Tık: prefab, Scene view'un **ortasındaki** noktaya (x, y yarım birime yuvarlanır), o noktayı içeren odanın `DynamicContent`'i altına (yoksa oda kökü) bağlantılı prefab örneği olarak konur ve seçilir. Tek `Undo` adımı; sahne kaydedilmez.
 - **Oda prefab'ı düzenlenirken** (prefab modu) açık prefab'ın içine koyar: kökte `Room` varsa hedef onun `DynamicContent`'i (yoksa oda kökü). `RoomManager` aranmaz; nokta o odanın sınırı (`Room.Shape`) dışındaysa koymaz.

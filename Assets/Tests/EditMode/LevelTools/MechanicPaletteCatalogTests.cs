@@ -58,6 +58,25 @@ namespace RockTheGame.Tests.LevelTools
         }
 
         [Test]
+        public void Group_NamesBauhausGroups_IncludesSubfolders_BeforeStamps()
+        {
+            var groups = MechanicPaletteCatalog.Group(new[]
+            {
+                Root + "LevelDesign/Stamps/Zincir.prefab",
+                Root + "Bauhaus/Background/Kemer/Kemer_Red.prefab",
+                Root + "Bauhaus/Background/Daire/Daire_Blue.prefab",
+                Root + "Bauhaus/Platform/Bauhaus_Kare_Ink.prefab",
+                Root + "Gravity/GravityZone.prefab",
+            });
+
+            CollectionAssert.AreEqual(new[] { "Gravity", "Bauhaus blokları", "Bauhaus arka plan", "Damgalar" },
+                groups.Select(g => g.group).ToArray());
+            CollectionAssert.AreEqual(
+                new[] { Root + "Bauhaus/Background/Daire/Daire_Blue.prefab", Root + "Bauhaus/Background/Kemer/Kemer_Red.prefab" },
+                groups[2].paths.ToArray());
+        }
+
+        [Test]
         public void SnapToHalf_RoundsBothAxes()
         {
             Assert.AreEqual(new Vector2(1.5f, -0.5f), MechanicPaletteCatalog.SnapToHalf(new Vector2(1.26f, -0.74f)));

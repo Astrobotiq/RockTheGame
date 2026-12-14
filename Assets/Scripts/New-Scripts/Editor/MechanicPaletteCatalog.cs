@@ -17,7 +17,17 @@ namespace New_Scripts.Editor
 
         /// <summary><see cref="Root"/> altında palete giren klasörler; paletteki grup sırası da budur.</summary>
         public static readonly IReadOnlyList<string> Folders = new[]
-            { "Node", "Platforms", "Death", "Collectable", "Clock", "Clockwork", "Door", "Gravity" };
+        {
+            "Node", "Platforms", "Death", "Collectable", "Clock", "Clockwork", "Door", "Gravity",
+            "Bauhaus/Platform", "Bauhaus/Background"
+        };
+
+        public const string BlocksGroup = "Bauhaus blokları";
+        public const string BackgroundGroup = "Bauhaus arka plan";
+
+        /// <summary>Grup başlığı klasör adından farklı olanlar.</summary>
+        private static readonly Dictionary<string, string> Titles = new Dictionary<string, string>
+            { { "Bauhaus/Platform", BlocksGroup }, { "Bauhaus/Background", BackgroundGroup } };
 
         /// <summary>Kayıtlı damgaların klasörü; palette en sondaki <see cref="StampsGroup"/> grubudur.</summary>
         public const string StampsFolder = Root + "LevelDesign/Stamps/";
@@ -37,7 +47,7 @@ namespace New_Scripts.Editor
             foreach (string folder in Folders)
             {
                 var paths = prefabs.Where(p => p.StartsWith($"{Root}{folder}/", StringComparison.Ordinal)).ToList();
-                if (paths.Count > 0) groups.Add((folder, paths));
+                if (paths.Count > 0) groups.Add((Titles.TryGetValue(folder, out string title) ? title : folder, paths));
             }
             var stamps = prefabs.Where(IsStamp).ToList();
             if (stamps.Count > 0) groups.Add((StampsGroup, stamps));

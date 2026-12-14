@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (palet ve damgalar oda prefab'ında).*
+*Son kod doğrulaması: 2026-12-14 (damga kaydı oda prefab'ında).*
 
 ## Tasarım niyeti
 
@@ -78,6 +78,7 @@ Sık kurulan bir düzeneği (ör. anahtarlar + yönetici + kapı, node zinciri) 
 
 - Objeler seçimin sınır kutusunun merkezine göre konumlarıyla yazılır. İç prefab bağlantıları ve seçimdeki objelerin birbirine referansları korunur.
 - Sahne ve seçim değişmez.
+- **Oda prefab'ı düzenlenirken** de aynı yolla kaydedilir: yalnız damga asset'i yazılır, açık prefab değişmez, kaydedilmez ve kirli görünmez. Kökü `Room` olmayan prefab'da reddedilir.
 - **Karo (tilemap) içeriği damgalanmaz:** seçimdeki karo katmanı (`Grid`, ya da prefab örneği olmayan `Tilemap` taşıyan obje) atlanır, pencerede yazar. Mekanik prefab'ının kendi karosu (ör. `SwapBlockPair`) kalır.
 - **Uyarılar** (pencerede ve kayıttan sonra konsolda): seçim dışındaki bir sahne objesine referans (ör. `RoomKeyManager.door`, `CircularMovementStrategy.centerTransform`) kopyada boş kalır; seçimde `Room` varsa.
 
@@ -85,7 +86,6 @@ Sık kurulan bir düzeneği (ör. anahtarlar + yönetici + kapı, node zinciri) 
 
 - Yarım birime yuvarlanan damganın merkezidir: merkez yarım birim ızgarasına denk gelmiyorsa objeler çeyrek birim kayık durabilir.
 - Damga koymadan önce sahne çizimi (önizleme) yoktur.
-- Damga **kaydetmek** yalnız sahnede çalışır; prefab modunda reddedilir.
 
 Kod: `Editor/MechanicStamps.cs`, `Editor/MechanicPaletteCatalog.cs`. Testler: `Assets/Tests/EditMode/LevelTools/MechanicStampsTests.cs`, `MechanicPaletteCatalogTests.cs`.
 

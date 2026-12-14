@@ -11,7 +11,8 @@ namespace New_Scripts.Editor
 {
     /// <summary>
     /// Mekanik damgaları: seçili objeleri tek prefab olarak kaydeder, odaya koyarken dış kabuğu açar (sonuç sıradan
-    /// prefab örnekleri). Sahneyi ve damga olmayan prefab'ları kaydetmez. Belge: docs/systems/level-tools.md.
+    /// prefab örnekleri). Oda prefab'ı düzenlenirken de çalışır. Sahneyi ve damga olmayan prefab'ları kaydetmez.
+    /// Belge: docs/systems/level-tools.md.
     /// </summary>
     public static class MechanicStamps
     {
@@ -44,7 +45,9 @@ namespace New_Scripts.Editor
                 .ToList();
 
             // Mekanik prefab'ının kendi karosu (ör. SwapBlockPair) mekaniğin parçasıdır; atlanan, sahnede boyanmış karo.
+            // Oda (prefab modunda kök, prefab örneği değildir) karo katmanı sayılmaz: Warnings "Room var" der.
             var tiles = top.Where(g => g.GetComponent<Grid>() != null ||
+                                       g.GetComponent<Room>() == null &&
                                        !PrefabUtility.IsAnyPrefabInstanceRoot(g) && g.GetComponentInChildren<Tilemap>(true) != null)
                 .ToList();
             skipped = tiles.Select(g => g.name).ToList();
@@ -84,17 +87,28 @@ namespace New_Scripts.Editor
         }
 
         /// <summary>
+        /// Kaydetmeye engel varsa nedeni, yoksa null. <paramref name="stageRoot"/> açık prefab'ın kökü
+        /// (prefab modu kapalıysa null): prefab modunda yalnız oda prefab'ında kaydedilir.
+        /// </summary>
+        public static string SaveBlocker(bool playing, GameObject stageRoot, int objectCount)
+        {
+            if (playing) return "Play sırasında damga kaydedilmez.";
+            if (stageRoot != null && stageRoot.GetComponent<Room>() == null) return "Açık prefab bir oda değil, sahneye dön.";
+            return objectCount == 0 ? "Damgalanacak obje seçili değil." : null;
+        }
+
+        /// <summary>
         /// Objelerin kopyalarını (iç prefab bağlantıları korunur) merkezlerine göre <paramref name="path"/> prefab'ına
-        /// yazar. Sahnedeki geçici kopyalar geri alınır: sahne ve seçim değişmez.
+        /// yazar. Sahnedeki geçici kopyalar geri alınır: sahne (ya da açık prefab) ve seçim değişmez.
         /// </summary>
         public static bool Save(GameObject[] objects, string path, out string error)
         {
-            error = null;
-            if (EditorApplication.isPlayingOrWillChangePlaymode) error = "Play sırasında damga kaydedilmez.";
-            else if (PrefabStageUtility.GetCurrentPrefabStage() != null) error = "Prefab düzenleme açıkken çalışmaz, sahneye dön.";
-            else if (objects.Length == 0) error = "Damgalanacak obje seçili değil.";
+            PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+            error = SaveBlocker(EditorApplication.isPlayingOrWillChangePlaymode,
+                stage != null ? stage.prefabContentsRoot : null, objects.Length);
             if (error != null) return false;
 
+            bool stageWasClean = stage != null && !stage.scene.isDirty;
             var selection = Selection.objects;
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
@@ -110,6 +124,8 @@ namespace New_Scripts.Editor
                 .OrderBy(c => int.Parse(c.name.Substring(0, c.name.IndexOf('|'))))
                 .ToArray();
             var root = new GameObject(Path.GetFileNameWithoutExtension(path));
+            // Prefab modunda kök de açık prefab'ın sahnesinde olmalı (kopyalar sahneler arası taşınmaz).
+            if (stage != null) StageUtility.PlaceGameObjectInCurrentStage(root);
             Undo.RegisterCreatedObjectUndo(root, UndoName);
             root.transform.position = CenterOf(objects.Select(g => (Vector2)g.transform.position).ToList());
             for (int i = 0; i < copies.Length; i++)
@@ -122,6 +138,8 @@ namespace New_Scripts.Editor
             PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
 
             Undo.RevertAllDownToGroup(group);
+            // Geçici kopyalar geri alındı: açık prefab kirli görünmesin (Auto Save boşuna yazmasın).
+            if (stageWasClean) stage.ClearDirtiness();
             Selection.objects = selection;
             if (!saved) error = $"Kaydedilemedi: {path}";
             return saved;

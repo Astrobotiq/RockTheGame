@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA19).*
+*Son kod doğrulaması: 2026-12-14 (OA21; Play turu denenmedi).*
 
 ## Tasarım niyeti
 
@@ -172,6 +172,32 @@ Hareketli platform ve tehlikelerin belli bir saniyede nerede olacağını Play'e
 **Kapsam dışı:** `TriggeredPlatformController` (basınca çalışır, zamanı yok), `SpikePath`, `FlowerCycle` (çiçeğin kendi zaman penceresi var), `WrappingPlatformManager`'ın sürdüğü stratejisiz platformlar.
 
 Kod: `Editor/PlatformMotionPreview.cs`, `Editor/ClockDropPreview.cs` (saat, overlay, hayalet çizimi), `Platform/PlatformController.cs`. Testler: `Assets/Tests/EditMode/LevelTools/PlatformEvaluateTests.cs`.
+
+## Play'deki değişikliği sakla (OA21)
+
+Play'de ayarladığın bir değeri (platform ucu, periyot, diken yolu, kamera bölgesi) Play'den çıkınca kaybetmeden sahneye yazar.
+
+**Kullanım:** Play'de değeri ayarla → objeyi tut → Play'den çık.
+
+| Yol | Ne tutulur |
+|---|---|
+| Hiyerarşi sağ tık → `Rock The Game/Oda araçları/Play değişikliğini tut` | Sağ tıklanan (çoklu seçimde her) obje |
+| Üst menü, aynı ad | Seçili objeler |
+| Inspector'da izinli bir bileşenin başlık menüsü (⋮) → `Play değişikliğini tut` | O bileşenin objesi |
+
+- Tutulan: o objenin (**çocukları değil**) `Transform`'u ve izin listesindeki bileşenleri: `MovementStrategy` alt sınıfları, `PlatformController`, `SpikePath`, `CameraOverrideZone`. Diğerleri (`RectTransform` dahil) çalışma anı durumu taşıyabildiği için alınmaz. Platform ucu ayrı bir obje ise ucu tut.
+- Değer **tıklandığı andaki** değerdir. Sonra yine değiştirirsen yeniden tut (son tutulan geçerli).
+- Play'den çıkınca tek `Undo` adımıyla uygulanır; sahne **dirty** kalır, **kaydedilmez**; konsola `N obje güncellendi, kaydetmeyi unutma`. Değeri aynı kalan obje sayılmaz ve kirletilmez.
+- Oda prefab örneğinde değişiklik override olarak kalır; `Apply` senin.
+- Play'de yaratılmış obje, prefab asset'i ve edit modda karşılığı bulunamayan obje atlanır, konsola uyarı.
+- **Sahne objesine referanslar** (uç, merkez, hedef Transform) Play'den geri yazılmaz, edit moddaki hâlinde kalır (`EditorJsonUtility` bunları yazamıyor). Asset referansları (ör. `SpikePathSettingsSO`) yazılır.
+- **Hareket eden objenin `Transform`'u** o andaki konumuyla tutulur. `PlatformController` platformunun kendisini (ör. periyodunu) tutarsan platform yolun ortasındaki konumuyla yazılır; merkez `Transform`'u olmayan `CircularMovementStrategy`'de bu yörüngeyi de kaydırır. Böyle bir durumda `Undo` ile geri al ya da konumu düzelt.
+
+Nasıl çalışır: `KeepPlayModeChanges` her izinli bileşeni `GlobalObjectId` + `EditorJsonUtility` görüntüsü olarak bir `ScriptableSingleton`'da tutar. Play sahnesi prefab bağlantısını taşımadığı için oradaki kimlik edit moddakinden farklı olabilir; `SameObject` iki biçimi eşler.
+
+**Doğrulanmadı:** gerçek bir Play turu (tut → çık → uygula). Edit modda denenenler: EditMode testleri; bir oda prefab örneğinde Play biçimli kimliğin bulunması, uygulamanın override bırakması ve tek `Undo` ile dönmesi (OA22 bu turu dener).
+
+Kod: `Editor/KeepPlayModeChanges.cs`. Testler: `Assets/Tests/EditMode/LevelTools/KeepPlayModeChangesTests.cs`.
 
 ## Bilinen kenar durumlar
 

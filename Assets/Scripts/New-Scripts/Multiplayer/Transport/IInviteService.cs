@@ -35,6 +35,9 @@ namespace New_Scripts.Multiplayer.Transport
     {
         public static IInviteService Current { get; set; }
 
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Current = null;
+
         public static bool Available => Current != null && Current.IsAvailable;
     }
 }

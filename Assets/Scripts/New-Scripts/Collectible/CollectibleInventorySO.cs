@@ -18,6 +18,17 @@ namespace New_Scripts.Collectible
         
         public event Action<int> OnCoinsChanged;
 
+        // Domain reload kapalıyken asset bellekte kalır: çalışma anı durumu bir sonraki Play'e taşınmasın.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            foreach (var inventory in Resources.FindObjectsOfTypeAll<CollectibleInventorySO>())
+            {
+                inventory.sessionCoins = 0;
+                inventory.OnCoinsChanged = null;
+            }
+        }
+
         public void AddCoin()
         {
             sessionCoins++;

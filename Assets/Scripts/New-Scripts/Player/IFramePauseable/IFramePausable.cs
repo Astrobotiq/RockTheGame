@@ -22,5 +22,15 @@ namespace New_Scripts.Player.IFramePauseable
         public static Action<float> RequestHitStop;
         public static Action HitStopStarted;
         public static Action HitStopEnded;
+
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            IsActive = false;
+            RequestHitStop = null;
+            HitStopStarted = null;
+            HitStopEnded = null;
+        }
+
     }
 }

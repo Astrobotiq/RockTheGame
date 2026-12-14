@@ -13,6 +13,9 @@ namespace New_Scripts.LevelDesign
     {
         private static SwingGearCornerLabel _instance;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _instance = null;
+
         private TMP_Text _text;
         private RectTransform _rect;
         private readonly UiSpring _show = new UiSpring(220f, 18f);

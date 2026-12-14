@@ -742,6 +742,14 @@ namespace New_Scripts.Player
         
         public static event Action OnSlingshotLaunch;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            OnHighImpact = null;
+            OnStaminaWarning = null;
+            OnSlingshotLaunch = null;
+        }
+
         public void NotifySlingshotLaunch()
         {
             OnSlingshotLaunch?.Invoke();

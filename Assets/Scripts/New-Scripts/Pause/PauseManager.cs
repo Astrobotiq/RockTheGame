@@ -45,6 +45,17 @@ namespace New_Scripts.Pause
         private static Func<bool> _multiplayerCanPause;
         private static Action _multiplayerQuit;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Instance = null;
+            PauseChanged = null;
+            Blockers.Clear();
+            _multiplayerOwner = null;
+            _multiplayerCanPause = null;
+            _multiplayerQuit = null;
+        }
+
         /// <summary>
         /// Çok oyunculu oturum pause'u kısmen açar: <paramref name="canPause"/> true döndüğünde (yarış sürerken) duraklatılabilir,
         /// <paramref name="quit"/> menüdeki Quit'in yerine geçer (ana menü yerine lobiye döner, rakibe haber verir).

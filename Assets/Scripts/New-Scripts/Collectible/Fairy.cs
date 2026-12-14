@@ -54,6 +54,10 @@ namespace New_Scripts.Collectible
 
         // Canlı peri parıltısı (FJS4): bütün periler için ortak ses sınırı, peri başına tekrar etmeyen pentatonik yürüyüş.
         private static NoteGate s_twinkleGate;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => s_twinkleGate = null;
+
         private NoteSequencer _twinkleNotes;
         private float _twinkleIn;
 

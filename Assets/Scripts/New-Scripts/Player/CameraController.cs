@@ -11,6 +11,9 @@ namespace New_Scripts.Player
     {
         public static CameraController Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
         [Header("References")] [SerializeField]
         private CinemachineCamera virtualCamera;
 

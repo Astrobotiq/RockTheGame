@@ -25,6 +25,9 @@ namespace New_Scripts.Clockwork
         // Sahnede aynı anda tek global ışık olabilir; iki güneşli oda komşuysa sonradan girilen alır.
         private static RoomSunLight _owner;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _owner = null;
+
         private ClockworkMachine _machine;
         private RoomSunTimer _timer;
         private float _weight;

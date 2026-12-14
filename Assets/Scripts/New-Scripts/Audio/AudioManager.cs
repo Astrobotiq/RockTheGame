@@ -16,6 +16,9 @@ namespace New_Scripts.Audio
     {
         public static AudioManager Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
         [Header("Event Channels - SFX")]
         [SerializeField] private AudioCuePlayEventChannelSO sfxPlayChannel;
         [SerializeField] private AudioCueStopEventChannelSO sfxStopChannel;

@@ -157,6 +157,9 @@ namespace New_Scripts.Multiplayer.Lobby
         // Build'de -mp-host / -mp-join ile kendiliğinden başla (yalnız ilk açılışta; lobiye dönülünce tekrar etmez).
         private static bool _autoStartUsed;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _autoStartUsed = false;
+
         private void Start()
         {
             string pendingInvite = _invites?.TakePendingJoin();

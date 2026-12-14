@@ -32,6 +32,10 @@ namespace New_Scripts.Collectible
 
         private static FairyFx s_instance;
         private static Sprite s_quad;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => s_instance = null;
+
         private readonly List<Item> _items = new List<Item>(64);
 
         public static FairyFx Instance

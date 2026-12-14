@@ -16,6 +16,16 @@ namespace New_Scripts.Multiplayer.Steam
         public const string EditorPrefKey = "RockTheGame.Multiplayer.SteamInEditor";
 
         private static GameObject _pump;
+        private static SteamInviteService _service;
+
+        // Steam'in statik olayları Play'ler arasında yaşar: eski davet servisi bırakılmazsa abonelik ikilenir.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _service?.Detach();
+            _service = null;
+            _pump = null;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
@@ -36,7 +46,8 @@ namespace New_Scripts.Multiplayer.Steam
                 }
             }
 
-            InviteServices.Current = new SteamInviteService();
+            _service = new SteamInviteService();
+            InviteServices.Current = _service;
             Debug.Log($"[MP] Steam hazır: {SteamClient.Name}");
 
             _pump = new GameObject("[MP Steam]");

@@ -22,6 +22,15 @@ namespace New_Scripts.Player
         /// <summary>Seviye değişince (yeni seviye ile) tetiklenir. Yalnızca gerçekten değişince.</summary>
         public static event Action<int> Changed;
 
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _scales = DefaultScales;
+            _defaultLevel = DefaultLevel;
+            _level = DefaultLevel;
+            Changed = null;
+        }
+
         public static int Level => _level;
 
         /// <summary>Şu anki seviyenin ölçeği k (1 = dünya yerçekimi).</summary>

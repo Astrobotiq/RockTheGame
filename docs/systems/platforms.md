@@ -1,6 +1,6 @@
 # Platformlar
 
-*GDD §6.2 "Platformlar". Son kod doğrulaması: 2026-12-06 (bloklu kırılan platform prefab'ı; önceki: 2026-11-30 tek yönlü platform tentesi; önceki: 2026-11-29 takas bloğunda dash direnci; nota enstrümanları vibrafon ve arp; önceki: 2026-11-21 launch pad nota bağlantısı ve sıvı ışık görseli; önceki: 2026-11-17 hareketli node bırakışı aynı aktarım yolunu kullanıyor).*
+*GDD §6.2 "Platformlar". Son kod doğrulaması: 2026-12-14 (zaman eşlemesi `EvaluatePosition`; önceki: 2026-12-06 bloklu kırılan platform prefab'ı; 2026-11-30 tek yönlü platform tentesi; önceki: 2026-11-29 takas bloğunda dash direnci; nota enstrümanları vibrafon ve arp; önceki: 2026-11-21 launch pad nota bağlantısı ve sıvı ışık görseli; önceki: 2026-11-17 hareketli node bırakışı aynı aktarım yolunu kullanıyor).*
 
 ## Tasarım niyeti
 
@@ -34,6 +34,8 @@ Hareketli her şey iki parçadan oluşur:
 ### Hareketli platform (`PlatformController`)
 
 Sürekli döngüde, sahne başından beri geçen zamanla çalışır (`Time.time − _timeOffset`). Ölünce `_timeOffset` sıfırlanır ve platform başlangıç konumuna ışınlanır; yani ölümden sonra bütün platformlar fazlarını baştan alır.
+
+Zaman → konum/açı eşlemesi tek yerdedir: `PlatformController.EvaluatePosition(elapsed)` / `EvaluateRotation(elapsed)`. Oyun ve editördeki zaman önizlemesi ([`level-tools.md`](level-tools.md) → Zaman kaydırıcı) aynı metotları çağırır.
 
 ### Tetiklenen platform (`TriggeredPlatformController`)
 

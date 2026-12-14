@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (OA9).*
+*Son kod doğrulaması: 2026-12-14 (OA19).*
 
 ## Tasarım niyeti
 
@@ -150,6 +150,28 @@ Play'de oynadığın yollar ve öldüğün yerler, Play'den çıkınca Scene vie
 Nasıl çalışır: `AttemptTrail` editör tarafında `EditorApplication.update` ile `PlayerController`'ın konumunu okur, `PlayerHealth.OnDeath`'e abone olur, Play'den çıkarken aboneliği bırakır. Runtime koduna dokunulmaz, sahneye yazılmaz. Kayıt hayaletinin `GhostRecorder`'ı kullanılmadı: oda yerel koordinatında, sabit aralıklı ve tek koşuluk.
 
 Kod: `Editor/AttemptTrail.cs`, `Editor/AttemptTrailBuffer.cs`. Testler: `Assets/Tests/EditMode/LevelTools/AttemptTrailBufferTests.cs`.
+
+## Zaman kaydırıcı (OA19)
+
+Hareketli platform ve tehlikelerin belli bir saniyede nerede olacağını Play'e girmeden gösterir. İnen saatlerin **"Saat zamanı"** overlay'i ve **aynı saati** (`ClockDropPreview.Time`) kullanılır; overlay artık sahnede saat ya da hareketli platform varsa görünür.
+
+| Ne | Nasıl görünür |
+|---|---|
+| Hayalet | Her `PlatformController`'ın o andaki konum ve açısında saydam sprite'ı; merkezinde küçük kobalt halka |
+| Devir yolu | Bir tam devrin (`Period`) kobalt çizgisi, altında açık renkli ince kenar |
+| Overlay → `O anki konum` | Hayalet ve yolu birlikte açar/kapatır (saat hayaletlerini de) |
+
+- **Hangi oda:** Scene view'un **ortasındaki** oda (`RoomGraph.FindContaining`); platformun odası hiyerarşideki `Room`, yoksa konumu. Prefab düzenlemede prefab'daki bütün platformlar.
+- **Kaydırıcının üst sınırı:** en uzun saat inişi ya da o odadaki en uzun platform devri (hangisi büyükse). `Oynat` üst sınırda durur. Devirleri farklı platformların daha ileri saniyelerdeki ortak durumu bu yüzden gösterilemez.
+- **Saat neyi sayıyor:** oyunda platform zamanı son sıfırlanmadan (ölüm/respawn) beri, ilk ölümden önce sahne başından beri geçen süredir (hit-stop hariç). Odaya yürüyerek girmek fazı sıfırlamaz: önizleme **respawn'dan hemen sonraki** durumla birebirdir.
+- Konum oyunla aynı eşlemeden gelir: `PlatformController.EvaluatePosition(elapsed)` / `EvaluateRotation(elapsed)`. `FixedUpdate` ve `ResetToDefault` da bunları çağırır.
+- Edit modda `Awake` çalışmadığı için `TransformPingPongStrategy` uçları doğrudan Transform'lardan okur, `CircularMovementStrategy` merkez ve açıyı önbelleğe yazmaz. Play'de davranış aynı.
+- Hayalet, sprite shader'ı olan görsellerde (tehlikeler, `RisoSlab`) objenin kendi materyaliyle çizilir; diğerlerinde düz sprite. Parçacıklar ve çalışırken kurulan görseller hayalette yok.
+- Hiçbir obje taşınmaz, sahne kirlenmez; Play Mode'da çizmez.
+
+**Kapsam dışı:** `TriggeredPlatformController` (basınca çalışır, zamanı yok), `SpikePath`, `FlowerCycle` (çiçeğin kendi zaman penceresi var), `WrappingPlatformManager`'ın sürdüğü stratejisiz platformlar.
+
+Kod: `Editor/PlatformMotionPreview.cs`, `Editor/ClockDropPreview.cs` (saat, overlay, hayalet çizimi), `Platform/PlatformController.cs`. Testler: `Assets/Tests/EditMode/LevelTools/PlatformEvaluateTests.cs`.
 
 ## Bilinen kenar durumlar
 

@@ -121,6 +121,8 @@ namespace New_Scripts.Editor
         /// <summary>Collider'ın fizik şekillerini ekler. Kapalı ya da pasif collider'ın şekli yoktur.</summary>
         public static void AddHazardAreas(Collider2D collider, List<HazardArea> into)
         {
+            // Şekli olmayan collider'da (bileşiğe katılan karo, pasif obje) GetShapes assert basar.
+            if (collider.shapeCount == 0) return;
             var group = new PhysicsShapeGroup2D();
             int count = collider.GetShapes(group);
             // Köşeler gövdeye göre gelir.

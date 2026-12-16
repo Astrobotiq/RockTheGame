@@ -2,6 +2,13 @@ using UnityEngine;
 
 namespace New_Scripts.Player.States
 {
+    /// <summary>Profilin adı (fabrika ile bire bir); görsel geri bildirim (gövde esnemesi) buna bakar.</summary>
+    public enum AirEntryKind
+    {
+        Fall, Jump, WalkOff, WallJump, ClimbJump, ClimbHop, Hyper, Wallbounce,
+        SwingRelease, SpiralRelease, SlingshotLaunch, LaunchPad, WallDrop, RoomTransitionUp
+    }
+
     /// <summary>
     /// Havaya giriş profili: <see cref="NormalState"/>'e başlangıç hızına ek olarak zıplama tutmasını, kilitleri, coyote'u
     /// ve taşıma hızını verir. Yerçekimi bütün profillerde aynı kuraldır (<see cref="JumpMath"/>, H2; CM6, 10 Aralık 2026).
@@ -24,6 +31,7 @@ namespace New_Scripts.Player.States
     /// </summary>
     public readonly struct AirEntry
     {
+        public readonly AirEntryKind Kind;
         public readonly float GrappleLockout;
         public readonly float Coyote;
         public readonly float HorizontalLockout;
@@ -51,11 +59,12 @@ namespace New_Scripts.Player.States
         /// Yalnızca <see cref="RoomTransitionUp"/> verir.</summary>
         public readonly bool AutoJump;
 
-        private AirEntry(float grappleLockout = 0f, float coyote = 0f, float horizontalLockout = 0f,
+        private AirEntry(AirEntryKind kind, float grappleLockout = 0f, float coyote = 0f, float horizontalLockout = 0f,
             Vector2 carriedVelocity = default, bool variableJump = false, float carriedDecayTime = 0f, float airBrakeHoldTime = 0f,
             bool isHyper = false, int wallBoostDirection = 0, float wallBoostTime = 0f, int hopWaitDirection = 0,
             float hopWaitSpeed = 0f, float neutralInputTime = 0f, float jumpHoldTime = 0f, bool autoJump = false)
         {
+            Kind = kind;
             AutoJump = autoJump;
             JumpHoldTime = jumpHoldTime;
             NeutralInputTime = neutralInputTime;
@@ -74,61 +83,61 @@ namespace New_Scripts.Player.States
         }
 
         /// <summary>Yukarı oda geçişi (Celeste BeforeUpTransition): tam zıplama, tuş basılı olmasa da tutulur (AutoJump).</summary>
-        public static AirEntry RoomTransitionUp() => new AirEntry(variableJump: true, autoJump: true);
+        public static AirEntry RoomTransitionUp() => new AirEntry(AirEntryKind.RoomTransitionUp, variableJump: true, autoJump: true);
 
         /// <summary>Yerden zıplama (boost'lu yüzeyde de; yüzey hızı çağıranın verdiği hıza eklidir).</summary>
-        public static AirEntry Jump() => new AirEntry(variableJump: true);
+        public static AirEntry Jump() => new AirEntry(AirEntryKind.Jump, variableJump: true);
 
         /// <summary>Hyper / wavedash: yerden zıplamayla aynı kural, ayrıca <see cref="IsHyper"/>.</summary>
-        public static AirEntry Hyper() => new AirEntry(variableJump: true, isHyper: true);
+        public static AirEntry Hyper() => new AirEntry(AirEntryKind.Hyper, variableJump: true, isHyper: true);
 
         /// <summary>Wallbounce (HY10, Celeste SuperWallJump): duvardan dışarı, kendi tutma süresiyle; iz efekti hyper'ınki.</summary>
         public static AirEntry Wallbounce(float jumpHoldTime) =>
-            new AirEntry(variableJump: true, isHyper: true, jumpHoldTime: jumpHoldTime);
+            new AirEntry(AirEntryKind.Wallbounce, variableJump: true, isHyper: true, jumpHoldTime: jumpHoldTime);
 
         /// <summary>Kenardan yürüyerek düşme: coyote açık (zıplanırsa coyote zıplaması olur).</summary>
-        public static AirEntry WalkOff(float coyote) => new AirEntry(coyote: coyote);
+        public static AirEntry WalkOff(float coyote) => new AirEntry(AirEntryKind.WalkOff, coyote: coyote);
 
         /// <summary>Kayarken ya da havadan duvar zıplaması: duvardan dışarı, kısa yatay girdi kilidi.</summary>
         public static AirEntry WallJump(float horizontalLockout, Vector2 carriedVelocity) =>
-            new AirEntry(horizontalLockout: horizontalLockout, carriedVelocity: carriedVelocity, variableJump: true);
+            new AirEntry(AirEntryKind.WallJump, horizontalLockout: horizontalLockout, carriedVelocity: carriedVelocity, variableJump: true);
 
         /// <summary>Tırmanırken dikey zıplama. Yükselirken yeniden tutunulmaz (NormalState), kilit gerekmez.
         /// <paramref name="wallBoostDirection"/> ≠ 0 ise W14 iade penceresi açılır.</summary>
         public static AirEntry ClimbJump(Vector2 carriedVelocity, int wallBoostDirection = 0, float wallBoostTime = 0f) =>
-            new AirEntry(carriedVelocity: carriedVelocity, variableJump: true,
+            new AirEntry(AirEntryKind.ClimbJump, carriedVelocity: carriedVelocity, variableJump: true,
                 wallBoostDirection: wallBoostDirection, wallBoostTime: wallBoostDirection != 0 ? wallBoostTime : 0f);
 
         /// <summary>Climb hop (W15): tutma yok, yatay hız hop beklemesiyle, kısa süre stick boş sayılır, taşıyan duvarın hızı.</summary>
         public static AirEntry ClimbHop(int hopWaitDirection, float hopWaitSpeed, float neutralInputTime, Vector2 carriedVelocity) =>
-            new AirEntry(neutralInputTime: neutralInputTime, carriedVelocity: carriedVelocity,
+            new AirEntry(AirEntryKind.ClimbHop, neutralInputTime: neutralInputTime, carriedVelocity: carriedVelocity,
                 hopWaitDirection: hopWaitDirection, hopWaitSpeed: hopWaitSpeed);
 
         /// <summary>Tek kancayı tetikle bırakma (S10): tutma yok, normal hava kuralı (S11).
         /// Hareketli node'dan bırakınca node'un hızı <paramref name="carriedVelocity"/> ile taşınır.</summary>
         public static AirEntry SwingRelease(Vector2 carriedVelocity = default, float carriedDecayTime = 0f) =>
-            new AirEntry(carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
+            new AirEntry(AirEntryKind.SwingRelease, carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
 
         /// <summary>Spiral node'dan gönüllü bırakış (SP8, docs/spiral-cikis-hizi.md): SwingRelease kuralı, ayrıca
         /// <paramref name="airBrakeHoldTime"/> boyunca havada fren yok. Yerçekimi değişmez.</summary>
         public static AirEntry SpiralRelease(Vector2 carriedVelocity, float carriedDecayTime, float airBrakeHoldTime) =>
-            new AirEntry(carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime, airBrakeHoldTime: airBrakeHoldTime);
+            new AirEntry(AirEntryKind.SpiralRelease, carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime, airBrakeHoldTime: airBrakeHoldTime);
 
         /// <summary>Slingshot fırlatışının sonu ya da erken bırakma (L5): tutma yok, kanca kilidi.</summary>
         public static AirEntry SlingshotLaunch(float grappleLockout, Vector2 carriedVelocity = default, float carriedDecayTime = 0f) =>
-            new AirEntry(grappleLockout: grappleLockout, carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
+            new AirEntry(AirEntryKind.SlingshotLaunch, grappleLockout: grappleLockout, carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
 
         /// <summary>Launch pad (Celeste Spring): zıplama tutması tuştan bağımsız (AutoJump), çapraz atışta kısa yatay kilit (H2).</summary>
         public static AirEntry LaunchPad(float horizontalLockout = 0f) =>
-            new AirEntry(horizontalLockout: horizontalLockout, variableJump: true, autoJump: true);
+            new AirEntry(AirEntryKind.LaunchPad, horizontalLockout: horizontalLockout, variableJump: true, autoJump: true);
 
         /// <summary>Tutmasız düşüş: dash sonu, kanca kopması, respawn.</summary>
         public static AirEntry Fall(Vector2 carriedVelocity = default, float carriedDecayTime = 0f) =>
-            new AirEntry(carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
+            new AirEntry(AirEntryKind.Fall, carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
 
         /// <summary>Duvardan bırakma/düşme: tutma yok, taşıyan duvarın hızı, tutunma kilidi yok (W12). Coyote yok:
         /// hemen ardından basılan zıplamayı havadan duvar zıplaması karşılar (W9).</summary>
         public static AirEntry WallDrop(Vector2 carriedVelocity) =>
-            new AirEntry(carriedVelocity: carriedVelocity);
+            new AirEntry(AirEntryKind.WallDrop, carriedVelocity: carriedVelocity);
     }
 }

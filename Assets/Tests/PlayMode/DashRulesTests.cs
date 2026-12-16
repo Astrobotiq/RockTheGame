@@ -1,3 +1,4 @@
+using New_Scripts.Player;
 using System.Collections;
 using System.Collections.Generic;
 using New_Scripts.Player.States;
@@ -221,6 +222,72 @@ namespace RockTheGame.Tests.PlayMode
             yield return null;
 
             AssertInAir("buffer bitmişti");
+        }
+
+        // KH3: bir dash = bir ekran sarsıntısı, yön donma sırasında çevrilen stick'ten.
+        [UnityTest]
+        public IEnumerator KH3_Dash_ShakesOnce_InDirectionReadAfterFreeze()
+        {
+            var shakes = new System.Collections.Generic.List<Vector3>();
+            System.Action<Vector3> listen = shakes.Add;
+            PlayerController.OnHighImpact += listen;
+            try
+            {
+                Input.LeftStick = Vector2.right;
+                Input.IsDashPressed = true;
+                ApplyInputNow();
+                Input.IsDashPressed = false;
+                Input.LeftStick = Vector2.up; // donma sırasında yön çevrildi
+                yield return WaitForHitStopEnd();
+                yield return WaitWhileState<New_Scripts.Player.States.DashState>();
+
+                Assert.AreEqual(1, shakes.Count, "bir dash bir sarsıntı");
+                Assert.AreEqual(0f, shakes[0].x, 0.001f);
+                Assert.Greater(shakes[0].y, 0f);
+            }
+            finally
+            {
+                PlayerController.OnHighImpact -= listen;
+            }
+        }
+
+        private float BodyFlashAmount()
+        {
+            var block = new MaterialPropertyBlock();
+            Player.SpriteRenderer.GetPropertyBlock(block);
+            return block.GetFloat("_FlashAmount");
+        }
+
+        // KH4: dash hakkı geri gelince gövde kısaca parlar (yere inişte stamina dolumu parlamayı söndürmez).
+        [UnityTest]
+        public IEnumerator KH4_DashRefillOnLanding_FlashesBody()
+        {
+            yield return PressDash();
+            yield return WaitForHitStopEnd();
+            yield return WaitWhileState<New_Scripts.Player.States.DashState>();
+            Assert.IsFalse(Player.HasDashCharge);
+            Assert.AreEqual(0f, BodyFlashAmount(), "hak yokken parlama yok");
+
+            SpawnFloor(Player.PlayerRigidbody.position.y - 1f);
+            float deadline = Time.unscaledTime + Timeout;
+            while (!Player.HasDashCharge && Time.unscaledTime < deadline)
+                yield return null;
+
+            Assert.IsTrue(Player.HasDashCharge);
+            Assert.Greater(BodyFlashAmount(), 0f, "hak dönünce parlamalı");
+
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(0f, BodyFlashAmount(), "parlama kısa sürer");
+        }
+
+        // KH4: hak zaten varken yenileme parlatmaz.
+        [UnityTest]
+        public IEnumerator KH4_RefillWithChargeLeft_DoesNotFlash()
+        {
+            yield return LandOnFloor();
+            yield return new WaitForSeconds(0.3f);
+            Player.RefillOnLand();
+            Assert.AreEqual(0f, BodyFlashAmount());
         }
     }
 }

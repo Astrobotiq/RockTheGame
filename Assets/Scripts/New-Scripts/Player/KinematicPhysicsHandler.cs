@@ -141,6 +141,19 @@ namespace New_Scripts.Player
         /// </summary>
         public void RefreshSensors() => UpdateSensors(_body.position);
 
+        /// <summary>Kutu (cilt payı kadar küçültülmüş) katı bir şeyle örtüşüyor mu; tek yönlü platform katı sayılmaz.
+        /// Çömelikten kalkma yeri var mı sorusu.</summary>
+        public bool OverlapsSolid(Vector2 center, Vector2 size)
+        {
+            int count = Physics2D.OverlapBox(center, size - Vector2.one * (skinWidth * 2f), 0f, _collisionFilter, _overlapBuffer);
+            for (int i = 0; i < count; i++)
+            {
+                if (_overlapBuffer[i] != _boxCollider && !_overlapBuffer[i].isTrigger) return true;
+            }
+
+            return false;
+        }
+
         private void ResolvePenetrations(ref Vector2 position)
         {
             int overlapCount = Physics2D.OverlapBox(position + _boxCollider.offset, _boxCollider.bounds.size,

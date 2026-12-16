@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using New_Scripts.Multiplayer.Ghost;
 using UnityEngine;
 
 namespace New_Scripts.Multiplayer.Messages
@@ -34,6 +35,7 @@ namespace New_Scripts.Multiplayer.Messages
         private const byte RightNodeBit = 1 << 2;
         // İkinci bayrak baytı yüzeylerden artanı da taşır (v6): ayrı bayt eklemek her paketi büyütürdü.
         private const byte InBubbleBit = 1 << 3;
+        private const byte BodyScaleBit = 1 << 4; // v11: yalnız ölçek 1'den farklıyken iki bayt
 
         public static byte[] Encode(IRaceMessage message)
         {
@@ -241,10 +243,17 @@ namespace New_Scripts.Multiplayer.Messages
             if (s.LeftNode.HasValue) surfaces |= LeftNodeBit;
             if (s.RightNode.HasValue) surfaces |= RightNodeBit;
             if (s.InBubble) surfaces |= InBubbleBit;
+            bool scaled = !GhostBodyScale.IsNeutral(s.BodyScale);
+            if (scaled) surfaces |= BodyScaleBit;
             writer.Write(surfaces);
             if (s.Carrier.HasValue) WritePose(writer, s.Carrier.Value);
             if (s.LeftNode.HasValue) WritePose(writer, s.LeftNode.Value);
             if (s.RightNode.HasValue) WritePose(writer, s.RightNode.Value);
+            if (scaled)
+            {
+                writer.Write(GhostBodyScale.Pack(s.BodyScale.x));
+                writer.Write(GhostBodyScale.Pack(s.BodyScale.y));
+            }
         }
 
         private static void WritePose(BinaryWriter writer, SurfacePose pose)
@@ -292,6 +301,8 @@ namespace New_Scripts.Multiplayer.Messages
             if ((surfaces & CarrierBit) != 0) s.Carrier = ReadPose(reader);
             if ((surfaces & LeftNodeBit) != 0) s.LeftNode = ReadPose(reader);
             if ((surfaces & RightNodeBit) != 0) s.RightNode = ReadPose(reader);
+            if ((surfaces & BodyScaleBit) != 0)
+                s.BodyScale = new Vector2(GhostBodyScale.Unpack(reader.ReadByte()), GhostBodyScale.Unpack(reader.ReadByte()));
             return s;
         }
     }

@@ -153,5 +153,21 @@ namespace RockTheGame.Tests.SelfRace
             data[0] ^= 0xFF;
             Assert.IsNull(GhostRecordingCodec.Decode(data));
         }
+
+        [Test]
+        public void Codec_BodyScale_RoundTrips_AndSamplerBlends()
+        {
+            var squashed = At(0);
+            squashed.BodyScale = new Vector2(1.4f, 0.6f);
+
+            var decoded = GhostRecordingCodec.Decode(GhostRecordingCodec.Encode(Linear(squashed, At(1))));
+
+            Assert.AreEqual(1.4f, decoded.Frames[0].BodyScale.x, 0.005f);
+            Assert.AreEqual(0.6f, decoded.Frames[0].BodyScale.y, 0.005f);
+            Assert.AreEqual(Vector2.zero, decoded.Frames[1].BodyScale);
+            Assert.IsTrue(GhostRecordingSampler.TrySample(decoded, 0.05f, out var pose));
+            Assert.AreEqual(1.2f, pose.BodyScale.x, 0.005f);
+            Assert.AreEqual(0.8f, pose.BodyScale.y, 0.005f);
+        }
     }
 }

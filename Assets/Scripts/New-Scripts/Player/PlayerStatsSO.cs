@@ -90,6 +90,15 @@ namespace New_Scripts.Player
         public float LaunchPadSpeed = 36f;
         [Tooltip("Çapraz launch pad sonrası yatay girdinin yok sayıldığı süre (sn). Dikey pad'de uygulanmaz. Celeste Spring.SideBounce forceMoveX.")]
         public float LaunchPadLockout = CelesteReference.SpringForceTime;
+        [Header("Çömelme (KH6)")]
+        [Tooltip("Çömelik kutu boyu / ayakta kutu boyu; ayak sabit kalır. Celeste 6/11.")]
+        [Range(0.3f, 1f)] public float DuckHeightRatio = 0.55f;
+        [Tooltip("Yerde çömelikken yatay hızın sönme ivmesi (b/sn²). Celeste DuckFriction.")]
+        public float DuckFriction = U(CelesteReference.DuckFriction);
+        [Tooltip("Tavan kenarında kalkmak için yanlara bakılan en fazla mesafe (b). Celeste DuckCorrectCheck.")]
+        public float DuckCorrectCheck = U(CelesteReference.DuckCorrectCheck);
+        [Tooltip("Kalkılabilecek yöne kayma hızı (b/sn). Celeste DuckCorrectSlide.")]
+        public float DuckCorrectSlide = U(CelesteReference.DuckCorrectSlide);
 
         private static float U(float celestePixels) => CelesteReference.ToUnits(celestePixels, CelesteReference.DefaultScale);
 
@@ -133,6 +142,9 @@ namespace New_Scripts.Player
             ClimbHopX = Px(CelesteReference.ClimbHopX);
             ClimbHopY = Px(CelesteReference.ClimbHopY);
             ClimbHopForceTime = CelesteReference.ClimbHopForceTime;
+            DuckFriction = Px(CelesteReference.DuckFriction);
+            DuckCorrectCheck = Px(CelesteReference.DuckCorrectCheck);
+            DuckCorrectSlide = Px(CelesteReference.DuckCorrectSlide);
             SuperJumpH = Px(CelesteReference.SuperJumpH);
             SuperWallJumpSpeed = Px(CelesteReference.SuperWallJumpSpeed);
             SuperWallJumpH = Px(CelesteReference.SuperWallJumpH);
@@ -174,6 +186,7 @@ namespace New_Scripts.Player
         public float DashDistance = 5f;
         [Tooltip("Dash eyleminin başlangıcından bitişine kadar geçen süre (Saniye).")]
         public float DashDuration = 0.15f;
+        [Tooltip("Dash ekran sarsıntısının gücü (impulse hızı); yön donmadan sonra okunan dash yönü.")]
         public float DashImpactMultiplier = 2f;
         [Tooltip("Dash takas bloğu malzemesini yararken hız çarpanı. Süre aynı kalır, mesafe kısalır. 1 = direnç yok.")]
         [Range(0.1f, 1f)]

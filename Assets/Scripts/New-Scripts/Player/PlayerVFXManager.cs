@@ -136,7 +136,8 @@ namespace New_Scripts.Player
                 ghostDuration, 
                 ghostColor,
                 playerSpriteRenderer.flipX,
-                playerSpriteRenderer.flipY
+                playerSpriteRenderer.flipY,
+                playerSpriteRenderer.transform.lossyScale
             );
         }
     }

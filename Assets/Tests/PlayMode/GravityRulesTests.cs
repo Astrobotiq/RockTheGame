@@ -802,7 +802,7 @@ namespace RockTheGame.Tests.PlayMode
         {
             var visual = Player.GetComponentInChildren<PlayerGravityVisual>();
             Assert.IsNotNull(visual, "Player altında PlayerGravityVisual'lı görsel kök olmalı");
-            Assert.AreSame(visual.transform, Player.SpriteRenderer.transform.parent);
+            Assert.IsTrue(Player.SpriteRenderer.transform.IsChildOf(visual.transform), "gövde sprite'ı görsel kökle birlikte dönmeli");
 
             Player.SetGravitySign(-1);
             yield return new WaitForSeconds(Player.Stats.GravityFlipVisualDuration + 0.1f);

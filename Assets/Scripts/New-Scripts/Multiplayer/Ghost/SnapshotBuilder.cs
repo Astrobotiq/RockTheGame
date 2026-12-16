@@ -30,6 +30,8 @@ namespace New_Scripts.Multiplayer.Ghost
         public bool GravityFlipped;
         public bool DashExhausted;
         public bool SlingshotExhausted;
+        /// <summary>Gövde ölçeği (esneme ve çömelik duruş, KH8); <see cref="GhostBodyScale"/>.</summary>
+        public Vector2 BodyScale;
     }
 
     /// <summary>
@@ -90,6 +92,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 GravityFlipped = input.GravityFlipped,
                 DashExhausted = input.DashExhausted,
                 SlingshotExhausted = input.SlingshotExhausted,
+                BodyScale = input.BodyScale,
                 LeftAnchor = input.LeftAnchor,
                 RightAnchor = input.RightAnchor,
                 Carrier = input.Carrier,

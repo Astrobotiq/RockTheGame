@@ -20,10 +20,11 @@ namespace New_Scripts.Player
             initialColor = ghostRenderer.color;
         }
 
-        public void Initialize(Sprite playerSprite, Vector3 position, Quaternion rotation, float duration, Color color, bool flipX, bool flipY = false)
+        public void Initialize(Sprite playerSprite, Vector3 position, Quaternion rotation, float duration, Color color, bool flipX, bool flipY, Vector3 scale)
         {
             transform.position = position;
             transform.rotation = rotation;
+            transform.localScale = scale; // esneyen gövdenin kopyası da aynı biçimde
             
             ghostRenderer.sprite = playerSprite;
             ghostRenderer.flipX = flipX;

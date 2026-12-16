@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-14 (TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -94,6 +94,8 @@ Fabrikaların parametreleri `AirEntryTests`'te, kural testleri `AirEntryRulesTes
 - **Bitiş** (saf `DashState.EndVelocity`, `DashEndVelocityTests`): yatay ve yukarı dash'ler `EndDashSpeed` (22.9) ile biter, yukarı bileşen `EndDashUpMult` (0.75) katı; aşağı ve çapraz aşağı dash'ler hızını korur. Malzeme içinde biten dash yavaş çıkar (× `DashMaterialSpeedMultiplier`, SB7). Bitince `AirEntry.Fall`; yerde bitse bile sonraki adımda iner.
 - **Buffer** (D7): hak ya da durum uygun değilken basılan dash `DashBufferTime` (0.08 sn) saklanır ve uygun olunca atılır. Fizik adımında azalır, hit-stop'ta azalmaz.
 
+Geri bildirim: yön kesinleşince (donmadan sonraki ilk adım) dash yönünde bir ekran sarsıntısı, güç `DashImpactMultiplier` (asset 0.5; KH3). Hak geri gelince gövde 0.12 sn beyaza parlar (`PlayerColorController.FlashRefill`, miktar 0.8; KH4); hak zaten varken ve respawn'da parlamaz, ses ve titreşim yok.
+
 ### Dash teknikleri (HY)
 
 Her dash adımında bitiş kontrolünden önce sırayla `TryHyper` → `TrySuper` → `TryWallbounce` denenir. Hepsi zıplama buffer'ının dolu olmasını ister. Saf yön kuralları `DashState`'te (`HyperDashMathTests`).
@@ -119,6 +121,36 @@ Havada hız duvara doğruyken duvara çarpılırsa yatay hız sıfırlanır, ça
 Celeste'ten farklar: Celeste 4 px (0.5 birim) kullanır, burada gamepad'de fazla kaygan geldiği için 0.25. Celeste'in aşağı dash'te yere değince yaptığı yan kaydırma yok. Tırmanmada tavan düzeltmesi yok.
 
 **Cast kısaltması kuralı:** hareket cast'lerinin kısaltması (`castShrinkOffset`, 0.01) `2 × skinWidth`'ten (0.04) küçük olmalı. Büyük olursa tam boydaki 1 karelik boşluk "açık" görünür, köşe düzeltmesi oyuncuyu içine hizalar ve `Outlines` zeminde gömülü kalır. Sensörler ayrı değer kullanır (`boxShrinkOffset`, 0.05). Test: `NotchRulesTests`.
+
+## Gövde esnemesi (KH1)
+
+Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçeklenir, altında `Animation` (gövde sprite'ı ve kontur) ile `Eyes` durur. Kollar, ipler, eller, toz ve çarpışma kutusu esnemez. Ölçek bir kerede ayarlanır, her karede iki eksen ayrı ayrı 1'e döner (`SquashMath.Step`, 1.75/sn); hit-stop'ta donar, respawn sıfırlar. Değerler `Player/SO/PlayerSquashSettings.asset`'te (en, boy):
+
+| An | Ölçek | Tetik |
+|---|---|---|
+| Zıplama, coyote, duvar/tırmanma zıplaması, super/hyper, wallbounce | 0.6, 1.4 | `AirEntry.Kind`; coyote `HandleCoyoteJump` |
+| Launch pad dikey / yana | 0.5, 1.5 / 1.5, 0.5 | hızın baskın ekseni |
+| Kanca bırakışı (salınım, spiral, sapan) yukarı / yana | 0.6, 1.4 / 1.4, 0.6 | hız ≥ MaxRun; aşağı ağırlıklıysa yok (Celeste'te yok) |
+| Yere iniş | `Lerp(1, (1.6, 0.4), düşüş / FastMaxFall)` | `NormalState.OnLand` |
+| Hızlı düşüş | (MaxFall+FastMaxFall)/2'den FastMaxFall'a `1 → (0.5, 1.5)` | `NormalState.ApplyCustomGravity` |
+
+Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda geçişi esnemez.
+
+## Çömelme (KH6)
+
+Yerde stick aşağıda (`MoveXThreshold`, 0.3) → `PlayerController.Duck()`: `BoxCollider2D` boyu `DuckHeightRatio` katı, offset ayak sabit kalacak şekilde kayar (yerçekimi işaretine göre). Gövde konumu, kanca ve nişan noktası yerinde kalır. Kalkma `TryUnduck()`: ayakta kutu `KinematicPhysicsHandler.OverlapsSolid` ile sınanır (tek yönlü platform sayılmaz).
+
+- Yerde: koşu yerine `DuckFriction` ile söner; durmuş ve sıkışmışsa `DuckCorrectCheck` içinde açık tarafa `DuckCorrectSlide` ile kayar.
+- Yerden zıplama aşağı basılıysa çömelik kalır (küçük kutuyla yükselir), düşerken kalkar. Zıplama hızı değişmez; çömelik super ayrı bir teknik değildir (hyper dash yönünden belirlenir, `DashState`).
+- Diğer havaya girişlerde ve `NormalState` dışındaki durumlarda (dash, kanca, tırmanma, geçiş) yer varsa kalkılır; yer yoksa küçük kutu korunur.
+- Çömelikken duvara tutunulmaz. Çapraz aşağı dash karakteri çömeltmez; demo dash yok (KH9, Someday).
+- Görsel: taban ölçek `DuckPose` (1.15, 0.6), girişte 1.4, 0.6, kalkışta 0.8, 1.2 (`PlayerSquashSettings`). Çömelme animasyonu gelince `DuckPose` 1, 1 yapılır.
+
+| Alan | Değer | Celeste |
+|---|---|---|
+| `DuckHeightRatio` | 0.55 | 6/11 |
+| `DuckFriction` | 71.4 | 500 px/sn² |
+| `DuckCorrectCheck` / `DuckCorrectSlide` | 0.57 / 7.14 | 4 / 50 px |
 
 ## Game feel bağlantıları
 

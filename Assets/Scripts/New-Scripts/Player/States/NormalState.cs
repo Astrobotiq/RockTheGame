@@ -1,4 +1,5 @@
 using New_Scripts.Platform;
+using New_Scripts.Player.Visual;
 using UnityEngine;
 
 namespace New_Scripts.Player.States
@@ -66,6 +67,10 @@ namespace New_Scripts.Player.States
         // Zıplama tutması (H1): JumpHoldTime boyunca yukarı hız sabit; ShortHopEnabled açıkken yalnızca tuş basılıyken.
         private float _varJumpTimer;
         private float _varJumpSpeed;
+        // Gövde esnemesi için son havaya giriş; EnterState bir kez tüketir.
+        private AirEntryKind? _pendingSquash;
+        // Tavan kenarından çıkmak için bu adımda verilen yana kayma (Celeste DuckCorrectSlide) sürüyor.
+        private bool _duckSliding;
 
         /// <summary>Yerde başlar: girişte iniş yan etkileri (<see cref="OnLand"/>) çalışır.</summary>
         public NormalState(PlayerController context)
@@ -90,7 +95,22 @@ namespace New_Scripts.Player.States
             _context.GravityChanged -= OnGravityChanged;
             _context.GravityChanged += OnGravityChanged;
             if (IsOnGround) OnLand();
-            else ApplyAirVelocity();
+            else
+            {
+                ApplyAirVelocity();
+                ApplyEntrySquash();
+            }
+        }
+
+        private void ApplyEntrySquash()
+        {
+            if (_pendingSquash is not { } kind) return;
+            _pendingSquash = null;
+            // Yalnızca yerden zıplama çömelik kalabilir (Celeste); diğer girişlerde yer varsa kalkılır.
+            if (kind != AirEntryKind.Jump) _context.TryUnduck();
+            var squash = _context.Squash;
+            if (squash != null && squash.Settings.TryGetEntryScale(kind, _context.Velocity, _context.GravitySign, out Vector2 scale))
+                squash.Squash(scale);
         }
 
         public void UpdateState()
@@ -138,8 +158,12 @@ namespace New_Scripts.Player.States
 
         /// <summary>Yere iniş: hızın y'si sıfırlanır, kancalar bırakılır, kaynaklar yenilenir, iniş sesi/tozu/titreşimi.
         /// Sıra D2/W2/L2 kurallarına bağlı; değiştirme.</summary>
-        private void OnLand()
+        private void OnLand(float fallSpeed = 0f)
         {
+            var squash = _context.Squash;
+            if (squash != null && fallSpeed > 0f)
+                squash.Squash(SquashMath.LandingScale(fallSpeed, _stats.FastMaxFall, squash.Settings.Land));
+
             SetWallSlide(0);
             IsOnGround = true;
             IsSlingshotFlight = false;
@@ -195,6 +219,7 @@ namespace New_Scripts.Player.States
             _wallSpeedRetention = default;
             _airBrakeHoldTimer = entry.AirBrakeHoldTime;
             _autoJump = entry.AutoJump;
+            _pendingSquash = entry.Kind;
             _varJumpTimer = 0f;
             _varJumpSpeed = 0f;
 
@@ -224,11 +249,45 @@ namespace New_Scripts.Player.States
         {
             UpdateTether();
             _context.RefillDashOnGround();
+            UpdateDuck();
             // K1–K3: dijital koşu, hedefe ivmeyle; yere inişte gelen hız kesilmez, buradan söner (K4).
             int moveX = IsEditorArmPosing ? 0 : RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold);
-            float velocityX = RunMath.Step(_context.Velocity.x, moveX, _stats.MaxRun, _stats.RunAccel, _stats.RunReduce,
-                1f, Time.fixedDeltaTime);
+            float velocityX = _context.IsDucking
+                ? DuckedVelocityX()
+                : RunMath.Step(_context.Velocity.x, moveX, _stats.MaxRun, _stats.RunAccel, _stats.RunReduce,
+                    1f, Time.fixedDeltaTime);
             _context.Velocity = new Vector2(velocityX, _context.Velocity.y);
+        }
+
+        private bool HoldsDown => RunMath.MoveX(Up(_context.Input.LeftStick.y), _stats.MoveXThreshold) == -1;
+
+        /// <summary>KH6 (Celeste): yerde stick aşağıdayken çömelir, bırakınca yer varsa kalkar.</summary>
+        private void UpdateDuck()
+        {
+            if (!HoldsDown) _context.TryUnduck(stretch: true);
+            else if (!IsEditorArmPosing) _context.Duck();
+        }
+
+        /// <summary>Çömelikken yürünmez, kayarak durulur. Durmuşken tavan kenarında sıkışıldıysa açık tarafa kayılır.</summary>
+        private float DuckedVelocityX()
+        {
+            float velocityX = _duckSliding ? 0f : _context.Velocity.x;
+            _duckSliding = false;
+            velocityX = Mathf.MoveTowards(velocityX, 0f, _stats.DuckFriction * Time.fixedDeltaTime);
+            if (velocityX != 0f || HoldsDown) return velocityX;
+
+            const int steps = CornerCorrectionMath.Steps;
+            Vector2 position = _context.PlayerRigidbody.position;
+            for (int i = steps; i > 0; i--)
+            {
+                Vector2 offset = new Vector2(_stats.DuckCorrectCheck * i / steps, 0f);
+                int side = _context.CanStandAt(position + offset) ? 1 : _context.CanStandAt(position - offset) ? -1 : 0;
+                if (side == 0) continue;
+                _duckSliding = true;
+                return side * _stats.DuckCorrectSlide;
+            }
+
+            return 0f;
         }
 
         private void HandleGroundArmRouting()
@@ -310,6 +369,8 @@ namespace New_Scripts.Player.States
             {
                 _context.ConsumeJumpBuffer();
                 _context.PlayJumpFeedback();
+                // Aşağı bırakıldıysa zıplamadan önce kalkılır; basılıysa (ya da yer yoksa) çömelik zıplanır.
+                UpdateDuck();
 
                 float jumpX = JumpMath.HBoost(_context.Velocity.x, RunMath.MoveX(_context.Input.LeftStick.x, _stats.MoveXThreshold), _stats.JumpHBoost);
                 Vector2 jumpVelocityVector = new Vector2(jumpX, _stats.JumpSpeed * _context.GravitySign);
@@ -346,7 +407,8 @@ namespace New_Scripts.Player.States
         /// <summary>W10: iki bumper'dan herhangi biri; önce baktığı yöndeki duvar, yoksa diğeri. Dayanıklılık bittiyse 0.</summary>
         private int GrabDirection()
         {
-            if (!_context.CanWallClimb) return 0;
+            // Celeste: çömelikken duvara tutunulmaz.
+            if (!_context.CanWallClimb || _context.IsDucking) return 0;
             bool held = _context.Input.IsLeftBumperHeld || _context.Input.IsRightBumperHeld;
             int facing = _context.FacingDirection.x < 0f ? -1 : 1;
             return ClimbMath.GrabDirection(held, facing, _context.CanGrabWall);
@@ -368,11 +430,13 @@ namespace New_Scripts.Player.States
         {
             if (UpdateTether()) return;
             DecrementTimers();
+            // Celeste "falling unducking".
+            if (Up(_currentVelocity.y) < 0f) _context.TryUnduck();
 
             if (_context.IsGrounded && Up(_currentVelocity.y) <= 0.01f)
             {
                 // Hyper dahil inişte yatay hız korunur ve yerde söner (K4, HY7).
-                OnLand();
+                OnLand(-Up(_currentVelocity.y));
                 return;
             }
 
@@ -410,7 +474,8 @@ namespace New_Scripts.Player.States
             float distance = _stats.WallJumpCheckDistance;
             int wallDirection = _context.IsWallWithin(1, distance) ? 1
                 : _context.IsWallWithin(-1, distance) ? -1 : 0;
-            if (wallDirection == 0) return false;
+            // Celeste: duvar zıplaması ayakta yapılır.
+            if (wallDirection == 0 || !_context.TryUnduck()) return false;
 
             PerformWallJump(_context, wallDirection);
             return true;
@@ -546,6 +611,7 @@ namespace New_Scripts.Player.States
                 _currentVelocity = jumpVelocityVector;
                 _tetherReelIn = false;
                 BeginJumpHold();
+                if (_context.Squash != null) _context.Squash.Squash(_context.Squash.Settings.Jump);
             }
         }
 
@@ -596,6 +662,13 @@ namespace New_Scripts.Player.States
             }
 
             _currentVelocity.y = up * _context.GravitySign;
+
+            // Hızlı düşüşte gövde uzar (Celeste spriteLerp).
+            if (stickTowardGravity && _context.Squash != null)
+            {
+                float amount = SquashMath.FastFallAmount(-up, _stats.MaxFall, _stats.FastMaxFall);
+                if (amount > 0f) _context.Squash.Squash(Vector2.Lerp(Vector2.one, _context.Squash.Settings.FastFall, amount));
+            }
         }
 
         private void ApplyAirMovement()

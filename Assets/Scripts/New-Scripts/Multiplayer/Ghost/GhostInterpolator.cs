@@ -27,6 +27,8 @@ namespace New_Scripts.Multiplayer.Ghost
         public bool DashExhausted;
         /// <summary>Sapan hakkı bitti: eller "hak yok" renginde.</summary>
         public bool SlingshotExhausted;
+        /// <summary>Gövde ölçeği (esneme ve çömelik duruş, KH8); <see cref="GhostBodyScale"/>.</summary>
+        public Vector2 BodyScale;
         public Vector2? LeftAnchor;
         public Vector2? RightAnchor;
         /// <summary>Rakibin üstünde durduğu hareketli yüzey, rakibin dünyasındaki pozuyla (MPG3 konturu).</summary>
@@ -128,6 +130,7 @@ namespace New_Scripts.Multiplayer.Ghost
             pose.InBubble = newer.InBubble; // balon başlangıcı/patlaması anlıktır, ara değeri yok
             pose.Speed = Mathf.Lerp(older.Speed, newer.Speed, t);
             pose.VerticalVelocity = Mathf.Lerp(older.VerticalVelocity, newer.VerticalVelocity, t);
+            pose.BodyScale = Vector2.Lerp(GhostBodyScale.Resolve(older.BodyScale), GhostBodyScale.Resolve(newer.BodyScale), t);
             pose.LeftAnchor = BlendAnchor(older.LeftAnchor, newer.LeftAnchor, t);
             pose.RightAnchor = BlendAnchor(older.RightAnchor, newer.RightAnchor, t);
             pose.Carrier = BlendSurface(older.Carrier, newer.Carrier, t);
@@ -170,6 +173,7 @@ namespace New_Scripts.Multiplayer.Ghost
             GravityFlipped = s.GravityFlipped,
             DashExhausted = s.DashExhausted,
             SlingshotExhausted = s.SlingshotExhausted,
+            BodyScale = GhostBodyScale.Resolve(s.BodyScale),
             LeftAnchor = s.LeftAnchor,
             RightAnchor = s.RightAnchor,
             Carrier = s.Carrier,

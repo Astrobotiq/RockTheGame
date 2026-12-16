@@ -54,6 +54,11 @@ namespace New_Scripts.Player
         public const float ClimbHopY = 120f;
         public const float ClimbHopForceTime = 0.2f;
 
+        // Çömelme
+        public const float DuckFriction = 500f;
+        public const float DuckCorrectCheck = 4f;
+        public const float DuckCorrectSlide = 50f;
+
         // İleri teknikler
         public const float SuperJumpH = 260f;
         public const float SuperWallJumpSpeed = 160f;

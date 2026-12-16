@@ -40,14 +40,16 @@ namespace New_Scripts.Player.Visual
             _threshold = threshold;
         }
 
-        /// <summary>Durur ve gövdeyi normale döndürür (zaten durmuş olsa da; ölüm/respawn sonrası temizlik).</summary>
+        /// <summary>Durur; uyarı yanıyorsa gövdeyi normale döndürür. Yanmıyorsa flash kanalına dokunmaz: her stamina
+        /// dolumunda çağrılır ve başkasının parlamasını (dash hakkı dönüşü) söndürmemeli.</summary>
         public void Stop()
         {
             _state.Stop();
+            bool wasFlashing = _flashing;
             _flashing = false;
             // Eski değer kalırsa yeniden tutunurken ilk kare (ConsumeWallStamina gelmeden) bayat süreyle flash çıkar.
             _remaining = 0f;
-            if (_colors != null) _colors.SetFlash(0f, _red);
+            if (wasFlashing && _colors != null) _colors.SetFlash(0f, _red);
         }
 
         private void Awake()

@@ -17,11 +17,6 @@ namespace New_Scripts.Player.Visual
         [SerializeField] private Color armExhaustedColor = new Color32(0x23, 0x7C, 0x9A, 0xFF);
         [SerializeField] private float transitionDuration = 0.15f;
 
-        [Header("Yenilenme parlaması")]
-        [Tooltip("Dash ya da slingshot hakkı geri gelince gövde bu oranda beyaza çekilip söner (0 = parlama yok).")]
-        [SerializeField, Range(0f, 1f)] private float refillFlashAmount = 0.6f;
-        [SerializeField] private float refillFlashSeconds = 0.1f;
-
         [Header("Palette Swap (3-Color Crown, dash)")]
         [SerializeField] private Color crownTargetColor1 = new Color(1f, 0.92f, 0.016f); // Default yellow 1
         [SerializeField] private Color crownReplaceColor1 = new Color32(0x3A, 0x4F, 0xE0, 0xFF); // koyu çivit, açık ton
@@ -193,12 +188,6 @@ namespace New_Scripts.Player.Visual
                 capeTween = bodyMaterial.DOFloat(0f, CapeBlendId, transitionDuration).SetUpdate(true);
             }
             TweenArms(0f);
-        }
-
-        /// <summary>Hak geri geldi: kısa beyaz parlama. Yalnız hak gerçekten bitmişken çağrılır, boşuna yanıp sönmez.</summary>
-        private void FlashRefill()
-        {
-            if (refillFlashAmount > 0f) FlashOnce(Color.white, refillFlashAmount, refillFlashSeconds);
         }
 
         private void TweenArms(float target)

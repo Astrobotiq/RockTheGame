@@ -57,7 +57,8 @@ namespace New_Scripts.Platform
             }
             
             _initialRotation = transform.eulerAngles.z;
-            _isInitialized = true;
+            // Edit modda (zaman önizlemesi) önbelleğe yazılmaz: platform sahnede taşınınca merkez bayatlamasın.
+            _isInitialized = Application.isPlaying;
         }
 
         public override bool TryGetPathBounds(out Rect worldBounds)

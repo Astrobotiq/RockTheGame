@@ -56,6 +56,13 @@ namespace New_Scripts.Platform
         private static FlashLimiter _limiter;
         private static int _limiterMax;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _limiter = null;
+            _limiterMax = 0;
+        }
+
         private SpriteRenderer _renderer;
         private LiquidLightPad _bodyVisual;
         private Vector2 _restBody;

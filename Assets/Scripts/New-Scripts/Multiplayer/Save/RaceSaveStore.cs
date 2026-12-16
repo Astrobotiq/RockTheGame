@@ -19,6 +19,9 @@ namespace New_Scripts.Multiplayer.Save
         /// </summary>
         public static bool Enabled { get; set; } = false;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Enabled = false;
+
         public string Path { get; }
 
         private readonly bool _isDefaultPath;

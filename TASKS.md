@@ -10,27 +10,65 @@
 
 - [ ] **CM19: Arkadaş testi (main ve branch)** #test - aynı arkadaş, aynı odalar: ölüm, süre, 1–10 kontrol keyfi, "ben yapmadım" anları; sonuç `feel-notlari.md`; arkadaşın müsaitliğine göre kayabilir — **build'ler (2026-12-10):** branch `Builds/Branch-celeste-movement/` hazır (KY0 hızlı sallanma ve KA2 kanca uçuşu dahil); main `Builds/Main/` hazır (worktree `../RockTheGame-main`, `f8fac76`)
 
+### Tek karelik boşlukta sıkışma (docs/tek-kare-bosluk-plani.md)
+
+- [ ] **TB1: Girinti ve baca PlayMode testi (önce kırmızı)** #code - Outlines composite ile 4 senaryo; kırmızı olmazsa dur ve rapor et
+- [ ] **TB2: Hareket cast kısaltmasını skin'in altına çek** #code - yeni castShrinkOffset 0.01, sensörler boxShrinkOffset'te kalır; tam PlayMode suite
+- [ ] **TB3: Girinti ve duvar kenarı gamepad testi** #test - girintiye giriş, kenarda takılma, köşe kayması, tırmanma
+
+### Yerçekimi sınırında titreme ve dönme (docs/yercekimi-sinir-titreme-plani.md; yakınsak sınır sönmeyen salınım + her yön değişimi tam takla; G10b değişmez)
+
+- [ ] **GT1: Takla sönümleme (görsel)** #code - `PlayerGravityVisual` yeni yön ~0.06 sn sabit kalmadan takla başlatmaz; saf yardımcı + EditMode testi, süre `PlayerStatsSO`'da; fizik aynı
+- [ ] **GT2: Sınırda takla gözle ve gamepad testi** #test - test odası A bölümü, küçük ve büyük genlik: gövde dönmüyor mu, büyük geçişte takla okunuyor mu
+- [ ] **GT3: Dünya-sabit tek yönlü platform** #code - işaret bileşeni, `KinematicPhysicsHandler` hareket cast'i + yer sensörü dünya aşağısıyla; G16 PlayMode testi (onaylı), `gravity.md`
+- [ ] **GT4: Dünya-sabit platform gamepad testi** #test - test odasına yakınsak sınır + platform (H bölümü): Up'tan fırlama, üstüne iniş, hızlanma hissi
+- [ ] **GT5: Yakınsak sınır denetimi** #code - oda denetiminde Up bölgesinin üst kenarı zeminsiz alana açılıyorsa uyarı; node'la çevrilen bölgede iki yön
+- [ ] **GT6: Denetim çıktısı kontrolü** #test - test odasında platformlu ve platformsuz sınırla uyarı doğru mu
+
 ### Ulaşım yolları: seviye tasarımı için ölçülmüş zıplama/dash izleri (docs/ulasim-yollari-plani.md; gerçek koddan otomatik ölçüm, formül değil)
 
 - [ ] **RP5: Ulaşım yolları doğruluk ve işe yarama testi** #test - bir odaya prob koy, aynı hareketleri gamepad ile yap: iz oyuncuyla örtüşüyor mu (kısa zıplama, tepede dash), etiketler arka planda okunuyor mu, eksik hareket var mı
 - [ ] **RP6: Ulaşım yolları belgesi ve yeniden ölçme menüsü** #code - `docs/systems/reach-paths.md` + asset'ten üretilmiş ölçü tablosu, README/movement-core/wall-movement linkleri; `Rock/Ulaşım yollarını yeniden ölç` menüsü (`TestRunnerApi`)
 
+### Launch pad: tek Celeste yay ölçeği (docs/systems/platforms.md)
+
+- [ ] **LP1: PlayMode kuralları ve H2 testi çalıştırma** #code - kod, EditMode testleri (AirEntryTests 8/8) ve `H2_LaunchPad_HoldsLikeSpring_WithoutJumpButton` yazıldı; PlayMode H2/D2/L2/W2 henüz çalıştırılmadı
+- [ ] **LP2: Odalardaki pad'leri tek ölçeğe getir** #code - 9 pad'in eski `launchSpeed` (40–70) override'ları düşer, hepsi ~26.4 b/sn ve ~8 birim tepe; her odada platform konumları kontrol edilir
+- [ ] **LP3: Launch pad gamepad testi** #test - dikey pad (tepe yüksekliği, yeter mi?), çapraz pad (0.3 sn yatay kilit), zincirleme pad; sayılar: `LaunchPadSpeed` 26.4, `JumpHoldTime` 0.2, `LaunchPadLockout` 0.3
 
 ### Oda sistemi: sonraki adımlar (docs/oda-gecis-sonraki-plan.md)
 
-- [ ] **OS1: "Yeni oda oluştur" düğmesi** #code - komşunun yanına Room + sınır + Tilemap + checkpoint + sıradaki boş roomId; yer hesabı EditMode testli
 - [ ] **OS2: Yeni oda düğmesi denemesi** #test - oluşturulan oda denetimden uyarısız geçer, komşusuna yürünür
-- [ ] **OS3: Ek alanlı oda ve işaret temizlikleri** #code - halo kırpma ve kamera bölgesi gizmo'su dikdörtgen listesine; RoomExitMarker OnValidate
 - [ ] **OS4: Temizliklerin gözle kontrolü** #test - L odasında (108) halo kırpma, inspector'da mod değişince kutu güncelleniyor
-- [ ] **OS5: roomId yardımı** #code - "sıradaki boş kimlik" düğmesi, denetime kimlik ≤ 0 ve kopuk ana yol kontrolleri; EditMode testli
 - [ ] **OS6: roomId denetimi kontrolü** #test - NewScene denetim çıktısı gözden geçirilir
+
+### Oda kurma araçları: odayı 3–4 saatten 1–2 saate (docs/oda-kurma-araclari-plani.md; sayfa https://claude.ai/artifact/XgFXuYEyDKqeEqaQAD1FgN; zemin boyamaya dokunmaz; ilk dalga OA1, OA3, OA5)
+
+- [ ] **OA1: İmleçten / seçili checkpoint'ten oyna** #code - Scene sağ tık + Shift+P, `LevelBootstrapper` konum anahtarı, ölünce aynı noktaya dönüş; `RoomGraph.FindContaining` EditMode testli; `docs/systems/level-tools.md` açılır
+- [ ] **OA2: İmleçten oyna testi** #test - odanın ortasından/sonundan başlat, ölünce aynı yere dönüyor mu, kamera doğru oturuyor mu, oda dışında uyarı
+- [ ] **OA3: Kanca menzili dairesi** #code - seçili node'larda menzil (`NodeDetector.DetectionRadius`), overlay'de tüm node'lar + kesişen çiftler; `NodeRangeMath` testli
+- [ ] **OA4: Menzil dairesi gözle testi** #test - daire oyundaki yakalama mesafesiyle örtüşüyor mu, arka planda okunuyor mu, node aralığını oynamadan seçebiliyor musun
+- [ ] **OA5: Mekanik paleti** #code - `Oda araçları/Mekanik paleti`, `Prefab/New` klasör grupları, odanın `DynamicContent`'ine yerleştirme, son kullanılanlar; katalog testli
+- [ ] **OA6: Mekanik paleti testi** #test - bir odayı paletle kur: doğru odaya/ebeveyne düşüyor mu, arama ve son kullanılanlar işe yarıyor mu, eksik prefab var mı
+- [ ] **OA7: Mekanik damgaları** #code - seçimi `LevelDesign/Stamps` prefab'ı olarak kaydet, palette bas, dış kabuk açılır; OA5'e bağlı
+- [ ] **OA8: Damga testi** #test - sık kurduğun bir kalıbı damgala ve iki odaya bas; referans uyarıları anlaşılır mı
+- [ ] **OA9: Ölüm ve rota izi** #code - editör tarafı kayıt, son 5 deneme yolu + ölüm noktaları sahnede, overlay göster/temizle; tampon testli
+- [ ] **OA10: Rota izi testi** #test - birkaç deneme sonrası iz okunuyor mu, zor noktayı gösteriyor mu
+- [ ] **OA11: Gamepad ile checkpoint ışınlama** #code - yalnız Editör: Select+D-pad sağ/sol checkpoint, Select+D-pad aşağı anında sıfırlama; önce Select çakışma kontrolü; tam PlayMode paketi
+- [ ] **OA12: Checkpoint ışınlama gamepad testi** #test - kombinasyon rahat mı, yanlışlıkla tetikleniyor mu, oda geçişi ve respawn bozulmuyor mu
+- [ ] **OA13: Oda denetimine yeni kontroller** #code - anahtar/kapı boş, kopuk `OnRoomEntered`, `DynamicContent` dışı hareketli, tehlikede checkpoint, oda dışı node; her kural yakalar/yanlış alarm testli
+- [ ] **OA14: Yeni denetim çıktısı kontrolü** #test - NewScene'deki yeni uyarılar gerçek mi, yanlış alarm var mı
+- [ ] **OA15: Oda kurulum listesi** #code - `Oda araçları/Oda kurulumu` penceresi: kimlik, başlık, checkpoint, bayrak zeminde mi, kamera, çıkış işaretleri, denetim uyarıları; güvenli "Düzelt"ler
+- [ ] **OA16: Kurulum listesi testi** #test - yeni bir odayı listeyle bitir; eksik kalan adım var mı
+- [ ] **OA17: Play'e hızlı giriş** #code - statik alan/olay envanteri + sıfırlayıcılar, domain reload kapalı (menüyle aç/kapa), DOTween/UniTask kontrolü; tam EditMode + PlayMode, giriş süresi önce/sonra
+- [ ] **OA18: Hızlı Play testi** #test - art arda birkaç Play: garip davranış, eski durum, konsol hatası var mı; süre farkı hissediliyor mu
+- [ ] **OA19: Zaman kaydırıcı** #code - saat önizlemesinin saatiyle her `PlatformController` için hayalet + yol; `PlatformController.EvaluatePosition` tek zaman eşlemesi, testli; tam PlayMode paketi
+- [ ] **OA20: Zaman kaydırıcı testi** #test - önizlemedeki konum oyundakiyle aynı mı, tehlike zamanlamasını Play'siz ayarlayabiliyor musun
+- [ ] **OA21: Play'deki değişikliği sakla** #code - izin listeli bileşenler, Play'den çıkınca Undo ile uygula, kaydetmez; oda prefab'ında override kalır
+- [ ] **OA22: Play değişikliği saklama testi** #test - Play'de bir platformu ayarla, tut, çık: değer doğru objeye geldi mi, beklenmedik değişiklik var mı
 
 ### Peri ve kavanoz: C2 "Ters Mercek" (docs/peri-kavanoz-mercek-plani.md, mockup `ui-research/fairy-jar/v3-yonler.html`; J2 + P5 görünümünün yerini alır, yalnızca görünüm)
 
-- [ ] **MK1: Arka planın açık/koyu bilgisi** #code - `LevelBackdropStyle` + `_BackdropDark`, 3 EditMode testi; `NewScene`'e bileşen eklemeden önce sor
-- [ ] **MK2: Mercek kavanoz** #code - `FairyJarGlass` shader'ı, `_LensOrigin`, kırmızı kapak, prefab ölçüleri; collider ve zincir değişmez
-- [ ] **MK3: Kelebek peri** #code - `FairyBody` shader'ı, cam içi/serbest renk takımı, ışık dörtgenleri kapatılır; `Fairy` ve `FairyJar` prefab'ları
-- [ ] **MK4: Mercek kavanoz kontrolü ve belgeler** #code - oda 6 ve 16 çekimleri (Şekiller, Tarama, arka plan kapalı), Play Mode'da kırılma/sönük peri, belgeler, tam PlayMode paketi
 - [ ] **MK5: Mercek kavanoz gamepad ve okunabilirlik testi** #test - oyuncu kavanozu ve periyi anlıyor mu, mercek fark ediliyor mu, kanattan geçen dash'in kırmaması rahatsız ediyor mu; `feel-notlari.md`
 
 ### Klip çekme düzeni (docs/superpowers/plans/2026-12-06-klip-cekme.md; tasarım specs/2026-12-06-klip-cekme-design.md; kaydı OBS yapar, Unity Select+Y/B ile tetikler + 9:16 dikey kamera, yalnız Editör)
@@ -79,38 +117,15 @@
 
 ### Hayalet görünüşü: C "Kâğıt kesik" (docs/hayalet-kagit-kesik-plani.md, mockup `ui-research/hayalet/yonler.html` → C; MP rakibi ve kayıt hayaleti; taç sarı kalır)
 
-- [ ] **HK1: Hayalet mürekkep shader'ı ve ayar SO'su** #code - `GhostInk` (renk = mürekkep, alfa korunur; gövdede taç hedef renkleri sarı, `_Blend` ile mürekkebe), `GhostVisualSettingsSO` (kayıt `#3a3746`, MP `#18a3c8`, kâğıt, taç); EditMode testleri
-- [ ] **HK2: Bütün hayalet renderer'ları mürekkebe geçer** #code - `GhostView` gövde, `GhostEyes` (beyaz kâğıt, bebek mürekkep), `GhostArms`, `GhostDashFx`, `GhostDust`; tint yerine rol (kayıt / MP); `SelfRaceRoom`, `MultiplayerSession`
-- [ ] **HK3: Kâğıt kenar: K2 maskesinin ikinci kullanımı** #code - `PlayerOutlineFeature` maske adı, sıralama ve gölge ayarlanabilir; `GhostOutline` layer'ıyla ikinci feature, halka gerçek oyuncunun altında; oyuncu K2'si aynı kalır; `systems/player-outline.md`
-- [ ] **HK4: Kâğıt kesik hayalet belgeleri ve oyun içi çekim** #code - `systems/multiplayer.md`, `hayalet-gorsel-esitlik-plani.md` notu, oda 25 çekimi `ui-research/hayalet/` (Play Mode öncesi sor)
 - [ ] **HK5: Kâğıt kesik hayalet gözle ve gamepad testi** #test - iki pencere MP + oda 24 → 25: kâğıt/kraft/diken yanında okunuyor mu, ikinci oyuncu gibi mi, kol ve gözde dikiş, taç sarı ↔ mürekkep, ters yerçekimi, kenar kalınlığı ve gölge; `feel-notlari.md`
 
 ### Yıldız toplanabilir: ananasın yerine holografik sticker yıldız (docs/yildiz-toplanabilir-plani.md, mockup `ui-research/toplanabilir/yildiz.html` → Y4; branch `feature/star-collectible`; amaç yok, yalnızca ek meydan okuma)
-- [ ] **YS1: Yıldız dilim matematiği ve testleri** #code - `StarSliceLayout` (n parça → vadilerden kesilen dilimler, n>5'te kollar ikiye) + `HoloShineMath`, EditMode testleri
-- [ ] **YS2: `StarSticker` shader'ı, malzeme ve ayar SO'su** #code - SDF yıldız + dilim maskesi, kâğıt kenar + mürekkep, gümüşi folyo, 3 parıltı tipi, `StarStickerSettingsSO`
-- [ ] **YS3: `StickerShine`: ekran hızıyla parıltı** #code - ekran hızı → `_Shine`/faz (MaterialPropertyBlock), boşta süzülme, `PlayBurst`
-- [ ] **YS4: Prefab'lar: ananas → yıldız** #code - `AssetDatabase.MoveAsset` ile yeniden adlandır, görseli değiştir, 13 odayı kontrol et; collider ≈ 1 birim kalır
-- [ ] **YS5: Parça yöneticisi: dilim atama ve yuvaya oturan birleşme** #code - `shards.Count`'a göre dilim, yörüngede dönüş, yuvaya uçup "şap", holo dalgası; kurallar aynı
-- [ ] **YS6: Toplama efekti ve titreşim** #code - `FairyFx` kalıbı, `StarVibrationSettingsSO`; hit-stop yok
-- [ ] **YS7: HUD ikonu** #art - sticker yıldız ikonu, `HudCounter.pineappleIcon`'a ata (sahne kaydından önce sor)
-- [ ] **YS8: Sesler** #art - parça notası (yükselen), birleşme "şap" + akor, toplama, geri uçuş; adaylar önce kullanıcıya
-- [ ] **YS9: Belgeler** #code - collectibles.md, GDD §6.2 ve §8.1 ananas → yıldız
 - [ ] **YS10: Yıldız görseli gözle ve gamepad testi** #test - Shapes ve Hatch'te okunurluk, parıltı tipi seçimi, oda 15/14/17/26 bulmacaları, boy ve collider
-- [ ] **YS12: Yıldız parçası v2: silüet + dolu parça (G0)** #code - parça tam yıldız boyunda, dilim dışı %55 kâğıt + kesik çizgi, hepsi hedef merkezine uçar; plan "Parça görünümü v2"
 - [ ] **YS11: Ses ve titreşim gamepad/kulak testi** #test - YS6 titreşimleri ve YS8 sesleri
 
 ### Assisted mod: stick'siz node nişanı (docs/otomatik-nisan-plani.md; normal / assisted, single ve multiplayer öncesi sorulur, options'tan değişir, ceza yok; menzil aynı 10, sağ stick eğikse sağ kol normal nişan)
-- [ ] **ON1: `AutoNodeTargeting` saf seçim mantığı** #code - en yakın node, hız yönüne küçük avantaj (`AutoAimVelocityBias`), histerezis (`AutoAimSwitchRatio`), hariç tutulan node; EditMode testleri
-- [ ] **ON2: `GameplaySettingsSO` + `NodeAimMode`** #code - Classic/Auto, `Changed` olayı, PlayerPrefs `Gameplay_NodeAimMode`, açılışta yüklenir (NewScene'den doğrudan başlasa da); EditMode testi
-- [ ] **ON3: Assisted atış: `PlayerController.AutoTarget`** #code - hedef FixedUpdate'te bir kez hesaplanır (görsel ve atış aynı değeri okur), `TryCastGrapple(arm, stick)`, sağ stick eğikse sağ kol normal nişan; `NormalState` (hava + yerde RT gevşek ip), `SwingingState` öbür kol (başka node → çift kanca, yoksa aynı node → sapan/L4), `CastArm`; normal mod bayt bayt aynı; PlayMode testleri
 - [ ] **ON4: Görsel yön mockup'ı** #art - hedef işareti (kilit halkası, L/R çentikleri) oda arka planı üstünde 2–3 seçenek + mod seçim ekranı (normal / assisted kartları, canlı gösterim); HTML
-- [ ] **ON5: Hedef işareti** #code - C "Damga" (ON4 seçimi 2026-12-12: dönen kobalt kesikli halka + LT/RT etiketleri); kilitlenme, yeni node'a kayma, nefes, sönme, tutununca ikinci hedef halkası, sağ stick eğikken sağ nişangâh; VFX katmanı, `ui-motion.md` listesi
-- [ ] **ON6: Kol ipucu ve kilit titreşimi** #code - boştaki kol hedefe hafifçe uzanır (`ArmVisualSettingsSO`), hedefe kilitlenince kısa hafif tık (`PlayerVibrationSettingsSO` yeni `RumbleProfile`); değerler başlangıç tahmini
-- [ ] **ON7: Mod seçim ekranı** #code - M1 "iki levha" (ON4 seçimi 2026-12-12); single player ve multiplayer'a basınca, sahne/lobi öncesi; iki eğik levha (klip yerinde yer tutucu, gerçek klip ON13), imleç son modda, A onay, B ana menü; `UiMenuMotion`/`UiSpring`; `MainMenuUI` bağlantısı
-- [ ] **ON13: Mod seçim klipleri: oyun içi kayıt** #code - ON5 ve ON6'dan sonra; Unity Recorder ile 3–4 sn döngü iki klip (normal: sağ stickle nişan + tutunma; assisted: Damga kilitlenir + tetikle tutunma), CRT açık, ortho ≥ 12; `VideoPlayer` → `RenderTexture` → levhadaki `RawImage`; Play Mode öncesi sor, girdiyi kimin vereceği o an kararlaştırılır
 - [ ] **ON8: Options: gameplay sekmesi** #code - aim: normal / assisted, çok oyunculu pause'da da options açık; Waiting On'daki Options ekranı task'larından sonra
-- [ ] **ON9: `SwingTutorial` assisted uyumu** #code - "nişan aldın" adımı `AutoTarget`la sayılır, ipucunda stick yok, yalnızca tetik
-- [ ] **ON10: Assisted mod belgeleri** #code - `grapple.md` (kontroller, hedef seçimi), `pause.md`, `ui-research/options-menu.md`, GDD §5.1 ve §12 madde 1, `bozulmamali-davranislar.md`
 - [ ] **ON11: Assisted oynanış gamepad testi** #test - stick'siz tutunma, hedef seçimi hissi, sağ stick geçersiz kılma, sapan/çift kanca, işaret okunurluğu, kol ipucu, titreşim; normal mod değişmedi mi
 - [ ] **ON12: Mod seçim ekranı ve options gamepad testi** #test - single ve multiplayer öncesi ekran, options'tan oyun içinde değiştirme, çok oyunculuda iki oyuncu farklı modla (arkadaşla), hareket ve okunurluk
 
@@ -215,6 +230,7 @@
 - [ ] **Alev tehlikesi / alevli kapı** #code - teleport blok barikatının asıl hedefi; yeni tehlike tasarımı, önce `hazards.md` (docs/teleport-platform-plani.md "Sonraya")
 - [ ] **Teleport bloklar: son sanat** #art - TP6 gamepad testinden sonra, halftone yönünde
 - [ ] **Teleport bloklar: yumuşak kenar çizimi** #code - TP6'da basamaklı kenar rahatsız ederse; `ApplyToView`'u marching squares mesh + `PolygonCollider2D` ile değiştir, kenar dash açısıyla düz; `SwapBlockGrid` ve testleri değişmez (docs/teleport-platform-plani.md "Sonraya")
+- [ ] **KH9: Demo dash** #code - çömelikken yatay dash, küçük kutu dash boyunca korunur (Celeste `DashBegin` köşe düzeltmesi); KH6'dan sonra (docs/karakter-hissi-plani.md §7)
 - [ ] **Basamak çıkma (≤ 0.13 birim)** #code - TP6'da çapraz tünelde yukarı yürüyememek rahatsız ederse; `KinematicPhysicsHandler`'da yürürken küçük basamağa otomatik çıkma, `PlayerStatsSO` tunable; 45°'ye kadar tünelde yürünür, dik basamak duvar kalır; bütün PlayMode testleri + gamepad his testi (docs/teleport-platform-plani.md "Sonraya")
 
 ### Peri ve cam kavanoz (docs/superpowers/specs/2026-11-29-fairy-jar-design.md + plans/2026-11-29-fairy-jar.md; sırayla)
@@ -222,6 +238,62 @@
 - [ ] **FJ6: Peri, kavanoz ve oda 6 gamepad testi** #test - zaman durmaları, nişan toleransı 20°, dash'in kavanozdan geçişi, hit-stop 0.05, yörünge, kavanoz düşüşü 40/30; `feel-notlari.md` (plan Task 9)
 
 ## Done
+
+### Karakter hissi: esneme, dash sarsıntısı, hak dönüşü, çömelme (docs/karakter-hissi-plani.md; branch `feature/karakter-hissi`; KH9 Someday'de)
+
+- [x] ~~**KH1: Gövde esnemesi (squash & stretch)** #code~~ (2026-12-13) - `Visual/Squash` + `PlayerSquashSettings`; kanca bırakışı dahil (`78762fa`)
+- [x] ~~**KH2: Esneme gamepad testi** #test~~ (2026-12-14) - esneme gamepad testi; kullanıcı Done'a çektirdi
+- [x] ~~**KH3: Dash ekran sarsıntısı** #code~~ (2026-12-13) - var olan sarsıntı yön okunduktan sonraya taşındı, güç 0.5 (`8807158`)
+- [x] ~~**KH4: Dash hakkı dönüşünde parlama** #code~~ (2026-12-13) - dash hakkı dönünce 0.12 sn beyaz parlama (`8807158`)
+- [x] ~~**KH5: Sarsıntı ve parlama gamepad testi** #test~~ (2026-12-14) - sarsıntı ve parlama gamepad testi; kullanıcı Done'a çektirdi
+- [x] ~~**KH6: Çömelme (görsel + küçük kutu)** #code~~ (2026-12-13) - küçük kutu + basık duruş; EditMode 1483/1483, PlayMode 348/348 (`62fb37c`)
+- [x] ~~**KH7: Çömelme gamepad testi** #test~~ (2026-12-14) - çömelme gamepad testi; kullanıcı Done'a çektirdi
+- [x] ~~**KH8: Hayalete esneme ve çömelme kaydı** #code~~ (2026-12-13) - hayalette gövde ölçeği; protokol 11, kayıt sürüm 3 (`d6a8792`)
+
+### Assisted mod: stick'siz node nişanı (docs/otomatik-nisan-plani.md; branch `feature/assisted-on`; ON8 ve testler Active'te)
+
+- [x] ~~**ON1: `AutoNodeTargeting` saf seçim mantığı** #code~~ (2026-12-12) - saf seçim, `AutoAimVelocityBias` 0.25, `AutoAimSwitchRatio` 0.8; EditMode testli (`2ce218b`)
+- [x] ~~**ON2: `GameplaySettingsSO` + `NodeAimMode`** #code~~ (2026-12-12) - `GameplaySettingsSO` + `NodeAimMode` (`f4f4b10`)
+- [x] ~~**ON3: Assisted atış: `PlayerController.AutoTarget`** #code~~ (2026-12-12) - `PlayerController.AutoTarget`; EditMode 1425/1425, PlayMode 330/330 (`bd0a2ab`)
+- [x] ~~**ON5: Hedef işareti** #code~~ (2026-12-12) - C "Damga", halka 1.9 birim, yay 340/22; yerde LT soluk (`f09d006`)
+- [x] ~~**ON6: Kol ipucu ve kilit titreşimi** #code~~ (2026-12-12) - kol ipucu payı 0.3, kilit titreşimi 0.04 sn / düşük motor 0.25 (`2445a30`)
+- [x] ~~**ON7: Mod seçim ekranı** #code~~ (2026-12-12) - M1 "iki levha", menü yayı 320/20, giriş kilidi 0.5 sn; Steam davetinde atlanır (`32a9158`)
+- [x] ~~**ON9: `SwingTutorial` assisted uyumu** #code~~ (2026-12-12) - swing tutorial assisted uyumu; kavanoz (dash) tutorial ipuçları uyarlanmadı (`76595a6`)
+- [x] ~~**ON13: Mod seçim klipleri: oyun içi kayıt** #code~~ (2026-12-12) - Unity Recorder ile iki klip, ortho 12; yakın kadraj denendi, geri alındı (`6de8914`)
+- [x] ~~**ON10: Assisted mod belgeleri** #code~~ (2026-12-12) - belgeler (`509ff93`)
+
+### Hayalet görünüşü: C "Kâğıt kesik" (docs/hayalet-kagit-kesik-plani.md; branch `feature/hayalet-kagit`; HK5 Active'te)
+
+- [x] ~~**HK1: Hayalet mürekkep shader'ı ve ayar SO'su** #code~~ (2026-12-12) - `GhostInk` + `GhostVisualSettingsSO`, EditMode 1407/1407 (`d639e52`)
+- [x] ~~**HK2: Bütün hayalet renderer'ları mürekkebe geçer** #code~~ (2026-12-12) - MP `#18a3c8`, kayıt `#3a3746` opak; hayalette sapan hakkı rengi kalktı (`559f67d`)
+- [x] ~~**HK3: Kâğıt kenar: K2 maskesinin ikinci kullanımı** #code~~ (2026-12-12) - kâğıt kenar 2 CRT px, gölge (2, −2) %30 (`df6176f`)
+- [x] ~~**HK4: Kâğıt kesik hayalet belgeleri ve oyun içi çekim** #code~~ (2026-12-12) - çekimler Edit Mode'da (oda 25); PlayMode testleri koşulmadı, `PenaltyFlowTests` merge öncesi koşulmalı (`d323e19`)
+
+### Peri ve kavanoz: C2 "Ters Mercek" (docs/peri-kavanoz-mercek-plani.md; branch `feature/peri-mercek`; MK5 Active'te)
+
+- [x] ~~**MK1: Arka planın açık/koyu bilgisi** #code~~ (2026-12-12) - `LevelBackdropStyle` + `_BackdropDark`, 3/3 test; `NewScene` bileşeni commit bekliyor (`fcdc641`, `9603260`)
+- [x] ~~**MK2: Mercek kavanoz** #code~~ (2026-12-12) - mercek kavanoz; collider ve zincir aynı (`ec73527`)
+- [x] ~~**MK3: Kelebek peri** #code~~ (2026-12-12) - kelebek peri; anten uçları (±0.34, 1.02) (`3769ab7`, `4e4cabd`)
+- [x] ~~**MK4: Mercek kavanoz kontrolü ve belgeler** #code~~ (2026-12-12) - çekimler ve belgeler, PlayMode 315/315; kapak parçası ölçüsü ve cam parça rengi açık kaldı (`7dbc955`)
+
+### Oda sistemi: sonraki adımlar (docs/oda-gecis-sonraki-plan.md; branch `feature/oda-os`; testler Active'te)
+
+- [x] ~~**OS1: "Yeni oda oluştur" düğmesi** #code~~ (2026-12-12) - `Rock The Game/Yeni oda` penceresi, 'Prefab olarak kaydet' varsayılan açık (`d12311f`)
+- [x] ~~**OS3: Ek alanlı oda ve işaret temizlikleri** #code~~ (2026-12-12) - halo kırpma, kamera gizmo, çıkış işareti OnValidate (`dc44c4f`)
+- [x] ~~**OS5: roomId yardımı** #code~~ (2026-12-12) - sıradaki boş kimlik + iki denetim; EditMode 1426/1426, PlayMode 315/315; oda 6 için `previousRoomId` 33 önerisi denenmedi (`0b408b0`)
+
+### Yıldız toplanabilir: ananasın yerine holografik sticker yıldız (docs/yildiz-toplanabilir-plani.md; YS10, YS11 Active'te; YS12 branch `feature/yildiz-ys12`)
+
+- [x] ~~**YS1: Yıldız dilim matematiği ve testleri** #code~~ (2026-12-11) - `StarSliceLayout` (n parça → vadilerden kesilen dilimler, n>5'te kollar ikiye) + `HoloShineMath`, EditMode testleri (`5474112`)
+- [x] ~~**YS2: `StarSticker` shader'ı, malzeme ve ayar SO'su** #code~~ (2026-12-11) - SDF yıldız + dilim maskesi, kâğıt kenar + mürekkep, gümüşi folyo, 3 parıltı tipi, `StarStickerSettingsSO` (`77af303`)
+- [x] ~~**YS3: `StickerShine`: ekran hızıyla parıltı** #code~~ (2026-12-11) - ekran hızı → `_Shine`/faz (MaterialPropertyBlock), boşta süzülme, `PlayBurst` (`77af303`)
+- [x] ~~**YS4: Prefab'lar: ananas → yıldız** #code~~ (2026-12-11) - `AssetDatabase.MoveAsset` ile yeniden adlandır, görseli değiştir, 13 odayı kontrol et; collider ≈ 1 birim kalır (`b1c8216`)
+- [x] ~~**YS5: Parça yöneticisi: dilim atama ve yuvaya oturan birleşme** #code~~ (2026-12-11) - dilimler yuvaya oturuyor; görünüm ve birleşme YS12'de değişecek (`047ed39`)
+- [x] ~~**YS6: Toplama efekti ve titreşim** #code~~ (2026-12-11) - `FairyFx` kalıbı, `StarVibrationSettingsSO`; hit-stop yok (`8d1b0df`)
+- [x] ~~**YS7: HUD ikonu** #art~~ (2026-12-11) - sticker yıldız ikonu, `HudCounter.pineappleIcon`'a ata (sahne kaydından önce sor) (`f93e5a4`, `2007001`)
+- [x] ~~**YS8: Sesler** #art~~ (2026-12-11) - parça notası (yükselen), birleşme "şap" + akor, toplama, geri uçuş; adaylar önce kullanıcıya (`5ebe4d6`, `8017b2f`, `73c2042`)
+- [x] ~~**YS9: Belgeler** #code~~ (2026-12-11) - collectibles.md, GDD §6.2 ve §8.1 ananas → yıldız (`04a1e3b`)
+- [x] ~~**YS12: Yıldız parçası v2: silüet + dolu parça (G0)** #code~~ (2026-12-12) - P2 silüet + dolu dilim, G0 kesik çizgili hayalet; hepsi hedef merkezine uçar, silüet son %25'te söner; `StarMergeMath` testli, EditMode 1395/1395; branch `feature/yildiz-ys12` (`16967f9`, `9c4f8d0`)
 
 ### Oda geçişi: otomatik komşuluk (docs/oda-gecis-uygulama-plani.md)
 

@@ -86,6 +86,11 @@ namespace New_Scripts.Player
         public float SuperWallJumpH = U(CelesteReference.SuperWallJumpH);
         public float SuperWallJumpVarTime = CelesteReference.SuperWallJumpVarTime;
 
+        [Tooltip("Launch pad fırlatma hızı (b/sn, H2). Tek ölçek, pad'de hız ayarı yok. Celeste yayı 26.4 yavaş hissettirdi; 36 (2026-12-15).")]
+        public float LaunchPadSpeed = 36f;
+        [Tooltip("Çapraz launch pad sonrası yatay girdinin yok sayıldığı süre (sn). Dikey pad'de uygulanmaz. Celeste Spring.SideBounce forceMoveX.")]
+        public float LaunchPadLockout = CelesteReference.SpringForceTime;
+
         private static float U(float celestePixels) => CelesteReference.ToUnits(celestePixels, CelesteReference.DefaultScale);
 
         /// <summary>
@@ -132,6 +137,7 @@ namespace New_Scripts.Player
             SuperWallJumpSpeed = Px(CelesteReference.SuperWallJumpSpeed);
             SuperWallJumpH = Px(CelesteReference.SuperWallJumpH);
             SuperWallJumpVarTime = CelesteReference.SuperWallJumpVarTime;
+            LaunchPadLockout = CelesteReference.SpringForceTime;
             HyperSpeedX = Px(CelesteReference.SuperJumpH * CelesteReference.DuckSuperJumpXMult);
             HyperJumpYMultiplier = CelesteReference.DuckSuperJumpYMult;
         }
@@ -250,6 +256,8 @@ namespace New_Scripts.Player
         [Header("Gravity Flip")]
         [Tooltip("Yerçekimi dönünce görselin yarım takla süresi (sn). Fizik anında döner.")]
         public float GravityFlipVisualDuration = 0.15f;
+        [Tooltip("Yeni yerçekimi yönü bu kadar (sn) sabit kalmadan takla başlamaz (yalnızca görsel; sınırdaki titreme taklaya dönmesin). 0 = anında.")]
+        public float GravityFlipSettleTime = 0.06f;
         
         [Header("Spiral Node")]
         [Tooltip("Spiral yönünde, hedef hızın altındayken teğet ivme. |Gravity|'den büyük olmalı (tam tur garantisi).")]

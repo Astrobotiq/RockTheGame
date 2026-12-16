@@ -1,6 +1,6 @@
 # Duvar: tırmanma, kayma, duvar zıplaması, climb hop
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-10 (CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-14 (girişte duvara oturma toleransla sınırlandı). Önceki: 2026-12-10 (CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -38,7 +38,7 @@ Kayarken bumper'a basılırsa tırmanmaya geçilir (`CanWallClimb` ise). Tırman
 
 - **Duvar tutulabilir mi** (`PlayerController.CanGrabWall`): sensör teması **ya da** duvarın `WallClimbContactTolerance` (0.15) içinde olması. Hem tırmanma hem kayma bunu kullanır.
 - **Havada yalnızca yükselmiyorken** tutunulur (Celeste): tırmanma zıplamasından ya da hop'tan sonra bumper basılı kalsa da tepe noktasına kadar duvara geri yapışılmaz.
-- **Girişte duvara oturma:** `WallSnapRaycastDistance` mesafesine kadar ışın atılır, karakter `WallSnapSafetyOffset` boşlukla duvara oturtulur, dikey hız sıfırlanır.
+- **Girişte duvara oturma:** duvar `WallClimbContactTolerance` içindeyse karakter `WallSnapSafetyOffset` boşlukla duvara oturtulur, dikey hız sıfırlanır. Konum çarpışma kontrolü olmadan yazıldığı için daha uzağa bakılmaz: eskiden 2 birimlik ışın, kenarda 1 karelik girintinin arka duvarını bulup oyuncuyu içine ışınlıyordu (`NotchRulesTests`).
 - **Tutunurken yapışma:** her fizik adımında duvara `WallClimbContactTolerance` payıyla ışın atılır; duvar toleransın içindeyse X hızı boşluğu o adımda kapatacak değere ayarlanır (`WallClingMath.ClosingSpeed`), çarpışmayı `KinematicPhysicsHandler` çözer. Hareketli duvarın tek adımlık kaçağı temas kaybı sayılmaz. Tırmanma yalnızca sensör **ve** ışın duvarı bulamazsa kopar; bumper basılıysa duvar geri gelince hemen yeniden tutunulur.
 - **Hareketli duvar:** tutunulan ya da kayılan duvar `IMovingSurface` ise karakter onunla taşınır (`KinematicPhysicsHandler.ClingingWallDirection`). Duvardan her ayrılışta duvarın o anki hızı karaktere ×1 aktarılır. `JumpBoostMultiplier > 0` olan yüzeylerde zıplamada bunun yerine `SurfaceVelocity × JumpBoostMultiplier` geçerli. Bkz. [`platforms.md`](platforms.md).
 
@@ -98,7 +98,7 @@ Kayarken bumper'a basılırsa tırmanmaya geçilir (`CanWallClimb` ise). Tırman
 | `WallJumpHSpeed` / `WallJumpForceTime` | 18.6 / 0.16 | 130 px / 0.16 sn |
 | `WallJumpCheckDistance` | 0.375 | 3 px; 0 havadan duvar zıplamasını kapatır |
 | `WallClimbContactTolerance` | 0.15 | |
-| `WallSnapRaycastDistance` / `WallSnapSafetyOffset` | 2 / 0.02 | |
+| `WallSnapRaycastDistance` / `WallSnapSafetyOffset` | 2 / 0.02 | `WallSnapRaycastDistance` artık kullanılmıyor |
 | `StaminaFlashHzAtThreshold` / `StaminaFlashHzAtZero` / `StaminaFlashAmount` | 7 / 12 / 0.7 | başlangıç değerleri |
 
 Sabit kodlu: `CheckLedge`'in ışın ofsetleri (0.3, 0.5, 0.8, 0.05).

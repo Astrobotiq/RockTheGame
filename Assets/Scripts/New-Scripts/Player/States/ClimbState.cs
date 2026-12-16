@@ -27,15 +27,13 @@ namespace New_Scripts.Player.States
             context.PhysicsHandler.ClingingWallDirection = wallDirection;
             context.Velocity = Vector2.zero; 
             
-            Vector2 direction = wallDirection == -1 ? Vector2.left : Vector2.right;
-            RaycastHit2D hit = Physics2D.Raycast(context.PlayerCollider.bounds.center, direction, stats.WallSnapRaycastDistance, context.GroundLayerMask);
-            
-            if (hit.collider != null)
+            // Konum çarpışma kontrolü olmadan yazılır: yalnızca tutunma toleransı içindeki duvara yapışılır. Daha uzağa
+            // bakılırsa kenarda ışın 1 karelik girintinin arka duvarını bulur ve oyuncu içine ışınlanır.
+            if (context.TryMeasureWallGap(wallDirection, out float gap))
             {
-                float extentsX = context.PlayerCollider.bounds.extents.x;
-                float snapX = hit.point.x - (direction.x * (extentsX + stats.WallSnapSafetyOffset));
-                
-                context.PlayerRigidbody.position = new Vector2(snapX, context.PlayerRigidbody.position.y);
+                Vector2 position = context.PlayerRigidbody.position;
+                position.x += wallDirection * (gap - stats.WallSnapSafetyOffset);
+                context.PlayerRigidbody.position = position;
             }
             
             context.UIController.ShowStaminaBar();

@@ -37,6 +37,14 @@ namespace New_Scripts.Multiplayer.Steam
             if (lobbyId != 0) JoinLobby(new SteamId { Value = lobbyId });
         }
 
+        /// <summary>Steam olaylarından ayrılır ve lobiden çıkar (yeni Play oturumu eskisini bırakır).</summary>
+        public void Detach()
+        {
+            SteamFriends.OnGameLobbyJoinRequested -= OnGameLobbyJoinRequested;
+            SteamMatchmaking.OnLobbyEntered -= OnLobbyEntered;
+            if (SteamClient.IsValid) LeaveLobby();
+        }
+
         public static ulong ParseConnectLobby(string[] args)
         {
             if (args == null) return 0;

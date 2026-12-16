@@ -1,7 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using New_Scripts.Collectible;
 using New_Scripts.Death;
+using New_Scripts.Gravity;
 using New_Scripts.LevelChange;
+using New_Scripts.Platform;
+using New_Scripts.Player.Nodes.Rotation;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -15,6 +19,8 @@ namespace New_Scripts.Editor
         public string Message;
         /// <summary>true: bilgi satırı (uyarı sayılmaz).</summary>
         public bool InfoOnly;
+        /// <summary>İki odayı ilgilendiren satırda (çakışma) öteki oda.</summary>
+        public int? OtherRoomId;
     }
 
     /// <summary>
@@ -31,6 +37,12 @@ namespace New_Scripts.Editor
         public const string NoCheckpointKind = "CheckpointYok";
         public const string InvalidIdKind = "GeçersizKimlik";
         public const string BrokenMainPathKind = "AnaYolKopuk";
+        public const string UnboundKeyKind = "AnahtarBağsız";
+        public const string BrokenEventKind = "OlayKopuk";
+        public const string OutsideDynamicKind = "DinamikDışı";
+        public const string HazardCheckpointKind = "CheckpointTehlikede";
+        public const string NodeOutsideKind = "NodeDışarıda";
+        public const string ConvergentGravityKind = "YakınsakYerçekimi";
 
         /// <summary>Bu kadar birimden derin çakışma uyarıdır (dikişlerdeki ~2 birim normaldir).</summary>
         public const float MaxOverlapDepth = 3f;
@@ -60,7 +72,7 @@ namespace New_Scripts.Editor
                 if (depth > MaxOverlapDepth)
                     issues.Add(new RoomIssue
                     {
-                        RoomId = rooms[i].Id, Kind = OverlapKind,
+                        RoomId = rooms[i].Id, OtherRoomId = rooms[j].Id, Kind = OverlapKind,
                         Message = $"Oda {rooms[i].Id} ile oda {rooms[j].Id} {depth:0.0} birim iç içe (en fazla {MaxOverlapDepth})."
                     });
             }
@@ -110,7 +122,10 @@ namespace New_Scripts.Editor
 
         // ---- Sahneye bağlı kısım ----
 
-        /// <summary>Sahnedeki tüm odaları denetler: saf kurallar + dışarıda kalan Ground karoları + checkpoint'siz odalar.</summary>
+        /// <summary>
+        /// Sahnedeki tüm odaları denetler: saf kurallar + dışarıda kalan Ground karoları + checkpoint'siz odalar +
+        /// oda içeriği kuralları (<see cref="RoomAuditRules"/>). Sahneyi değiştirmez.
+        /// </summary>
         public static List<RoomIssue> ValidateScene()
         {
             var rooms = Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -156,7 +171,143 @@ namespace New_Scripts.Editor
                     issues.Add(new RoomIssue { RoomId = room.RoomId, Kind = NoCheckpointKind, Message = "Checkpoint yok (gizli oda için normal).", InfoOnly = true });
             }
 
+            AddContentIssues(issues, rooms, shapes);
             return issues;
+        }
+
+        private static void AddContentIssues(List<RoomIssue> issues, Room[] rooms, List<RoomShape> shapes)
+        {
+            void Warn(int roomId, string kind, string message) =>
+                issues.Add(new RoomIssue { RoomId = roomId, Kind = kind, Message = message });
+
+            // Hiyerarşide odanın altında değilse konumdan; hiçbir odada değilse 0.
+            int RoomOf(Component c)
+            {
+                var room = c.GetComponentInParent<Room>(true);
+                return room != null ? room.RoomId : RoomGraph.FindContaining(shapes, c.transform.position) ?? 0;
+            }
+
+            foreach (var manager in All<RoomKeyManager>())
+            {
+                string problem = RoomAuditRules.KeyBindingProblem(manager.Keys.Count,
+                    manager.Keys.Count(k => k == null), manager.Door != null);
+                if (problem != null) Warn(RoomOf(manager), UnboundKeyKind, $"{manager.name}: {problem}.");
+            }
+
+            var hazards = new List<HazardArea>();
+            foreach (var zone in All<DeathZone>())
+            foreach (var collider in zone.GetComponents<Collider2D>())
+                RoomAuditRules.AddHazardAreas(collider, hazards);
+            // DeathZone'u unutulmuş diken tilemap'i de tehlike sayılır.
+            int deathLayer = LayerMask.NameToLayer("Death");
+            foreach (var tiles in All<TilemapCollider2D>())
+            {
+                if (tiles.gameObject.layer != deathLayer || tiles.GetComponent<DeathZone>() != null) continue;
+                foreach (var collider in tiles.GetComponents<Collider2D>())
+                    RoomAuditRules.AddHazardAreas(collider, hazards);
+            }
+
+            foreach (var checkpoint in All<Checkpoint>())
+                if (RoomAuditRules.InHazard(checkpoint.transform.position, hazards))
+                    Warn(RoomOf(checkpoint), HazardCheckpointKind, $"{checkpoint.name} bir tehlikenin içinde.");
+
+            AddGravityBoundaryIssues(issues, shapes);
+
+            var detector = NodeRangeGizmos.FindDetector();
+            int nodeMask = detector != null ? detector.NodeLayers.value : 0;
+
+            foreach (var room in rooms)
+            {
+                foreach (string broken in RoomAuditRules.BrokenCalls(room, nameof(Room.OnRoomEntered)))
+                    Warn(room.RoomId, BrokenEventKind, $"OnRoomEntered: {broken}.");
+
+                var content = room.DynamicContent;
+                var movers = room.GetComponentsInChildren<MovementStrategy>(true)
+                    .Select(m => m.gameObject).Distinct()
+                    .Select(go => (go.name, content != null && go.transform.IsChildOf(content.transform)))
+                    .ToList();
+                var outside = RoomAuditRules.OutsideDynamicContent(content != null, movers);
+                if (outside.Count > 0)
+                    Warn(room.RoomId, OutsideDynamicKind,
+                        $"{outside.Count} hareketli obje DynamicContent dışında: {string.Join(", ", outside)}.");
+
+                RoomShape shape = room.Shape;
+                if (shape.Areas.Count == 0) continue;
+                var nodes = room.GetComponentsInChildren<Collider2D>(true)
+                    .Where(c => (nodeMask & (1 << c.gameObject.layer)) != 0 && c.enabled && IsSwitchedOn(c.transform, room))
+                    .Select(c => c.transform).Distinct()
+                    .Select(t => (t.name, (Vector2)t.position))
+                    .ToList();
+                var lost = RoomAuditRules.NodesOutside(shape, nodes);
+                if (lost.Count > 0)
+                    Warn(room.RoomId, NodeOutsideKind, $"{lost.Count} node oda sınırının dışında: {string.Join(", ", lost)}.");
+            }
+        }
+
+        // Up bölgesinin üstü Up değilse iki taraf da oyuncuyu sınıra iter; zemin ya da WorldFixedOneWay yoksa titrer.
+        private static void AddGravityBoundaryIssues(List<RoomIssue> issues, List<RoomShape> shapes)
+        {
+            var zoneComponents = All<GravityZone>().Where(z => z.TryGetComponent<BoxCollider2D>(out _)).ToArray();
+            if (zoneComponents.Length == 0) return;
+
+            var flippable = new HashSet<GravityZone>(All<GravityFlipRotationEffect>()
+                .Select(e => e.Zone).Where(z => z != null));
+            var zones = zoneComponents.Select(z =>
+            {
+                Bounds b = z.GetComponent<BoxCollider2D>().bounds;
+                return new GravityZoneBox(new Rect(b.min.x, b.min.y, b.size.x, b.size.y),
+                    z.Current == GravityDirection.Up, flippable.Contains(z));
+            }).ToArray();
+
+            var supports = new List<Rect>();
+            int groundLayer = LayerMask.NameToLayer("Ground");
+            foreach (var map in All<Tilemap>())
+            {
+                if (map.gameObject.layer != groundLayer) continue;
+                Vector3 size = Vector3.Scale(map.layoutGrid.cellSize, map.transform.lossyScale);
+                foreach (var cell in map.cellBounds.allPositionsWithin)
+                {
+                    if (!map.HasTile(cell)) continue;
+                    Vector2 c = map.GetCellCenterWorld(cell);
+                    supports.Add(new Rect(c.x - Mathf.Abs(size.x) / 2f, c.y - Mathf.Abs(size.y) / 2f,
+                        Mathf.Abs(size.x), Mathf.Abs(size.y)));
+                }
+            }
+            foreach (var collider in All<Collider2D>())
+            {
+                if (collider.isTrigger || !collider.enabled || collider is CompositeCollider2D || collider is TilemapCollider2D)
+                    continue;
+                bool ground = collider.gameObject.layer == groundLayer && collider.GetComponent<Tilemap>() == null;
+                if (!ground && collider.GetComponent<WorldFixedOneWay>() == null) continue;
+                Bounds b = collider.bounds;
+                supports.Add(new Rect(b.min.x, b.min.y, b.size.x, b.size.y));
+            }
+
+            foreach (UnsupportedEdge edge in GravityBoundaryAudit.UnsupportedConvergentEdges(zones, supports))
+            {
+                GravityZone zone = zoneComponents[edge.ZoneIndex];
+                var room = zone.GetComponentInParent<Room>(true);
+                int roomId = room != null ? room.RoomId : RoomGraph.FindContaining(shapes, zone.transform.position) ?? 0;
+                string when = edge.WhenFlipped ? " (node çevirince)" : "";
+                issues.Add(new RoomIssue
+                {
+                    RoomId = roomId, Kind = ConvergentGravityKind,
+                    Message = $"{zone.name}: Up bölgesinin üst kenarı{when} Down ya da bölgesiz alana açılıyor, " +
+                              $"x {edge.XMin:0.#}..{edge.XMax:0.#} (y {edge.Y:0.#}) boyunca zemin ya da WorldFixedOneWay yok: " +
+                              "oyuncu sınırda titrer."
+                });
+            }
+        }
+
+        private static T[] All<T>() where T : Object =>
+            Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+        /// <summary>Oyunda görünecek mi: oda uyurken kapanan DynamicContent dışında kapatılmış bir ebeveyn yok.</summary>
+        private static bool IsSwitchedOn(Transform t, Room room)
+        {
+            for (; t != null && t != room.transform; t = t.parent)
+                if (!t.gameObject.activeSelf && t.gameObject != room.DynamicContent) return false;
+            return true;
         }
 
         private static float DistanceOutside(RoomShape shape, Vector2 p)

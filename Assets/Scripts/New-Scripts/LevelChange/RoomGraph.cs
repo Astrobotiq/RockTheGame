@@ -33,6 +33,18 @@ namespace New_Scripts.LevelChange
             return false;
         }
 
+        /// <summary>
+        /// Noktayı içeren odanın kimliği; yoksa null. Dikişte (iki oda) liste sırasından bağımsız olarak
+        /// en küçük kimlik (editör araçlarının "nokta hangi odada" kuralı, docs/systems/level-tools.md).
+        /// </summary>
+        public static int? FindContaining(IReadOnlyList<RoomShape> rooms, Vector2 p)
+        {
+            int? best = null;
+            for (int i = 0; i < rooms.Count; i++)
+                if (Contains(rooms[i], p) && (best == null || rooms[i].Id < best)) best = rooms[i].Id;
+            return best;
+        }
+
         /// <summary>İçerdiği alanların kenarına en büyük uzaklık; dışındaysa 0.</summary>
         public static float Depth(RoomShape room, Vector2 p)
         {

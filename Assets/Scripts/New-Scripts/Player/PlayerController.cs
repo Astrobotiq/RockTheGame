@@ -597,8 +597,9 @@ namespace New_Scripts.Player
             if (refillDash) ResetDash();
             ResetSlingshot();
             RefillWallStamina();
-            ColorController.ResetAllColors();
-            if (!refillDash) ColorController.SetDashExhausted();
+            // Dash yenilenmediyse taç bitik kalır; ResetAllColors taçla birlikte yenilenme parlaması da verirdi.
+            if (refillDash) ColorController.ResetAllColors();
+            else ColorController.ResetArmColors();
             ResetWallSlideTime();
         }
 
@@ -741,6 +742,14 @@ namespace New_Scripts.Player
         }
         
         public static event Action OnSlingshotLaunch;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            OnHighImpact = null;
+            OnStaminaWarning = null;
+            OnSlingshotLaunch = null;
+        }
 
         public void NotifySlingshotLaunch()
         {

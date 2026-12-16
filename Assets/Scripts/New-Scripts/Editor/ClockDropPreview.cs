@@ -12,6 +12,7 @@ namespace New_Scripts.Editor
     /// İnen saatler (<see cref="ClockDrop"/>) için level tasarım yardımı. Scene view'da her saatin iniş yolu ve bitişteki
     /// soluk hayaleti hep görünür. "Saat zamanı" overlay'i ile zaman kaydırılır ya da oynatılır: o saniyede her saatin
     /// nerede olacağı ikinci bir hayaletle gösterilir. Hiçbir obje taşınmaz, sahne ya da prefab kirlenmez; Play Mode'da kapalıdır.
+    /// Aynı saat hareketli platformları da sürer (<see cref="PlatformMotionPreview"/>).
     /// </summary>
     [InitializeOnLoad]
     public static class ClockDropPreview
@@ -63,12 +64,12 @@ namespace New_Scripts.Editor
             }
         }
 
-        /// <summary>En uzun iniş süresi; kaydıracın üst sınırı.</summary>
+        /// <summary>Kaydıracın üst sınırı: en uzun iniş ya da görünümdeki odanın en uzun platform devri.</summary>
         public static float MaxDuration
         {
             get
             {
-                float max = 0f;
+                float max = PlatformMotionPreview.LongestPeriod;
                 foreach (ClockDrop drop in All) max = Mathf.Max(max, drop.Duration);
                 return max;
             }
@@ -127,13 +128,17 @@ namespace New_Scripts.Editor
             {
                 if (!drop.gameObject.activeInHierarchy) continue;
                 Vector2 start = drop.StartPosition;
-                if (ShowEnd) DrawGhost(drop, drop.PositionAt(drop.Duration) - start, EndGhostAlpha, view.camera);
-                if (ShowNow && Time > 0f) DrawGhost(drop, drop.PositionAt(Time) - start, NowGhostAlpha, view.camera);
+                if (ShowEnd) DrawGhost(drop.transform, Matrix4x4.Translate(drop.PositionAt(drop.Duration) - start), EndGhostAlpha, view.camera);
+                if (ShowNow && Time > 0f) DrawGhost(drop.transform, Matrix4x4.Translate(drop.PositionAt(Time) - start), NowGhostAlpha, view.camera);
             }
         }
 
-        /// <summary>Saatin bütün sprite'larını <paramref name="offset"/> kadar kaydırılmış, saydam olarak sahne kamerasına çizer.</summary>
-        private static void DrawGhost(ClockDrop drop, Vector2 offset, float alpha, Camera camera)
+        /// <summary>
+        /// <paramref name="root"/> altındaki bütün sprite'ları <paramref name="shift"/> ile taşınmış, saydam olarak sahne
+        /// kamerasına çizer. <paramref name="ownShaders"/> açıksa sprite shader'ı olan renderer kendi materyaliyle çizilir
+        /// (tehlike görselleri düz sprite olarak beyaz kare kalır).
+        /// </summary>
+        internal static void DrawGhost(Transform root, Matrix4x4 shift, float alpha, Camera camera, bool ownShaders = false)
         {
             if (_ghostMaterial == null)
             {
@@ -141,19 +146,21 @@ namespace New_Scripts.Editor
                 _block = new MaterialPropertyBlock();
             }
 
-            Matrix4x4 shift = Matrix4x4.Translate(offset);
-            foreach (SpriteRenderer renderer in drop.GetComponentsInChildren<SpriteRenderer>())
+            foreach (SpriteRenderer renderer in root.GetComponentsInChildren<SpriteRenderer>())
             {
                 if (!renderer.enabled || renderer.sprite == null) continue;
                 Mesh mesh = MeshFor(renderer.sprite);
                 Color color = renderer.color;
                 color.a *= alpha;
+                Material own = renderer.sharedMaterial;
+                bool useOwn = ownShaders && own != null && own.HasProperty("_RendererColor")
+                              && !own.shader.name.StartsWith("Universal Render Pipeline/");
                 _block.Clear();
                 _block.SetTexture("_MainTex", renderer.sprite.texture);
-                _block.SetColor("_Color", color);
+                _block.SetColor(useOwn ? "_RendererColor" : "_Color", color);
                 Vector3 flip = new Vector3(renderer.flipX ? -1f : 1f, renderer.flipY ? -1f : 1f, 1f);
                 Matrix4x4 matrix = shift * renderer.transform.localToWorldMatrix * Matrix4x4.Scale(flip);
-                Graphics.DrawMesh(mesh, matrix, _ghostMaterial, 0, camera, 0, _block);
+                Graphics.DrawMesh(mesh, matrix, useOwn ? own : _ghostMaterial, 0, camera, 0, _block);
             }
         }
 
@@ -168,13 +175,15 @@ namespace New_Scripts.Editor
             var triangles = new int[triangles16.Length];
             for (int i = 0; i < triangles16.Length; i++) triangles[i] = triangles16[i];
 
-            mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, vertices = vertices, uv = sprite.uv, triangles = triangles };
+            var colors = new Color32[vertices.Length];
+            for (int i = 0; i < colors.Length; i++) colors[i] = new Color32(255, 255, 255, 255); // sprite shader'ları köşe rengiyle çarpar
+            mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, vertices = vertices, uv = sprite.uv, colors32 = colors, triangles = triangles };
             Meshes[sprite] = mesh;
             return mesh;
         }
     }
 
-    /// <summary>Scene view overlay'i: önizlenen zamanı kaydırma, oynatma ve hayaletleri açıp kapama. Yalnız sahnede inen saat varsa görünür.</summary>
+    /// <summary>Scene view overlay'i: önizlenen zamanı kaydırma, oynatma ve hayaletleri açıp kapama. Sahnede inen saat ya da hareketli platform varsa görünür.</summary>
     [Overlay(typeof(SceneView), "Saat zamanı", true)]
     public class ClockDropTimeOverlay : Overlay, ITransientOverlay
     {
@@ -184,7 +193,7 @@ namespace New_Scripts.Editor
         private Label _label;
         private Button _play;
 
-        public bool visible => !EditorApplication.isPlaying && ClockDropPreview.All.Count > 0;
+        public bool visible => !EditorApplication.isPlaying && (ClockDropPreview.All.Count > 0 || PlatformMotionPreview.Any);
 
         public override void OnCreated() => Open.Add(this);
 

@@ -27,6 +27,11 @@ namespace New_Scripts.Player
         /// <summary>Kanca menzili (dünya birimi); menzili gösteren görseller buradan okur.</summary>
         public float DetectionRadius => detectionRadius;
 
+#if UNITY_EDITOR
+        /// <summary>Node sayılan katmanlar; editör araçları "node" tanımını buradan okur.</summary>
+        public LayerMask NodeLayers => nodeLayerMask;
+#endif
+
         private void Awake()
         {
             nodeContactFilter = new ContactFilter2D();

@@ -20,6 +20,13 @@ namespace New_Scripts.Death
         private static bool _claimed;
         private static SpriteRenderer _behind;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _claimed = false;
+            _behind = null;
+        }
+
         /// <summary>Asit, ölümü üstlendi: kafayı kendisi bırakır; parçacıklar (varsa) asidin arkasında çizilir.</summary>
         public static void Claim(SpriteRenderer behind)
         {

@@ -9,6 +9,7 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 | Dosya | Kapsam | GDD |
 |---|---|---|
 | [`room-transition.md`](room-transition.md) | Otomatik komşuluk, oda izleyici, çıkış işareti, ek alan, denetim | §5 |
+| [`level-tools.md`](level-tools.md) | Oda kurma araçları (editör): buradan oyna, "nokta hangi odada" | — |
 | [`movement-core.md`](movement-core.md) | Celeste tarzı koşma, zıplama, tek yerçekimi kuralı, havaya giriş profilleri, coyote/buffer, 8 yön dash, hyper/super/wallbounce, hit-stop | §5.1, §5.2 |
 | [`grapple.md`](grapple.md) | Hedef seçimi, yerden kanca (gevşek ip), tek kanca, çift kanca, slingshot (yönlü büyük dash), dönen node, spiral node | §5.2 |
 | [`wall-movement.md`](wall-movement.md) | Tırmanma ve dayanıklılık, kayma, duvar/tırmanma zıplaması ve iade, climb hop | §5.2 |

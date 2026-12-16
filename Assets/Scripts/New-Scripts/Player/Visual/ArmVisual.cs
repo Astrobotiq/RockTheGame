@@ -25,6 +25,8 @@ namespace New_Scripts.Player.Visual
         public PlayerController Owner => player;
 
         public ActiveArm Side => arm;
+        /// <summary>Kolun ana çizgisi; slingshot hakkı rengi (<see cref="PlayerColorController"/>) bunu boyar.</summary>
+        public LineRenderer Line => line;
         public SpriteRenderer HandRenderer => _handRenderer;
 
         /// <summary>

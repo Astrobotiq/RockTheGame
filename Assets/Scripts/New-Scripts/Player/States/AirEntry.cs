@@ -18,7 +18,7 @@ namespace New_Scripts.Player.States
     /// | Hyper               | var             | IsHyper (super de)                      | HY       |
     /// | Wallbounce          | var (kendi süresi) |                                      | HY10     |
     /// | SwingRelease, SlingshotLaunch | yok   | taşıma (sönümlü), slingshot kanca kilidi | S10, L5 |
-    /// | LaunchPad           | yok             |                                         | H2       |
+    /// | LaunchPad           | var (AutoJump)  | çapraz atışta yatay kilit               | H2       |
     /// | SpiralRelease       | yok             | AirBrakeHoldTime boyunca havada fren yok | SP5, SP8 |
     /// | Fall, WallDrop      | yok             | taşıma                                  | H2, W12  |
     /// </summary>
@@ -118,8 +118,9 @@ namespace New_Scripts.Player.States
         public static AirEntry SlingshotLaunch(float grappleLockout, Vector2 carriedVelocity = default, float carriedDecayTime = 0f) =>
             new AirEntry(grappleLockout: grappleLockout, carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
 
-        /// <summary>Launch pad: tutma yok (H2).</summary>
-        public static AirEntry LaunchPad() => new AirEntry();
+        /// <summary>Launch pad (Celeste Spring): zıplama tutması tuştan bağımsız (AutoJump), çapraz atışta kısa yatay kilit (H2).</summary>
+        public static AirEntry LaunchPad(float horizontalLockout = 0f) =>
+            new AirEntry(horizontalLockout: horizontalLockout, variableJump: true, autoJump: true);
 
         /// <summary>Tutmasız düşüş: dash sonu, kanca kopması, respawn.</summary>
         public static AirEntry Fall(Vector2 carriedVelocity = default, float carriedDecayTime = 0f) =>

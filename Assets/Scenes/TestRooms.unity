@@ -18282,6 +18282,10 @@ PrefabInstance:
       propertyPath: m_ColliderPaths.Array.data[0].m_ColliderPaths.Array.data[3].Array.data[3].Y
       value: -120000000
       objectReference: {fileID: 0}
+    - target: {fileID: 3547733006940715669, guid: fc66f3ac30c3afa4b8b22e17e1e45d3d, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6827826550697820171, guid: fc66f3ac30c3afa4b8b22e17e1e45d3d, type: 3}
       propertyPath: targetRoom
       value: 

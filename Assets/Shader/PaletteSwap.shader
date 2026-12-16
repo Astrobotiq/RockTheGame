@@ -25,7 +25,19 @@ Shader "Sprites/Custom/PaletteSwap"
         _Tolerance3 ("Tolerance 3", Range(0.0, 1.0)) = 0.05
 
         [Header(Blend Setting)]
-        _Blend ("Swap Blend", Range(0.0, 1.0)) = 0.0
+        _Blend ("Swap Blend (taç, dash)", Range(0.0, 1.0)) = 0.0
+
+        [Header(Cape Swap Colors 4 5 6)]
+        _TargetColor4 ("Cape Target 1", Color) = (1, 0.404, 0.212, 1)
+        _ReplaceColor4 ("Cape Replacement 1", Color) = (0.169, 0.553, 0.682, 1)
+        _Tolerance4 ("Cape Tolerance 1", Range(0.0, 1.0)) = 0.05
+        _TargetColor5 ("Cape Target 2", Color) = (0.886, 0.357, 0.184, 1)
+        _ReplaceColor5 ("Cape Replacement 2", Color) = (0.137, 0.486, 0.604, 1)
+        _Tolerance5 ("Cape Tolerance 2", Range(0.0, 1.0)) = 0.05
+        _TargetColor6 ("Cape Target 3", Color) = (0.808, 0.325, 0.169, 1)
+        _ReplaceColor6 ("Cape Replacement 3", Color) = (0.11, 0.416, 0.522, 1)
+        _Tolerance6 ("Cape Tolerance 3", Range(0.0, 1.0)) = 0.05
+        _CapeBlend ("Cape Swap Blend (pelerin, slingshot)", Range(0.0, 1.0)) = 0.0
 
         [Header(Flash)]
         _FlashAmount ("Flash Amount (silüeti _FlashColor'a çeker)", Range(0.0, 1.0)) = 0.0
@@ -92,7 +104,20 @@ Shader "Sprites/Custom/PaletteSwap"
             fixed4 _ReplaceColor3;
             float _Tolerance3;
 
+            fixed4 _TargetColor4;
+            fixed4 _ReplaceColor4;
+            float _Tolerance4;
+
+            fixed4 _TargetColor5;
+            fixed4 _ReplaceColor5;
+            float _Tolerance5;
+
+            fixed4 _TargetColor6;
+            fixed4 _ReplaceColor6;
+            float _Tolerance6;
+
             float _Blend;
+            float _CapeBlend;
             float _FlashAmount;
             fixed4 _FlashColor;
 
@@ -141,6 +166,11 @@ Shader "Sprites/Custom/PaletteSwap"
                 float dist3 = distance(spriteCol.rgb, _TargetColor3.rgb);
                 float shouldSwap3 = step(dist3, _Tolerance3);
                 swappedRGB = lerp(swappedRGB, _ReplaceColor3.rgb, shouldSwap3 * _Blend);
+
+                // Pelerin takasları 4-6 (slingshot hakkı): taçtan ayrı _CapeBlend ile sürülür
+                swappedRGB = lerp(swappedRGB, _ReplaceColor4.rgb, step(distance(spriteCol.rgb, _TargetColor4.rgb), _Tolerance4) * _CapeBlend);
+                swappedRGB = lerp(swappedRGB, _ReplaceColor5.rgb, step(distance(spriteCol.rgb, _TargetColor5.rgb), _Tolerance5) * _CapeBlend);
+                swappedRGB = lerp(swappedRGB, _ReplaceColor6.rgb, step(distance(spriteCol.rgb, _TargetColor6.rgb), _Tolerance6) * _CapeBlend);
 
                 fixed4 finalColor = fixed4(swappedRGB, spriteCol.a);
 

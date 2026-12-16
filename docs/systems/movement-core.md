@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-14 (TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -69,7 +69,7 @@ Havaya her geçiş (`new NormalState(context, hız, AirEntry.X())` ya da yerden 
 | Wallbounce | `Wallbounce` | var, `SuperWallJumpVarTime` (0.25) | | HY10 |
 | Swing'i tetikle bırakma (kancadan tek çıkış; zıplama tuşu bir şey yapmaz) | `SwingRelease` | yok | taşınan hız (sönümlü) | S9–S11 |
 | Slingshot çıkışı (büyük dash bitince, `SlingEndSpeed`) | `SlingshotLaunch` | yok | taşınan hız (sönümlü), slingshot kanca kilidi | L5, L7 |
-| Launch pad | `LaunchPad` | yok | | H2, L5 |
+| Launch pad | `LaunchPad` | var (AutoJump) | çapraz atışta yatay kilit | H2, L5 |
 | Spiral node'dan tetikle bırakış | `SpiralRelease` | yok | `SpiralExitHoldTime` boyunca havada fren yok | SP5, SP8 |
 | Dash sonu, kanca kopması (duvara çarpma, hareketli node), çiçeğin bırakması, respawn | `Fall` (çiçek: `SwingRelease`) | yok | | H2 |
 | Duvardan bırakma, dayanıklılık bitmesi | `WallDrop` | yok | duvarın hızı taşınır, coyote yok, kilit yok | W9, W12 |
@@ -114,9 +114,11 @@ Havada hız duvara doğruyken duvara çarpılırsa yatay hız sıfırlanır, ça
 
 `KinematicPhysicsHandler.Move` içinde, çarpışma çözüldükten sonra. Adaylar en yakından uzağa dört adımda denenir (`CornerCorrectionMath`, `CornerCorrectionMathTests`); kaydırma hıza sayılmaz; değer 0 kapatır.
 - **Tavan:** havadaki `NormalState`'te ve `DashState`'te. Yukarı hareket tavana takılırsa en fazla `CeilingCornerCorrection` (0.25) yana kaydırılır; yatay hız yönünde, sıfırsa iki yöne.
-- **Dash:** yalnızca `DashState`'te. Yatay hareket köşeye takılırsa en fazla `DashCornerCorrection` (0.25) dikey kaydırılır; önce dikey hızın yönü, yoksa aşağı.
+- **Dash:** yalnızca `DashState`'te. Yatay hareket köşeye takılırsa en fazla `DashCornerCorrection` (0.25) dikey kaydırılır; önce dikey hızın yönü, yoksa aşağı. Aday ancak `skinWidth`'ten (0.02) fazla ileri kazandırıyorsa kabul edilir; yoksa köşeye hâlâ sürten aday oyuncuyu iki yükseklik arasında götürüp getirir (`ToleranceRulesTests` T2).
 
 Celeste'ten farklar: Celeste 4 px (0.5 birim) kullanır, burada gamepad'de fazla kaygan geldiği için 0.25. Celeste'in aşağı dash'te yere değince yaptığı yan kaydırma yok. Tırmanmada tavan düzeltmesi yok.
+
+**Cast kısaltması kuralı:** hareket cast'lerinin kısaltması (`castShrinkOffset`, 0.01) `2 × skinWidth`'ten (0.04) küçük olmalı. Büyük olursa tam boydaki 1 karelik boşluk "açık" görünür, köşe düzeltmesi oyuncuyu içine hizalar ve `Outlines` zeminde gömülü kalır. Sensörler ayrı değer kullanır (`boxShrinkOffset`, 0.05). Test: `NotchRulesTests`.
 
 ## Game feel bağlantıları
 
@@ -174,5 +176,5 @@ Asset'teki gerçek değerler; koddaki varsayılanlar farklı olabilir, asset esa
 ## Testler
 
 - EditMode: `RunMathTests`, `JumpMathTests`, `DashDirectionTests`, `DashEndVelocityTests`, `HyperDashMathTests`, `AirEntryTests`, `WallSpeedRetentionTests`, `CornerCorrectionMathTests`, `PlayerStatsSanityTests` (his bütçesi dahil).
-- PlayMode kural testleri: `RunRulesTests` (K1–K6), `AirEntryRulesTests` (H1–H2), `DashRulesTests` (D1–D7), `HyperRulesTests` (HY), `PlayerStartStateTests`.
+- PlayMode kural testleri: `RunRulesTests` (K1–K6), `AirEntryRulesTests` (H1–H2), `DashRulesTests` (D1–D7), `HyperRulesTests` (HY), `NotchRulesTests` (1 karelik boşluk), `PlayerStartStateTests`.
 - Hareket test odası: `RoomNew-MovementTest` (id 107, `TestRooms` x −2000): koşu+zıplama, dash, tırmanma, iki duvar arası, alçak tavan (hyper/super).

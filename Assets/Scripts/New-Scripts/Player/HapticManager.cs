@@ -14,6 +14,9 @@ namespace New_Scripts.Player
     {
         public static HapticManager Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
         private CancellationTokenSource _vibrationCts;
         private bool _isVibratingContinuous;
         private ContinuousRumbleProfile _continuousProfile;

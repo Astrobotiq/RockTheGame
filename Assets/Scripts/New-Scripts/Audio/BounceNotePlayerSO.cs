@@ -30,6 +30,17 @@ namespace New_Scripts.Audio
 
         public NotePaletteSO Palette => palette;
 
+        // Domain reload kapalıyken asset bellekte kalır: nota geçmişi bir sonraki Play'e taşınmasın.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            foreach (var player in Resources.FindObjectsOfTypeAll<BounceNotePlayerSO>())
+            {
+                player.gate = null;
+                player.sequencer = null;
+            }
+        }
+
         /// <summary>
         /// Sıradaki notayı seçip çalar. Kapı (aralık/ses sınırı) izin vermezse ya da palet/kanal eksikse false döner
         /// ve hiçbir şey çalmaz.

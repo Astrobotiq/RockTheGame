@@ -60,5 +60,23 @@ namespace RockTheGame.Tests
             Assert.AreEqual(-1, GravityFlipVisualMath.ChooseDirection(true, 1, 1));
             Assert.AreEqual(1, GravityFlipVisualMath.ChooseDirection(true, -1, 1));
         }
+
+        [Test]
+        public void Flip_WaitsForSettleTime()
+        {
+            Assert.IsFalse(GravityFlipVisualMath.ShouldStartFlip(-1, 1, 0.03f, 0.06f));
+            Assert.IsTrue(GravityFlipVisualMath.ShouldStartFlip(-1, 1, 0.06f, 0.06f));
+        }
+
+        [Test]
+        public void Flip_NothingHappensWhenDirectionReturnsInTime()
+        {
+            // Yon 0.03 sn sonra eski haline dondu: gercek yon gosterilenle ayni, sure ne olursa olsun takla yok.
+            Assert.IsFalse(GravityFlipVisualMath.ShouldStartFlip(1, 1, 5f, 0.06f));
+        }
+
+        [Test]
+        public void Flip_ZeroSettleTime_StartsImmediately() =>
+            Assert.IsTrue(GravityFlipVisualMath.ShouldStartFlip(-1, 1, 0f, 0f));
     }
 }

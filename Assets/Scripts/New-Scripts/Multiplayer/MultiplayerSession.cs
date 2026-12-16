@@ -91,6 +91,13 @@ namespace New_Scripts.Multiplayer
         /// <summary>Oturum lobiye dönerek bittiyse nedeni; lobi bir kez gösterir ve temizler.</summary>
         public static string LastExitReason { get; set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Current = null;
+            LastExitReason = null;
+        }
+
         /// <summary>Bağlantı kapandı (zaman aşımı, reddedildi, karşı taraf ayrıldı, sürüm uyuşmadı).</summary>
         public event Action<DisconnectReason> Disconnected;
 

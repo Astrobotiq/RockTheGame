@@ -57,6 +57,9 @@ namespace New_Scripts.NPC
 
         public static NPCDialogueBubble Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
         private readonly UiSpring _slide = new UiSpring(240f, 22f);
         private readonly UiSpring _side = new UiSpring(200f, 20f);
         private readonly UiSpring _slam = new UiSpring(320f, 16f);

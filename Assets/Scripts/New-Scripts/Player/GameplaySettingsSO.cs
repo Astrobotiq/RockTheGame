@@ -47,7 +47,15 @@ namespace New_Scripts.Player
 
         // Domain reload kapalıyken statik önbellek ve asset'teki çalışma anı değeri bir sonraki Play'e taşınmasın.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCache() => _instance = null;
+        private static void ResetCache()
+        {
+            _instance = null;
+            foreach (var settings in Resources.FindObjectsOfTypeAll<GameplaySettingsSO>())
+            {
+                settings._nodeAimMode = default;
+                settings.Changed = null;
+            }
+        }
 
         /// <summary>Değiştirmek kaydeder ve <see cref="Changed"/> tetikler.</summary>
         public NodeAimMode NodeAimMode

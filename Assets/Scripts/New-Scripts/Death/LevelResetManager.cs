@@ -11,6 +11,9 @@ namespace New_Scripts.Death
     {
         public static LevelResetManager Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
         private readonly List<IResettable> _resettables = new List<IResettable>();
 
         private void Awake()

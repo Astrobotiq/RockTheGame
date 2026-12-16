@@ -506,6 +506,54 @@ namespace RockTheGame.Tests.PlayMode
             Assert.That(maxY, Is.LessThan(1f), $"max {maxY}");
         }
 
+        // G16 (onaylı): yakınsak sınırdaki dünya-sabit tek yönlü platform. Up bölgesinden yukarı gelen
+        // oyuncu içinden geçer; Down tarafına geçince geri düşer, üstüne iner, yerde durur ve yön Down'da kalır.
+        [UnityTest]
+        public IEnumerator G16_WorldFixedOneWay_AtConvergentBoundary_PassesUpThenLandsOnTop()
+        {
+            // Up bölgesi: üst kenar Origin.y - 2. Platform ince (0.2), üst yüzü Origin.y - 1.9.
+            SpawnZone(Origin + new Vector2(0f, -22f), new Vector2(40f, 40f), GravityDirection.Up);
+            var platform = SpawnBox("OneWay", Origin + new Vector2(0f, -2f), new Vector2(30f, 0.2f), 0f);
+            platform.layer = OneWayLayer;
+            platform.AddComponent<New_Scripts.Platform.WorldFixedOneWay>();
+            Physics2D.SyncTransforms();
+
+            // Bölgenin içinde, Up yerçekiminde yukarı hızla başla.
+            yield return ResetPlayerAt(Origin + new Vector2(0f, -8f));
+            EnterAir(new Vector2(0f, 20f), AirEntry.Fall());
+
+            float maxY = float.MinValue;
+            for (int i = 0; i < 200; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                maxY = Mathf.Max(maxY, Player.PlayerRigidbody.position.y - Origin.y);
+            }
+
+            // Platformun içinden geçip üstüne çıkmış olmalı (üst yüz -1.9, kutu yarı boyu 0.5).
+            Assert.That(maxY, Is.GreaterThan(-1.9f + 0.5f + 0.3f), $"platformdan geçmeliydi, en yüksek {maxY}");
+            // Sonunda platformun üstünde, yerde, yön Down.
+            Assert.IsTrue(Player.PhysicsHandler.IsGrounded, "platformun üstüne inip yerde durmalı");
+            Assert.AreEqual(1, Player.GravitySign);
+            Assert.That(Player.PlayerRigidbody.position.y - Origin.y, Is.EqualTo(-1.9f + 0.5f).Within(0.1f));
+        }
+
+        // G16b: işaretsiz tek yönlü platform bugünkü gibi: Up yerçekiminde alt yüzü zemin (G2a zaten kapsıyor);
+        // işaretli olanın alt yüzü ise zemin değil.
+        [UnityTest]
+        public IEnumerator G16b_WorldFixedOneWay_UnderFace_IsNotGroundInUpGravity()
+        {
+            var platform = SpawnBox("OneWay", Origin + new Vector2(0f, 2.1f), new Vector2(60f, 0.2f), 0f);
+            platform.layer = OneWayLayer;
+            platform.AddComponent<New_Scripts.Platform.WorldFixedOneWay>();
+            Physics2D.SyncTransforms();
+
+            Player.SetGravitySign(-1);
+            EnterAir(Vector2.zero, AirEntry.Fall());
+            for (int i = 0; i < 30; i++) yield return new WaitForFixedUpdate();
+
+            Assert.That(Player.PlayerRigidbody.position.y, Is.GreaterThan(Origin.y + 2.2f), "alt yüzden geçip üste çıkmalı");
+        }
+
         // G10c: uyuyan odadaki (kapalı) bölge sayılmaz; uyanınca yine geçerli.
         [UnityTest]
         public IEnumerator G10c_DisabledZone_DoesNotCount()

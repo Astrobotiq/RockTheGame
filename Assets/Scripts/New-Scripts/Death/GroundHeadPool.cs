@@ -45,6 +45,9 @@ namespace New_Scripts.Death
 
         private static GroundHeadPool _instance;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _instance = null;
+
         private readonly List<Item> _items = new List<Item>();
         private readonly Dictionary<Room, UnityAction> _roomListeners = new Dictionary<Room, UnityAction>();
         private DeathBurstSettingsSO _settings;

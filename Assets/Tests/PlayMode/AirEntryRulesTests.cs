@@ -190,6 +190,20 @@ namespace RockTheGame.Tests.PlayMode
             AssertSingleGravityRule(s, "launch pad");
         }
 
+        [UnityTest]
+        public IEnumerator H2_LaunchPad_HoldsLikeSpring_WithoutJumpButton()
+        {
+            Input.IsJumpHeld = false;
+            yield return TouchLaunchPad();
+            AssertInAir();
+
+            var s = new List<float>();
+            yield return SampleAirborne(s, 20);
+
+            // Celeste yayı: JumpHoldTime (0.2 sn) boyunca yukarı hız sabit, zıplama tuşundan bağımsız.
+            Assert.Greater(HoldSteps(s), 8, $"launch pad zıplama tutması vermeli; ölçülen hızlar: {string.Join(", ", s)}");
+        }
+
         /// <summary>Zıplama boost'u olan, kendisi hareket etmeyen yüzey.</summary>
         private sealed class BoostSurface : MonoBehaviour, IMovingSurface
         {

@@ -14,6 +14,8 @@ namespace New_Scripts.Player
         [SerializeField] private float skinWidth = 0.02f;
         [SerializeField] private float groundedDistance = 0.05f;
         [SerializeField] private float boxShrinkOffset = 0.1f;
+        [Tooltip("Hareket cast'lerinin kısaltması. 2 × skinWidth'ten küçük olmalı, yoksa oyuncu tam boyundaki boşluklara girer.")]
+        [SerializeField] private float castShrinkOffset = 0.01f;
         [SerializeField] private float movementThreshold = 0.001f;
 
         public bool IsGrounded { get; private set; }
@@ -164,7 +166,7 @@ namespace New_Scripts.Player
             float directionX = Mathf.Sign(movement.x);
             float distance = Mathf.Abs(movement.x) + skinWidth;
             Vector2 boxSize = _boxCollider.bounds.size;
-            boxSize.y -= boxShrinkOffset;
+            boxSize.y -= castShrinkOffset;
 
             int hitCount = Physics2D.BoxCast(position + _boxCollider.offset, boxSize, 0f,
                 new Vector2(directionX, 0f), _collisionFilter, _hitBuffer, distance);
@@ -194,7 +196,7 @@ namespace New_Scripts.Player
             float directionY = Mathf.Sign(movement.y);
             float distance = Mathf.Abs(movement.y) + skinWidth;
             Vector2 boxSize = _boxCollider.bounds.size;
-            boxSize.x -= boxShrinkOffset;
+            boxSize.x -= castShrinkOffset;
 
             int hitCount = Physics2D.BoxCast(position + _boxCollider.offset, boxSize, 0f,
                 new Vector2(0f, directionY), _collisionAndOneWayFilter, _hitBuffer, distance);
@@ -211,8 +213,9 @@ namespace New_Scripts.Player
 
                 if (isOneWay)
                 {
-                    // Tek yönlü platform yalnızca yerçekimi yönünde ilerlerken engeldir.
-                    if (directionY * GravitySign > 0) continue;
+                    // Tek yönlü platform yalnızca yerçekimi yönünde ilerlerken engeldir; dünya-sabit olan dünyada aşağı inerken.
+                    int blockingSign = hitCollider.TryGetComponent<WorldFixedOneWay>(out _) ? 1 : GravitySign;
+                    if (directionY * blockingSign > 0) continue;
                     if (_hitBuffer[i].distance == 0) continue;
                 }
 
@@ -276,7 +279,8 @@ namespace New_Scripts.Player
 
                 Vector2 shifted = new Vector2(position.x, position.y + offsetY);
                 float forward = ResolveHorizontalCollisions(shifted, new Vector2(desired.x, 0f)).x;
-                if (Mathf.Abs(forward) <= Mathf.Abs(movement.x) + movementThreshold) continue;
+                // Milimetrelik kazanç (köşeye hâlâ sürten aday) kabul edilirse oyuncu iki yükseklik arasında gidip gelir.
+                if (Mathf.Abs(forward) <= Mathf.Abs(movement.x) + skinWidth) continue;
 
                 position = shifted;
                 movement.x = forward;
@@ -317,6 +321,8 @@ namespace New_Scripts.Player
 
                 bool isOneWay = ((1 << hitCollider.gameObject.layer) & oneWayPlatformLayerMask) != 0;
                 if (isOneWay && _hitBuffer[i].distance == 0) continue;
+                // Dünya-sabit tek yönlü platformun alt yüzü (ters yerçekiminde yukarı cast) zemin sayılmaz.
+                if (isOneWay && GravitySign < 0 && hitCollider.TryGetComponent<WorldFixedOneWay>(out _)) continue;
 
                 IsGrounded = true;
                 hitCollider.TryGetComponent(out _currentMovingSurface);

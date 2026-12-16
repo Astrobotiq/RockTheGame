@@ -62,6 +62,10 @@ namespace New_Scripts.Player
         public const float DuckSuperJumpXMult = 1.25f;
         public const float DuckSuperJumpYMult = 0.5f;
 
+        // Yay (launch pad): Celeste Spring.SuperBounce / SideBounce (değerler Celeste kaynağından hatırlanan; His kararı)
+        public const float SpringSpeed = 185f;
+        public const float SpringForceTime = 0.3f;
+
         /// <summary>Celeste piksel cinsinden bir uzunluk, hız ya da ivmeyi RTG birimine çevirir.</summary>
         public static float ToUnits(float pixels, float scale) => pixels / PixelsPerTile * scale;
     }

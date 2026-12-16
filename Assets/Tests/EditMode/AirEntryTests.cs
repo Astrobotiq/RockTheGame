@@ -42,10 +42,9 @@ namespace RockTheGame.Tests.EditMode
         }
 
         [Test]
-        public void HookExits_LaunchPad_Falls_NoHold()
+        public void HookExits_Falls_NoHold()
         {
             AssertEntry(AirEntry.SwingRelease());
-            AssertEntry(AirEntry.LaunchPad());
             AssertEntry(AirEntry.SlingshotLaunch(0.25f), grapple: 0.25f);
             AssertEntry(AirEntry.Fall());
             var carried = new Vector2(1f, -1f);
@@ -68,6 +67,29 @@ namespace RockTheGame.Tests.EditMode
             Assert.IsTrue(AirEntry.Hyper().IsHyper);
             Assert.IsFalse(AirEntry.Jump().IsHyper);
             Assert.IsFalse(AirEntry.Fall().IsHyper);
+        }
+
+        [Test]
+        public void LaunchPad_IsSpring_AutoJumpHold_LockoutOnlyWhenGiven()
+        {
+            // Celeste yayı: tuştan bağımsız tutma; kilit çağıranın verdiği kadar (dikey pad 0, çapraz pad > 0).
+            AssertEntry(AirEntry.LaunchPad(), variable: true);
+            AssertEntry(AirEntry.LaunchPad(0.3f), horizontal: 0.3f, variable: true);
+            Assert.IsTrue(AirEntry.LaunchPad().AutoJump);
+        }
+
+        [Test]
+        public void LaunchPadSpeed_SingleHeight_ApexInBand()
+        {
+            var stats = ScriptableObject.CreateInstance<PlayerStatsSO>();
+            try
+            {
+                // Tutma boyunca sabit hız, sonra düşey atış (yarım yerçekimi sayılmaz: kaba alt sınır).
+                float hold = stats.LaunchPadSpeed * stats.JumpHoldTime;
+                float rise = stats.LaunchPadSpeed * stats.LaunchPadSpeed / (2f * stats.CoreGravity);
+                Assert.That(hold + rise, Is.InRange(10f, 14f), "dikey pad tepe yüksekliği (tam zıplama 4 birim)");
+            }
+            finally { Object.DestroyImmediate(stats); }
         }
 
         [Test]

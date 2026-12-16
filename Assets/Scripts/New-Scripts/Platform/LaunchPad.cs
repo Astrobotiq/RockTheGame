@@ -20,8 +20,6 @@ namespace New_Scripts.Platform
         [Tooltip("Oyuncu katmanını seçin.")]
         [SerializeField] private LayerMask playerLayer;
         
-        [Tooltip("Oyuncunun fırlatılma hızı.")]
-        [SerializeField] private float launchSpeed = 15f;
         
         [Tooltip("Fırlatma tetiklenmesi sonrası tekrar tetiklenebilmesi için gereken süre.")]
         [SerializeField] private float triggerCooldown = 0.2f;
@@ -48,11 +46,12 @@ namespace New_Scripts.Platform
                  "Dik üçgen köşe pedi için -45: hipotenüsün dışa bakan normali.")]
         [SerializeField] private float launchAngleOffset = 0f;
 
+        [Header("Player Stats")]
+        [Tooltip("Karakterin fizik ayarları: fırlatma hızı, çapraz atış kilidi ve editör yörünge çizgisi buradan okunur. Boşsa fırlatmada oyuncunun kendi ayarı kullanılır.")]
+        [SerializeField] private PlayerStatsSO playerStats;
+
 #if UNITY_EDITOR // sadece editor gizmo kullaniyor; player derlemesinde CS0414 uretiyordu
         [Header("Editor Trajectory Gizmo")]
-        [Tooltip("Karakterin fizik ayarlarını barındıran ScriptableObject (Yörünge çizgisi çizimi için gereklidir).")]
-        [SerializeField] private PlayerStatsSO playerStats;
-        
         [Tooltip("Yörünge çizgisinin uzunluğu (adım sayısı).")]
         [SerializeField] private int trajectorySteps = 60;
         
@@ -103,6 +102,11 @@ namespace New_Scripts.Platform
 
         /// <summary>Her fırlatmada tetiklenir (nota çalmasa bile); varsa <see cref="NotePlayed"/> bundan hemen önce gelir.</summary>
         public event Action Launched;
+
+        /// <summary>Atış yönünün yatay bileşeni bunun üstündeyse çapraz sayılır ve yatay kilit uygulanır.</summary>
+        private const float DiagonalThreshold = 0.2f;
+
+        private float LaunchSpeedOf(PlayerStatsSO stats) => stats.LaunchPadSpeed;
 
         private Collider2D _collider;
 
@@ -183,7 +187,8 @@ namespace New_Scripts.Platform
             // Fırlatma vektörünü hesapla: transform.up ya da (daire) merkezden temas noktasına, dışa
             Vector2 launchDirection = LaunchDirectionMath.Resolve(directionMode,
                 transform.TransformPoint(outwardCenterOffset), hit.bounds.center, LaunchUp);
-            Vector2 launchVelocity = launchDirection * launchSpeed;
+            PlayerStatsSO stats = playerStats != null ? playerStats : player.Stats;
+            Vector2 launchVelocity = launchDirection * LaunchSpeedOf(stats);
 
             // 1. Oyuncunun hareket yeteneklerini yenile
             player.ResetDash();
@@ -197,7 +202,9 @@ namespace New_Scripts.Platform
 
             // 2. Oyuncu hızını ata ve havaya geçir (NormalState, launch pad profili)
             player.Velocity = launchVelocity;
-            player.TransitionToState(new NormalState(player, launchVelocity, AirEntry.LaunchPad()));
+            // Çapraz atışta yatay kilit (yan yay): hız stick'le hemen sönmesin. Dikey pad'de yatay yön serbest.
+            float lockout = Mathf.Abs(launchDirection.x) > DiagonalThreshold ? stats.LaunchPadLockout : 0f;
+            player.TransitionToState(new NormalState(player, launchVelocity, AirEntry.LaunchPad(lockout)));
 
             // 3. Efektleri tetikle
             if (launchVFXPrefab != null)
@@ -400,20 +407,28 @@ namespace New_Scripts.Platform
 
             Gizmos.color = new Color(0f, 0.8f, 1f, 0.8f);
             Vector2 currentPos = startPos;
-            Vector2 currentVel = direction.normalized * launchSpeed;
+            Vector2 currentVel = direction.normalized * LaunchSpeedOf(playerStats);
 
             float airDrag = playerStats.RunAccel * playerStats.AirMult; // stick boşken havada durma ivmesi (K2)
+            float lockout = Mathf.Abs(direction.normalized.x) > DiagonalThreshold ? playerStats.LaunchPadLockout : 0f;
+            float holdTime = playerStats.JumpHoldTime;
+            float holdSpeedY = currentVel.y;
 
             Vector2 lastPos = currentPos;
 
             for (int i = 0; i < trajectorySteps; i++)
             {
-                // Oyuncuyla aynı tek yerçekimi kuralı (H2), stick boş.
-                currentVel.y = JumpMath.GravityStep(currentVel.y, playerStats.MaxFall, playerStats.CoreGravity,
-                    playerStats.HalfGravThreshold, true, stepDeltaTime);
+                float t = i * stepDeltaTime;
 
-                // Sürtünmeyi uygula (tuş girdisi olmadan)
-                currentVel.x = Mathf.MoveTowards(currentVel.x, 0f, airDrag * stepDeltaTime);
+                // Zıplama tutması (AutoJump): JumpHoldTime boyunca dikey hız sabit; sonra oyuncuyla aynı tek yerçekimi kuralı (H2).
+                if (t < holdTime) currentVel.y = holdSpeedY;
+                else
+                    currentVel.y = JumpMath.GravityStep(currentVel.y, playerStats.MaxFall, playerStats.CoreGravity,
+                        playerStats.HalfGravThreshold, true, stepDeltaTime);
+
+                // Yatay kilit süresince hız sabit; sonra stick boşken sürtünme.
+                if (t >= lockout)
+                    currentVel.x = Mathf.MoveTowards(currentVel.x, 0f, airDrag * stepDeltaTime);
 
                 // Pozisyon güncelle
                 currentPos += currentVel * stepDeltaTime;

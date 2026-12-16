@@ -12,6 +12,9 @@ namespace New_Scripts.Player.Nodes.Rotation
         [Tooltip("Odayı kaplayan bölge; sahnedeki her node için ayrıca atanır.")]
         [SerializeField] private GravityZone zone;
 
+        /// <summary>Çevrilen bölge (oda denetimi, yakınsak sınır kontrolü için).</summary>
+        public GravityZone Zone => zone;
+
         public void OnFullRotationCompleted()
         {
             if (zone == null)

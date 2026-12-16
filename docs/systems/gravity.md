@@ -1,6 +1,6 @@
 # Yerçekimi alanları: bölge, node, ters hareket
 
-*GDD §6.2 "Yerçekimi". Son kod doğrulaması: 2026-12-05 (takla sprite'ı GRS1: derleme, `GravityFlipVisualMathTests` 6/6, `GravityRulesTests` 46/46, Play Mode çekimi; gamepad denemesi yapılmadı). Önceki: 2026-12-04 (G görseli GG1–GG4: derleme, EditMode ve PlayMode testleri, Play Mode ekran görüntüleri; gamepad denemesi yapılmadı. Yerçekimi kuralları için son tam tur 2026-11-26).*
+*GDD §6.2 "Yerçekimi". Son kod doğrulaması: 2026-12-15 (yakınsak sınır GT1/GT3/GT5: derleme temiz, EditMode 1566/1566; PlayMode çalıştırılmadı, gamepad denemesi yapılmadı). Önceki: 2026-12-05 (takla sprite'ı GRS1: derleme, `GravityFlipVisualMathTests` 6/6, `GravityRulesTests` 46/46, Play Mode çekimi; gamepad denemesi yapılmadı). Önceki: 2026-12-04 (G görseli GG1–GG4: derleme, EditMode ve PlayMode testleri, Play Mode ekran görüntüleri; gamepad denemesi yapılmadı. Yerçekimi kuralları için son tam tur 2026-11-26).*
 
 ## Tasarım niyeti
 
@@ -15,7 +15,7 @@ Bazı yerlerde yerçekimi ters döner ve karakter tavanda yürür. Yalnızca yuk
 | Alan | Ters yerçekiminde |
 |---|---|
 | Sensörler (`KinematicPhysicsHandler`) | `IsGrounded` yerçekimi tarafı (tavan), `IsTouchingCeiling` karşı taraf |
-| Tek yönlü platform | yalnızca yerçekimi yönünde ilerlerken engel |
+| Tek yönlü platform | yalnızca yerçekimi yönünde ilerlerken engel. İstisna `WorldFixedOneWay` işaretli olan: yön her zaman dünyada aşağı (Up yerçekiminde alt yüzü zemin sayılmaz, içinden geçilir) |
 | Zıplama, apex, terminal hız, tavan kesmesi (`NormalState`) | aynalı |
 | Yerdeyken yön dönmesi | kenardan düşmüş gibi: coyote başlar, tamponlu zıplama korunur, hiçbir hak yenilenmez |
 | Duvar | kayma yerçekimi yönüne; zıplamaların dikeyi aynalı; duvardayken yön dönerse duvarda kalınır |
@@ -37,11 +37,15 @@ Bazı yerlerde yerçekimi ters döner ve karakter tavanda yürür. Yalnızca yuk
 
 ### Görsel
 
-- `Player/Visual` kökü (`PlayerGravityVisual`): gövde, gözler ve toz efektleri onun altında. `GravityChanged`'de hareket yönüne doğru ~`GravityFlipVisualDuration` içinde 0↔180° takla; yarıda yön dönerse geldiği yoldan geri döner. Rigidbody'li obje dönmez.
+- `Player/Visual` kökü (`PlayerGravityVisual`): gövde, gözler ve toz efektleri onun altında. `GravityChanged`'de hareket yönüne doğru ~`GravityFlipVisualDuration` içinde 0↔180° takla; yarıda yön dönerse geldiği yoldan geri döner. Yeni yön `GravityFlipSettleTime` (0.06 sn) sabit kalmadan takla başlamaz; süre dolmadan eski yöne dönülürse hiçbir şey olmaz (sınırdaki titremede takla fırtınası olmasın). Rigidbody'li obje dönmez.
 - 180° X'i de aynaladığı için `flipX` ters yerçekiminde terslenir; `PlayerController.FacingDirection` bunu hesaba katar.
 - Gözler, serbest kollar (sarkma, zeminde sürünme, duvar) ve animatörün `VerticalVelocity` parametresi aynalanır.
 - Takla süresince (`PlayerGravityVisual.IsFlipping`) animatör `GravityFlip` state'inde arkadan görünen tek kare sprite'ı (`Sprites/Candy/GravityFlip.png`) gösterir, gözler gizlenir (`forceRenderingOff`; kırpma etkilenmez). Dash/swing Any State geçişleri bu sürede kapalıdır; bitince dash sürüyorsa dash pozuna, değilse yer/hava/salınım animasyonuna dönülür. Multiplayer hayaleti bu sprite'ı göstermez.
 - Bölge ve node görseli G (aşağıda "Görsel"): bölge renk alanı + üçgenler, node diski; çevrilme node'dan yayılan dalgayla olur.
+
+## Yakınsak sınır
+
+Altta Up, üstte Down ya da bölgesiz alan olan sınırda iki taraf da oyuncuyu sınıra iter; sönüm olmadığı için oyuncu sürekli gidip gelir (G10b bunu bilerek korur). Üç katman ([`../yercekimi-sinir-titreme-plani.md`](../yercekimi-sinir-titreme-plani.md)): takla sönümleme (yukarıdaki `GravityFlipSettleTime`), **`WorldFixedOneWay`** (sınıra konan dünya-sabit tek yönlü platform: Up bölgesinden yukarı gelen içinden geçer, yukarıdan düşen üstüne iner; `Platform/WorldFixedOneWay.cs`, tek yönlü collider'a eklenir) ve oda denetimi uyarısı (`YakınsakYerçekimi`, `GravityBoundaryAudit`: Up bölgesinin üst kenarı Down/bölgesiz alana açılıp kenar boyunca zemin ya da `WorldFixedOneWay` yoksa uyarır; node ile çevrilebilen bölgede iki yön de denetlenir). Denetim yaklaşıktır: desteğin üst yüzü kenarın ±0.5 birimi içinde olmalı, 0.5'ten kısa boşluk sayılmaz, çevrilebilen komşu bölge iki durumda da Up değilse üstü örtmüş sayılmaz.
 
 ## Bölge ve node nasıl kurulur
 
@@ -80,6 +84,7 @@ Onaylı tasarım G (F + D): [`docs/ui-research/yercekimi-v4/g-f-arti-d.html`](..
 | Alan | Değer | Anlamı |
 |---|---|---|
 | `GravityFlipVisualDuration` | 0.15 sn | yarım takla süresi (yalnızca görsel) |
+| `GravityFlipSettleTime` | 0.06 sn | yeni yön bu kadar sabit kalmadan takla başlamaz (yalnızca görsel; fizik anında döner) |
 | `SwingStickReleaseThreshold` | 0.2 | sallanırken stick X bunun altında bırakılmış sayılır, yön yeniden okunur |
 
 ## Kod
@@ -91,7 +96,7 @@ Onaylı tasarım G (F + D): [`docs/ui-research/yercekimi-v4/g-f-arti-d.html`](..
 
 ## Testler
 
-`GravityRulesTests` (PlayMode, G1–G15; kurallar [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md) "Yerçekimi"), `GravityZoneSelectionTests`, `GravityFlipVisualMathTests` ve `SwingStickLatchTests` (EditMode).
+`GravityRulesTests` (PlayMode, G1–G15; kurallar [`../bozulmamali-davranislar.md`](../bozulmamali-davranislar.md) "Yerçekimi"), `GravityZoneSelectionTests`, `GravityFlipVisualMathTests`, `GravityBoundaryAuditTests` ve `SwingStickLatchTests` (EditMode).
 
 ## Bilinen kenar durumlar ve sınırlar
 

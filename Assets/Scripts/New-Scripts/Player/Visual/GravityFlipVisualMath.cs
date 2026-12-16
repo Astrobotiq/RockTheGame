@@ -15,6 +15,13 @@ namespace New_Scripts.Player.Visual
         }
 
         /// <summary>
+        /// Takla yalnızca gerçek yön görselin gösterdiğinden farklıysa ve yeni yön en az <paramref name="settleTime"/>
+        /// saniye sabit kaldıysa başlar. Süre dolmadan eski yöne dönülürse (sınırda titreme) hiçbir şey olmaz.
+        /// </summary>
+        public static bool ShouldStartFlip(int currentSign, int shownSign, float stableSeconds, float settleTime) =>
+            currentSign != shownSign && stableSeconds >= settleTime;
+
+        /// <summary>
         /// Duruyorken hareket yönüne doğru ileri takla (sağa giderken saat yönü). Takla yarıdayken yön tekrar dönerse
         /// geldiği yoldan geri döner.
         /// </summary>

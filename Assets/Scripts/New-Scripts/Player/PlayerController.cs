@@ -597,8 +597,9 @@ namespace New_Scripts.Player
             if (refillDash) ResetDash();
             ResetSlingshot();
             RefillWallStamina();
-            ColorController.ResetAllColors();
-            if (!refillDash) ColorController.SetDashExhausted();
+            // Dash yenilenmediyse taç bitik kalır; ResetAllColors taçla birlikte yenilenme parlaması da verirdi.
+            if (refillDash) ColorController.ResetAllColors();
+            else ColorController.ResetArmColors();
             ResetWallSlideTime();
         }
 

@@ -186,6 +186,9 @@ namespace RockTheGame.Tests.PlayMode
 
             Vector2 inTwo = two.InitialCheckpoint.transform.position;
             var marker = MakeMarker(one, inTwo, ExitMarkerMode.NoTransition);
+            // Oda 2 oda 1'in komşusu değil (uzakta, uyuyor): oyuncu checkpoint'te zemin bulamayıp düşer. 8x8 kutudan
+            // çıkarsa işaret artık uygulanmaz ve geçiş başlar; test düşüşe dayanıklı olsun diye kutu büyük.
+            marker.GetComponent<BoxCollider2D>().size = new Vector2(60f, 60f);
             Teleport(inTwo);
             _tracker.Evaluate();
             yield return new WaitForSeconds(0.3f);

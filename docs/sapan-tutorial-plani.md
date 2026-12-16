@@ -112,3 +112,15 @@ Aşağıdaki sayılar tahmin; SR1'de sahte girdiyle ölçülecek (oda 6'da yapı
 2. Kelebek ıskalanınca bir kez daha gelsin mi, yoksa ölüm yeterli mi?
 3. Başlangıçtaki "USE [LS] TO WALK" yazısı (çukurun üstünde) kalsın mı? Bu oda yürümeyi öğretmiyor gibi.
 4. Yazılar İngilizce (oda 5/6 ile aynı); metinler: "SLINGSHOT", "AGAIN!", "OUT OF SLINGSHOT", "DASH TO THE BUTTERFLY", "SLINGSHOT AGAIN".
+
+## Ölçüm sonuçları (SR1, 2026-12-17)
+
+Gerçek oda 10 geometrisinde, sahte girdiyle (geçici PlayMode ölçümü, commit edilmedi). Plandaki tahminlerden farklar:
+
+- **Zemin:** başlangıç zemini basamaklı yükseliyor (üst y 44 / 46 / 48), son kenar x 688. Sütun x 731–739 (üst y 49), solunda y 43'te alçak bir çıkıntı (x 727–731). Çıkış yapısı ters basamaklı bir duvar (x 801 / 804 / 807 / 809, üstü y 72): düz bir blok değil, sapanla **duvara** varılır ve tırmanılır.
+- **N1:** orijinal yerde (700.87, 56.75) kenardan zıplayınca tepe (692.5, 52.4), N1'e 9.5: menzil sınırda (kenardan 1 birim önce zıplanırsa 10.25, 2 birimde yetmiyor) ve atış yetersiz: stick ileride sütunun kenarına (x 731.5) zor iniyor, stick boşsa çukura düşüyor. **N1 y 55.25'e (1.5 aşağı) alındı:** dash sonu (712.3, 59.1), iniş **(732.8, 49.5), stick'ten bağımsız**, N1'e 8.9. Sağa almak işe yaramaz (menzil dışı kalıyor). Kenardan 1.5 birimden fazla önce zıplayan oyuncu N1'i yakalayamaz (tutorial bekler, çukura düşer); aynı marj oda 5'te de var.
+- **N2 (749.18, 56.75):** sütunun sağ kenarından (x 739) zıplayınca tepe (743.6, 53.4), N2'ye 6.5; kenardan 3 birim önce zıplayınca 9.2. Atış sonu (`Freeze3`) ≈ (761.5, 64.1); fırlatış açısı 22°–31°.
+- **Dash 8 yöne yuvarlanıyor** (`DashAxisSnapAngle` 30°): fırlatış 31° ise dash 45° (dash sonu ≈ E + (3.8, 3.7)), 25° ise yatay. Kelebek bu yüzden **ham fırlatış yönünde değil, 8 yöne yuvarlanmış yönde** durmalı; ham yönde 1.1–1.9 birim ıskalıyor. `FairyOffset` 4.5 yeterli (dash 5.3 gidiyor).
+- **Dash sonu (`Freeze4`):** (765.3, 67.9) [45°] ya da (766.4, 62.3) [yatay]; kenardan 3 birim önce zıplarsa (765.5, 61.2).
+- **N3:** orijinal (777.68, 71.75) bu noktalara 12–15 uzak, menzil dışı. Kafes taraması: **(772, 68)** iki dash sonundan da menzilde (6.7 / 8.6) ve oradan atılan sapan her ikisinde de çıkış duvarına varıyor (x 806–808, y 51–61). **N3 (772, 68)'e alındı.** Sapan çıkış bloğunun üstüne (y 72) varmıyor: hiçbir N3 konumundan olmuyor (x=802'de en iyi y ≈ 62); oyuncu duvardan tırmanır.
+- **Sütuna inmezse:** fırlatış sütunun solundaki alçak çıkıntıya (x 727–731, y 43) inebilir (kenardan 2 birim önce zıplayıp N1'e yakalanırsa): oradan sütuna çıkış yok; ölüm ve `Checkpoint1` ile yeniden.

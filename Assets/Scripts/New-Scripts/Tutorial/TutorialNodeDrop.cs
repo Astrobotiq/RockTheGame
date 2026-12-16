@@ -32,6 +32,8 @@ namespace New_Scripts.Tutorial
 
         public bool IsSettled { get; private set; }
         public bool IsHidden { get; private set; }
+        /// <summary>Oturduğu yer (sahnedeki konumu).</summary>
+        public Vector3 RestPosition => _restPosition;
 
         /// <summary>Yerine oturdu (collider açık).</summary>
         public event Action Settled;

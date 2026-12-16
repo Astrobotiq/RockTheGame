@@ -16,9 +16,25 @@ namespace CRTEffect
 
         private CrtRenderPass crtRenderPass;
 
+        // Pass her karede _CrtTime ve Volume değerlerini materyale yazar; asset'e yazılırsa git'te sürekli
+        // "değişmiş dosya" çıkar. Bu yüzden pass asset'in çalışma anı kopyasıyla çalışır.
+        private Material _runtimeMaterial;
+
+        protected override void Dispose(bool disposing) => DestroyRuntimeMaterial();
+
+        private void DestroyRuntimeMaterial()
+        {
+            if (_runtimeMaterial == null) return;
+            if (Application.isPlaying) Destroy(_runtimeMaterial); else DestroyImmediate(_runtimeMaterial);
+            _runtimeMaterial = null;
+        }
+
         public override void Create()
         {
-            crtRenderPass = new CrtRenderPass(crtMaterial)
+            DestroyRuntimeMaterial();
+            if (crtMaterial != null)
+                _runtimeMaterial = new Material(crtMaterial) { hideFlags = HideFlags.HideAndDontSave };
+            crtRenderPass = new CrtRenderPass(_runtimeMaterial)
             {
                 renderPassEvent = injectionPoint
             };
@@ -26,7 +42,7 @@ namespace CRTEffect
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (crtMaterial != null)
+            if (_runtimeMaterial != null)
             {
                 crtRenderPass.renderPassEvent = injectionPoint;
                 renderer.EnqueuePass(crtRenderPass);

@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using New_Scripts.Collectible;
 using New_Scripts.Death;
+using New_Scripts.Gravity;
 using New_Scripts.LevelChange;
 using New_Scripts.Platform;
+using New_Scripts.Player.Nodes.Rotation;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -40,6 +42,7 @@ namespace New_Scripts.Editor
         public const string OutsideDynamicKind = "DinamikDışı";
         public const string HazardCheckpointKind = "CheckpointTehlikede";
         public const string NodeOutsideKind = "NodeDışarıda";
+        public const string ConvergentGravityKind = "YakınsakYerçekimi";
 
         /// <summary>Bu kadar birimden derin çakışma uyarıdır (dikişlerdeki ~2 birim normaldir).</summary>
         public const float MaxOverlapDepth = 3f;
@@ -208,6 +211,8 @@ namespace New_Scripts.Editor
                 if (RoomAuditRules.InHazard(checkpoint.transform.position, hazards))
                     Warn(RoomOf(checkpoint), HazardCheckpointKind, $"{checkpoint.name} bir tehlikenin içinde.");
 
+            AddGravityBoundaryIssues(issues, shapes);
+
             var detector = NodeRangeGizmos.FindDetector();
             int nodeMask = detector != null ? detector.NodeLayers.value : 0;
 
@@ -236,6 +241,61 @@ namespace New_Scripts.Editor
                 var lost = RoomAuditRules.NodesOutside(shape, nodes);
                 if (lost.Count > 0)
                     Warn(room.RoomId, NodeOutsideKind, $"{lost.Count} node oda sınırının dışında: {string.Join(", ", lost)}.");
+            }
+        }
+
+        // Up bölgesinin üstü Up değilse iki taraf da oyuncuyu sınıra iter; zemin ya da WorldFixedOneWay yoksa titrer.
+        private static void AddGravityBoundaryIssues(List<RoomIssue> issues, List<RoomShape> shapes)
+        {
+            var zoneComponents = All<GravityZone>().Where(z => z.TryGetComponent<BoxCollider2D>(out _)).ToArray();
+            if (zoneComponents.Length == 0) return;
+
+            var flippable = new HashSet<GravityZone>(All<GravityFlipRotationEffect>()
+                .Select(e => e.Zone).Where(z => z != null));
+            var zones = zoneComponents.Select(z =>
+            {
+                Bounds b = z.GetComponent<BoxCollider2D>().bounds;
+                return new GravityZoneBox(new Rect(b.min.x, b.min.y, b.size.x, b.size.y),
+                    z.Current == GravityDirection.Up, flippable.Contains(z));
+            }).ToArray();
+
+            var supports = new List<Rect>();
+            int groundLayer = LayerMask.NameToLayer("Ground");
+            foreach (var map in All<Tilemap>())
+            {
+                if (map.gameObject.layer != groundLayer) continue;
+                Vector3 size = Vector3.Scale(map.layoutGrid.cellSize, map.transform.lossyScale);
+                foreach (var cell in map.cellBounds.allPositionsWithin)
+                {
+                    if (!map.HasTile(cell)) continue;
+                    Vector2 c = map.GetCellCenterWorld(cell);
+                    supports.Add(new Rect(c.x - Mathf.Abs(size.x) / 2f, c.y - Mathf.Abs(size.y) / 2f,
+                        Mathf.Abs(size.x), Mathf.Abs(size.y)));
+                }
+            }
+            foreach (var collider in All<Collider2D>())
+            {
+                if (collider.isTrigger || !collider.enabled || collider is CompositeCollider2D || collider is TilemapCollider2D)
+                    continue;
+                bool ground = collider.gameObject.layer == groundLayer && collider.GetComponent<Tilemap>() == null;
+                if (!ground && collider.GetComponent<WorldFixedOneWay>() == null) continue;
+                Bounds b = collider.bounds;
+                supports.Add(new Rect(b.min.x, b.min.y, b.size.x, b.size.y));
+            }
+
+            foreach (UnsupportedEdge edge in GravityBoundaryAudit.UnsupportedConvergentEdges(zones, supports))
+            {
+                GravityZone zone = zoneComponents[edge.ZoneIndex];
+                var room = zone.GetComponentInParent<Room>(true);
+                int roomId = room != null ? room.RoomId : RoomGraph.FindContaining(shapes, zone.transform.position) ?? 0;
+                string when = edge.WhenFlipped ? " (node çevirince)" : "";
+                issues.Add(new RoomIssue
+                {
+                    RoomId = roomId, Kind = ConvergentGravityKind,
+                    Message = $"{zone.name}: Up bölgesinin üst kenarı{when} Down ya da bölgesiz alana açılıyor, " +
+                              $"x {edge.XMin:0.#}..{edge.XMax:0.#} (y {edge.Y:0.#}) boyunca zemin ya da WorldFixedOneWay yok: " +
+                              "oyuncu sınırda titrer."
+                });
             }
         }
 

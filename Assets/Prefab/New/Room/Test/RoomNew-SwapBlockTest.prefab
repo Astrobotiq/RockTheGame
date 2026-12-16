@@ -95,10 +95,9 @@ MonoBehaviour:
   roomId: 101
   roomTitle: Takas Blok Test
   roomBounds: {fileID: 128970891404172124}
-  triggers: []
   initialCheckpoint: {fileID: 6326282255984796923}
+  previousRoomId: 0
   dynamicContent: {fileID: 4624268281867061474}
-  neighborRooms: []
   useRoomCameraOverride: 0
   cameraOverrideSettings:
     focusType: 0

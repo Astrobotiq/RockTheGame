@@ -1879,24 +1879,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Player.Visual.PlayerColorController
   bodyRenderer: {fileID: 8516073821373809284}
-  armRenderers:
-  - {fileID: 8583104726630012051}
-  - {fileID: 8597891172066918217}
-  defaultArmColor:
-  - {r: 1, g: 1, b: 1, a: 1}
-  - {r: 1, g: 1, b: 1, a: 1}
-  slingshotExhaustedColor:
-  - {r: 1, g: 0.8117647, b: 0.36078432, a: 1}
-  - {r: 0, g: 0.93333334, b: 0.5294118, a: 1}
   transitionDuration: 0.5
   crownTargetColor1: {r: 1, g: 1, b: 0.34509805, a: 1}
-  crownReplaceColor1: {r: 1, g: 0.34509805, b: 0.454902, a: 1}
+  crownReplaceColor1: {r: 0.227451, g: 0.309804, b: 0.878431, a: 1}
   tolerance1: 0.225
   crownTargetColor2: {r: 0.8431373, g: 0.7372549, b: 0.09019608, a: 1}
-  crownReplaceColor2: {r: 0.8431373, g: 0.09019608, b: 0.21568629, a: 1}
+  crownReplaceColor2: {r: 0.168627, g: 0.247059, b: 0.815686, a: 1}
   tolerance2: 0.225
   crownTargetColor3: {r: 0.72156864, g: 0.62352943, b: 0.0627451, a: 1}
-  crownReplaceColor3: {r: 0.72156864, g: 0.0627451, b: 0.17254902, a: 1}
+  crownReplaceColor3: {r: 0.133333, g: 0.192157, b: 0.658824, a: 1}
   tolerance3: 0.225
 --- !u!114 &8033418504710105461
 MonoBehaviour:

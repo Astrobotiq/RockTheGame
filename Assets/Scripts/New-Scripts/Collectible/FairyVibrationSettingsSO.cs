@@ -16,6 +16,9 @@ namespace New_Scripts.Collectible
         [Tooltip("Canlı periyi toplamak: sağ motorda ince çift tık.")]
         public RumbleProfile fairyCollect;
 
+        [Tooltip("Tutorial düğümü (oda 10 N3) ekranın üstünden inip yerine oturunca: kısa, tek vuruş.")]
+        public RumbleProfile nodeLand;
+
         [Tooltip("Düşen kavanoz bir yüzeye çarpıp kırılınca: sol motorda uzak gümleme, mesafeyle azalır.")]
         public RumbleProfile jarFallImpact;
         [Tooltip("Bu mesafeye (birim) kadar tam güç.")]

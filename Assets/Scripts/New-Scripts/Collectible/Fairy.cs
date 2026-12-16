@@ -51,6 +51,8 @@ namespace New_Scripts.Collectible
         private Vector2 _flightFrom;
         private float _flightElapsed;
         private bool _leaving;
+        private bool _unscaledFlight;
+        private float _flightDurationOverride;
 
         // Canlı peri parıltısı (FJS4): bütün periler için ortak ses sınırı, peri başına tekrar etmeyen pentatonik yürüyüş.
         private static NoteGate s_twinkleGate;
@@ -64,6 +66,8 @@ namespace New_Scripts.Collectible
         public FairyState State { get; private set; }
         public Transform Target => target;
         public FairySettingsSO SettingsAsset => Settings;
+        /// <summary>Tutorial uçuşu oyun zamanından bağımsız (unscaled) ilerliyor: FairyJuice de aynı süreyi kullanır.</summary>
+        public bool UsesUnscaledTime => State == FairyState.Flying && _unscaledFlight;
 
         // Görsel geri bildirim için bildirimler (FairyJuice dinler); kuralları etkilemez.
         /// <summary>Kavanozdan çıktı; parametre kullanılmış (dash) olup olmadığı.</summary>
@@ -107,14 +111,16 @@ namespace New_Scripts.Collectible
             ApplyColliderRule();
             if (State == FairyState.InJar) return;
 
-            float dt = Time.deltaTime;
+            if (State == FairyState.Hidden) return;
+
+            float dt = UsesUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
             _motionTime += dt;
             Vector2 rest = RestPosition(_motionTime);
 
             if (State == FairyState.Flying)
             {
                 _flightElapsed += dt;
-                float duration = Settings.FlightDuration;
+                float duration = _flightDurationOverride > 0f ? _flightDurationOverride : Settings.FlightDuration;
                 float t = duration > 0f ? _flightElapsed / duration : 1f;
                 Vector2 to = _leaving ? _flightFrom + Vector2.up * Settings.FlyAwayDistance : rest;
                 transform.position = FairyMotionMath.FlyArc(_flightFrom, to, Settings.FlightArcHeight, t);
@@ -196,6 +202,54 @@ namespace New_Scripts.Collectible
             WasReset?.Invoke();
         }
 
+        /// <summary>
+        /// Tutorial gizler (oda 10 kelebeği): görünmez, toplanamaz, hareketsiz. Bekleyen yeniden doğma iptal, toplanma sıfırlanır.
+        /// <see cref="ArriveFrom"/> geri getirir. Ölümde <see cref="HandlePlayerDeath"/> gizli periye dokunmaz.
+        /// </summary>
+        public void Hide()
+        {
+            CancelRespawn();
+            _collectible.ForceReset();
+            _leaving = false;
+            _unscaledFlight = false;
+            State = FairyState.Hidden;
+            SetVisualActive(false);
+            ApplyColliderRule();
+            WasReset?.Invoke();
+        }
+
+        /// <summary>
+        /// Gizli (ya da uçuştaki) periyi <paramref name="from"/>'dan <paramref name="to"/>'ya <paramref name="duration"/> saniyede
+        /// kavisle uçurur ve orada süzülen canlı peri yapar. Mevcut uçuş yolunu ve yıldız izini kullanır, ama zaman
+        /// <c>timeScale</c>'den bağımsızdır (tutorial zamanı durdurmuşken de gelir). Varınca toplanabilir.
+        /// </summary>
+        public void ArriveFrom(Vector2 from, Vector2 to, float duration)
+        {
+            CancelRespawn();
+            _collectible.ForceReset();
+            target = null;
+            _anchorPoint = to;
+            _flightFrom = from;
+            _flightElapsed = 0f;
+            _motionTime = 0f;
+            _flightDurationOverride = Mathf.Max(0.05f, duration);
+            _unscaledFlight = true;
+            _leaving = false;
+            State = FairyState.Flying;
+            transform.position = from;
+            SetVisualActive(true);
+            SetAlpha(1f);
+            ApplyColliderRule();
+            Released?.Invoke(false);
+        }
+
+        private void SetVisualActive(bool active)
+        {
+            GameObject visual = _collectible.VisualObject;
+            if (visual != null && visual != gameObject) visual.SetActive(active);
+            else foreach (SpriteRenderer r in _renderers) if (r != null) r.enabled = active;
+        }
+
         private void Arrive()
         {
             if (_leaving)
@@ -206,6 +260,8 @@ namespace New_Scripts.Collectible
             }
             else
             {
+                _unscaledFlight = false;
+                _flightDurationOverride = 0f;
                 State = FairyState.Live;
                 if (audioSettings != null)
                     FairyJarAudio.Play(sfxPlayChannel, audioSettings.fairyArriveCue, transform.position, spatial: true);
@@ -229,6 +285,7 @@ namespace New_Scripts.Collectible
         private void HandlePlayerDeath()
         {
             if (startsInJar) return; // Kavanozdaki periyi kavanoz sıfırlar.
+            if (State == FairyState.Hidden) return; // Tutorial gizlemiş: görünmesi onun kararı.
             CancelRespawn();
             _collectible.ForceReset();
             State = FairyState.Live;

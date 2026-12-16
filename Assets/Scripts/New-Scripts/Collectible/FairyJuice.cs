@@ -99,7 +99,7 @@ namespace New_Scripts.Collectible
         private void LateUpdate()
         {
             if (_visual == null) return;
-            float dt = Time.deltaTime;
+            float dt = _fairy.UsesUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
             TickGhost(dt);
 
             Vector2 root = transform.position;

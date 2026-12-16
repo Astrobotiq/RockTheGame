@@ -15,7 +15,9 @@ namespace New_Scripts.Collectible
         InJar,
         Flying,
         Live,
-        Gone
+        Gone,
+        /// <summary>Tutorial'ın gizlediği peri (oda 10 kelebeği): görünmez, toplanamaz, kendiliğinden belirmez.</summary>
+        Hidden
     }
 
     /// <summary>

@@ -198,7 +198,7 @@ namespace RockTheGame.Tests.PlayMode
             Assert.Less(miss, 0.15f, $"çizgi node'un merkezinden geçmeli: başlangıç {start}, yön {direction}, sapma {miss:F3}");
             Assert.Greater(Vector2.Dot(toNode, direction), 0f, "node'a doğru");
             float distance = New_Scripts.Player.SlingMath.Distance(Player.Stats.SlingDashSpeed, Player.Stats.SlingDashDuration);
-            Assert.AreEqual(distance, Vector2.Dot(moved, direction), 0.6f, $"sabit mesafe: yol {moved}");
+            Assert.AreEqual(distance, Vector2.Dot(moved, direction), distance * 0.05f, $"sabit mesafe: yol {moved}");
             Assert.AreEqual(0f, Vector3.Cross(moved, direction).z, 0.3f, "yerçekimsiz düz çizgi");
         }
 

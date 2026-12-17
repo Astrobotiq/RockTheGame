@@ -219,11 +219,11 @@ namespace New_Scripts.Player
 
         [Header("Slingshot")]
         [Tooltip("Sapan fırlatış hızı (b/sn): sapan büyük bir dash'tir, yerçekimsiz ve sabit hızlı (L7, KY7).")]
-        public float SlingDashSpeed = 55f;
+        public float SlingDashSpeed = 70f;
         [Tooltip("Sapan fırlatış süresi (sn); fizik adımının tam katı olmalı. Yol = hız × süre.")]
         public float SlingDashDuration = 0.3f;
         [Tooltip("Fırlatış bitince havaya geçiş hızı (b/sn); yerçekimine karşı bileşen EndDashUpMult katı (L7).")]
-        public float SlingEndSpeed = 35f;
+        public float SlingEndSpeed = 45f;
         public float SlingshotGrappleLockout = 0.25f;
         [Tooltip("Sapan firlatilmadan once geriye dogru cekilme suresi.")]
         public float SlingshotAnticipationDuration = 0.1f;

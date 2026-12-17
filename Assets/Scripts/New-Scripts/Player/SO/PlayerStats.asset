@@ -51,11 +51,19 @@ MonoBehaviour:
   SuperWallJumpSpeed: 22.857143
   SuperWallJumpH: 24.285715
   SuperWallJumpVarTime: 0.25
+  LaunchPadSpeed: 36
+  LaunchPadLockout: 0.3
+  DuckHeightRatio: 0.55
+  DuckFriction: 71.42857
+  DuckCorrectCheck: 0.5714286
+  DuckCorrectSlide: 7.1428576
   SwingGravity: 25
   DualSpringStiffness: 40
   DualSpringDamping: 5.5
   DualSwingForceMultiplier: 20
   DualSwingCollisionRadius: 0.4
+  TetherReelLength: 1
+  TetherReelTime: 0.25
   SwingForceMultiplier: 112
   SwingStickReleaseThreshold: 0.2
   MaxSwingSpeed: 34
@@ -81,9 +89,9 @@ MonoBehaviour:
   MovingNodeCarryDecayTime: 0.6
   MovingNodeInertia: 0.6
   MovingNodeMaxPivotAccel: 60
-  SlingDashSpeed: 55
+  SlingDashSpeed: 70
   SlingDashDuration: 0.3
-  SlingEndSpeed: 35
+  SlingEndSpeed: 45
   SlingshotGrappleLockout: 0.25
   SlingshotAnticipationDuration: 0.08
   SlingshotAnticipationSpeed: 12
@@ -96,11 +104,14 @@ MonoBehaviour:
   WallJumpCheckDistance: 0.125
   HitStopDuration: 0.05
   NodeCoincidenceThreshold: 0.5
+  AutoAimVelocityBias: 0.25
+  AutoAimSwitchRatio: 0.8
   CoyoteTimeDuration: 0.1
   JumpBufferDuration: 0.1
   CeilingCornerCorrection: 0.25
   DashCornerCorrection: 0.25
   GravityFlipVisualDuration: 0.15
+  GravityFlipSettleTime: 0.06
   SpiralDriveAccel: 180
   SpiralOpposeAccel: 150
   SpiralInputInfluence: 0.4

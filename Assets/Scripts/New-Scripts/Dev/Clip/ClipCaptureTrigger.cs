@@ -26,16 +26,21 @@ namespace New_Scripts.Dev.Clip
 
         private void Awake()
         {
-            _settings = AssetDatabase.LoadAssetAtPath<ClipCaptureSettingsSO>(SettingsPath);
-            if (_settings == null)
-            {
-                _settings = ScriptableObject.CreateInstance<ClipCaptureSettingsSO>();
-                _settings.ApplyDefaultRumble();
-            }
+            _settings = LoadSettings();
             _cts = new CancellationTokenSource();
             _select = new InputAction("ClipSelect", InputActionType.Button, "<Gamepad>/select");
             _north = new InputAction("ClipNorth", InputActionType.Button, "<Gamepad>/buttonNorth");
             _east = new InputAction("ClipEast", InputActionType.Button, "<Gamepad>/buttonEast");
+        }
+
+        /// <summary>Ayar asset'i; yoksa varsayılanlarla geçici bir örnek.</summary>
+        public static ClipCaptureSettingsSO LoadSettings()
+        {
+            var so = AssetDatabase.LoadAssetAtPath<ClipCaptureSettingsSO>(SettingsPath);
+            if (so != null) return so;
+            so = ScriptableObject.CreateInstance<ClipCaptureSettingsSO>();
+            so.ApplyDefaultRumble();
+            return so;
         }
 
         private void OnEnable()

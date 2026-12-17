@@ -42,6 +42,8 @@ namespace New_Scripts.Editor
             {
                 var go = new GameObject("~ClipCapture") { hideFlags = HideFlags.DontSave };
                 go.AddComponent<ClipCaptureTrigger>();
+                var vertical = go.AddComponent<VerticalClipCamera>();
+                vertical.Init(ClipCaptureTrigger.LoadSettings());
             }
             else if (state == PlayModeStateChange.ExitingPlayMode)
             {

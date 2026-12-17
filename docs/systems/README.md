@@ -15,6 +15,7 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 | [`wall-movement.md`](wall-movement.md) | Tırmanma ve dayanıklılık, kayma, duvar/tırmanma zıplaması ve iade, climb hop | §5.2 |
 | [`gravity.md`](gravity.md) | Yerçekimi alanları: yön işareti, bölge ve takipçi, yerçekimi node'u, takla görseli, test odası | §6.2 |
 | [`death-respawn.md`](death-respawn.md) | Ölüm anı, respawn dizisi, neyin sıfırlandığı, checkpoint'ler | §5.3 |
+| [`fake-reset.md`](fake-reset.md) | Sahte sıfırlama: ölüm sayacı odası, sahte "1. seviye", şaka odası; durum SO'su, respawn noktası kanalı | §5.3, §7 |
 | [`platforms.md`](platforms.md) | Sürücü + strateji, taşıma, tetiklenen/kırılan/tek yönlü platform, launch pad, wrapping | §6.2 |
 | [`hazards.md`](hazards.md) | Diken, asit, hareketli/hızlanan/dönen/akan ölümcül nesneler | §6.2 |
 | [`collectibles.md`](collectibles.md) | Yıldız, anahtar-kapı, slingshot yenileyici, tek nefeste yıldız, envanter | §5.3, §6.2 |

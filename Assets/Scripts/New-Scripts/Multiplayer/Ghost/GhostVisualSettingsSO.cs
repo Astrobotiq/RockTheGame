@@ -44,6 +44,20 @@ namespace New_Scripts.Multiplayer.Ghost
         public Color crownColor3 = new Color(0.722f, 0.624f, 0.063f);
         [Range(0f, 1f)] public float crownTolerance = 0.225f;
 
+        [Header("Kayıt hayaleti işareti (kronometre diski, KR7)")]
+        [Tooltip("İşaretin kâğıt kenarı ve ibreleri (onaylı kâğıt rengi)")]
+        public Color markerPaper = new Color32(0xf1, 0xe6, 0xc7, 0xff);
+        [Tooltip("İşaretin sağ-alt gölgesi")]
+        public Color markerShadow = new Color32(0x14, 0x0c, 0x1c, 0x4d);
+        [Tooltip("1 doku pikseli = 1 CRT pikseli; ortho >= 12 kamerada ~15 piksel/birim")]
+        public float markerPixelsPerUnit = 15f;
+        [Tooltip("İşaretin hayalet sprite sınırından boşluğu (CRT pikseli)")]
+        public int markerGapPixels = 2;
+        [Tooltip("Bob her bu kadar saniyede 1 piksel yukarı/aşağı adımlar")]
+        public float markerBobSeconds = 0.6f;
+        [Tooltip("Görününce pop girişinin süresi")]
+        public float markerPopSeconds = 0.22f;
+
         [Tooltip("Kâğıt kenarın rendering layer biti (GhostOutline = 4); renderer asset'indeki hayalet feature'ıyla aynı")]
         public uint outlineRenderingLayer = 4;
 

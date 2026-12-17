@@ -63,10 +63,10 @@
 
 ### Kendine karşı yarış: kayıt hayaleti (docs/kendine-karsi-yaris-plani.md; oda 24 kaydeder, oda 25 = oda 24'ün varyantı, hayalete karşı yarış; MP hayaleti değil, MP'de de açık → gösterge)
 
-- [ ] **KR5: Gösterge ve süre HUD'u tasarımı** #art - HTML mockup, 2–3 yön: MP hayaleti ile kayıt hayaletini ayıran işaret + oda 25 HUD'u (süre, hayalete fark, kazandın, hayalet önce bitince oda baştan anı); seviye arka planında okunurluk
-- [ ] **KR7: Gösterge** #code - KR5 seçimine göre iki hayalete de etiket, gizli hayalette gizli
-- [ ] **KR8: Süre HUD'u ve belge** #code - KR5 seçimine göre oda 25 HUD'u (`ui-motion.md`), `docs/systems/self-race.md` + README + GDD paragrafı
-- [ ] **KR9: Kendine karşı yarış gamepad testi** #test - oda 24 → 25: hayalet yolu, ölünce baştan, hayalet önce bitince oda baştan adil mi, HUD; iki pencere MP: hayaletler ve göstergeler karışıyor mu; `feel-notlari.md`
+- [ ] **KR5: Kayıt hayaleti işareti tasarımı** #art - büyük HUD yok (kullanıcı kararı 2026-12-17: hayaletin varlığı kimin önde olduğunu anlatıyor); yalnız kendi kayıt hayaletinin üstünde küçük işaret. Mockup `docs/ui-research/kendine-karsi-yaris/gosterge-isaret.html`, seçim: C kronometre diski (kullanıcı, 2026-12-17); işaretsiz MP rakibi
+- [ ] **KR7: Kayıt hayaleti işareti** #code - KR5'teki kronometre diski, yalnız kayıt hayaletinde (MP rakibinde yok); hayaletle birlikte çizilir, gerçek oyuncunun arkasında, gizli hayalette gizli, ters yerçekiminde baş tarafına geçer (glif dik)
+- [ ] **KR8: Kendine karşı yarış belgesi** #code - süre HUD'u istenmiyor (KR5 kararı); `docs/systems/self-race.md` + `systems/README.md` satırı + GDD paragrafı (hayalet işareti dahil)
+- [ ] **KR9: Kendine karşı yarış gamepad testi** #test - oda 24 → 25: hayalet yolu, ölünce baştan, hayalet önce bitince oda baştan adil mi, kronometre işareti hayaletin üstünde okunuyor mu; iki pencere MP: kayıt hayaleti ile rakip hayalet karışıyor mu; `feel-notlari.md`
 
 ### Assisted mod: stick'siz node nişanı (docs/otomatik-nisan-plani.md; normal / assisted, single ve multiplayer öncesi sorulur, options'tan değişir, ceza yok; menzil aynı 10, sağ stick eğikse sağ kol normal nişan)
 

@@ -192,3 +192,35 @@ Oda başına özet ("belirgin" ≥0.4 uzanımlı, "marjinal" 0.2–0.3; ikisi de
 **Canlı sahne.** `ValidateScene` etkin yollar için 19 `DikenCebi` satırı veriyor (ilk sürümde 50), 2.3 sn.
 
 **Bilinen eksikler.** Kapalı niş kararı flood fill ile (1×1 kutu, 0.1 adım, 6 birim pay) verilir; bandın 6 birimden uzağında kalan bir kapı sonucu değiştirebilir. "Gerçek cep" tahmini çekimlere bakan göz kararıdır, gamepad testi değildir. Uyuyan odadaki yollar menü taramasında atlanır; prefab taraması her yolu tarar.
+
+## 10. SZ8 sonrası: odalar Duvar şekline taşındı
+
+17 Aralık 2026, `feature/spike-duvar`. Prefab'lar `PrefabUtility.LoadPrefabContents` ile değiştirildi (her yol: `shape = Surface`, `surfaceTilemap = Ground`, `coreThickness = 0.16`, dönüş sıfırlandı, uçlar 0.5 ızgarasına yapışık), `Rebuild`, `SaveAsPrefabAsset`. Yardımcı betik: `docs/ui-research/spike-surface/Sz8Tool.cs.txt` (`Analyze`: eski yolun dış hatta izdüşümü ve uçtan sonraki çıplak yüz; `Convert`: dönüştür; `Shot`: önce/sonra çekimi; Editor klasörüne kopyalanıp derlenir). "Önce" çekimleri ve taraması `git show HEAD:` kopyasından, "sonra" olanlar kayıtlı prefab'dan alındı (`shots/sz8-<oda>[-n]-once.png` / `-sonra.png`; `.gitignore` altında, yerelde). SZ7 sayıları `SpikePocketScan.ScanPrefabs` (uyarı satırı; teğet ve kapalı niş elenmiş).
+
+**Uç kuralı.** Eski ucun yanındaki çıplak yüz 2 birimden kısaysa (SZ7 uyarısı, ya da ucun köşede bitip sonraki yüzün 1 birimlik girinti/basamak olması) uç köşeye ya da cep kapanana dek uzatıldı; aksi halde uç eski yerinde (0.5'e yapışık). `coreThickness` yalnız eski değeri 0.16'dan farklı olan yollarda 0.16'ya indi (G1: oda 24'te 0.91, oda 2'de 0, oda 7'de 0.5 gibi); `spikeHeight`, `spacing`, stil, renk, `DeathZone` ve isimler aynı.
+
+| Oda | Değişen yollar | Değişmeyen | Uç değişikliği | SZ7 önce → sonra |
+|---|---|---|---|---|
+| 24 | 6: `SpikePath` (sütun), `(1)`, `(2)` (sütun tepesi), `(3)` (ada), `(4)` (kutular), `SpikePath` (sol çizgi) | yok | `SpikePath` sütunun sol basamak üstüne +1; `(1)` başı +1.5 köşeye; `(3)` sonu +1.5 köşeye | 2 → 0 |
+| 25 | 24'ün varyantı: miras alır (prefab değişmedi) | yok | 24 ile aynı | 2 → 0 |
+| 2 | `SpikePath`, `(1)`: iki yüzen sütun, kapalı döngü | `(2)` (spikeHeight 0, iki platform arası kalın çekirdek) | yok | 0 → 0 |
+| 4 | 3 çizgi: üç girintinin arka yüzü | yok | üçü de girinti tavan ve tabanıyla (1 birimlik yüzler) 3 → 5 birim | 6 → 1 |
+| 4-New | 3: iki sütun yüzü çizgisi, bir blok tepesi çizgisi | yok | iki sütun çizgisi +0.5 köşeye | 2 → 0 |
+| 7 | 4: tavan çizgisi, sütun kutusu `(4)`, zemin çizgisi `(1)`, sol blok çizgisi `(3)` | 4 yay: iki `Circle (1)` altı (bowl halkası, node yayı), `(2)`, `(5)` (basamak yayları) | `(4)` +0.5 köşeye; `(1)` +1; `(3)` 4 → 8 birim (üç 1 birimlik basamak yüzü) | 6 → 4 |
+| 8-New | 2 kutu (sütun tepesi ve iki yüz) | yok | yok | 1 → 0 |
+| 23 | 1: `SpikePath (4)` (x = −2 duvarı, iki taraflı çizgi) | 4 `Circle` yayı, 5 havada asılı çizgi | +1 iç köşeye | 2 → 2 |
+| 30 | 2 kutu (L biçimli) | yok | `(1)` alt ucu duvarda +1 | 3 → 0 |
+| 31 | 2 büyük içe bakan kutu | yok | `SpikePath` başı +2 (basamak üstü), sonu +1.5; `(1)` başı +1 | 3 → 0 |
+| 32 | 3: sütun tepesi kutusu, iki girinti çizgisi | yok | iki çizgi girinti tavan ve tabanıyla +2 | 5 → 0 |
+| **Toplam** | 24 yol (25 odada 6 miras) | | | **32 → 7** |
+
+Oda 24 / 25 önce sayısı plan §9'dan (ben HEAD'i ayrıca taramadım, 25 zaten 24'ün üstüne kurulu); öbür odaların önce sayıları HEAD kopyasının taramasıyla §9 ile aynı çıktı.
+
+**Kalan 7 uyarı ve nedeni.** Oda 7 (4): üç satır bowl halkası yayından (`Circle (1)/SpikePath`, dairesel yerçekimi halkası, yarıçap 8; zemini yüz yüz izlemez), bir satır `Circle (1)/SpikePath (1)` node yayından; hepsi bilerek değişmedi. Oda 23 (2): ikisi de değişmeyen yollardan (`Circle (1)` halkasının duvara yakın ucu, ortadaki havada asılı dikey çizginin yanı). Oda 4 (1): iki girinti arasındaki 3 birimlik duvar parçası, marjinal (0.2), kasıtlı çıplak yüz (2 birimden kısa değil).
+
+**Canlı sahne `RoomAudit`.** `ValidateScene` önce 25 satır (4 `AnaYolKopuk` bilgi, 2 `Çakışma`, 19 `DikenCebi`), sonra 21 (aynı 4 + 2, 15 `DikenCebi`): yalnız `DikenCebi` değişti, başka kural satırı eklenmedi. Açık sahne bütün odaları kapsamaz; tam sayı prefab taraması olan 32 → 7'dir.
+
+**Testler.** Derleme temiz, EditMode 1694/1694, PlayMode 355/356 (kırmızı: `RoomTrackerTests.MarkerNoTransition_BlocksTransition`, branch'te önceden kırmızıydı, diken değişikliğinden değil).
+
+**SZ9'da özellikle bakılacaklar.** (1) Oda 4: girinti tabanları (1 birimlik duran yerler) artık dikenli; girintiler arası tek dinlenme yeri 3 birimlik duvar parçaları, geçiş adil mi. (2) Oda 7: sol blok basamakları (8 birim yol) ve eski yaylarla yeni Duvar yollarının buluştuğu yerler (`(3)` / `(2)` yayı, zemin çizgisi riser'ı). (3) Oda 24: sağ odadaki `(4)` (spacing 2) ve `(1)` ucunun tavana dayandığı yer. (4) Oda 24'te gövde 0.91 → 0.16: eski kalın gövde yüzeyden ~1 birim dışarı öldürüyordu, yeni bant gövde + diken × killFraction (spikeHeight 0.55 ile Yumuşak'ta yüzeyden ~0.4); geçit boşluğu genişledi, sıkı geçitlerde oyun hissi değişir. (5) Oda 31 arenanın dört köşesi ve sağ duvar başı (basamak üstü uzatmaları). (6) Oda 23 `SpikePath (4)` iki taraflı çizgiydi, artık yalnız dışa (oda tarafına) dikenli.
+

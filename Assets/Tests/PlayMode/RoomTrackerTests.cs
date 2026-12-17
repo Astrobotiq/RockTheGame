@@ -188,7 +188,16 @@ namespace RockTheGame.Tests.PlayMode
             var marker = MakeMarker(one, inTwo, ExitMarkerMode.NoTransition);
             Teleport(inTwo);
             _tracker.Evaluate();
-            yield return new WaitForSeconds(0.3f);
+
+            // Oda 2 oda 1'in komşusu değil, uyuyor: zemini yok. Oyuncu serbest düşüşle 0.3 sn'de ~4 birim
+            // iner ve 8x8 kutudan çıkar; o zaman geçiş doğrudur. İşaretin içinde kalmayı ölçmek için her adımda geri koy.
+            float t = 0f;
+            while (t < 0.3f)
+            {
+                Teleport(inTwo);
+                yield return new WaitForFixedUpdate();
+                t += Time.fixedDeltaTime;
+            }
 
             bool transitioned = _coordinator.IsTransitioning;
             int current = _roomManager.CurrentRoom.RoomId;

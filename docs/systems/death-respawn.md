@@ -1,6 +1,6 @@
 # Ölüm ve yeniden doğma
 
-*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-12-01 (ölüm sarsıntısı; önceki: 2026-11-29 güneş saati ölümü, 2026-11-23 `PlayerHealth.LastKiller`, 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`).*
+*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-12-17 (sahte sıfırlama bağlantısı; önceki: 2026-12-01 (ölüm sarsıntısı; önceki: 2026-11-29 güneş saati ölümü, 2026-11-23 `PlayerHealth.LastKiller`, 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`)).*
 
 ## Tasarım niyeti
 
@@ -103,6 +103,8 @@ Asit öldürünce kafa asitte kalır, ölümler arasında birikir.
 - `Death/LevelResetManager.cs`, `IResettable.cs`
 - `LevelChange/RoomTransitionTrigger.cs`, `LevelBootstrapper.cs`
 - `Player/PlayerController.cs`: `OnStartRespawn`, `OnEndRespawn`
+
+Ölüm sayacı şakası (`FakeReset`): `PlayerHealth.OnDeath` dinleyicisi respawn noktasını `CheckpointEvent` kanalıyla değiştirir; ayrıntı [`fake-reset.md`](fake-reset.md).
 
 ## Bilinen kenar durumlar ve GDD ile farklar
 

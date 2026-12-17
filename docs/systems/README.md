@@ -20,6 +20,7 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 | [`collectibles.md`](collectibles.md) | Yıldız, anahtar-kapı, slingshot yenileyici, tek nefeste yıldız, envanter | §5.3, §6.2 |
 | [`swing-tutorial.md`](swing-tutorial.md) | Oda 5 ilk node: zıpla, zaman yavaşlar ve tepede durur, kolu çevir, ateşle, tutun; akış, zaman yazımı, ipuçları, ölçümler | §5.2, UI |
 | [`dash-jar-tutorial.md`](dash-jar-tutorial.md) | Oda 6 kavanoz: tepede zaman durur, kavanoza dash at, hak yenilenince slingshot at; akış, güvenceler, ipuçları | §6.2, UI |
+| [`slingshot-tutorial.md`](slingshot-tutorial.md) | Oda 10 sapan: N1 ve N2'de iki kez, hak bitince kelebeğe dash, kelebekten sonra yukarıdan inen N3'te tekrar; akış, kelebek ve N3 girişi, ipuçları, ölçümler | §5.2, UI |
 | [`pause.md`](pause.md) | Start ile duraklat/devam, `timeScale`, ses/titreşim, çok oyunculuda kapalı | §11 |
 | [`ui-motion.md`](ui-motion.md) | UI hareket kuralları ve kontrol listesi: yay, poz, kayan imleç, giriş; UI donuk bırakılmaz | UI |
 | [`room-title-card.md`](room-title-card.md) | Odaya girişte çıkan başlık kartı: levha, kiriş, ekstrüde numara, şerit; tetik, zamanlama, tunable'lar | UI |

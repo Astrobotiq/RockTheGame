@@ -1,0 +1,279 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using New_Scripts.Death;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
+
+public static class Sz8Tool
+{
+    public static string PrefabPath(string room) => room.StartsWith("Assets/") ? room : $"Assets/Prefab/New/Room/RoomNew-{room} Variant.prefab";
+
+    static Tilemap GroundOf(GameObject root)
+    {
+        foreach (var t in root.GetComponentsInChildren<Tilemap>(true)) if (t.name == "Ground") return t;
+        return null;
+    }
+
+    static string PathOf(Transform t, Transform root)
+    {
+        string s = t.name;
+        while (t.parent != null && t.parent != root) { t = t.parent; s = t.name + "/" + s; }
+        return s;
+    }
+
+    public static string Dump(string room)
+    {
+        var root = PrefabUtility.LoadPrefabContents(PrefabPath(room));
+        var sb = new StringBuilder();
+        try
+        {
+            Tilemap g = GroundOf(root);
+            sb.AppendLine($"room {room} ground={(g ? g.name : "null")} gpos={(g ? g.transform.position.ToString("F2") : "")} grid={(g ? g.layoutGrid.transform.position.ToString("F2") : "")}");
+            SurfaceOutline outline = g != null ? SpikeSurfaceMath.BuildOutline(SpikePath.CollectCells(g)) : null;
+            Vector2 gOff = g != null ? (Vector2)g.CellToWorld(Vector3Int.zero) : Vector2.zero;
+            foreach (var sp in root.GetComponentsInChildren<SpikePath>(true))
+            {
+                sb.AppendLine($"- {PathOf(sp.transform, root.transform)} active={sp.gameObject.activeInHierarchy}/{sp.enabled} shape={sp.shape} style={sp.style} wpos={sp.transform.position.ToString("F2")} rot={sp.transform.eulerAngles.z:F1} scale={sp.transform.lossyScale.x:F2},{sp.transform.lossyScale.y:F2} radii={sp.radii} half={sp.halfSize} cr={sp.cornerRadius} len={sp.lineLength} ranges=[{string.Join(";", sp.visibleRanges)}] dir={sp.direction} h={sp.spikeHeight} sp={sp.spacing} core={sp.coreThickness} taper={sp.taperLength} fit={(sp.fitTarget ? sp.fitTarget.name : "-")}");
+                var comps = new List<string>();
+                foreach (var c in sp.GetComponents<Component>()) comps.Add(c.GetType().Name);
+                sb.AppendLine("    comps: " + string.Join(",", comps) + " parentComps: " + string.Join(",", ParentComps(sp.transform)));
+                if (sp.shape == SpikePathShape.Surface) { sb.AppendLine($"    SURFACE start={sp.surfaceStart} end={sp.surfaceEnd} fwd={sp.surfaceForward} closed={sp.surfaceClosed}"); continue; }
+                sp.Rebuild();
+                int si = 0;
+                foreach (var sub in sp.SubPaths)
+                {
+                    // örnekleri dünya uzayına, dış hatta en yakın noktaya projekte et
+                    var ranges = new List<string>();
+                    int lastLoop = -2; float lastS = 0, firstS = 0; float maxD = 0; Vector2 firstP = default, lastP = default;
+                    for (int i = 0; i < sub.Samples.Count; i++)
+                    {
+                        Vector2 w = sp.transform.TransformPoint(sub.Samples[i].Position);
+                        if (i == 0) firstP = w; lastP = w;
+                        if (outline == null) continue;
+                        SpikeSurfaceMath.TrySnap(outline, w - gOff, out var pt);
+                        float d = Vector2.Distance(pt.Position, w - gOff); if (d > maxD) maxD = d;
+                        if (pt.Loop != lastLoop) { ranges.Add($"L{pt.Loop}@{pt.S:F1}"); lastLoop = pt.Loop; }
+                        lastS = pt.S; if (i == 0) firstS = pt.S;
+                    }
+                    sb.AppendLine($"    sub{si++}: len={sub.Length:F2} closed={sub.Closed} samples={sub.Samples.Count} first={firstP.ToString("F2")} last={lastP.ToString("F2")} maxDistToOutline={maxD:F2} loopsSeen={string.Join(",", ranges)} sStart={firstS:F1} sEnd={lastS:F1}");
+                }
+            }
+            if (outline != null)
+                for (int i = 0; i < outline.Loops.Count; i++)
+                {
+                    var l = outline.Loops[i]; if (l.IsHole && false) continue;
+                    var b = new StringBuilder();
+                    foreach (var c in l.Corners) b.Append($"({c.x + gOff.x:F0},{c.y + gOff.y:F0})");
+                    sb.AppendLine($"  loop{i} len={l.Length} hole={l.IsHole} corners={l.Corners.Length}: {(l.Corners.Length > 40 ? "..." : b.ToString())}");
+                }
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        return sb.ToString();
+    }
+
+
+    static float Wrap(float s, float len) { s %= len; if (s < 0) s += len; return s; }
+    static float WDelta(float a, float b, float len) { float d = Wrap(b - a, len); return d > len * 0.5f ? d - len : d; }
+
+    public static string Analyze(string room)
+    {
+        var root = PrefabUtility.LoadPrefabContents(PrefabPath(room));
+        var sb = new StringBuilder();
+        try
+        {
+            Tilemap g = GroundOf(root);
+            SurfaceOutline outline = SpikeSurfaceMath.BuildOutline(SpikePath.CollectCells(g));
+            Vector2 gOff = (Vector2)g.CellToWorld(Vector3Int.zero);
+            int aix = 0;
+            foreach (var sp in root.GetComponentsInChildren<SpikePath>(true))
+            {
+                sb.AppendLine($"- #{aix++} {PathOf(sp.transform, root.transform)} shape={sp.shape} active={sp.gameObject.activeInHierarchy}");
+                if (sp.shape == SpikePathShape.Surface) continue;
+                sp.Rebuild();
+                foreach (var sub in sp.SubPaths)
+                {
+                    var dense = new List<Vector2>();
+                    for (int i = 0; i < sub.Samples.Count - 1; i++)
+                    {
+                        Vector2 a = sp.transform.TransformPoint(sub.Samples[i].Position), b = sp.transform.TransformPoint(sub.Samples[i + 1].Position);
+                        int n = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / 0.2f));
+                        for (int k = 0; k < n; k++) dense.Add(Vector2.Lerp(a, b, k / (float)n));
+                    }
+                    dense.Add(sp.transform.TransformPoint(sub.Samples[sub.Samples.Count - 1].Position));
+                    var loops = new SortedDictionary<int, int>();
+                    int far = 0; float maxD = 0, sumD = 0;
+                    var pts = new List<SurfacePoint>(); var ds = new List<float>();
+                    foreach (var w in dense)
+                    {
+                        SpikeSurfaceMath.TrySnap(outline, w - gOff, out var pt);
+                        float d = Vector2.Distance(pt.Position, w - gOff);
+                        pts.Add(pt); ds.Add(d); sumD += d; if (d > maxD) maxD = d; if (d > 1.0f) far++;
+                        loops.TryGetValue(pt.Loop, out int c); loops[pt.Loop] = c + 1;
+                    }
+                    int mainLoop = -1, best = -1; foreach (var kv in loops) if (kv.Value > best) { best = kv.Value; mainLoop = kv.Key; }
+                    var loop = outline.Loops[mainLoop];
+                    float total = 0; float prevS = float.NaN; int other = 0;
+                    var jumps = new List<string>();
+                    for (int i = 0; i < pts.Count; i++)
+                    {
+                        if (pts[i].Loop != mainLoop) { other++; continue; }
+                        if (!float.IsNaN(prevS)) { float dd = WDelta(prevS, pts[i].S, loop.Length); total += dd; if (Mathf.Abs(dd) > 1.5f) jumps.Add($"{prevS:F1}->{pts[i].S:F1}@{i}"); }
+                        prevS = pts[i].S;
+                    }
+                    float s0 = pts.Find(p => p.Loop == mainLoop).S;
+                    float s1 = Wrap(s0 + total, loop.Length);
+                    bool fwd = total >= 0;
+                    float bare0 = SpikeSurfaceMath.DistanceToNextCorner(loop, s0, !fwd), bare1 = SpikeSurfaceMath.DistanceToNextCorner(loop, s1, fwd);
+                    float nb0 = bare0 > 0 ? bare0 : SpikeSurfaceMath.DistanceToNextCorner(loop, s0 + (fwd ? -0.01f : 0.01f), !fwd) + 0.01f;
+                    float nb1 = bare1 > 0 ? bare1 : SpikeSurfaceMath.DistanceToNextCorner(loop, s1 + (fwd ? 0.01f : -0.01f), fwd) + 0.01f;
+                    Vector2 P0 = SpikeSurfaceMath.PointAt(loop, s0) + gOff, P1 = SpikeSurfaceMath.PointAt(loop, s1) + gOff;
+                    sb.AppendLine($"    sub len={sub.Length:F1} closed={sub.Closed} mainLoop={mainLoop} dense={dense.Count} otherLoopSamples={other} far(>1)={far} meanD={sumD / dense.Count:F2} maxD={maxD:F2} total={total:F1} loopLen={loop.Length}");
+                    sb.AppendLine($"      start s={s0:F1} world={P0} bareBefore={bare0:F1} (face beyond {nb0:F1}) | end s={s1:F1} world={P1} bareAfter={bare1:F1} (face beyond {nb1:F1}) fwd={fwd} jumps={string.Join(" ", jumps)}");
+                }
+            }
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        return sb.ToString();
+    }
+
+
+    // spec: "hiyerarsi/yol,loop,s0,s1,fwd,closed|..." ; save=false ise yalniz kontrol (kaydetmez).
+    public static string Convert(string room, string spec, bool save)
+    {
+        var root = PrefabUtility.LoadPrefabContents(PrefabPath(room));
+        var sb = new StringBuilder();
+        try
+        {
+            Tilemap g = GroundOf(root);
+            SurfaceOutline outline = SpikeSurfaceMath.BuildOutline(SpikePath.CollectCells(g));
+            var all = new Dictionary<string, SpikePath>();
+            int ix = 0;
+            foreach (var sp in root.GetComponentsInChildren<SpikePath>(true)) all[(ix++).ToString()] = sp;
+            foreach (string entry in spec.Split('|'))
+            {
+                if (string.IsNullOrWhiteSpace(entry)) continue;
+                var f = entry.Split(',');
+                if (!all.TryGetValue(f[0].Trim(), out var sp)) { sb.AppendLine("YOK: " + f[0]); continue; }
+                int li = int.Parse(f[1]); float s0 = float.Parse(f[2], System.Globalization.CultureInfo.InvariantCulture), s1 = float.Parse(f[3], System.Globalization.CultureInfo.InvariantCulture);
+                bool fwd = f[4] == "1", closed = f[5] == "1";
+                var loop = outline.Loops[li];
+                sp.transform.localRotation = Quaternion.identity;
+                sp.shape = SpikePathShape.Surface;
+                sp.coreThickness = 0.16f;
+                sp.surfaceTilemap = g;
+                sp.surfaceForward = fwd;
+                sp.surfaceClosed = closed;
+                Vector2 off = New_Scripts.Editor.SpikeSurfaceEditing.CellOffset(sp);
+                sp.surfaceStart = SpikeSurfaceMath.PointAt(loop, s0) + off;
+                sp.surfaceEnd = SpikeSurfaceMath.PointAt(loop, s1) + off;
+                sp.Rebuild();
+                var v = New_Scripts.Editor.SpikeSurfaceEditing.GetView(sp);
+                string se = sp.SubPaths.Count > 0 ? $"len={sp.SubPaths[0].Length:F1} start={sp.SubPaths[0].StartEnd} end={sp.SubPaths[0].EndEnd}" : "SUBPATH YOK";
+                var polys = sp.GetComponents<PolygonCollider2D>(); var edges = sp.GetComponents<EdgeCollider2D>();
+                sb.AppendLine($"{f[0]}: {se} polys={polys.Length}(shapes={(polys.Length > 0 ? polys[0].shapeCount : 0)}) edges={edges.Length} bareStart={(v != null ? v.StartBare : -1):F1} bareEnd={(v != null ? v.EndBare : -1):F1}");
+            }
+            if (save)
+            {
+                PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(room));
+                sb.AppendLine("SAVED");
+            }
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        return sb.ToString();
+    }
+
+    public static string Shot(string room, string outPath, float cx, float cy, float ortho, bool bands = true)
+    {
+        Scene scene = EditorSceneManager.NewPreviewScene();
+        try
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(room));
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            foreach (var sp in go.GetComponentsInChildren<SpikePath>(false)) sp.Rebuild();
+            var camGo = new GameObject("Cam");
+            SceneManager.MoveGameObjectToScene(camGo, scene);
+            var cam = camGo.AddComponent<Camera>();
+            cam.scene = scene; cam.orthographic = true; cam.orthographicSize = ortho;
+            cam.transform.position = new Vector3(cx, cy, -10f);
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.07f, 0.09f, 0.16f, 1f);
+            int W = 1920, H = 1080;
+            var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32);
+            cam.targetTexture = rt; cam.Render();
+            var prev = RenderTexture.active; RenderTexture.active = rt;
+            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply(); RenderTexture.active = prev;
+            if (bands)
+            {
+                foreach (var sp in go.GetComponentsInChildren<SpikePath>(false))
+                    foreach (var pc in sp.GetComponents<PolygonCollider2D>())
+                        for (int pi = 0; pi < pc.pathCount; pi++)
+                        {
+                            var pts = pc.GetPath(pi);
+                            for (int i = 0; i < pts.Length; i++)
+                            {
+                                Vector3 a = pc.transform.TransformPoint(pts[i]), b = pc.transform.TransformPoint(pts[(i + 1) % pts.Length]);
+                                Vector2 pa = ToPx(a, cx, cy, ortho, W, H), pb = ToPx(b, cx, cy, ortho, W, H);
+                                Line(tex, pa, pb, Color.red);
+                            }
+                        }
+                tex.Apply();
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+            File.WriteAllBytes(outPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex); rt.Release(); Object.DestroyImmediate(rt);
+            return "ok " + outPath;
+        }
+        finally { EditorSceneManager.ClosePreviewScene(scene); }
+    }
+
+    static Vector2 ToPx(Vector3 w, float cx, float cy, float ortho, int W, int H)
+    {
+        float ppu = H / (2f * ortho);
+        return new Vector2((w.x - cx) * ppu + W / 2f, (w.y - cy) * ppu + H / 2f);
+    }
+
+    static void Line(Texture2D t, Vector2 a, Vector2 b, Color c)
+    {
+        int n = Mathf.CeilToInt(Vector2.Distance(a, b));
+        if (n > 20000) return;
+        for (int i = 0; i <= n; i++)
+        {
+            Vector2 p = Vector2.Lerp(a, b, n == 0 ? 0 : i / (float)n);
+            int x = Mathf.RoundToInt(p.x), y = Mathf.RoundToInt(p.y);
+            if (x < 0 || y < 0 || x >= t.width || y >= t.height) continue;
+            t.SetPixel(x, y, c);
+        }
+    }
+
+
+    public static string Corners(string room, int li, float s0, float s1)
+    {
+        var root = PrefabUtility.LoadPrefabContents(PrefabPath(room));
+        var sb = new StringBuilder();
+        try
+        {
+            Tilemap g = GroundOf(root);
+            var outline = SpikeSurfaceMath.BuildOutline(SpikePath.CollectCells(g));
+            Vector2 gOff = (Vector2)g.CellToWorld(Vector3Int.zero);
+            var l = outline.Loops[li];
+            for (int i = 0; i < l.Corners.Length; i++)
+            {
+                float s = l.CornerS[i];
+                if (s >= s0 && s <= s1) sb.AppendLine($"s={s:F0} ({l.Corners[i].x + gOff.x:F1},{l.Corners[i].y + gOff.y:F1}) {l.CornerKinds[i]}");
+            }
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        return sb.ToString();
+    }
+
+    static List<string> ParentComps(Transform t)
+    {
+        var l = new List<string>();
+        foreach (var c in t.parent.GetComponents<Component>()) l.Add(c.GetType().Name);
+        return l;
+    }
+}

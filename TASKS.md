@@ -129,6 +129,17 @@
 - [ ] **ON11: Assisted oynanış gamepad testi** #test - stick'siz tutunma, hedef seçimi hissi, sağ stick geçersiz kılma, sapan/çift kanca, işaret okunurluğu, kol ipucu, titreşim; normal mod değişmedi mi
 - [ ] **ON12: Mod seçim ekranı ve options gamepad testi** #test - single ve multiplayer öncesi ekran, options'tan oyun içinde değiştirme, çok oyunculuda iki oyuncu farklı modla (arkadaşla), hareket ve okunurluk
 
+### Diken yolu: duvara oturma (docs/spikepath-zemin-uyumu-plani.md, mockup `ui-research/spike-surface/preview.html` → K1 · U3 · G1; karo dış hattını izleyen yeni "Duvar" şekli, uçta/köşede durulabilen küçük alan kalmaz; SZ1 bitti 2026-12-17)
+
+- [ ] **SZ2: Karo dış hattı ve yol** #code - `SpikeSurfaceMath`: dolu hücreden dış hat döngüleri, iki nokta arası yol, dış/iç köşe, 0.5 ızgaraya yapışma; önce oda 24 karolarının `Sprite` collider'ı tam kare mi ölç; EditMode testleri (tek karo, L, basamak, delikli blok, iki ada)
+- [ ] **SZ3: Duvar şekli bileşende** #code - `SpikePathShape.Surface`, alanlar (Tilemap, başlangıç/bitiş, dolaşma yönü), gövde yüzeyin dışında, dış köşede yelpaze (K1, referans `S`), iç köşede köşegen birleşim, mesh; `DashTrap` ve mevcut şekiller bozulmasın; SZ2'den sonra
+- [ ] **SZ4: Uca kadar öldürme** #code - bütün şekillerde (yay, kutu, çizgi, Duvar) `PolygonCollider2D` trigger bant, `endInset`/kısaltma kalkar; `DashTrap` uzatma hesabı, `OffsetAndTrim` testleri, gizmo yeni banda göre, `RoomAuditRules.AddHazardAreas` kontrolü; override temizliği (`CleanupDelayed`) poligona uyarlanır; dar yayda bandın katlanmadığı testi (plan 6.3 maliyetler) (plan 6.1, 6.3), köşe çeyrek dairesi, bant uca kadar gider, U3 incelmesinde daralır (en az 0.12) ama yüzeyi hep kaplar; gizmo ve Hedefe otur yeni collider'ı okur; EditMode testi: kaplanan yüzde 1×1 kutu banda değer, uçta durulabilen yer yok, bant görselin içinde; SZ3'ten sonra
+- [ ] **SZ5: Shader ve uç düzeltmesi** #code - K1 · U3 · G1: 0.8 kısa incelme + yuvarlak gövde kapağı, kontur karoya taşmaz; bütün şekillerde kanca kuyruğu kalkar; SZ3'ten sonra
+- [ ] **SZ6: Duvar editörü** #code - `GameObject > RockTheGame > Diken Yolu (Duvar)`, dış hatta kayan ve yapışan iki tutamaç, "Diğer yandan dolaş", "Duvara yeniden otur", kısa çıplak yüz uyarısı; `docs/systems/hazards.md` güncelle; SZ3'ten sonra
+- [ ] **SZ7: Denetim kuralı** #code - `RoomAudit`: diken ucu yanında 2 karodan dar, oyuncunun dikene değmeden durabildiği/tutunabildiği alan uyarısı; SZ4'ten sonra
+- [ ] **SZ8: Odaları Duvar şekline taşı** #level - duvara sarılmış kutu/çizgi dikenler: oda 24, 25, 2, 4, 4-New, 7, 8-New, 23, 30, 31, 32; node yayları kalır; önce/sonra SZ7 çıktısı; SZ6 ve SZ7'den sonra
+- [ ] **SZ9: Duvar dikeni gamepad testi** #test - oda 24/25: köşe ve uçlarda durulabilen yer kaldı mı, U3 ucu adil mi, CRT'de okunurluk; `feel-notlari.md`; SZ8'den sonra
+
 ## Waiting On
 
 ### Options ekranı (karar → veri → sekmeler → bağlama → test)

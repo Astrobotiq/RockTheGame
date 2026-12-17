@@ -160,7 +160,7 @@ namespace RockTheGame.Tests.PlayMode
             yield return null;
 
             Assert.IsTrue(trap.gameObject.activeInHierarchy);
-            Assert.IsTrue(trap.GetComponent<EdgeCollider2D>().enabled);
+            Assert.IsTrue(trap.GetComponent<PolygonCollider2D>().enabled);
         }
 
         [UnityTest]

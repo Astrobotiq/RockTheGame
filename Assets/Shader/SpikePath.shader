@@ -1,6 +1,7 @@
 // Diken yolu: dikenler SpikePath bileşeninin ürettiği şerit mesh üzerinde UV'den çizilir; shader şekli bilmez.
-// UV0 = (s: yol boyunca mesafe, n: yola dik işaretli mesafe, dışa +), UV1 = (yol uzunluğu L, kapalı mı),
-// UV2 = orta çizginin yerel teğeti (Kuvars'ta ışık yönü için).
+// UV0 = (s: yol boyunca mesafe, n: yola dik işaretli mesafe, dışa +), UV1 = (yol uzunluğu L, kapalı mı, S=0 ucu açık mı,
+// S=L ucu açık mı), UV2 = orta çizginin yerel teğeti (Kuvars'ta ışık yönü için),
+// UV3 = (yanal ölçek λ: S'nin bir biriminin gerçek uzunluğu, arkadaki ve öndeki iç köşe düzleminin S'si).
 // Çizim docs/ui-research/spike-arc/preview.html içindeki GLSL'den taşındı. Ölçüler dünya birimi.
 Shader "RockTheGame/SpikePath"
 {
@@ -23,7 +24,7 @@ Shader "RockTheGame/SpikePath"
         _Spacing ("Spacing", Float) = 0.45
         _Core ("Core Thickness", Float) = 0.24
         _Taper ("Taper Length", Float) = 1.2
-        [Enum(Both,0,Outward,1,Inward,2)] _Dir ("Direction", Float) = 0
+        [Enum(Both,0,Outward,1,Inward,2,Surface,3)] _Dir ("Direction", Float) = 0
     }
 
     SubShader
@@ -54,17 +55,19 @@ Shader "RockTheGame/SpikePath"
             {
                 float4 vertex : POSITION;
                 float2 coords : TEXCOORD0; // (s, n)
-                float2 info   : TEXCOORD1; // (L, kapalı)
+                float4 info   : TEXCOORD1; // (L, kapalı, başlangıç açık, bitiş açık)
                 float2 tangent : TEXCOORD2; // yerel teğet
+                float4 extra  : TEXCOORD3; // (λ, arka düzlem, ön düzlem)
             };
 
             struct v2f
             {
                 float4 vertex : SV_POSITION;
                 float2 coords : TEXCOORD0;
-                float2 info   : TEXCOORD1;
+                float4 info   : TEXCOORD1;
                 float2 tangent : TEXCOORD2; // dünya uzayı teğeti
                 float2 world  : TEXCOORD3;  // dünya konumu (normalin hangi yanda olduğu için)
+                float4 extra  : TEXCOORD4;
             };
 
             fixed4 _Light, _Mid, _Dark, _Ink;
@@ -76,9 +79,28 @@ Shader "RockTheGame/SpikePath"
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.coords = v.coords;
                 o.info = v.info;
+                o.extra = v.extra;
                 o.tangent = mul((float3x3)unity_ObjectToWorld, float3(v.tangent, 0.0)).xy;
                 o.world = mul(unity_ObjectToWorld, v.vertex).xy;
                 return o;
+            }
+
+            // Parça başına değerler: frag başında yazılır, aşağıdaki yardımcılar okur.
+            static bool gStartOpen, gEndOpen;
+            static float gLambda, gBackPlane, gAheadPlane;
+
+            // s konumunun açık uca uzaklığı. Kapalı halka ve duvara dayanan uç sonsuzdur: orada ne incelme ne kapak var.
+            float edgeAt(float x, float L, bool closed)
+            {
+                if (closed) return 1e3;
+                return min(gStartOpen ? x : 1e3, gEndOpen ? L - x : 1e3);
+            }
+
+            // İç köşede iki yüzün alanı köşegende ayrılır: diken ucu kendi yüzünün yarısında kalsın diye boy, merkezin
+            // komşu duvar düzlemine uzaklığıyla sınırlanır (köşeye yaklaşırken dikenler köşegende V çizerek kısalır).
+            float cornerLimit(float sc)
+            {
+                return max(min(gAheadPlane - sc, sc - gBackPlane) - 0.22, 0.0);
             }
 
             float hash(float n)
@@ -104,7 +126,7 @@ Shader "RockTheGame/SpikePath"
                 return lerp(b, a, h) - k * h * (1.0 - h);
             }
 
-            // Açık yolun uçlarına yaklaştıkça 0'a inen incelme; kapalı halkada edge çok büyüktür.
+            // Açık yolun uçlarına yaklaştıkça 0'a inen incelme; kapalı halkada ve duvara dayanan uçta edge çok büyüktür.
             float taper(float edge, float len)
             {
                 return len > 0.0 ? smoothstep(0.0, len, edge) : step(0.0, edge);
@@ -131,11 +153,14 @@ Shader "RockTheGame/SpikePath"
                     float id = closed ? i - count * floor((i + 0.5) / count) : i;
                     float hj = hash(id * 1.7 + side * 13.0 + layer * 31.0);
                     float h = height * (layer > 0.5 ? 0.55 + 0.25 * hj : 0.85 + 0.30 * hj);
-                    h *= taper(closed ? 1e3 : min(sc, L - sc), _Taper);
+                    h *= taper(edgeAt(sc, L, closed), _Taper);
+                    h = min(h, cornerLimit(sc));
                     if (h < 0.02) continue;
 
                     float hw = w * (layer > 0.5 ? 0.42 : 0.55);
-                    float di = sdTri(float2(s - sc, h - nn), float2(hw, h)) - 0.04; // köşeler yuvarlak
+                    // Yelpazede s gerçek uzunluğa λ ile çevrilir: diken, köşe etrafında dönen katı bir üçgendir (aynı gerçek
+                    // genişlik, eşit açı aralığı) ve kontur her yarıçapta aynı gerçek kalınlıktadır.
+                    float di = sdTri(float2((s - sc) * gLambda, h - nn), float2(hw, h)) - 0.04; // köşeler yuvarlak
                     d = min(d, di);
                 }
 
@@ -159,7 +184,7 @@ Shader "RockTheGame/SpikePath"
                     float cc = (i + 0.5) * W;
                     // Halkada dikişin iki yanındaki komşu aynı küme olmalı.
                     float id = closed ? i - count * floor((i + 0.5) / count) : i;
-                    float tp = taper(closed ? 1e3 : min(cc, L - cc), _Taper);
+                    float tp = taper(edgeAt(cc, L, closed), _Taper);
 
                     for (int j = 0; j < 3; j++)
                     {
@@ -168,10 +193,11 @@ Shader "RockTheGame/SpikePath"
                         float sc = cc + fj * W * 0.26 + (hj - 0.5) * W * 0.08;
                         float phi = radians(-fj * 24.0 + (hj - 0.5) * 14.0); // yanlar dışa yatar
                         float h = height * (j == 1 ? 1.15 + 0.25 * hj : 0.65 + 0.30 * hj) * tp; // sert madde: nefes yok
+                        h = min(h, cornerLimit(sc) * 0.7);                   // yana yatan prizma köşegene daha erken varır
                         if (h < 0.03) continue;
 
                         float hw = W * (j == 1 ? 0.13 : 0.10);
-                        float2 lp = float2(s - sc, y + base * 0.6);          // taban gövdeye gömülü
+                        float2 lp = float2((s - sc) * gLambda, y + base * 0.6);          // taban gövdeye gömülü
                         float c = cos(phi), sn = sin(phi);
                         lp = float2(c * lp.x + sn * lp.y, -sn * lp.x + c * lp.y);
                         float hb = h * 0.72;                                 // prizma gövdesi, kalanı uç
@@ -225,17 +251,24 @@ Shader "RockTheGame/SpikePath"
                 float n = IN.coords.y;
                 float L = IN.info.x;
                 bool closed = IN.info.y > 0.5;
-                float edge = closed ? 1e3 : min(s, L - s);
+                gStartOpen = IN.info.z > 0.5;
+                gEndOpen = IN.info.w > 0.5;
+                gLambda = max(IN.extra.x, 0.15);
+                gBackPlane = IN.extra.y;
+                gAheadPlane = IN.extra.z;
+                float edge = edgeAt(s, L, closed);
 
-                // Gövde şeridi; tek yönlüde dikensiz tarafa taşmaz (orayı kontur kaplar).
-                float body = abs(n) - _Core * 0.5;
+                // Gövde şeridi; tek yönlüde dikensiz tarafa taşmaz (orayı kontur kaplar). Açık uçta gövde, uç noktada
+                // yuvarlak kapakla biter (incelmez, kıvrılmaz); incelme yalnız diken boyunu etkiler.
+                float capRadius = _Core * 0.5;
+                float body = abs(n) - capRadius;
+                if (edge < capRadius) body = length(float2(capRadius - edge, n)) - capRadius;
                 if (_Dir > 0.5 && _Dir < 1.5) body = max(body, -n);
-                if (_Dir > 1.5) body = max(body, n);
-                body += (1.0 - taper(edge, _Taper * 0.6)) * _Core;
+                if (_Dir > 1.5 && _Dir < 2.5) body = max(body, n);
 
                 bool quartz = _Style > 0.5;
-                bool outwardSpikes = _Dir < 1.5;              // iki yana ya da dışa
-                bool inwardSpikes = _Dir < 0.5 || _Dir > 1.5; // iki yana ya da içe
+                bool outwardSpikes = _Dir < 1.5 || _Dir > 2.5; // iki yana, dışa ya da duvar
+                bool inwardSpikes = _Dir < 0.5 || (_Dir > 1.5 && _Dir < 2.5); // iki yana ya da içe
 
                 float d, face = 0.0, tipF = 0.0;
                 if (quartz)
@@ -292,7 +325,7 @@ Shader "RockTheGame/SpikePath"
                     if (_Core > 0.28)
                     {
                         // Tek yönlüde gövde yarım şerittir: omurga onun ortasında.
-                        bool oneSided = _Dir > 0.5;
+                        bool oneSided = _Dir > 0.5 && _Dir < 2.5;
                         float axis = oneSided ? (_Dir < 1.5 ? 0.25 : -0.25) * _Core : 0.0;
                         float r = _Core * (oneSided ? 0.25 : 0.5) * taper(edge, _Taper * 0.9);
                         if (r > 0.04)
@@ -314,7 +347,7 @@ Shader "RockTheGame/SpikePath"
                 {
                     // Yumuşak: gövdeden uca degrade, parlak uç, yol boyunca ağır dalga
                     float sideHeight = n < 0.0 && _SpikeHeightIn > 0.0 ? _SpikeHeightIn : _SpikeHeight;
-                    float t = saturate(abs(n) / (_Core * 0.5 + sideHeight));
+                    float t = saturate((_Dir > 2.5 ? max(n, 0.0) : abs(n)) / (_Core * 0.5 + sideHeight));
                     col = lerp(_Dark.rgb, _Mid.rgb, smoothstep(0.1, 0.8, t));
                     col = lerp(col, _Light.rgb, smoothstep(0.75, 1.0, t) * 0.7);
                     // Halkada dalga sayısı tam olmalı, yoksa dikişte renk atlar.

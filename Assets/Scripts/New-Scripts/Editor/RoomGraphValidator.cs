@@ -43,6 +43,7 @@ namespace New_Scripts.Editor
         public const string HazardCheckpointKind = "CheckpointTehlikede";
         public const string NodeOutsideKind = "NodeDışarıda";
         public const string ConvergentGravityKind = "YakınsakYerçekimi";
+        public const string SpikePocketKind = "DikenCebi";
 
         /// <summary>Bu kadar birimden derin çakışma uyarıdır (dikişlerdeki ~2 birim normaldir).</summary>
         public const float MaxOverlapDepth = 3f;
@@ -212,6 +213,7 @@ namespace New_Scripts.Editor
                     Warn(RoomOf(checkpoint), HazardCheckpointKind, $"{checkpoint.name} bir tehlikenin içinde.");
 
             AddGravityBoundaryIssues(issues, shapes);
+            AddSpikePocketIssues(issues, RoomOf);
 
             var detector = NodeRangeGizmos.FindDetector();
             int nodeMask = detector != null ? detector.NodeLayers.value : 0;
@@ -241,6 +243,25 @@ namespace New_Scripts.Editor
                 var lost = RoomAuditRules.NodesOutside(shape, nodes);
                 if (lost.Count > 0)
                     Warn(room.RoomId, NodeOutsideKind, $"{lost.Count} node oda sınırının dışında: {string.Join(", ", lost)}.");
+            }
+        }
+
+        // Diken ucu yanında küçük güvenli alan (plan zemin-uyumu §6.5). Yalnız etkin yollar taranır (uyuyan odanın
+        // collider'ları fizik sahnesinde yok); taramada kayıt Console'a süre yazar.
+        private static void AddSpikePocketIssues(List<RoomIssue> issues, System.Func<Component, int> roomOf)
+        {
+            Physics2D.SyncTransforms();
+            var solidsByScene = new Dictionary<UnityEngine.SceneManagement.Scene, List<HazardArea>>();
+            foreach (var path in All<SpikePath>())
+            {
+                if (!path.isActiveAndEnabled) continue;
+                var scene = path.gameObject.scene;
+                if (!solidsByScene.TryGetValue(scene, out var solids))
+                    solidsByScene[scene] = solids = SpikePocketScan.CollectSolids(scene);
+                var lines = SpikePocketScan.Warnings(path, scene.GetPhysicsScene2D(), solids, out double seconds);
+                if (seconds > 2.0) Debug.Log($"{path.name}: diken cebi taraması {seconds:0.0} sn sürdü.");
+                foreach (string line in lines)
+                    issues.Add(new RoomIssue { RoomId = roomOf(path), Kind = SpikePocketKind, Message = line });
             }
         }
 

@@ -21,7 +21,7 @@ namespace New_Scripts.Collectible
         private sealed class Item
         {
             public SpriteRenderer Renderer;
-            public bool Active, Ring, Homing;
+            public bool Active, Ring, Homing, Unscaled;
             public Vector2 Position, Velocity, From;
             public Transform Target;
             public Vector2 FallbackTarget;
@@ -54,17 +54,21 @@ namespace New_Scripts.Collectible
         }
 
         /// <summary>Düz giden, küçülerek sönen parça (yıldız ya da toz).</summary>
-        public void Burst(Material material, Vector2 position, Vector2 velocity, float life, float size, Color color)
+        public void Burst(Material material, Vector2 position, Vector2 velocity, float life, float size, Color color, bool unscaled = false)
         {
             Item it = Spawn(material, position, life, size, color);
-            if (it != null) it.Velocity = velocity;
+            if (it == null) return;
+            it.Velocity = velocity;
+            it.Unscaled = unscaled;
         }
 
-        /// <summary>Genişleyip sönen halka.</summary>
-        public void Ring(Material material, Vector2 position, float life, float size, Color color)
+        /// <summary>Genişleyip sönen halka. <paramref name="unscaled"/>: tutorial zamanı durdurmuşken de ilerler.</summary>
+        public void Ring(Material material, Vector2 position, float life, float size, Color color, bool unscaled = false)
         {
             Item it = Spawn(material, position, life, size, color);
-            if (it != null) it.Ring = true;
+            if (it == null) return;
+            it.Ring = true;
+            it.Unscaled = unscaled;
         }
 
         /// <summary><paramref name="from"/>'dan hedefe kavisle akan damla; hedef yoksa <paramref name="fallback"/>.</summary>
@@ -138,7 +142,7 @@ namespace New_Scripts.Collectible
             }
 
             it.Active = true;
-            it.Ring = it.Homing = false;
+            it.Ring = it.Homing = it.Unscaled = false;
             it.Position = position;
             it.Velocity = Vector2.zero;
             it.Delay = it.Age = 0f;
@@ -157,11 +161,12 @@ namespace New_Scripts.Collectible
 
         private void Update()
         {
-            if (HitStopEvents.IsActive) return;
-            float dt = Time.deltaTime;
+            bool hitStop = HitStopEvents.IsActive;
             foreach (Item it in _items)
             {
                 if (!it.Active) continue;
+                if (hitStop && !it.Unscaled) continue;
+                float dt = it.Unscaled ? Time.unscaledDeltaTime : Time.deltaTime;
                 if (it.Delay > 0f)
                 {
                     it.Delay -= dt;

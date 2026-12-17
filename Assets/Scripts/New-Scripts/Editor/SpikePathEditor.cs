@@ -1,8 +1,10 @@
 using New_Scripts.Death;
+using New_Scripts.LevelChange;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Tilemaps;
 
 namespace New_Scripts.Editor
 {
@@ -17,7 +19,7 @@ namespace New_Scripts.Editor
         private const string SettingsPath = "Assets/Scripts/New-Scripts/Death/SO/SpikePathSettings.asset";
 
         private static readonly string[] StyleNames = { "Yumuşak", "Kuvars" };
-        private static readonly string[] ShapeNames = { "Yay / Oval", "Kutu", "Çizgi" };
+        private static readonly string[] ShapeNames = { "Yay / Oval", "Kutu", "Çizgi", "Duvar" };
         private static readonly string[] ArcModeNames = { "Daire", "Oval" };
         private static readonly string[] DirectionNames = { "İki yana", "Dışa", "İçe" };
         private static readonly string[] LineDirectionNames = { "İki yana", "Üste", "Alta" };
@@ -35,6 +37,10 @@ namespace New_Scripts.Editor
         private const float KillLineWidth = 3f;
         private static readonly Color SizeHandleColor = Color.white;
         private static readonly Color RangeHandleColor = Color.yellow;
+        private static readonly Color SurfaceStartColor = Color.cyan;
+        private static readonly Color SurfaceEndColor = new Color(1f, 0.5f, 0.1f);
+        private static readonly Color PocketColor = Color.yellow;
+        private const float PocketLineWidth = 5f;
 
         private static bool _showAdvanced;
         private bool _oval;
@@ -49,7 +55,7 @@ namespace New_Scripts.Editor
             EnumToolbar("style", StyleNames, 32f);
 
             DrawShapeSection();
-            DrawRangeSection();
+            if (path.shape != SpikePathShape.Surface) DrawRangeSection();
             DrawSpikeSection();
             DrawFitSection(path);
 
@@ -81,12 +87,60 @@ namespace New_Scripts.Editor
                         Vector2 size = half.vector2Value;
                         Slider(Prop("cornerRadius"), "Köşe yuvarlaklığı", 0f, Mathf.Min(size.x, size.y), 0f);
                         break;
+                    case SpikePathShape.Surface:
+                        DrawSurfaceSection();
+                        break;
                     default:
                         Slider(Prop("lineLength"), "Çizgi boyu", 0.5f, 30f, 0.1f);
                         break;
                 }
             }
         }
+
+        private string _surfaceMessage;
+
+        private void DrawSurfaceSection()
+        {
+            SpikePath path = Path;
+            EditorGUILayout.PropertyField(Prop("surfaceTilemap"), new GUIContent("Karo haritası (Ground)"));
+            if (path.surfaceTilemap == null)
+                EditorGUILayout.HelpBox("Karo haritası yok: yol çıkarılamıyor. \"Duvara yeniden otur\" odanın Ground'unu bulup atar.", MessageType.Warning);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Diğer yandan dolaş", GUILayout.Height(22f)))
+                    Prop("surfaceForward").boolValue = !Prop("surfaceForward").boolValue;
+                EditorGUILayout.PropertyField(Prop("surfaceClosed"), new GUIContent("Kapalı döngü"));
+            }
+
+            if (GUILayout.Button("Duvara yeniden otur", GUILayout.Height(22f)))
+            {
+                serializedObject.ApplyModifiedProperties();
+                bool ok = SpikeSurfaceEditing.Resit(path, out _surfaceMessage);
+                if (!ok) Debug.LogWarning($"{path.name}: Duvara yeniden otur yapılamadı: {_surfaceMessage}", path);
+                _surfaceMessageIsError = !ok;
+                serializedObject.Update();
+            }
+            if (!string.IsNullOrEmpty(_surfaceMessage))
+                EditorGUILayout.HelpBox(_surfaceMessage, _surfaceMessageIsError ? MessageType.Warning : MessageType.Info);
+
+            SpikeSurfaceEditing.View view = SpikeSurfaceEditing.GetView(path);
+            if (view == null) return;
+            if (path.surfaceClosed)
+            {
+                EditorGUILayout.LabelField($"Kapalı döngü, {view.Path.Length:0.#} birim.", EditorStyles.miniLabel);
+                return;
+            }
+            EditorGUILayout.LabelField(
+                $"{view.Path.Length:0.#} birim. Başlangıç: {SpikeSurfaceEditing.EndKindLabel(view.StartKind)}, bitiş: {SpikeSurfaceEditing.EndKindLabel(view.EndKind)}.",
+                EditorStyles.miniLabel);
+            if (view.HasPocketAtStart)
+                EditorGUILayout.HelpBox($"Başlangıçtan önce {view.StartBare:0.#} birimlik çıplak yüz kalıyor: oyuncu durabilir. Ucu köşeye ya da en az 1 birim uzağa al.", MessageType.Warning);
+            if (view.HasPocketAtEnd)
+                EditorGUILayout.HelpBox($"Bitişten sonra {view.EndBare:0.#} birimlik çıplak yüz kalıyor: oyuncu durabilir. Ucu köşeye ya da en az 1 birim uzağa al.", MessageType.Warning);
+        }
+
+        private bool _surfaceMessageIsError;
 
         private void DrawArcSize()
         {
@@ -224,13 +278,15 @@ namespace New_Scripts.Editor
         private void DrawSpikeSection()
         {
             bool line = (SpikePathShape)Prop("shape").enumValueIndex == SpikePathShape.Line;
+            bool surface = (SpikePathShape)Prop("shape").enumValueIndex == SpikePathShape.Surface;
             using (Section("Dikenler"))
             {
-                EnumToolbar("direction", line ? LineDirectionNames : DirectionNames, 24f);
+                // Duvar şeklinde diken daima dışa ve incelme sabit (0.8): yön ve uç incelmesi gösterilmez.
+                if (!surface) EnumToolbar("direction", line ? LineDirectionNames : DirectionNames, 24f);
                 Slider(Prop("spikeHeight"), "Diken boyu", 0f, 2f, 0f);
                 Slider(Prop("spacing"), "Diken aralığı", 0.2f, 2f, 0.05f);
                 Slider(Prop("coreThickness"), "Gövde kalınlığı", 0f, 2f, 0f);
-                Slider(Prop("taperLength"), "Uç incelmesi", 0f, 3f, 0f);
+                if (!surface) Slider(Prop("taperLength"), "Uç incelmesi", 0f, 3f, 0f);
 
                 if (GUILayout.Button("Varsayılan ölçüler", EditorStyles.miniButton))
                 {
@@ -244,7 +300,7 @@ namespace New_Scripts.Editor
 
         private void DrawFitSection(SpikePath path)
         {
-            if (path.shape == SpikePathShape.Line) return;
+            if (path.shape == SpikePathShape.Line || path.shape == SpikePathShape.Surface) return;
 
             using (Section("Hedefe otur"))
             {
@@ -445,6 +501,11 @@ namespace New_Scripts.Editor
             SpikePath path = Path;
             using (new Handles.DrawingScope(path.transform.localToWorldMatrix))
             {
+                if (path.shape == SpikePathShape.Surface)
+                {
+                    DrawSurfaceHandles(path);
+                    return;
+                }
                 DrawSizeHandles(path, _oval);
                 DrawRangeHandles(path);
             }
@@ -465,6 +526,7 @@ namespace New_Scripts.Editor
                 {
                     if (poly.enabled) DrawBand(poly);
                 }
+                if (path.shape == SpikePathShape.Surface) DrawPockets(path);
                 Handles.zTest = previousTest;
             }
         }
@@ -493,6 +555,70 @@ namespace New_Scripts.Editor
                 for (int i = 0; i < local.Length; i++) ring[i] = poly.transform.TransformPoint(local[i] + poly.offset);
                 ring[local.Length] = ring[0];
                 Handles.DrawAAPolyLine(KillLineWidth, ring);
+            }
+        }
+
+        // Çıplak yüz cebi: yolun bittiği yerden sonra aynı yüzde 1 birimden kısa kalan, oyuncunun durabileceği yer.
+        private static void DrawPockets(SpikePath path)
+        {
+            SpikeSurfaceEditing.View view = SpikeSurfaceEditing.GetView(path);
+            if (view == null || path.surfaceClosed) return;
+
+            SurfaceLoop loop = view.Outline.Loops[view.From.Loop];
+            bool forward = path.surfaceForward;
+            // Başlangıçtan önce s yürüyüşün tersine, bitişten sonra yürüyüş yönüne gider.
+            if (view.HasPocketAtStart) DrawPocket(path, view, loop, view.From.S, view.StartBare, !forward);
+            if (view.HasPocketAtEnd) DrawPocket(path, view, loop, view.To.S, view.EndBare, forward);
+        }
+
+        private static void DrawPocket(SpikePath path, SpikeSurfaceEditing.View view, SurfaceLoop loop, float s, float length, bool increasing)
+        {
+            Vector2 a = SpikeSurfaceMath.PointAt(loop, s);
+            Vector2 b = SpikeSurfaceMath.PointAt(loop, increasing ? s + length : s - length);
+            // Dolu taraf s artarken sağdadır: dışa yön, artış yönünün solu.
+            Vector2 along = (increasing ? b - a : a - b).normalized;
+            Vector2 outward = new Vector2(-along.y, along.x) * 0.15f;
+
+            Vector3 wa = path.transform.TransformPoint(a + outward + view.Offset);
+            Vector3 wb = path.transform.TransformPoint(b + outward + view.Offset);
+            Handles.color = PocketColor;
+            Handles.DrawAAPolyLine(PocketLineWidth, wa, wb);
+            Handles.DrawSolidDisc(wb, Vector3.forward, HandleUtility.GetHandleSize(wb) * 0.06f);
+            Vector3 mid = (wa + wb) * 0.5f + (Vector3)(outward.normalized * 0.45f);
+            Handles.Label(mid, $"! {length:0.#} birim çıplak yüz");
+        }
+
+        // Başlangıç ve bitiş: dış hat üstünde kayar, 0.5'e yapışır, köşeye yakınken köşeye çekilir. Uç türü yanında etiket.
+        private static void DrawSurfaceHandles(SpikePath path)
+        {
+            SpikeSurfaceEditing.View view = SpikeSurfaceEditing.GetView(path);
+            if (view == null) return;
+
+            int count = path.surfaceClosed ? 1 : 2;
+            for (int end = 0; end < count; end++)
+            {
+                bool isStart = end == 0;
+                Vector2 local = (isStart ? view.From.Position : view.To.Position) + view.Offset;
+                Handles.color = isStart ? SurfaceStartColor : SurfaceEndColor;
+
+                if (Drag(local, out Vector2 moved))
+                {
+                    // Açık yolda uç, diğer ucun döngüsünde kalır (iki uç farklı döngüde olursa yol kurulamaz).
+                    int onlyLoop = path.surfaceClosed ? -1 : (isStart ? view.To.Loop : view.From.Loop);
+                    if (SpikeSurfaceMath.TrySnap(view.Outline, moved - view.Offset, out SurfacePoint snapped, SpikeSurfaceEditing.CornerPull, onlyLoop))
+                    {
+                        Vector2 next = snapped.Position + view.Offset;
+                        Apply(path, isStart ? "Duvar başlangıcı" : "Duvar bitişi", () =>
+                        {
+                            if (isStart) path.surfaceStart = next;
+                            else path.surfaceEnd = next;
+                        });
+                    }
+                }
+
+                string kind = SpikeSurfaceEditing.EndKindLabel(isStart ? view.StartKind : view.EndKind);
+                string label = path.surfaceClosed ? "başlangıç" : (isStart ? "başlangıç: " : "bitiş: ") + kind;
+                Handles.Label(local + Vector2.up * HandleUtility.GetHandleSize(local) * 0.18f, label);
             }
         }
 
@@ -591,6 +717,27 @@ namespace New_Scripts.Editor
         private static float HandleSize(Vector3 position) => HandleUtility.GetHandleSize(position) * 0.06f;
 
         // ---- Menü ----
+
+        [MenuItem("GameObject/RockTheGame/Diken Yolu (Duvar)", false, 11)]
+        private static void CreateSurface(MenuCommand command)
+        {
+            var context = command.context as GameObject;
+            if (context == null) context = Selection.activeGameObject;
+
+            // Referans: seçili obje (oda kökü değilse), yoksa Scene view merkezi.
+            Vector2 reference = SceneView.lastActiveSceneView != null ? (Vector2)SceneView.lastActiveSceneView.pivot : Vector2.zero;
+            if (context != null && context.GetComponent<Room>() == null) reference = context.transform.position;
+
+            Tilemap ground = SpikeSurfaceEditing.FindGround(context, reference, out string error);
+            SpikePath path = ground != null ? SpikeSurfaceEditing.Create(ground, reference, out error) : null;
+            if (path == null)
+            {
+                Debug.LogWarning($"Diken Yolu (Duvar): {error}");
+                EditorUtility.DisplayDialog("Diken Yolu (Duvar)", error, "Tamam");
+                return;
+            }
+            Selection.activeGameObject = path.gameObject;
+        }
 
         [MenuItem("GameObject/RockTheGame/Diken Yolu", false, 10)]
         private static void Create(MenuCommand command)

@@ -185,16 +185,22 @@ namespace New_Scripts.Death
 #endif
         }
 
+        /// <summary>Tilemap'in dolu hücreleri (HasTile), hücre uzayında.</summary>
+        public static List<Vector2Int> CollectCells(Tilemap tilemap)
+        {
+            var cells = new List<Vector2Int>();
+            foreach (Vector3Int cell in tilemap.cellBounds.allPositionsWithin)
+                if (tilemap.HasTile(cell)) cells.Add(new Vector2Int(cell.x, cell.y));
+            return cells;
+        }
+
         // Karolar Tilemap'ten (HasTile) hücre uzayında okunur; hücre uzayı yerel uzaya yalnız kayar (ölçek 1, dönüş yok).
         private bool TryBuildSurface(out SubPath subPath)
         {
             subPath = null;
             if (surfaceTilemap == null) return false;
 
-            var cells = new List<Vector2Int>();
-            BoundsInt bounds = surfaceTilemap.cellBounds;
-            foreach (Vector3Int cell in bounds.allPositionsWithin)
-                if (surfaceTilemap.HasTile(cell)) cells.Add(new Vector2Int(cell.x, cell.y));
+            List<Vector2Int> cells = CollectCells(surfaceTilemap);
             if (cells.Count == 0) return false;
 
             Vector2 offset = transform.InverseTransformPoint(surfaceTilemap.CellToWorld(Vector3Int.zero));

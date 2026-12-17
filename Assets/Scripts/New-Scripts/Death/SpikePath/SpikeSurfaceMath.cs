@@ -242,9 +242,11 @@ namespace New_Scripts.Death
 
         /// <summary>
         /// Noktayı en yakın döngüye yapıştırır: 0.5 birim adım (köşeler tam sayı olduğundan köşe de bir adımdır).
+        /// <paramref name="cornerPull"/> &gt; 0 ise nokta bir köşeye bu uzaklıkta ya da daha yakınsa tam köşeye çekilir
+        /// (tutamak sürüklemesi için). <paramref name="onlyLoop"/> ≥ 0 ise yalnız o döngüde aranır.
         /// Döngü yoksa false.
         /// </summary>
-        public static bool TrySnap(SurfaceOutline outline, Vector2 p, out SurfacePoint result)
+        public static bool TrySnap(SurfaceOutline outline, Vector2 p, out SurfacePoint result, float cornerPull = 0f, int onlyLoop = -1)
         {
             result = default;
             float bestD = float.MaxValue;
@@ -252,6 +254,7 @@ namespace New_Scripts.Death
             float bestS = 0f;
             for (int li = 0; li < outline.Loops.Count; li++)
             {
+                if (onlyLoop >= 0 && li != onlyLoop) continue;
                 var loop = outline.Loops[li];
                 for (int e = 0; e < loop.EdgeCount; e++)
                 {
@@ -270,8 +273,90 @@ namespace New_Scripts.Death
 
             var l = outline.Loops[bestLoop];
             float s = Mathf.Floor(bestS / SnapStep + 0.5f) * SnapStep;
+            if (cornerPull > 0f)
+            {
+                float nearest = cornerPull * cornerPull;
+                for (int i = 0; i < l.Corners.Length; i++)
+                {
+                    float d = (p - (Vector2)l.Corners[i]).sqrMagnitude;
+                    if (d > nearest) continue;
+                    nearest = d;
+                    s = l.CornerS[i];
+                }
+            }
             s = Wrap(s, l.Length);
             result = new SurfacePoint { Loop = bestLoop, S = s, Position = PointAt(l, s) };
+            return true;
+        }
+
+        // ---------------------------------------------------------------- çıplak yüz (uç yanındaki cep)
+
+        /// <summary>Yolun bittiği yerden sonra çıplak kalan yüz bu uzunluktan kısaysa oyuncunun durabileceği bir cep olur.</summary>
+        public const float PocketLimit = 1f;
+
+        /// <summary>
+        /// <paramref name="s"/> noktasından <paramref name="increasing"/> yönünde bir sonraki köşeye kalan uzaklık;
+        /// nokta köşenin üstündeyse 0 (ötesinde aynı yüz yoktur).
+        /// </summary>
+        public static float DistanceToNextCorner(SurfaceLoop loop, float s, bool increasing)
+        {
+            s = Wrap(s, loop.Length);
+            float best = float.MaxValue;
+            for (int i = 0; i < loop.Corners.Length; i++)
+            {
+                float off = increasing ? Wrap(loop.CornerS[i] - s, loop.Length) : Wrap(s - loop.CornerS[i], loop.Length);
+                if (off < 1e-4f || loop.Length - off < 1e-4f) return 0f;
+                best = Mathf.Min(best, off);
+            }
+            return best;
+        }
+
+        /// <summary>true: 0 &lt; uzaklık &lt; <see cref="PocketLimit"/> (yarım karo gibi dar bir çıplak yüz).</summary>
+        public static bool IsPocket(float bareLength) => bareLength > 1e-4f && bareLength < PocketLimit - 1e-4f;
+
+        // ---------------------------------------------------------------- yeniden oturma
+
+        /// <summary>
+        /// Kayıtlı başlangıç/bitiş noktalarını (hücre uzayı) güncel dış hatta yeniden yapıştırır. Başarısızlık nedeni
+        /// <paramref name="error"/> içinde: döngü yok, nokta dış hattan <paramref name="maxDistance"/>'dan uzak (karo silinmiş
+        /// olabilir) ya da iki uç farklı döngüde. Kapalı yolda yalnız başlangıç kullanılır.
+        /// </summary>
+        public static bool TryResit(SurfaceOutline outline, Vector2 start, Vector2 end, bool closed, float maxDistance,
+            out SurfacePoint from, out SurfacePoint to, out string error)
+        {
+            to = default;
+            error = null;
+            if (!TrySnap(outline, start, out from))
+            {
+                error = "Karo haritasında dış hat yok (boş).";
+                return false;
+            }
+            if (Vector2.Distance(from.Position, start) > maxDistance)
+            {
+                error = $"Başlangıç dış hattan {Vector2.Distance(from.Position, start):0.##} birim uzakta; karo değişmiş olabilir.";
+                return false;
+            }
+            if (closed) return true;
+
+            if (!TrySnap(outline, end, out to))
+            {
+                error = "Karo haritasında dış hat yok (boş).";
+                return false;
+            }
+            if (Vector2.Distance(to.Position, end) > maxDistance)
+            {
+                error = $"Bitiş dış hattan {Vector2.Distance(to.Position, end):0.##} birim uzakta; karo değişmiş olabilir.";
+                return false;
+            }
+            if (to.Loop != from.Loop)
+            {
+                // Bitişi başlangıcın döngüsüne en yakın noktaya al; çok uzaksa yapışamaz.
+                if (!TrySnap(outline, end, out to, 0f, from.Loop) || Vector2.Distance(to.Position, end) > maxDistance)
+                {
+                    error = "Başlangıç ve bitiş artık aynı dış hatta değil.";
+                    return false;
+                }
+            }
             return true;
         }
 

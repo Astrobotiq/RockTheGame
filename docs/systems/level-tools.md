@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-14 (palette Bauhaus grupları).*
+*Son kod doğrulaması: 2026-12-17 (SZ7: DikenCebi kuralı; 2026-12-14: palette Bauhaus grupları).*
 
 ## Tasarım niyeti
 
@@ -100,6 +100,7 @@ Menü yeri değişmedi: `Rock The Game/Oda bağlantılarını denetle`. Bağlant
 | `OlayKopuk` | `Room.OnRoomEntered`'da hedefi boş ya da metodu bulunamayan kalıcı çağrı | "Off" yapılmış çağrı; `OnRoomExited` |
 | `DinamikDışı` | Odanın altındaki `MovementStrategy` objesi `DynamicContent` altında değil | `DynamicContent` atanmamış oda |
 | `CheckpointTehlikede` | Checkpoint'in konumu bir `DeathZone` (asit dahil) collider'ının ya da `Death` katmanındaki tilemap collider'ının içinde | Halka biçimli `SpikePath`'in ortası; kapalı ya da pasif collider |
+| `DikenCebi` | Diken yolunun öldürme bandına 0.6 içinde, 2 karodan kısa (basma / sol / sağ tutunma) ve öldürmeden durulabilen alan; ayrıntı [`../spikepath-zemin-uyumu-plani.md`](../spikepath-zemin-uyumu-plani.md) §6.5 | Tarama bölgesinin kenarına dayanan (uzun) alan; uyuyan odadaki yol |
 | `NodeDışarıda` | Odanın altındaki node (OA3 tanımı) odanın hiçbir alanında değil | Ek alandaki node; kapalı collider ya da kapatılmış obje; hiçbir odanın altında olmayan node |
 
 - `CheckpointTehlikede` yalnız checkpoint'in **merkez noktasına** bakar: tehlikeye bitişik ama merkezi dışarıda olan checkpoint geçer. Diken karolarında gerçek diken şekli esas alınır (iki diken arasındaki boşluk tehlike değildir).
@@ -109,7 +110,7 @@ Menü yeri değişmedi: `Rock The Game/Oda bağlantılarını denetle`. Bağlant
 
 **2026-12-14 ilk çalıştırma:** yeni kontroller iki sahnede de 0 uyarı verdi (`Assets/Scenes/NewScene.unity` ve `Assets/_Recovery/otonom-2026-12-12/NewScene.unity`). Toplam 2 uyarı, ikisi de eski `Çakışma` kuralından (oda 15–16: 3,1 birim; oda 17–18: 3,2 birim). Kurtarma kopyasında taranan: 25 oda, 36 checkpoint, 47 node, 44 hareketli, 4 anahtar yöneticisi, 3 kalıcı çağrı.
 
-Kod: `Editor/RoomAuditRules.cs` (kurallar), `Editor/RoomGraphValidator.cs` (sahneden toplama). Testler: `Assets/Tests/EditMode/LevelTools/RoomAuditRulesTests.cs`.
+Kod: `Editor/RoomAuditRules.cs` (kurallar), `Editor/RoomGraphValidator.cs` (sahneden toplama), `Editor/SpikePocketScan.cs` (DikenCebi fizik taraması). Testler: `Assets/Tests/EditMode/LevelTools/RoomAuditRulesTests.cs`, `SpikePocketRulesTests.cs`.
 
 ## Oda kurulum listesi (OA15)
 

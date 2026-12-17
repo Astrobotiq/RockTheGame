@@ -93,7 +93,7 @@ Kullanıcı (2026-12-17): diken yolu zeminle iyi birleşmiyor; kenarlar oturmuyo
 
 ### 6.5 Denetim
 
-`RoomAudit`'e kural: **diken ucu yanında küçük güvenli alan.** Oyuncu kutusu (1×1) Ground'a basarken ya da tutunurken öldürme alanına değmiyor ve 0.6 birim içinde bir diken yolu var; bu alan bir karodan kısaysa uyarı. Saf kısmı (aralık hesabı) EditMode testli; tarama bu planı hazırlarken kullanılan fizik taramasının düzenlenmiş hali.
+`RoomAudit`'e kural (SZ7, 17 Aralık 2026, `DikenCebi`): **diken ucu yanında küçük güvenli alan.** Her etkin diken yolunun öldürme bandı çevresinde (collider sınır kutusu + 1.5) 1×1 oyuncu kutusu 0.1 ızgarada taranır. Konum "güvenli" sayılır: Death katmanındaki hiçbir collider'a değmiyor, hiçbir katıyla (Ground) iç içe değil ve kutu Ground'a (basma için tek yönlü platform da) ya da yan yüzden 0.05 içinde Ground'a değiyor. Güvenli konumlar türe göre (basma / sol / sağ tutunma) 8 komşulu bileşenlere ayrılır. **Uyarı:** bileşenin uzanımı (kutu merkezlerinin yüz boyunca açıklığı) **2 karodan kısa** (planın ilk "1 karo"su TASKS.md ölçütüyle 2'ye çıkarıldı), bir diken bandına kutu kenarından **0.6** içinde ve bileşen tarama bölgesinin kenarına dayanmıyor (dayanan alan bölge dışına sürer: normal zemin). Saf kısım `RoomAuditRules.FindPockets` (EditMode testli, `SpikePocketRulesTests`), fizik sorgusu `SpikePocketScan`. Temas kutuları yüzün uçlarından 0.2 kısadır (çokgen yarıçapı yüzünden köşe/tavan teğetleri yan temas sayılmasın); Outlines bileşik collider'da kutu tamamen içerideyken kenara değmediği için "iç içe" testi merkezin dolu bölgede olup olmadığına da bakar. Uyarı satırı: oda, yol adı, konum, tür, uzunluk. Önizleme taraması: `SpikePocketScan.ScanPrefabs(yollar, hepsi)`.
 
 ## 7. Görevler
 
@@ -116,3 +116,67 @@ Belge güncellemesi SZ4 ve SZ6 ile birlikte: `docs/systems/hazards.md` (Diken yo
 1. ~~Köşe, uç ve gövde görünümü~~: K1 · U3 · G1 seçildi (2026-12-17).
 2. ~~Uca kadar öldürme hangi şekillerde~~: bütün şekillerde (kullanıcı, 2026-12-17; 6.1).
 3. ~~Stil~~: Duvar dikeninde Yumuşak ve Kuvars ikisi de seçilebilir (kullanıcı onayı, 2026-12-17); Kuvars'ta köşe yelpazesi ve U3 incelmesi uygulamada ayrıca denenir.
+
+## 9. SZ7 denetim çıktısı (SZ8 öncesi)
+
+17 Aralık 2026, `feature/spike-duvar`. Prefab'lar `EditorSceneManager.NewPreviewScene`'e örneklendi, bileşik collider geometrisi üretildi, `SpikePath.Rebuild()` çağrıldı (eski `EdgeCollider2D` yerine poligon bant), sonra `SpikePocketScan` ile tarandı; hiçbir şey kaydedilmedi. "Parça" bağlı güvenli alan sayısıdır (aynı duvarda bantla bölünmüş parçalar ayrı sayılır); uzunluk uzanımdır, 0.0 tek ızgara konumu demektir.
+
+| Oda | Yol | Tür | Parça | En uzun (birim) | Konum (x, y) aralığı |
+|---|---|---|---|---|---|
+| 24 | SpikePath | basma | 1 | 0.2 | (-12.3..-12.3, 7.5..7.5) |
+| 24 | SpikePath (3) | sol tutunma | 2 | 0.1 | (9.5..9.5, 1.6..16.4) |
+| 24 | SpikePath (3) | sağ tutunma | 1 | 0.8 | (3.5..3.5, 14.0..14.0) |
+| 25 | SpikePath | basma | 1 | 0.2 | (-12.3..-12.3, 7.5..7.5) |
+| 25 | SpikePath (3) | sol tutunma | 2 | 0.1 | (9.5..9.5, 1.6..16.4) |
+| 25 | SpikePath (3) | sağ tutunma | 1 | 0.8 | (3.5..3.5, 14.0..14.0) |
+| 2 | SpikePath (1) | basma | 1 | 0.0 | (202.1..202.1, 5.7..5.7) |
+| 4 | SpikePath | sol tutunma | 5 | 0.3 | (276.0..276.0, 39.3..43.7) |
+| 4 | SpikePath (1) | basma | 1 | 0.3 | (279.3..279.3, 37.7..37.7) |
+| 4 | SpikePath (1) | sağ tutunma | 5 | 0.5 | (279.0..279.0, 36.6..40.9) |
+| 4 | SpikePath (2) | basma | 1 | 0.3 | (279.3..279.3, 43.7..43.7) |
+| 4 | SpikePath (2) | sağ tutunma | 4 | 0.5 | (279.0..279.0, 42.6..47.3) |
+| 4-New | SpikePath | sağ tutunma | 1 | 0.3 | (217.3..217.3, 12.5..12.5) |
+| 4-New | SpikePath (1) | sağ tutunma | 1 | 0.3 | (229.3..229.3, 5.5..5.5) |
+| 4-New | SpikePath (3) | basma | 1 | 0.0 | (248.4..248.4, 4.8..4.8) |
+| 7 | SpikePath | basma | 10 | 0.9 | (390.1..396.6, 136.7..138.7) |
+| 7 | SpikePath (1) | sol tutunma | 1 | 0.4 | (390.0..390.0, 144.9..144.9) |
+| 7 | SpikePath (3) | sağ tutunma | 2 | 0.2 | (375.0..375.0, 139.2..139.5) |
+| 7 | SpikePath (4) | sol tutunma | 1 | 0.5 | (390.0..390.0, 145.0..145.0) |
+| 8-New | SpikePath | sol tutunma | 3 | 0.3 | (472.5..472.5, 64.7..65.2) |
+| 23 | SpikePath (1) | sağ tutunma | 2 | 1.4 | (-3.5..-3.5, 3.7..8.5) |
+| 23 | SpikePath (2) | sağ tutunma | 4 | 0.0 | (5.2..5.3, -10.1..-7.9) |
+| 23 | SpikePath (3) | sol tutunma | 5 | 1.0 | (8.7..8.9, -10.1..-7.9) |
+| 30 | SpikePath | basma | 1 | 0.2 | (151.7..151.7, 27.5..27.5) |
+| 30 | SpikePath | sağ tutunma | 1 | 0.0 | (151.5..151.5, 27.3..27.3) |
+| 30 | SpikePath (1) | basma | 1 | 0.5 | (86.9..86.9, 27.5..27.5) |
+| 30 | SpikePath (1) | sol tutunma | 1 | 0.3 | (90.5..90.5, 27.3..27.3) |
+| 30 | SpikePath (1) | sağ tutunma | 1 | 0.0 | (86.5..86.5, 26.0..26.0) |
+| 31 | SpikePath | sol tutunma | 1 | 1.6 | (174.5..174.5, 15.6..15.6) |
+| 31 | SpikePath | sağ tutunma | 2 | 0.4 | (197.5..197.5, 43.0..43.4) |
+| 31 | SpikePath (1) | sağ tutunma | 1 | 0.9 | (197.5..197.5, 49.1..49.1) |
+| 32 | SpikePath | basma | 2 | 0.6 | (83.1..91.4, -98.4..-98.4) |
+| 32 | SpikePath | sol tutunma | 1 | 0.2 | (91.7..91.7, -98.7..-98.7) |
+| 32 | SpikePath (1) | basma | 1 | 0.5 | (91.4..91.4, -120.4..-120.4) |
+| 32 | SpikePath (2) | basma | 1 | 0.7 | (96.2..96.2, -126.4..-126.4) |
+
+Oda başına tarama süresi (yol sayısı, uyarı parçası, süre):
+
+| Oda | Yol sayısı | Uyarı (parça) | Tarama süresi |
+|---|---|---|---|
+| 24 | 6 | 4 | 0.17 sn |
+| 25 | 6 | 4 | 0.18 sn |
+| 2 | 3 | 1 | 0.03 sn |
+| 4 | 3 | 16 | 0.02 sn |
+| 4-New | 3 | 3 | 0.02 sn |
+| 7 | 8 | 14 | 0.10 sn |
+| 8-New | 2 | 3 | 0.03 sn |
+| 23 | 10 | 11 | 0.15 sn |
+| 30 | 2 | 5 | 0.02 sn |
+| 31 | 2 | 4 | 0.34 sn |
+| 32 | 3 | 5 | 0.03 sn |
+
+**Oda 24 tutarlılığı.** SZ4 oturumu "mevcut yollarda 0" demişti; bu kural oda 24'te 4 parça (2 yolda) buluyor: `SpikePath` (−12.3, 7.5) basma 0.2; `SpikePath (3)` sol tutunma (9.5, 1.6) ve (9.5, 16.4) 0.0–0.1, sağ tutunma (3.5, 14.0) 0.8. SZ4'ün taraması geçici betikti ve ölçütleri yazılı değil; fark büyük olasılıkla ölçütten: bu kural bandı kutu kenarından 0.6 (her yönde) yakınlıkla arıyor, temas için yüzün 0.05 içini yetiyor sayıyor ve tek ızgara konumlarını da sayıyor. Bulunanlar uç boşluğu değil gerçek niş/korniş konumları (ör. (3.5, 14.0): bandın öbür yüzündeki duvara bitişik 1 birimlik oyuk); SZ4'ün ölçtüğü uç boşlukları (eski 9) kapanmış. Fark kesin doğrulanmadı. Oda 25 aynı sonucu veriyor (aynı yerleşim).
+
+**Kasıtlı cep denemesi.** Oda 23 önizlemesinde çizgi dikenlerinin `lineLength`'i 1 birim kısaltıldı (her uç 0.5 içeri): `SpikePath (2)` 4 → 5 uyarı, yeni satır: "SpikePath (2): diken ucunda küçük güvenli alan (sağ tutunma), konum (5.1, -9.5), uzunluk 0.1". Değer geri alındı.
+
+**Bilinen eksikler.** "Güvenli" konumun erişilebilir olup olmadığına bakılmaz (kapalı nişler de sayılır). Uyuyan (etkin olmayan) odadaki yollar menü taramasında atlanır; prefab taraması her yolu tarar. Hareketli platform ve kırılan blokların sahnedeki konumu kullanılır.

@@ -155,6 +155,113 @@ namespace New_Scripts.Editor
             if (outline != null && outline.Count > 0) into.Add(new HazardArea(outline, outlineRadius, true));
         }
 
+        // ---- Diken ucu yanında küçük güvenli alan (docs/spikepath-zemin-uyumu-plani.md §6.5) ----
+
+        /// <summary>Güvenli konumun türü: yere basma ya da duvara tutunma (yan yüzden 0.05 içinde).</summary>
+        public enum PocketKind { Floor, WallLeft, WallRight }
+
+        /// <summary>Bu uzanımdan kısa güvenli alan uyarıdır: 2 karo (TASKS.md ölçütü).</summary>
+        public const float PocketMaxExtent = 2f;
+        /// <summary>Alan bir diken bandına bundan yakınsa uyarıdır (kutu kenarından, her yönde).</summary>
+        public const float PocketNearBand = 0.6f;
+
+        /// <summary>Izgara hücresinin sonucu: hangi türlerde güvenli ve diken bandına yakın mı.</summary>
+        public struct PocketCell
+        {
+            public bool Floor, WallLeft, WallRight, NearBand;
+
+            public bool Has(PocketKind kind) =>
+                kind == PocketKind.Floor ? Floor : kind == PocketKind.WallLeft ? WallLeft : WallRight;
+        }
+
+        /// <summary>Bağlı güvenli konumlar kümesi. Uzanım, kutu merkezlerinin yüz boyunca açıklığıdır.</summary>
+        public readonly struct Pocket
+        {
+            public readonly PocketKind Kind;
+            public readonly Vector2 Min, Max;
+            public readonly float Extent;
+            public readonly bool NearBand, TouchesBorder;
+            public readonly int CellCount;
+
+            public Pocket(PocketKind kind, Vector2 min, Vector2 max, bool nearBand, bool touchesBorder, int cellCount)
+            {
+                Kind = kind;
+                Min = min;
+                Max = max;
+                // Yere basmada yatay, tutunmada dikey açıklık.
+                Extent = kind == PocketKind.Floor ? max.x - min.x : max.y - min.y;
+                NearBand = nearBand;
+                TouchesBorder = touchesBorder;
+                CellCount = cellCount;
+            }
+
+            public Vector2 Center => (Min + Max) * 0.5f;
+
+            /// <summary>
+            /// Uyarı mı: bantta yakın, kısa ve tarama bölgesinin kenarına dayanmayan (kenara dayanan alan bölgenin
+            /// dışına devam eder, uzunluğu bilinmez; normal zemin sayılır).
+            /// </summary>
+            public bool IsWarning => NearBand && !TouchesBorder && Extent < PocketMaxExtent;
+        }
+
+        /// <summary>
+        /// Izgara sonuçlarından (nx × ny, <c>cells[x + y * nx]</c>, hücre merkezi origin + (x, y) * step) türe göre
+        /// bağlı bileşenleri (8 komşu) çıkarır. <paramref name="inScan"/> false olan hücreler taranmamıştır;
+        /// taranmamış bir komşuya dayanan bileşen "kenara dayanır".
+        /// </summary>
+        public static List<Pocket> FindPockets(PocketCell[] cells, bool[] inScan, int nx, int ny, Vector2 origin, float step)
+        {
+            var result = new List<Pocket>();
+            var seen = new bool[cells.Length];
+            var stack = new Stack<int>();
+            foreach (PocketKind kind in new[] { PocketKind.Floor, PocketKind.WallLeft, PocketKind.WallRight })
+            {
+                Array.Clear(seen, 0, seen.Length);
+                for (int start = 0; start < cells.Length; start++)
+                {
+                    if (seen[start] || !inScan[start] || !cells[start].Has(kind)) continue;
+
+                    Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = -min;
+                    bool near = false, border = false;
+                    int count = 0;
+                    seen[start] = true;
+                    stack.Push(start);
+                    while (stack.Count > 0)
+                    {
+                        int i = stack.Pop();
+                        int x = i % nx, y = i / nx;
+                        var pos = origin + new Vector2(x, y) * step;
+                        min = Vector2.Min(min, pos);
+                        max = Vector2.Max(max, pos);
+                        near |= cells[i].NearBand;
+                        count++;
+                        for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            if (dx == 0 && dy == 0) continue;
+                            int cx = x + dx, cy = y + dy;
+                            if (cx < 0 || cy < 0 || cx >= nx || cy >= ny || !inScan[cx + cy * nx]) { border = true; continue; }
+                            int j = cx + cy * nx;
+                            if (seen[j] || !cells[j].Has(kind)) continue;
+                            seen[j] = true;
+                            stack.Push(j);
+                        }
+                    }
+                    result.Add(new Pocket(kind, min, max, near, border, count));
+                }
+            }
+            return result;
+        }
+
+        /// <summary>Uyarı satırı: yol adı, konum, tür, uzunluk.</summary>
+        public static string PocketMessage(string pathName, Pocket pocket)
+        {
+            string kind = pocket.Kind == PocketKind.Floor ? "basılabilir yer"
+                : pocket.Kind == PocketKind.WallLeft ? "sol tutunma" : "sağ tutunma";
+            Vector2 c = pocket.Center;
+            return $"{pathName}: diken ucunda küçük güvenli alan ({kind}), konum ({c.x:0.0}, {c.y:0.0}), uzunluk {pocket.Extent:0.0}.";
+        }
+
         /// <summary>Odanın alanlarının (ek alanlar dahil) hiçbirinde olmayan node'lar.</summary>
         public static List<string> NodesOutside(RoomShape room, IReadOnlyList<(string name, Vector2 position)> nodes)
         {

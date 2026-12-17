@@ -127,14 +127,7 @@
 
 ### Diken yolu: duvara oturma (docs/spikepath-zemin-uyumu-plani.md, mockup `ui-research/spike-surface/preview.html` → K1 · U3 · G1; karo dış hattını izleyen yeni "Duvar" şekli, uçta/köşede durulabilen küçük alan kalmaz; SZ1 bitti 2026-12-17)
 
-- [ ] **SZ2: Karo dış hattı ve yol** #code - `SpikeSurfaceMath`: dolu hücreden dış hat döngüleri, iki nokta arası yol, dış/iç köşe, 0.5 ızgaraya yapışma; önce oda 24 karolarının `Sprite` collider'ı tam kare mi ölç; EditMode testleri (tek karo, L, basamak, delikli blok, iki ada)
-- [ ] **SZ3: Duvar şekli bileşende** #code - `SpikePathShape.Surface`, alanlar (Tilemap, başlangıç/bitiş, dolaşma yönü), gövde yüzeyin dışında, dış köşede yelpaze (K1, referans `S`), iç köşede köşegen birleşim, mesh; `DashTrap` ve mevcut şekiller bozulmasın; SZ2'den sonra
-- [ ] **SZ4: Uca kadar öldürme** #code - bütün şekillerde (yay, kutu, çizgi, Duvar) `PolygonCollider2D` trigger bant, `endInset`/kısaltma kalkar; `DashTrap` uzatma hesabı, `OffsetAndTrim` testleri, gizmo yeni banda göre, `RoomAuditRules.AddHazardAreas` kontrolü; override temizliği (`CleanupDelayed`) poligona uyarlanır; dar yayda bandın katlanmadığı testi (plan 6.3 maliyetler) (plan 6.1, 6.3), köşe çeyrek dairesi, bant uca kadar gider, U3 incelmesinde daralır (en az 0.12) ama yüzeyi hep kaplar; gizmo ve Hedefe otur yeni collider'ı okur; EditMode testi: kaplanan yüzde 1×1 kutu banda değer, uçta durulabilen yer yok, bant görselin içinde; SZ3'ten sonra
-- [ ] **SZ5: Shader ve uç düzeltmesi** #code - K1 · U3 · G1: 0.8 kısa incelme + yuvarlak gövde kapağı, kontur karoya taşmaz; bütün şekillerde kanca kuyruğu kalkar; SZ3'ten sonra
-- [ ] **SZ6: Duvar editörü** #code - `GameObject > RockTheGame > Diken Yolu (Duvar)`, dış hatta kayan ve yapışan iki tutamaç, "Diğer yandan dolaş", "Duvara yeniden otur", kısa çıplak yüz uyarısı; `docs/systems/hazards.md` güncelle; SZ3'ten sonra
-- [ ] **SZ7: Denetim kuralı** #code - `RoomAudit`: diken ucu yanında 2 karodan dar, oyuncunun dikene değmeden durabildiği/tutunabildiği alan uyarısı; SZ4'ten sonra
-- [ ] **SZ8: Odaları Duvar şekline taşı** #level - duvara sarılmış kutu/çizgi dikenler: oda 24, 25, 2, 4, 4-New, 7, 8-New, 23, 30, 31, 32; node yayları kalır; önce/sonra SZ7 çıktısı; SZ6 ve SZ7'den sonra
-- [ ] **SZ9: Duvar dikeni gamepad testi** #test - oda 24/25: köşe ve uçlarda durulabilen yer kaldı mı, U3 ucu adil mi, CRT'de okunurluk; `feel-notlari.md`; SZ8'den sonra
+- [ ] **SZ9: Duvar dikeni gamepad testi** #test - oda 24/25: köşe ve uçlarda durulabilen yer kaldı mı, U3 ucu adil mi, CRT'de okunurluk; `feel-notlari.md`; ayrıca (plan §10): oda 24/25 bant ~1 → ~0.4 sıkı geçit hissi, oda 4 girinti tavan/tabanı artık dikenli, oda 7 sol blok ve yay buluşması, oda 31 arena köşeleri, oda 23 `SpikePath (4)` artık tek yönlü; SZ6 tutamaç sürükleme ve "yeniden otur" elle denemesi
 
 ## Waiting On
 
@@ -226,6 +219,16 @@
 - [ ] **KH9: Demo dash** #code - çömelikken yatay dash, küçük kutu dash boyunca korunur (Celeste `DashBegin` köşe düzeltmesi); KH6'dan sonra (docs/karakter-hissi-plani.md §7)
 
 ## Done
+
+### Diken yolu: duvara oturma (docs/spikepath-zemin-uyumu-plani.md; branch `feature/spike-duvar`, merge `5e08c6e`; SZ9 Active'te)
+
+- [x] ~~**SZ2: Karo dış hattı ve yol** #code~~ (2026-12-17) - `SpikeSurfaceMath`: dış hat döngüleri, `TrySnap` 0.5, `Trace`, `ClassifyEnd`; oda 24 karoları tam 1×1 kare ölçüldü; 23 EditMode testi (`1e82135`)
+- [x] ~~**SZ3: Duvar şekli bileşende** #code~~ (2026-12-17) - `SpikePathShape.Surface`, `SpikeSurfaceCenterline` (gövde/2 dışarıda, yelpaze yay, iç köşe miter), mesh karoya girmez (`157a870`)
+- [x] ~~**SZ4: Uca kadar öldürme** #code~~ (2026-12-17) - bütün şekillerde `PolygonCollider2D` bant (`SpikeKillBand`), `endInset`/`OffsetAndTrim` silindi, `DashTrap` alt sınır 1; oda 24 uç cebi 9 → 0 (`5d3c6e8`)
+- [x] ~~**SZ5: Shader ve uç düzeltmesi** #code~~ (2026-12-17) - uç başına incelme (UV1), kanca kuyruğu yerine yuvarlak kapak, iç köşe dikenleri, yelpaze ölçeği, Duvar U3 0.8 + G1; duvara dayanan uç dik kesim (`c6754c1`, `c697143`)
+- [x] ~~**SZ6: Duvar editörü** #code~~ (2026-12-17) - menü `Diken Yolu (Duvar)`, kayan tutamaçlar, "Diğer yandan dolaş", "Duvara yeniden otur", çıplak yüz cebi uyarısı; tutamaç sürükleme elle denenmedi (SZ9) (`b0bf1a4`)
+- [x] ~~**SZ7: Denetim kuralı** #code~~ (2026-12-17) - `RoomAudit` `DikenCebi`: 2 karodan kısa güvenli cep; teğet ve kapalı niş ayıklandı; 11 odada 32 uyarı (`94103a8`, `9f5a809`)
+- [x] ~~**SZ8: Odaları Duvar şekline taşı** #level~~ (2026-12-17) - 10 oda prefab'ında 24 yol (25 oda 24'ten miras); `DikenCebi` 32 → 7 (kalanlar node yayları ve havadaki çizgiler) (`6d78300`..`11ec5f7`, `cadad90`)
 
 ### Launch pad: tek Celeste yay ölçeği (docs/systems/platforms.md; LP2, LP3 Active'te)
 

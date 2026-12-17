@@ -58,7 +58,10 @@ namespace CRTEffect
         {
             UniversalResourceData resourceData = frameData.Get<UniversalResourceData>();
             UniversalCameraData cameraData = frameData.Get<UniversalCameraData>();
-            var volume = VolumeManager.instance.stack.GetComponent<CrtFilterVolume>();
+            // Kameranın kendi Volume yığınından oku (kameraya özel Volume çalışsın, örn. dikey klip kamerası);
+            // yığın yoksa global yığına düş.
+            var stack = cameraData.camera.GetUniversalAdditionalCameraData().volumeStack ?? VolumeManager.instance.stack;
+            var volume = stack.GetComponent<CrtFilterVolume>();
 
             if (volume == null || !volume.IsActive() || _filterMaterial == null) return;
 

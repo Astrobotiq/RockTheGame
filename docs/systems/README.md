@@ -29,6 +29,7 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 | [`touch-animation.md`](touch-animation.md) | Dekorda temasta tek seferlik animasyon (`TouchAnimationTrigger`): tabela, zincir vb. için tekrar kullanılan bileşen | — |
 | [`background.md`](background.md) | Seviye arka planı: tarama ve şekil shader'ları, kameraya bağlı quad, ayarlar | — |
 | [`player-outline.md`](player-outline.md) | Oyuncu konturu: birleşik siluet maskesi, kâğıt + mürekkep halkası, `PlayerOutline` rendering layer kuralı | UI |
+| [`klip-cekme.md`](klip-cekme.md) | Editör klip aracı: Select+Y/B ile OBS replay/kayıt, titreşim geri bildirimi, 9:16 dikey kamera, OBS kurulumu | — |
 | [`clockwork.md`](clockwork.md) | Çarklı güneş makinesi (Da Vinci çizimi) ve oda süre sınırı (güneş saati): prefab, çark bağlama, ayarlar | §6.2, §8 |
 | [`flower.md`](flower.md) | Çiçek node'u: zamanlı kanca noktası, ritim ve görünüm SO'ları, Çiçek Zamanlayıcı penceresi | §5.2 |
 | [`multiplayer.md`](multiplayer.md) | Hayalet rakip, yarış ve birlikte modları, bayrak cezası, taşıyıcılar, yarış kaydı (MP 1 kodda: assembly, taşıyıcı arayüzü, mesajlar) | §9 |

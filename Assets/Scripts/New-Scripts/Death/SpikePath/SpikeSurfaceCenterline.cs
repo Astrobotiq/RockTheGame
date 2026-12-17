@@ -78,6 +78,8 @@ namespace New_Scripts.Death
                 sub.EndEnd = first;
             }
 
+            CutAtWall(sub, halfBody);
+
             for (int i = 0; i < samples.Count; i++)
             {
                 PathSample p = samples[i];
@@ -126,6 +128,48 @@ namespace New_Scripts.Death
                 if (Mathf.Min(Mathf.Abs(p.x - min.x), Mathf.Abs(p.x - max.x)) > tolerance ||
                     Mathf.Min(Mathf.Abs(p.y - min.y), Mathf.Abs(p.y - max.y)) > tolerance) return false;
             return true;
+        }
+
+        /// <summary>
+        /// Yol bir iç köşede bitiyorsa (<see cref="SurfaceEndKind.Wall"/>: karşı yüz dikensiz duvar) uç örneği köşegen
+        /// (miter) yerine duvar düzleminde, yüze dik bir kesimdir: dikenler incelmeden duvara kadar tam boy sürer, şerit
+        /// duvarın içine girmez. Miter noktası duvar düzleminden <paramref name="halfBody"/> uzaktadır; uç o kadar ötelenir,
+        /// S ve uzunluk o kadar uzar. Yol içindeki iç köşelerde (iki yüz de dikenli) köşegen kalır.
+        /// </summary>
+        private static void CutAtWall(SubPath sub, float halfBody)
+        {
+            var samples = sub.Samples;
+            if (sub.StartEnd == SurfaceEndKind.Wall && samples[0].Slide != 0f)
+            {
+                for (int i = 1; i < samples.Count; i++)
+                {
+                    PathSample q = samples[i];
+                    q.S += halfBody;
+                    samples[i] = q;
+                }
+                samples[0] = WallCut(samples[0], -halfBody, 0f);
+                sub.Length += halfBody;
+            }
+
+            int last = samples.Count - 1;
+            if (sub.EndEnd == SurfaceEndKind.Wall && samples[last].Slide != 0f)
+            {
+                samples[last] = WallCut(samples[last], halfBody, samples[last].S + halfBody);
+                sub.Length = samples[last].S;
+            }
+        }
+
+        // Miter örneğini aynı yüzde, teğet yönünde shift kadar ötelenmiş, birim normalli dik kesime çevirir.
+        private static PathSample WallCut(PathSample miter, float shift, float s)
+        {
+            Vector2 t = miter.Tangent;
+            var perpendicular = new Vector2(-t.y, t.x);
+            Vector2 normal = Vector2.Dot(perpendicular, miter.Normal) >= 0f ? perpendicular : -perpendicular;
+            miter.Position += t * shift;
+            miter.Normal = normal;
+            miter.Slide = 0f;
+            miter.S = s;
+            return miter;
         }
 
         private delegate void PushSample(Vector2 position, Vector2 normal, Vector2 tangent, float slide, float advance, float fan);

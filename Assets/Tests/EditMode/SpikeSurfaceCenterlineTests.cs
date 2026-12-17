@@ -224,15 +224,28 @@ namespace RockTheGame.Tests
         }
 
         [Test]
-        public void WallEnd_UsesMiterPoint_AndTerminatesOnSurfaceLine()
+        public void WallEnd_IsPerpendicularCutOnTheWallPlane_NoMiter()
         {
             var cells = StepCells();
             var sub = Open(cells, new Vector2(0.5f, 1f), new Vector2(2f, 1f), true);
-            var wallSample = sub.StartEnd == SurfaceEndKind.Wall ? sub.Samples[0] : sub.Samples[sub.Samples.Count - 1];
+            bool start = sub.StartEnd == SurfaceEndKind.Wall;
+            var wallSample = start ? sub.Samples[0] : sub.Samples[sub.Samples.Count - 1];
 
-            Assert.That(wallSample.Position.x, Is.EqualTo(2f - Half).Within(1e-3f));
+            // Karşı yüz (x = 2 duvarı) dikensiz: uç duvar düzleminde, yüze dik; köşegen ve miter kayması yok.
+            Assert.That(wallSample.Position.x, Is.EqualTo(2f).Within(1e-3f));
             Assert.That(wallSample.Position.y, Is.EqualTo(1f + Half).Within(1e-3f));
-            Assert.That(wallSample.Normal.magnitude, Is.EqualTo(Mathf.Sqrt(2f)).Within(1e-3f));
+            Assert.That(wallSample.Normal.magnitude, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(wallSample.Slide, Is.EqualTo(0f));
+            Assert.That(sub.Samples.Count(s => s.Slide != 0f), Is.EqualTo(0));
+            Assert.That(sub.Length, Is.EqualTo(sub.Samples[sub.Samples.Count - 1].S).Within(1e-4f));
+            Assert.That(sub.Samples[0].S, Is.EqualTo(0f).Within(1e-4f));
+
+            // Şerit duvar düzleminde biter: bütün mesh köşeleri x <= 2 (duvarın içine girmez).
+            var mesh = new Mesh();
+            SpikePathMeshBuilder.Build(mesh, new[] { sub }, Half + 0.1f + Spike * 1.4f, Half, Half);
+            foreach (var v in mesh.vertices)
+                Assert.That(v.x, Is.LessThanOrEqualTo(2f + 1e-3f));
+            Object.DestroyImmediate(mesh);
         }
 
         [Test]

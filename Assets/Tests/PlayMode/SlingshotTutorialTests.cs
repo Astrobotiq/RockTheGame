@@ -42,7 +42,7 @@ namespace RockTheGame.Tests.PlayMode
 
             Room room = null;
             foreach (var r in Object.FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (r.transform.root.name.StartsWith("RoomNew-10")) room = r;
+                if (r.transform.root.name.StartsWith("RoomNew-10-New")) room = r;
             Assert.IsNotNull(room, "NewScene'de oda 10 bulunamadı");
             room.SetAsCurrent();
 

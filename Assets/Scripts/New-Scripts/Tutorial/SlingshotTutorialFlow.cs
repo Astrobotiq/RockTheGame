@@ -25,7 +25,9 @@ namespace New_Scripts.Tutorial
         DashFairy,
         /// <summary>Oyuncu dash'te; zaman 1.</summary>
         Dashing,
-        /// <summary>Bitti: kelebek alındı, N3'te ipucusuz serbest; oturumda bir daha çalışmaz.</summary>
+        /// <summary>Kelebek alındı; zaman duruyor, "SLINGSHOT AGAIN" + LT+RT (N3).</summary>
+        Hold4,
+        /// <summary>Bitti; oturumda bir daha çalışmaz.</summary>
         Done
     }
 
@@ -41,7 +43,8 @@ namespace New_Scripts.Tutorial
         /// <summary>Kanca atılabiliyor (<c>TryCastGrapple</c>).</summary>
         public bool Node1Reachable;
         public bool Node2Reachable;
-        /// <summary>Oyuncu N1'e tek kolla tutunuyor (<c>SwingingState</c>).</summary>
+        public bool Node3Reachable;
+        /// <summary>Oyuncu N1'e ya da N3'e tek kolla tutunuyor (<c>SwingingState</c>).</summary>
         public bool AnchoredToNode;
         /// <summary><c>CurrentState is SlingshotState</c>.</summary>
         public bool InSlingshot;
@@ -61,7 +64,7 @@ namespace New_Scripts.Tutorial
 
     /// <summary>
     /// Oda 10 sapan tutorial'ının saf mantığı (<see cref="DashJarTutorialFlow"/> sözleşmesi): girdilerden adımı ve hedef
-    /// <c>timeScale</c>'i üretir, Unity'ye dokunmaz. Yalnızca iki durma var: N1'de ilk sapan ve ikinci sapandan sonra kelebek.
+    /// <c>timeScale</c>'i üretir, Unity'ye dokunmaz. Üç durma var: N1'de ilk sapan, ikinci sapandan sonra kelebek, kelebekten sonra N3'te sapan.
     /// Beklenmeyen durumda zamanı hemen 1'e bırakır. <see cref="IsControllingTime"/> false'a döndüğü karede değer tam 1'dir.
     /// </summary>
     public sealed class SlingshotTutorialFlow
@@ -87,7 +90,7 @@ namespace New_Scripts.Tutorial
 
         public bool IsControllingTime =>
             Step == SlingshotTutorialStep.Slow1 || Step == SlingshotTutorialStep.Hold1
-            || (Step >= SlingshotTutorialStep.Freeze3 && Step <= SlingshotTutorialStep.DashFairy)
+            || (Step >= SlingshotTutorialStep.Freeze3 && Step <= SlingshotTutorialStep.DashFairy) || Step == SlingshotTutorialStep.Hold4
             || (Step == SlingshotTutorialStep.Done && !RampOutFinished);
 
         private bool RampOutFinished => _rampOutFrom >= 1f || _rampOut >= _settings.RampOutDuration;
@@ -170,8 +173,15 @@ namespace New_Scripts.Tutorial
                     if (input.IsDashing && !input.FairyCollected) break;
                     // Dash ortasında toplandıysa bitişi beklenir: zaman dash'in ortasında donmasın (zaten akıyor).
                     if (input.IsDashing) break;
-                    if (input.FairyCollected) Finish();
+                    if (input.FairyCollected) Enter(SlingshotTutorialStep.Hold4);
                     else Step = SlingshotTutorialStep.Wait2; // Iska: ceza yok, oyuncu düşer, ölüm sıfırlar.
+                    break;
+
+                case SlingshotTutorialStep.Hold4:
+                    _freeze += dt;
+                    if (input.InSlingshot) { Finish(ramp: true); break; }
+                    // Tek kolla tutunma: zaman durmaya devam eder. Aksi halde erişilemiyorsa ya da yere inildiyse zamanı bırak.
+                    if (!input.AnchoredToNode && (!input.IsAirborne || !input.Node3Reachable)) Finish(ramp: false);
                     break;
 
                 case SlingshotTutorialStep.Done:
@@ -201,10 +211,10 @@ namespace New_Scripts.Tutorial
             Step = input.SkipAim ? SlingshotTutorialStep.DashFairy : SlingshotTutorialStep.AimFairy;
         }
 
-        /// <summary>Zaman dash sırasında zaten 1: rampa yok.</summary>
-        private void Finish()
+        /// <summary><paramref name="ramp"/> false ise zaman hemen 1 olur (güvence); true ise o anki ölçekten 1'e rampa.</summary>
+        private void Finish(bool ramp)
         {
-            _rampOutFrom = 1f;
+            _rampOutFrom = ramp ? Mathf.Max(TargetTimeScale, _settings.SlowScale) : 1f;
             _rampOut = 0f;
             Step = SlingshotTutorialStep.Done;
         }
@@ -220,6 +230,12 @@ namespace New_Scripts.Tutorial
         private float RampInProgress() =>
             _settings.RampInDuration <= 0f ? 1f : Mathf.Clamp01(_rampIn / _settings.RampInDuration);
 
+        private float FreezeScale(float duration)
+        {
+            float f = duration <= 0f ? 1f : Mathf.Clamp01(_freeze / duration);
+            return Mathf.Lerp(1f, _settings.HoldScale, f);
+        }
+
         private float ComputeTimeScale()
         {
             switch (Step)
@@ -231,8 +247,12 @@ namespace New_Scripts.Tutorial
                 case SlingshotTutorialStep.DashFairy:
                     return _settings.HoldScale;
                 case SlingshotTutorialStep.Freeze3:
-                    float f = _settings.Freeze3Duration <= 0f ? 1f : Mathf.Clamp01(_freeze / _settings.Freeze3Duration);
-                    return Mathf.Lerp(1f, _settings.HoldScale, f);
+                    return FreezeScale(_settings.Freeze3Duration);
+                case SlingshotTutorialStep.Hold4:
+                    return FreezeScale(_settings.Freeze4Duration);
+                case SlingshotTutorialStep.Done:
+                    if (RampOutFinished) return 1f;
+                    return Mathf.Lerp(_rampOutFrom, 1f, Mathf.Clamp01(_rampOut / _settings.RampOutDuration));
                 default:
                     return 1f;
             }

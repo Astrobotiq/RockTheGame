@@ -286,13 +286,52 @@ namespace RockTheGame.Tests
             Assert.AreEqual(1f, _flow.TargetTimeScale);
         }
 
-        [Test]
-        public void Dashing_FairyCollected_AfterDashEnd_FinishesWithTimeFree()
+        private void ToHold4()
         {
             ToDashing();
             Tick(new SlingshotTutorialInput { IsDashing = true, FairyCollected = true, UnscaledDt = Dt }, 5);
-            Assert.AreEqual(SlingshotTutorialStep.Dashing, _flow.Step);
-            Tick(new SlingshotTutorialInput { IsAirborne = true, FairyCollected = true, UnscaledDt = Dt });
+            Assert.AreEqual(SlingshotTutorialStep.Dashing, _flow.Step, "Zaman dash'in ortasında donmaz");
+            Tick(new SlingshotTutorialInput { IsAirborne = true, FairyCollected = true, Node3Reachable = true, UnscaledDt = Dt });
+        }
+
+        private SlingshotTutorialInput AtN3() => new SlingshotTutorialInput { IsAirborne = true, Node3Reachable = true, UnscaledDt = Dt };
+
+        [Test]
+        public void Dashing_FairyCollected_AfterDashEnd_HoldsAtNode3_TimeRampsToHold()
+        {
+            ToHold4();
+            Assert.AreEqual(SlingshotTutorialStep.Hold4, _flow.Step);
+            Assert.IsTrue(_flow.IsControllingTime);
+            Tick(AtN3(), TicksFor(_settings.Freeze4Duration));
+            Assert.AreEqual(_settings.HoldScale, _flow.TargetTimeScale);
+        }
+
+        [Test]
+        public void Hold4_Slingshot_FinishesWithRamp()
+        {
+            ToHold4();
+            Tick(AtN3(), TicksFor(_settings.Freeze4Duration));
+            Tick(new SlingshotTutorialInput { InSlingshot = true, UnscaledDt = Dt });
+            Assert.AreEqual(SlingshotTutorialStep.Done, _flow.Step);
+            Assert.IsTrue(_flow.IsControllingTime);
+            Tick(new SlingshotTutorialInput { UnscaledDt = Dt }, TicksFor(_settings.RampOutDuration));
+            Assert.IsFalse(_flow.IsControllingTime);
+            Assert.AreEqual(1f, _flow.TargetTimeScale);
+        }
+
+        [Test]
+        public void Hold4_SingleArmSwing_KeepsHolding()
+        {
+            ToHold4();
+            Tick(new SlingshotTutorialInput { HasAnyAnchor = true, AnchoredToNode = true, UnscaledDt = Dt }, 30);
+            Assert.AreEqual(SlingshotTutorialStep.Hold4, _flow.Step);
+        }
+
+        [Test]
+        public void Hold4_NodeOutOfReachOrLanded_ReleasesTimeAtOnce_NoDeadlock()
+        {
+            ToHold4();
+            Tick(new SlingshotTutorialInput { IsAirborne = true, Node3Reachable = false, UnscaledDt = Dt });
             Assert.AreEqual(SlingshotTutorialStep.Done, _flow.Step);
             Assert.IsFalse(_flow.IsControllingTime);
             Assert.AreEqual(1f, _flow.TargetTimeScale);
@@ -332,8 +371,9 @@ namespace RockTheGame.Tests
         [Test]
         public void Reset_AfterDone_StaysDone()
         {
-            ToDashing();
-            Tick(new SlingshotTutorialInput { IsAirborne = true, FairyCollected = true, UnscaledDt = Dt });
+            ToHold4();
+            Tick(new SlingshotTutorialInput { InSlingshot = true, UnscaledDt = Dt });
+            Tick(new SlingshotTutorialInput { UnscaledDt = Dt }, TicksFor(_settings.RampOutDuration));
             _flow.Reset();
             Assert.AreEqual(SlingshotTutorialStep.Done, _flow.Step);
             Tick(Air1(), 10);
@@ -361,6 +401,8 @@ namespace RockTheGame.Tests
             _flow.Reset();
             ToDashing();
             Assert.IsFalse(_flow.IsControllingTime, "Dash'te zaman akar");
+            ToHold4();
+            Assert.IsTrue(_flow.IsControllingTime);
         }
     }
 }

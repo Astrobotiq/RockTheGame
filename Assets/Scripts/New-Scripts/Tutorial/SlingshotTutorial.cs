@@ -10,7 +10,7 @@ namespace New_Scripts.Tutorial
 {
     /// <summary>
     /// Oda 10 sapan tutorial'ı (oda 6'nın yerini aldı): N1'de ilk sapanı durdurup öğretir, N2'ye sapan serbest, ikinci sapanın bitiminde
-    /// zamanı durdurup "kelebeğe dash at" der. Kelebek ve N3 elle yerleştirilmiş, baştan sahnede; tutorial yalnızca zamanı ve ipuçlarını
+    /// zamanı durdurup "kelebeğe dash at" der, kelebek alınınca N3'te bir kez daha durdurup son sapanı bekler. Kelebek ve N3 elle yerleştirilmiş, baştan sahnede; tutorial yalnızca zamanı ve ipuçlarını
     /// yönetir. Dash, kelebek adımlarında kelebeğe yardım eder (<see cref="PlayerController.DashAssistPoint"/>): kelebek oyuncunun
     /// donduğu yerden dash menzilinde olmalı ama yönü 8 yöne yuvarlanmaz. Karar mantığı <see cref="SlingshotTutorialFlow"/>'da;
     /// zaman kuralları <see cref="DashJarTutorial"/> ile aynı: pause'u ezmez, çok oyunculu oturumda çalışmaz, kapanınca ve ölümde zamanı
@@ -27,6 +27,8 @@ namespace New_Scripts.Tutorial
         [SerializeField] private Transform node1;
         [Tooltip("İkinci sapan node'u (sütundan).")]
         [SerializeField] private Transform node2;
+        [Tooltip("Üçüncü sapan node'u (kelebekten sonra).")]
+        [SerializeField] private Transform node3;
         [Tooltip("Kelebek: ikinci sapanın bitişinde oyuncunun dash menzilinde olmalı.")]
         [SerializeField] private Fairy fairy;
 
@@ -43,13 +45,14 @@ namespace New_Scripts.Tutorial
 
         public Vector2 FairyPosition => fairy != null ? (Vector2)fairy.transform.position : Vector2.zero;
         public Vector2 Node1Position => node1 != null ? (Vector2)node1.position : Vector2.zero;
+        public Vector2 Node3Position => node3 != null ? (Vector2)node3.position : Vector2.zero;
         public Vector2 Node2Position => node2 != null ? (Vector2)node2.position : Vector2.zero;
 
         private void Awake()
         {
-            if (settings == null || node1 == null || node2 == null || fairy == null)
+            if (settings == null || node1 == null || node2 == null || node3 == null || fairy == null)
             {
-                Debug.LogError("[SlingshotTutorial] settings, node1, node2 ya da fairy atanmamış, tutorial kapalı.", this);
+                Debug.LogError("[SlingshotTutorial] settings, node1, node2, node3 ya da fairy atanmamış, tutorial kapalı.", this);
                 enabled = false;
                 return;
             }
@@ -123,7 +126,8 @@ namespace New_Scripts.Tutorial
                 CanSlingshot = player.CanSlingshot,
                 Node1Reachable = CanReach(playerPos, Node1Position, threshold),
                 Node2Reachable = CanReach(playerPos, Node2Position, threshold),
-                AnchoredToNode = IsAnchoredTo(Node1Position, threshold),
+                Node3Reachable = CanReach(playerPos, Node3Position, threshold),
+                AnchoredToNode = IsAnchoredTo(Node1Position, threshold) || IsAnchoredTo(Node3Position, threshold),
                 InSlingshot = player.CurrentState is SlingshotState,
                 InSlingshotFlight = player.CurrentState is NormalState { IsSlingshotFlight: true, IsOnGround: false },
                 AimedAtFairy = aimed,

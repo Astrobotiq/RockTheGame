@@ -4,7 +4,7 @@ using UnityEngine;
 namespace New_Scripts.Tutorial
 {
     /// <summary>
-    /// Oda 10 sapan tutorial'ının ipuçları: SLINGSHOT (LT + RT), "OUT OF SLINGSHOT" etiketi,
+    /// Oda 10 sapan tutorial'ının ipuçları: SLINGSHOT / SLINGSHOT AGAIN (LT + RT), "OUT OF SLINGSHOT" etiketi,
     /// DASH TO THE BUTTERFLY (LS, sonra dash tuşu). <see cref="SlingshotTutorial.StepChanged"/>'e göre <see cref="TutorialHintGroup"/>
     /// ile açılıp kapanır (unscaled). Başta gizli. "OUT OF SLINGSHOT" etiketi açılırken oyuncunun yanına taşınır.
     /// </summary>
@@ -15,6 +15,8 @@ namespace New_Scripts.Tutorial
         [SerializeField] private PlayerController player;
         [Tooltip("SLINGSHOT + LT/RT: ikon ve yazı nesneleri (N1).")]
         [SerializeField] private Transform[] slingshotHint;
+        [Tooltip("SLINGSHOT AGAIN + LT/RT (N3).")]
+        [SerializeField] private Transform[] againHint;
         [Tooltip("OUT OF SLINGSHOT yazısı (yalnız yazı).")]
         [SerializeField] private Transform[] outOfHint;
         [Tooltip("Etiketin kökü: açılırken oyuncunun yanına taşınır.")]
@@ -30,13 +32,14 @@ namespace New_Scripts.Tutorial
         [SerializeField] private float stiffness = 340f;
         [SerializeField] private float damping = 22f;
 
-        private TutorialHintGroup _slingshot, _outOf, _aim, _dash;
+        private TutorialHintGroup _slingshot, _again, _outOf, _aim, _dash;
 
         /// <summary>Adıma göre hangi ipucu görünür (saf tablo, EditMode testli).</summary>
-        public static void VisibleHints(SlingshotTutorialStep step, out bool slingshot, out bool outOf, out bool aim,
-            out bool dash)
+        public static void VisibleHints(SlingshotTutorialStep step, out bool slingshot, out bool again, out bool outOf,
+            out bool aim, out bool dash)
         {
             slingshot = step == SlingshotTutorialStep.Hold1;
+            again = step == SlingshotTutorialStep.Hold4;
             outOf = step == SlingshotTutorialStep.Freeze3;
             aim = step == SlingshotTutorialStep.AimFairy;
             dash = step == SlingshotTutorialStep.DashFairy;
@@ -46,6 +49,7 @@ namespace New_Scripts.Tutorial
         {
             if (player == null) player = FindFirstObjectByType<PlayerController>();
             _slingshot = TutorialHintGroup.Create(slingshotHint, stiffness, damping);
+            _again = TutorialHintGroup.Create(againHint, stiffness, damping);
             _outOf = TutorialHintGroup.Create(outOfHint, stiffness, damping);
             _aim = TutorialHintGroup.Create(aimHint, stiffness, damping);
             _dash = TutorialHintGroup.Create(dashHint, stiffness, damping);
@@ -67,10 +71,11 @@ namespace New_Scripts.Tutorial
 
         private void Retarget(SlingshotTutorialStep step, bool snap)
         {
-            VisibleHints(step, out bool slingshot, out bool outOf, out bool aim, out bool dash);
+            VisibleHints(step, out bool slingshot, out bool again, out bool outOf, out bool aim, out bool dash);
             if (outOf && outOfRoot != null && player != null)
                 outOfRoot.position = (Vector3)(player.PlayerRigidbody.position + outOfOffset) + new Vector3(0f, 0f, outOfRoot.position.z);
             _slingshot?.SetVisible(slingshot, snap);
+            _again?.SetVisible(again, snap);
             _outOf?.SetVisible(outOf, snap);
             _aim?.SetVisible(aim, snap);
             _dash?.SetVisible(dash, snap);
@@ -80,6 +85,7 @@ namespace New_Scripts.Tutorial
         {
             float dt = Time.unscaledDeltaTime;
             _slingshot?.Tick(dt);
+            _again?.Tick(dt);
             _outOf?.Tick(dt);
             _aim?.Tick(dt);
             _dash?.Tick(dt);

@@ -1,10 +1,10 @@
 # Sapan tutorial'ı (oda 10)
 
-*Plan: [`../sapan-tutorial-plani.md`](../sapan-tutorial-plani.md) (ilk tasarım ve ölçümler; akış 2026-12-17'de sadeleştirildi). Son kod doğrulaması: 2026-12-17 (`SlingshotTutorialFlowTests`, `SlingshotTutorialHintsTests` EditMode 52/52; PlayMode `SlingshotTutorialTests` 4/4, oda 10'un gerçek geometrisiyle). Gamepad denemesi yapılmadı.*
+*Plan: [`../sapan-tutorial-plani.md`](../sapan-tutorial-plani.md) (ilk tasarım ve ölçümler; akış 2026-12-17'de sadeleştirildi). Son kod doğrulaması: 2026-12-17 (`SlingshotTutorialFlowTests`, `SlingshotTutorialHintsTests` EditMode 57/57; PlayMode `SlingshotTutorialTests` 4/4, oda 10'un gerçek geometrisiyle). Gamepad denemesi yapılmadı.*
 
 ## Tasarım niyeti
 
-Oda 6 kaldırılıyor; slingshot'ı ve "dash ile yenile"yi bu oda öğretir. Üç şey, iki durmayla: **N1'de** ilk sapan (zaman durur, "SLINGSHOT" + LT + RT); **N2'ye** sapan ipucusuz, serbest (tekrar); ikinci sapan bitince hak bitmiştir, zaman durur ve **kelebeğe dash** ("OUT OF SLINGSHOT", "DASH TO THE BUTTERFLY" + LS, sonra dash tuşu). Kelebeği alınca hak yenilenir; N3'te ipucusuz serbest bırakılır.
+Oda 6 kaldırılıyor; slingshot'ı ve "dash ile yenile"yi bu oda öğretir. Üç şey, üç durmayla: **N1'de** ilk sapan (zaman durur, "SLINGSHOT" + LT + RT); **N2'ye** sapan ipucusuz, serbest (tekrar); ikinci sapan bitince hak bitmiştir, zaman durur ve **kelebeğe dash** ("OUT OF SLINGSHOT", "DASH TO THE BUTTERFLY" + LS, sonra dash tuşu). Kelebeği alınca hak yenilenir ve zaman **N3'te bir kez daha durur** ("SLINGSHOT AGAIN"): yeni öğrenen için son sapanı durdurmadan atmak fazla zordu.
 
 İlk sürümde kelebek ve N3 oyuncunun uçuşuna göre hesaplanıp gizli başlıyor, uçarak geliyor, üstten iniyordu; oyuncunun atış noktası biraz değişince ya içine düşüyor ya ıskalıyordu. Kelebek ve N3 artık **elle yerleştirilmiş, baştan sahnede**; tutorial yalnızca zamanı ve ipuçlarını yönetir.
 
@@ -23,7 +23,8 @@ Mantık saf: `Tutorial/SlingshotTutorialFlow.cs` (`DashJarTutorialFlow` sözleş
 | `Freeze3` | Zaman `Freeze3Duration` (0.15 sn) içinde 0'a. "OUT OF SLINGSHOT". | Rampa bitti → `AimFairy` (assisted modda `DashFairy`). |
 | `AimFairy` | "DASH TO THE BUTTERFLY" + LS. | Sol stick kelebeğe `AimToleranceDeg` (20°) içinde `AimConfirmTime` (0.2 sn) sürdü → `DashFairy`. |
 | `DashFairy` | Aynı yazı + dash tuşu, zaman 0. | `DashState` → `Dashing`. Nişan `AimLostGrace` (0.3 sn) kaybolursa `AimFairy`. |
-| `Dashing` | Zaman 1. | Dash bitti ve kelebek toplandı → `Done` (zaman zaten 1). Toplanmadan bitti → `Wait2`. |
+| `Dashing` | Zaman 1. | Dash bitti ve kelebek toplandı → `Hold4`. Toplanmadan bitti → `Wait2`. |
+| `Hold4` | Zaman `Freeze4Duration` (0.08 sn) içinde 0'a, "SLINGSHOT AGAIN" + LT + RT. Tek kolla tutunma zamanı durdurmaya devam eder. | `SlingshotState` → `Done` (0.3 sn rampa). N3 erişilemiyor ya da yere inildi → `Done`, zaman hemen 1 (kilitlenme yok). |
 | `Done` | Bir daha çalışmaz; kelebek normal peri gibi 3 sn'de yeniden doğar. | — |
 
 **Ölüm:** zaman hemen 1; `Done` değilse sütuna ulaşıldıysa `Wait2`'den, değilse `Wait1`'den. **Pause:** hiçbir şey ilerlemez. **Çok oyunculu** (`PauseManager.IsPauseBlocked`): tutorial çalışmaz; kelebek ve N3 zaten görünür. **Kapanma** (oda uykusu, Retry/Quit): `OnDisable` zamanı geri verir ve dash yardımını kaldırır.
@@ -34,13 +35,13 @@ Mantık saf: `Tutorial/SlingshotTutorialFlow.cs` (`DashJarTutorialFlow` sözleş
 
 ## Kamera ve ipuçları
 
-`SlingshotTutorialCamera.FocusFor` (EditMode testli): `Slow1`/`Hold1` oyuncu + N1 ortası; `AimFairy`/`DashFairy` oyuncu + kelebek ortası; diğerleri oyuncu kamerası. `DashJarTutorialCamera` kalıbı (`FrameArea`, öncelik 100, zoom değişmez, `IgnoreTimeScale`).
+`SlingshotTutorialCamera.FocusFor` (EditMode testli): `Slow1`/`Hold1` oyuncu + N1 ortası; `AimFairy`/`DashFairy` oyuncu + kelebek ortası; `Hold4` oyuncu + N3; diğerleri oyuncu kamerası. `DashJarTutorialCamera` kalıbı (`FrameArea`, öncelik 100, zoom değişmez, `IgnoreTimeScale`).
 
-`SlingshotTutorialHints.VisibleHints` (EditMode testli), dört grup: `Hint-Slingshot` (LT + RT, N1 halkasının üstünde), `Hint-OutOfSlingshot` (yalnız yazı; açılırken oyuncunun `outOfOffset` üstüne taşınır), `Hint-DashAim` (LS), `Hint-DashPress` (dash tuşu). `TutorialHintGroup` (stiffness 340, damping 22, unscaled). Oda 10'un kamerası ortho 20: gruplar 2.2 kat büyük, yazı autosize kapalı, 6.5. Metinler İngilizce. Hareket his kararıdır, gamepad ile denenmedi.
+`SlingshotTutorialHints.VisibleHints` (EditMode testli), beş grup: `Hint-Slingshot` ve `Hint-SlingshotAgain` (LT + RT, N1 ve N3 halkalarının üstünde), `Hint-OutOfSlingshot` (yalnız yazı; açılırken oyuncunun `outOfOffset` üstüne taşınır), `Hint-DashAim` (LS), `Hint-DashPress` (dash tuşu). `TutorialHintGroup` (stiffness 340, damping 22, unscaled). Oda 10'un kamerası ortho 20: gruplar 2.2 kat büyük, yazı autosize kapalı, 6.5. Metinler İngilizce. Hareket his kararıdır, gamepad ile denenmedi.
 
 ## Kod ve sahne
 
-- `Tutorial/SlingshotTutorialSettingsSO.cs` + `Tutorial/SO/SlingshotTutorialSettings.asset`: `SlowScale`, `HoldScale`, `RampInDuration`, `RampOutDuration`, `Freeze3Duration`, `AimConfirmTime`, `AimLostGrace`, `AimToleranceDeg`.
+- `Tutorial/SlingshotTutorialSettingsSO.cs` + `Tutorial/SO/SlingshotTutorialSettings.asset`: `SlowScale`, `HoldScale`, `RampInDuration`, `RampOutDuration`, `Freeze3Duration`, `Freeze4Duration`, `AimConfirmTime`, `AimLostGrace`, `AimToleranceDeg`.
 - `Tutorial/SlingshotTutorial.cs`: girdileri toplar, zamanı `TutorialTimeScale` ile yazar, dash yardımını kurar, `StepChanged`.
 - Sahne (`RoomNew-10-New Variant.prefab`): `DynamicContent/SlingshotTutorial` (`SlingshotTutorial` + Hints + Camera). N1 `Circle (1)` (700.87, 55.25), N2 `Circle` (749.18, 56.75), N3 `Circle (2)` (776, 70), kelebek `Fairy` (768.5, 64.2, hedefsiz, süzülür). Sahnede eski `RoomNew-10` de var: arama `RoomNew-10-New` kökünü seçmeli.
 - `Fairy.Hide()` / `ArriveFrom()` ve `FairyFx` `unscaled` seçeneği ilk sürümden kaldı; şu an kullanılmıyor.

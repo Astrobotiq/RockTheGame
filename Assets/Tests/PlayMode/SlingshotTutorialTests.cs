@@ -63,6 +63,7 @@ namespace RockTheGame.Tests.PlayMode
             SetField(_tutorial, "player", Player);
             SetField(_tutorial, "node1", _n1);
             SetField(_tutorial, "node2", _n2);
+            SetField(_tutorial, "node3", FindIn(root, "Circle (2)"));
             SetField(_tutorial, "fairy", _fairy);
             _tutorial.StepChanged += s => _steps.Add(s);
             go.SetActive(true);
@@ -199,8 +200,17 @@ namespace RockTheGame.Tests.PlayMode
             Assert.IsInstanceOf<DashState>(Player.CurrentState, "Zaman 0'dayken dash başlamalı");
             Input.LeftStick = Vector2.zero;
 
-            yield return WaitForStep(SlingshotTutorialStep.Done, 3f);
+            yield return WaitForStep(SlingshotTutorialStep.Hold4, 3f);
             Assert.IsTrue(Player.CanSlingshot, "Kelebek hakkı yenilemeli");
+            float hold = Time.unscaledTime + 0.5f;
+            while (Time.unscaledTime < hold) yield return null;
+            Assert.AreEqual(0f, Time.timeScale, "N3'te zaman durmalı");
+
+            AimBothArmsAt(_tutorial.Node3Position);
+            yield return WaitForStep(SlingshotTutorialStep.Done);
+            deadline = Time.unscaledTime + 1f;
+            while (Time.timeScale < 1f && Time.unscaledTime < deadline) yield return null;
+            ReleaseArms();
             Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual(_baseFixedDt, Time.fixedDeltaTime, 1e-6f);
             Assert.IsFalse(Player.DashAssistPoint.HasValue, "Dash yardımı bitince kalkmalı");

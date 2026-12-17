@@ -8,7 +8,8 @@ namespace New_Scripts.Tutorial
     {
         Player,
         Node1,
-        Fairy
+        Fairy,
+        Node3
     }
 
     /// <summary>
@@ -43,6 +44,8 @@ namespace New_Scripts.Tutorial
                 case SlingshotTutorialStep.AimFairy:
                 case SlingshotTutorialStep.DashFairy:
                     return SlingshotCameraFocus.Fairy;
+                case SlingshotTutorialStep.Hold4:
+                    return SlingshotCameraFocus.Node3;
                 default:
                     return SlingshotCameraFocus.Player;
             }
@@ -88,6 +91,7 @@ namespace New_Scripts.Tutorial
             switch (focus)
             {
                 case SlingshotCameraFocus.Node1: target = tutorial.Node1Position; break;
+                case SlingshotCameraFocus.Node3: target = tutorial.Node3Position; break;
                 default: target = tutorial.FairyPosition; break;
             }
 

@@ -9,8 +9,8 @@ namespace RockTheGame.Tests
     {
         private static int Visible(SlingshotTutorialStep step, out string which)
         {
-            SlingshotTutorialHints.VisibleHints(step, out bool s, out bool o, out bool aim, out bool d);
-            which = (s ? "S" : "") + (o ? "O" : "") + (aim ? "L" : "") + (d ? "D" : "");
+            SlingshotTutorialHints.VisibleHints(step, out bool s, out bool a, out bool o, out bool aim, out bool d);
+            which = (s ? "S" : "") + (a ? "A" : "") + (o ? "O" : "") + (aim ? "L" : "") + (d ? "D" : "");
             return which.Length;
         }
 
@@ -18,6 +18,7 @@ namespace RockTheGame.Tests
         [TestCase(SlingshotTutorialStep.Freeze3, "O")]
         [TestCase(SlingshotTutorialStep.AimFairy, "L")]
         [TestCase(SlingshotTutorialStep.DashFairy, "D")]
+        [TestCase(SlingshotTutorialStep.Hold4, "A")]
         public void OnlyTheStepsOwnHintIsVisible(SlingshotTutorialStep step, string expected)
         {
             Visible(step, out string which);
@@ -48,6 +49,7 @@ namespace RockTheGame.Tests
         [TestCase(SlingshotTutorialStep.Freeze3, SlingshotCameraFocus.Player)]
         [TestCase(SlingshotTutorialStep.AimFairy, SlingshotCameraFocus.Fairy)]
         [TestCase(SlingshotTutorialStep.DashFairy, SlingshotCameraFocus.Fairy)]
+        [TestCase(SlingshotTutorialStep.Hold4, SlingshotCameraFocus.Node3)]
         [TestCase(SlingshotTutorialStep.Wait1, SlingshotCameraFocus.Player)]
         [TestCase(SlingshotTutorialStep.Sling1, SlingshotCameraFocus.Player)]
         [TestCase(SlingshotTutorialStep.Wait2, SlingshotCameraFocus.Player)]

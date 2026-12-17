@@ -21,6 +21,9 @@ namespace New_Scripts.Tutorial
         [Tooltip("Sapan dash'i bitince zamanın 1'den durmaya inme süresi .")]
         [SerializeField, Min(0f)] private float freeze3Duration = 0.15f;
 
+        [Tooltip("Kelebek toplanınca zamanın durmaya inme süresi.")]
+        [SerializeField, Min(0f)] private float freeze4Duration = 0.08f;
+
         [Header("Nişan")]
         [Tooltip("Sol stick kelebeğe bu kadar süre doğru kalırsa dash adımına geçilir (unscaled sn).")]
         [SerializeField, Min(0f)] private float aimConfirmTime = 0.2f;
@@ -34,6 +37,7 @@ namespace New_Scripts.Tutorial
         public float RampInDuration => rampInDuration;
         public float RampOutDuration => rampOutDuration;
         public float Freeze3Duration => freeze3Duration;
+        public float Freeze4Duration => freeze4Duration;
         public float AimConfirmTime => aimConfirmTime;
         public float AimLostGrace => aimLostGrace;
         public float AimToleranceDeg => aimToleranceDeg;

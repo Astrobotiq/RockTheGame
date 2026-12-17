@@ -8,14 +8,11 @@ namespace New_Scripts.Tutorial
     {
         Player,
         Node1,
-        Node2,
-        Fairy,
-        Node3
+        Fairy
     }
 
     /// <summary>
-    /// Oda 10 sapan tutorial'ının kamerası: durma adımlarında oyuncu ile durduğu hedefin (node ya da kelebek) orta noktası.
-    /// N3 kadrajın üst kenarından girdiği için <c>Freeze4</c>'te kadraj, inişten önce oyuncu ile N3'ün yerine kurulur.
+    /// Oda 10 sapan tutorial'ının kamerası: durma adımlarında oyuncu ile durduğu hedefin (N1 ya da kelebek) orta noktası.
     /// <see cref="CameraController"/>'ın çerçeve override'ını kullanır (<see cref="DashJarTutorialCamera"/> kalıbı); zaman dururken
     /// blend ilerlesin diye odak boyunca <see cref="CinemachineBrain.IgnoreTimeScale"/> açılır.
     /// </summary>
@@ -43,16 +40,9 @@ namespace New_Scripts.Tutorial
                 case SlingshotTutorialStep.Slow1:
                 case SlingshotTutorialStep.Hold1:
                     return SlingshotCameraFocus.Node1;
-                case SlingshotTutorialStep.Slow2:
-                case SlingshotTutorialStep.Hold2:
-                    return SlingshotCameraFocus.Node2;
-                case SlingshotTutorialStep.Freeze3:
                 case SlingshotTutorialStep.AimFairy:
                 case SlingshotTutorialStep.DashFairy:
                     return SlingshotCameraFocus.Fairy;
-                case SlingshotTutorialStep.Freeze4:
-                case SlingshotTutorialStep.Hold4:
-                    return SlingshotCameraFocus.Node3;
                 default:
                     return SlingshotCameraFocus.Player;
             }
@@ -98,9 +88,7 @@ namespace New_Scripts.Tutorial
             switch (focus)
             {
                 case SlingshotCameraFocus.Node1: target = tutorial.Node1Position; break;
-                case SlingshotCameraFocus.Node2: target = tutorial.Node2Position; break;
-                case SlingshotCameraFocus.Fairy: target = tutorial.FairyPosition; break;
-                default: target = tutorial.Node3Position; break;
+                default: target = tutorial.FairyPosition; break;
             }
 
             // Yalnız hedef ortalansa oyuncu kadraj dışında kalır: ikisinin ortası.

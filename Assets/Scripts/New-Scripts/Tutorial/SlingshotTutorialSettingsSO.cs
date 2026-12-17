@@ -18,10 +18,8 @@ namespace New_Scripts.Tutorial
         [Header("Rampalar (unscaled sn)")]
         [SerializeField, Min(0f)] private float rampInDuration = 0.15f;
         [SerializeField, Min(0f)] private float rampOutDuration = 0.3f;
-        [Tooltip("Sapan dash'i bitince zamanın 1'den durmaya inme süresi (kelebek bu sırada gelmeye başlar).")]
+        [Tooltip("Sapan dash'i bitince zamanın 1'den durmaya inme süresi .")]
         [SerializeField, Min(0f)] private float freeze3Duration = 0.15f;
-        [Tooltip("Kelebek toplanınca zamanın durmaya inme süresi.")]
-        [SerializeField, Min(0f)] private float freeze4Duration = 0.08f;
 
         [Header("Nişan")]
         [Tooltip("Sol stick kelebeğe bu kadar süre doğru kalırsa dash adımına geçilir (unscaled sn).")]
@@ -31,33 +29,13 @@ namespace New_Scripts.Tutorial
         [Tooltip("Sol stick ile kelebek yönü arasındaki en büyük açı (derece).")]
         [SerializeField, Range(0f, 90f)] private float aimToleranceDeg = 20f;
 
-        [Header("Kelebek")]
-        [Tooltip("Kelebek, sapan dash'i bittiği yerden fırlatış yönünde (8 yöne yuvarlanmış) bu kadar uzakta durur (dünya birimi).")]
-        [SerializeField, Min(0f)] private float fairyOffset = 4.5f;
-        [Tooltip("Kelebeğin kadraj dışından gelme süresi (unscaled sn).")]
-        [SerializeField, Min(0.05f)] private float fairyArriveDuration = 0.6f;
-        [Tooltip("Kelebeğin geldiği yer: durağından bu kadar geride ve yukarıda başlar (dünya birimi).")]
-        [SerializeField, Min(0f)] private float fairyStartDistance = 22f;
-
-        [Header("N3")]
-        [Tooltip("N3'ün yerine oturma süresi (unscaled sn).")]
-        [SerializeField, Min(0.05f)] private float nodeDropDuration = 0.7f;
-        [Tooltip("N3 yerinin bu kadar üstünden iner (dünya birimi).")]
-        [SerializeField, Min(0f)] private float nodeDropHeight = 16f;
-
         public float SlowScale => slowScale;
         public float HoldScale => holdScale;
         public float RampInDuration => rampInDuration;
         public float RampOutDuration => rampOutDuration;
         public float Freeze3Duration => freeze3Duration;
-        public float Freeze4Duration => freeze4Duration;
         public float AimConfirmTime => aimConfirmTime;
         public float AimLostGrace => aimLostGrace;
         public float AimToleranceDeg => aimToleranceDeg;
-        public float FairyOffset => fairyOffset;
-        public float FairyArriveDuration => fairyArriveDuration;
-        public float FairyStartDistance => fairyStartDistance;
-        public float NodeDropDuration => nodeDropDuration;
-        public float NodeDropHeight => nodeDropHeight;
     }
 }

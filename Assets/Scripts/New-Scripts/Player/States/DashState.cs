@@ -71,7 +71,18 @@ namespace New_Scripts.Player.States
             _stats = context.Stats;
             
             // D5: 8 yön; hyper kontrolü (IsHyperDirection) da bu yuvarlanmış yönü okur.
-            _dashDirection = DashDirection.Snap8(direction, _stats.DashAxisSnapAngle, context.FacingDirection);
+            _dashDirection = ResolveDirection(direction, context.FacingDirection);
+        }
+
+        /// <summary>Tutorial yardımı varsa o noktaya doğru (yuvarlamadan), yoksa D5 8 yön.</summary>
+        private Vector2 ResolveDirection(Vector2 stick, Vector2 fallback)
+        {
+            if (_context.DashAssistPoint.HasValue)
+            {
+                Vector2 to = _context.DashAssistPoint.Value - _context.PlayerRigidbody.position;
+                if (to.sqrMagnitude > 0.01f) return to.normalized;
+            }
+            return DashDirection.Snap8(stick, _stats.DashAxisSnapAngle, fallback);
         }
 
         public void EnterState()
@@ -122,8 +133,8 @@ namespace New_Scripts.Player.States
         {
             if (_directionRead) return;
             _directionRead = true;
-            if (_context.Input.LeftStick.sqrMagnitude > DashDirection.DeadZone * DashDirection.DeadZone)
-                _dashDirection = DashDirection.Snap8(_context.Input.LeftStick, _stats.DashAxisSnapAngle, _dashDirection);
+            if (_context.DashAssistPoint.HasValue || _context.Input.LeftStick.sqrMagnitude > DashDirection.DeadZone * DashDirection.DeadZone)
+                _dashDirection = ResolveDirection(_context.Input.LeftStick, _dashDirection);
             _context.ShakeCamera(_dashDirection * _stats.DashImpactMultiplier);
         }
 

@@ -142,6 +142,8 @@ namespace New_Scripts.Player
             _rightRopeLength = right;
         }
 
+        /// <summary>Tutorial'ın dash yardımı: doluysa dash 8 yöne yuvarlanmak yerine bu noktaya gider (oda 10 kelebeği).</summary>
+        public Vector2? DashAssistPoint { get; set; }
         public bool HasDashCharge { get; private set; } = true;
         public bool CanSlingshot { get; private set; } = true;
         public bool CanWallClimb { get; private set; } = true;

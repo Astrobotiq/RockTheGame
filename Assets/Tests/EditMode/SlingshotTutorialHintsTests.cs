@@ -9,17 +9,15 @@ namespace RockTheGame.Tests
     {
         private static int Visible(SlingshotTutorialStep step, out string which)
         {
-            SlingshotTutorialHints.VisibleHints(step, out bool s, out bool a, out bool o, out bool aim, out bool d, out bool n3);
-            which = (s ? "S" : "") + (a ? "A" : "") + (o ? "O" : "") + (aim ? "L" : "") + (d ? "D" : "") + (n3 ? "3" : "");
+            SlingshotTutorialHints.VisibleHints(step, out bool s, out bool o, out bool aim, out bool d);
+            which = (s ? "S" : "") + (o ? "O" : "") + (aim ? "L" : "") + (d ? "D" : "");
             return which.Length;
         }
 
         [TestCase(SlingshotTutorialStep.Hold1, "S")]
-        [TestCase(SlingshotTutorialStep.Hold2, "A")]
         [TestCase(SlingshotTutorialStep.Freeze3, "O")]
         [TestCase(SlingshotTutorialStep.AimFairy, "L")]
         [TestCase(SlingshotTutorialStep.DashFairy, "D")]
-        [TestCase(SlingshotTutorialStep.Hold4, "3")]
         public void OnlyTheStepsOwnHintIsVisible(SlingshotTutorialStep step, string expected)
         {
             Visible(step, out string which);
@@ -30,10 +28,8 @@ namespace RockTheGame.Tests
         [TestCase(SlingshotTutorialStep.Slow1)]
         [TestCase(SlingshotTutorialStep.Sling1)]
         [TestCase(SlingshotTutorialStep.Wait2)]
-        [TestCase(SlingshotTutorialStep.Slow2)]
         [TestCase(SlingshotTutorialStep.Sling2)]
         [TestCase(SlingshotTutorialStep.Dashing)]
-        [TestCase(SlingshotTutorialStep.Freeze4)]
         [TestCase(SlingshotTutorialStep.Done)]
         public void OtherStepsShowNoHint(SlingshotTutorialStep step)
         {
@@ -49,13 +45,9 @@ namespace RockTheGame.Tests
 
         [TestCase(SlingshotTutorialStep.Slow1, SlingshotCameraFocus.Node1)]
         [TestCase(SlingshotTutorialStep.Hold1, SlingshotCameraFocus.Node1)]
-        [TestCase(SlingshotTutorialStep.Slow2, SlingshotCameraFocus.Node2)]
-        [TestCase(SlingshotTutorialStep.Hold2, SlingshotCameraFocus.Node2)]
-        [TestCase(SlingshotTutorialStep.Freeze3, SlingshotCameraFocus.Fairy)]
+        [TestCase(SlingshotTutorialStep.Freeze3, SlingshotCameraFocus.Player)]
         [TestCase(SlingshotTutorialStep.AimFairy, SlingshotCameraFocus.Fairy)]
         [TestCase(SlingshotTutorialStep.DashFairy, SlingshotCameraFocus.Fairy)]
-        [TestCase(SlingshotTutorialStep.Freeze4, SlingshotCameraFocus.Node3)]
-        [TestCase(SlingshotTutorialStep.Hold4, SlingshotCameraFocus.Node3)]
         [TestCase(SlingshotTutorialStep.Wait1, SlingshotCameraFocus.Player)]
         [TestCase(SlingshotTutorialStep.Sling1, SlingshotCameraFocus.Player)]
         [TestCase(SlingshotTutorialStep.Wait2, SlingshotCameraFocus.Player)]

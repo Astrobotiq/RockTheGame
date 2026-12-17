@@ -44,6 +44,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private bool _visible;
         private byte? _lastDashCount;
         private GhostPose _pose;
+        private GhostMarker _marker;
         private GhostEyes _eyes;
         private GhostArms _arms;
         private GhostDashFx _dashFx;
@@ -65,6 +66,9 @@ namespace New_Scripts.Multiplayer.Ghost
         /// <summary>Bu kadardan büyük sıçrama ışınlanmadır (ölüm/respawn, ceza): iz temizlenir.</summary>
         private const float TrailClearDistance = 3f;
 
+        /// <summary>Kayıt hayaletinin "bizim hayalet" işareti; MP rakibinde yok (null).</summary>
+        public GhostMarker Marker => _marker;
+
         public int ActiveAfterimageCount => _dashFx?.ActiveCount ?? 0;
         public bool IsRunDustOn => _dust?.IsRunning ?? false;
         /// <summary>Balondaki uçuş pozu: kökün z açısı (oyuncuda PenaltyHandler, ~70°).</summary>
@@ -79,7 +83,8 @@ namespace New_Scripts.Multiplayer.Ghost
         /// <param name="gravityFlipSeconds">Yarım taklanın süresi (PlayerStatsSO.GravityFlipVisualDuration).</param>
         public static GhostView CreateFrom(SpriteRenderer bodySource, Animator animatorSource,
             GhostEyeSource eyesSource = null, GhostArmSource armsSource = null, GhostDashSource dashSource = null,
-            GhostRole role = GhostRole.Rival, string objectName = null, float gravityFlipSeconds = 0.15f)
+            GhostRole role = GhostRole.Rival, string objectName = null, float gravityFlipSeconds = 0.15f,
+            bool withMarker = false)
         {
             var root = new GameObject(objectName ?? ObjectName);
             var view = root.AddComponent<GhostView>();
@@ -129,6 +134,8 @@ namespace New_Scripts.Multiplayer.Ghost
                 view._dashFx = GhostDashFx.Create(dashSource, root.transform, materials, SortingOrderOffset);
                 view._dust = GhostDust.Create(dashSource, view._visual, materials, SortingOrderOffset);
             }
+
+            if (withMarker) view._marker = GhostMarker.Create(root.transform, view._body, GhostVisualSettingsSO.Load(), role);
 
             GhostOutlineCasters.Register(root);
             view.SetVisible(false);
@@ -196,7 +203,17 @@ namespace New_Scripts.Multiplayer.Ghost
             _body.enabled = shown;
             _eyes?.SetVisible(shown && !IsFlipping); // oyuncuda da takla sırasında gözler gizli
             _arms?.SetShown(shown);
+            if (!shown) TickMarker(0f);
             RefreshBubble();
+        }
+
+        // Baş tarafı: normalde sprite sınırının üstü, ters yerçekiminde altı (görsel kök takla atar, işaret dönmez).
+        private void TickMarker(float deltaTime)
+        {
+            if (_marker == null) return;
+            Bounds bounds = _body.bounds;
+            bool flipped = _pose.GravityFlipped;
+            _marker.Tick(ShouldShow, bounds.center.x, flipped ? bounds.min.y : bounds.max.y, flipped, deltaTime);
         }
 
         // Rakip balondayken (ve hayalet görünürken) çevresinde balon durur; balon bitince patlar, hayalet gizlenirse hemen kalkar.
@@ -255,6 +272,7 @@ namespace New_Scripts.Multiplayer.Ghost
             _bubbleSeconds += deltaTime;
             RefreshBubble();
             TickLean(deltaTime);
+            TickMarker(deltaTime);
         }
 
         private void LateUpdate()

@@ -100,7 +100,7 @@ Menü yeri değişmedi: `Rock The Game/Oda bağlantılarını denetle`. Bağlant
 | `OlayKopuk` | `Room.OnRoomEntered`'da hedefi boş ya da metodu bulunamayan kalıcı çağrı | "Off" yapılmış çağrı; `OnRoomExited` |
 | `DinamikDışı` | Odanın altındaki `MovementStrategy` objesi `DynamicContent` altında değil | `DynamicContent` atanmamış oda |
 | `CheckpointTehlikede` | Checkpoint'in konumu bir `DeathZone` (asit dahil) collider'ının ya da `Death` katmanındaki tilemap collider'ının içinde | Halka biçimli `SpikePath`'in ortası; kapalı ya da pasif collider |
-| `DikenCebi` | Diken yolunun öldürme bandına 0.6 içinde, 2 karodan kısa (basma / sol / sağ tutunma) ve öldürmeden durulabilen alan; ayrıntı [`../spikepath-zemin-uyumu-plani.md`](../spikepath-zemin-uyumu-plani.md) §6.5 | Tarama bölgesinin kenarına dayanan (uzun) alan; uyuyan odadaki yol |
+| `DikenCebi` | Diken yolunun öldürme bandına 0.6 içinde, 2 karodan kısa (basma / sol / sağ tutunma), ulaşılabilir ve öldürmeden durulabilen alan; aynı yüzde tek satır; ayrıntı [`../spikepath-zemin-uyumu-plani.md`](../spikepath-zemin-uyumu-plani.md) §6.5 | Tarama bölgesinin kenarına dayanan (uzun) alan; teğet (uzanım < 0.2, tek yüz) ve kapalı niş; uyuyan odadaki yol |
 | `NodeDışarıda` | Odanın altındaki node (OA3 tanımı) odanın hiçbir alanında değil | Ek alandaki node; kapalı collider ya da kapatılmış obje; hiçbir odanın altında olmayan node |
 
 - `CheckpointTehlikede` yalnız checkpoint'in **merkez noktasına** bakar: tehlikeye bitişik ama merkezi dışarıda olan checkpoint geçer. Diken karolarında gerçek diken şekli esas alınır (iki diken arasındaki boşluk tehlike değildir).

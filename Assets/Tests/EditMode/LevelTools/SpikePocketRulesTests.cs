@@ -19,7 +19,8 @@ namespace RockTheGame.Tests
         [SetUp]
         public void SetUp()
         {
-            _cells = new PocketCell[Nx * Ny];
+            // Her konum serbest (açık alan); kapalı niş testi kendi duvarlarını kurar.
+            _cells = Enumerable.Repeat(new PocketCell { Free = true }, Nx * Ny).ToArray();
             _scan = Enumerable.Repeat(true, Nx * Ny).ToArray();
         }
 
@@ -129,10 +130,69 @@ namespace RockTheGame.Tests
         public void MessageHasPathKindPositionAndLength()
         {
             Floor(10, 14, 3, true);
-            string msg = PocketMessage("SpikePath (2)", Find()[0]);
+            string msg = PocketMessage("SpikePath (2)", GroupWarnings(Find())[0]);
             StringAssert.Contains("SpikePath (2)", msg);
             StringAssert.Contains("basılabilir yer", msg);
             StringAssert.Contains("uzunluk 0", msg);
+        }
+
+        [Test]
+        public void TangentPocketIsNotAWarning_SingleOrDoubleGridCell()
+        {
+            Floor(10, 10, 3, true);
+            Floor(20, 21, 3, true); // 0.1 uzanım
+            Assert.IsFalse(Find().Any(p => p.IsWarning));
+            Floor(30, 32, 3, true); // 0.2: sınırdaki gerçek alan sayılır
+            Assert.IsTrue(Find().Any(p => p.IsWarning && p.Min.x > 2.9f));
+        }
+
+        [Test]
+        public void SqueezedCellIsNotTangent()
+        {
+            // 1 birimlik oyuğa tam oturan konum: zemin ve iki duvara birden değer.
+            _cells[10 + 3 * Nx] = new PocketCell { Free = true, Floor = true, WallLeft = true, WallRight = true, NearBand = true };
+            Assert.IsTrue(Find().All(p => p.IsWarning));
+        }
+
+        [Test]
+        public void ClosedNicheIsNotAWarning()
+        {
+            // 5-7 × 3-5 serbest kutu, çevresi dolu: açık alana bağlı değil.
+            for (int i = 0; i < _cells.Length; i++) _cells[i].Free = false;
+            for (int y = 3; y <= 5; y++)
+            for (int x = 5; x <= 7; x++) _cells[x + y * Nx].Free = true;
+            Floor(5, 7, 3, true);
+            Assert.IsFalse(Find()[0].Reachable);
+            Assert.IsFalse(Find()[0].IsWarning);
+        }
+
+        [Test]
+        public void NicheConnectedToScanBorderIsReachable()
+        {
+            for (int i = 0; i < _cells.Length; i++) _cells[i].Free = false;
+            for (int x = 0; x <= 7; x++) _cells[x + 3 * Nx].Free = true; // koridor tarama kenarına çıkar
+            Floor(3, 7, 3, true);
+            Assert.IsTrue(Find()[0].Reachable);
+        }
+
+        [Test]
+        public void FragmentsOnSameFaceBecomeOneLine()
+        {
+            for (int y = 2; y <= 4; y++) { _cells[10 + y * Nx].WallLeft = true; _cells[10 + y * Nx].NearBand = true; }
+            for (int y = 6; y <= 8; y++) { _cells[10 + y * Nx].WallLeft = true; _cells[10 + y * Nx].NearBand = true; }
+            var groups = GroupWarnings(Find());
+            Assert.AreEqual(1, groups.Count);
+            Assert.AreEqual(2, groups[0].Fragments);
+            Assert.AreEqual(0.6f, groups[0].Extent, 1e-4f);
+        }
+
+        [Test]
+        public void FarApartOrDifferentFacesStaySeparateLines()
+        {
+            Floor(2, 4, 1, true);
+            Floor(30, 32, 1, true);  // aynı yüz ama 2.5 birim ötede
+            Floor(2, 4, 6, true);    // başka yüz
+            Assert.AreEqual(3, GroupWarnings(Find()).Count);
         }
     }
 }

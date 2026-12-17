@@ -8,6 +8,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
 using Debug = UnityEngine.Debug;
 
 namespace New_Scripts.Editor
@@ -23,6 +24,8 @@ namespace New_Scripts.Editor
         public const float Step = 0.1f;
         /// <summary>Bandın (collider sınır kutusunun) çevresinde kutu merkezlerinin taranacağı pay.</summary>
         public const float ScanMargin = 1.5f;
+        /// <summary>Kutunun açık alana ulaşıp ulaşamadığına (kapalı niş) bakılan, bandın çevresindeki geniş pay.</summary>
+        public const float FloodMargin = 6f;
         /// <summary>Tutunma/basma teması payı.</summary>
         public const float ContactGap = 0.05f;
         // Kutu yüzeye teğet dururken sayısal olarak değmeyebilir; sorgu kutuları bu kadar içeri girer.
@@ -35,6 +38,7 @@ namespace New_Scripts.Editor
         public struct Result
         {
             public List<RoomAuditRules.Pocket> Pockets;
+            public List<RoomAuditRules.PocketGroup> Groups;
             public int Queries;
             public double Seconds;
         }
@@ -44,7 +48,7 @@ namespace New_Scripts.Editor
         {
             solids ??= CollectSolids(path.gameObject.scene);
             var watch = Stopwatch.StartNew();
-            var result = new Result { Pockets = new List<RoomAuditRules.Pocket>() };
+            var result = new Result { Pockets = new List<RoomAuditRules.Pocket>(), Groups = new List<RoomAuditRules.PocketGroup>() };
 
             var bands = new List<Collider2D>();
             foreach (var poly in path.GetComponents<PolygonCollider2D>())
@@ -52,14 +56,17 @@ namespace New_Scripts.Editor
             if (bands.Count == 0) return result;
 
             var rects = new List<Rect>();
+            var floodRects = new List<Rect>();
             Rect all = default;
             for (int i = 0; i < bands.Count; i++)
             {
                 Bounds b = bands[i].bounds;
                 var r = Rect.MinMaxRect(b.min.x - ScanMargin, b.min.y - ScanMargin, b.max.x + ScanMargin, b.max.y + ScanMargin);
                 rects.Add(r);
-                all = i == 0 ? r : Rect.MinMaxRect(Mathf.Min(all.xMin, r.xMin), Mathf.Min(all.yMin, r.yMin),
-                    Mathf.Max(all.xMax, r.xMax), Mathf.Max(all.yMax, r.yMax));
+                var fr = Rect.MinMaxRect(b.min.x - FloodMargin, b.min.y - FloodMargin, b.max.x + FloodMargin, b.max.y + FloodMargin);
+                floodRects.Add(fr);
+                all = i == 0 ? fr : Rect.MinMaxRect(Mathf.Min(all.xMin, fr.xMin), Mathf.Min(all.yMin, fr.yMin),
+                    Mathf.Max(all.xMax, fr.xMax), Mathf.Max(all.yMax, fr.yMax));
             }
 
             // Izgara dünya koordinatında 0.1'in katlarına oturur (karo kenarları ızgaraya denk gelir).
@@ -70,6 +77,7 @@ namespace New_Scripts.Editor
 
             var cells = new RoomAuditRules.PocketCell[nx * ny];
             var inScan = new bool[nx * ny];
+            var inEval = new bool[nx * ny];
 
             int groundMask = LayerMask.GetMask("Ground");
             int floorMask = LayerMask.GetMask("Ground", "OneWay");
@@ -83,17 +91,30 @@ namespace New_Scripts.Editor
             for (int x = 0; x < nx; x++)
             {
                 Vector2 c = origin + new Vector2(x, y) * Step;
-                bool inside = false;
-                foreach (Rect r in rects)
+                bool inside = false, evalCell = false;
+                foreach (Rect r in floodRects)
                     if (r.Contains(c)) { inside = true; break; }
                 if (!inside) continue;
+                foreach (Rect r in rects)
+                    if (r.Contains(c)) { evalCell = true; break; }
                 int index = x + y * nx;
                 inScan[index] = true;
+                inEval[index] = evalCell;
 
                 queries++;
                 if (physics.OverlapBox(c, Vector2.one * (1f - 2f * Skin), 0f, death, hits) > 0) continue; // öldürür
 
                 ref var cell = ref cells[index];
+                // Kutu burada duruyor mu (ulaşılabilirlik için); tamamen içeride kalan hücre buradan sızmaz: içeri girmek
+                // için kenarı kesmek gerekir.
+                queries++;
+                // Yalnız karo/bileşik collider kapatır: kırılan blok, kapı ve platform gibi sonradan açılabilenler
+                // niş "kapalı" sayılmasın diye geçilir (gerçek cebi kaçırmamak için).
+                int blocking = physics.OverlapBox(c, Vector2.one * (1f - 2f * Skin), 0f, solid, hits);
+                cell.Free = true;
+                for (int i = 0; i < blocking && cell.Free; i++)
+                    if (hits[i] is CompositeCollider2D || hits[i] is TilemapCollider2D) cell.Free = false;
+                if (!evalCell) continue;
                 float reach = ContactGap + Overlap;
                 Vector2 side = new Vector2(reach, 1f - ContactTrim);
                 Vector2 under = new Vector2(1f - ContactTrim, reach);
@@ -120,7 +141,8 @@ namespace New_Scripts.Editor
                     if (bands.Contains(hits[i])) cell.NearBand = true;
             }
 
-            result.Pockets = RoomAuditRules.FindPockets(cells, inScan, nx, ny, origin, Step);
+            result.Pockets = RoomAuditRules.FindPockets(cells, inScan, nx, ny, origin, Step, inEval);
+            result.Groups = RoomAuditRules.GroupWarnings(result.Pockets);
             result.Queries = queries;
             result.Seconds = watch.Elapsed.TotalSeconds;
             return result;
@@ -149,8 +171,7 @@ namespace New_Scripts.Editor
             var lines = new List<string>();
             Result r = Scan(path, physics, solids);
             seconds = r.Seconds;
-            foreach (var pocket in r.Pockets)
-                if (pocket.IsWarning) lines.Add(RoomAuditRules.PocketMessage(path.name, pocket));
+            foreach (var group in r.Groups) lines.Add(RoomAuditRules.PocketMessage(path.name, group));
             return lines;
         }
 
@@ -202,13 +223,20 @@ namespace New_Scripts.Editor
                     foreach (var p in paths)
                     {
                         Result r = Scan(p, physics, solids);
-                        foreach (var pocket in r.Pockets)
+                        foreach (var g in r.Groups)
                         {
-                            if (!pocket.IsWarning && !includeAll) continue;
-                            if (pocket.IsWarning) warnings++;
-                            Vector2 c = pocket.Center;
-                            report.AppendLine($"{asset.name}\t{p.name}\t{pocket.Kind}\t{pocket.Extent:0.0}\t({c.x:0.0}, {c.y:0.0})\t{(pocket.IsWarning ? "UYARI" : pocket.TouchesBorder ? "uzun" : "uzak")}\tn={pocket.CellCount}");
+                            warnings++;
+                            Vector2 c = g.Center;
+                            report.AppendLine($"{asset.name}\t{p.name}\t{g.Kind}\t{g.Extent:0.0}\t({c.x:0.0}, {c.y:0.0})\tUYARI\tparça={g.Fragments}");
                         }
+                        if (includeAll)
+                            foreach (var pocket in r.Pockets)
+                            {
+                                if (pocket.IsWarning || !pocket.NearBand || pocket.TouchesBorder || pocket.Extent >= RoomAuditRules.PocketMaxExtent) continue;
+                                Vector2 c = pocket.Center;
+                                string why = !pocket.Reachable ? "kapalı niş" : "teğet";
+                                report.AppendLine($"{asset.name}\t{p.name}\t{pocket.Kind}\t{pocket.Extent:0.0}\t({c.x:0.0}, {c.y:0.0})\tELENDİ {why}");
+                            }
                         report.AppendLine($"# {asset.name}\t{p.name}\t{r.Queries} sorgu\t{r.Seconds:0.00} sn");
                     }
                     report.AppendLine($"# {asset.name}\t{paths.Length} yol\t{warnings} uyarı\t{watch.Elapsed.TotalSeconds:0.00} sn");

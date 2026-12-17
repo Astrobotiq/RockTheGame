@@ -3,6 +3,7 @@ using System.Linq;
 using New_Scripts.Death;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace RockTheGame.Tests
 {
@@ -29,6 +30,7 @@ namespace RockTheGame.Tests
         public void TearDown()
         {
             Object.DestroyImmediate(sp.gameObject);
+            if (_grid != null) Object.DestroyImmediate(_grid);
             Object.DestroyImmediate(settings);
         }
 
@@ -119,6 +121,111 @@ namespace RockTheGame.Tests
             sp.Rebuild();
 
             Assert.That(sp.CurrentKillBand.y, Is.EqualTo(.12f + .6f * .2f).Within(1e-4f));
+        }
+
+        // ---------------------------------------------------------------- Duvar şekli
+
+        private GameObject _grid;
+
+        // Tilemap (10, 5) kaymasıyla durur; SpikePath orijinde. Hücre (x,y) yerelde (10+x, 5+y).
+        private Tilemap MakeTilemap(IEnumerable<Vector2Int> cells)
+        {
+            _grid = new GameObject("GridTest", typeof(Grid));
+            var tm = new GameObject("TilemapTest", typeof(Tilemap)).GetComponent<Tilemap>();
+            tm.transform.SetParent(_grid.transform, false);
+            tm.transform.position = new Vector3(10f, 5f, 0f);
+            var tile = ScriptableObject.CreateInstance<Tile>();
+            foreach (var c in cells) tm.SetTile(new Vector3Int(c.x, c.y, 0), tile);
+            return tm;
+        }
+
+        private static IEnumerable<Vector2Int> TileRow(int x0, int x1) => Enumerable.Range(x0, x1 - x0 + 1).Select(x => new Vector2Int(x, 0));
+
+        [Test]
+        public void Surface_BuildsOpenSubPath_AtTilemapOffset_WithMeshEndingOnSurface()
+        {
+            sp.shape = SpikePathShape.Surface;
+            sp.surfaceTilemap = MakeTilemap(TileRow(0, 5));
+            sp.surfaceStart = new Vector2(10.5f, 6f);
+            sp.surfaceEnd = new Vector2(14.5f, 6f);
+            sp.direction = SpikeDirection.Inward; // Duvar'da yok sayılır
+            sp.Rebuild();
+
+            Assert.That(sp.SubPaths.Count, Is.EqualTo(1));
+            Assert.That(sp.SubPaths[0].Length, Is.EqualTo(4f).Within(1e-3f));
+            Assert.That(sp.SubPaths[0].StartEnd, Is.EqualTo(SurfaceEndKind.Face));
+            Assert.That(sp.EffectiveDirection, Is.EqualTo(SpikeDirection.Outward));
+            foreach (var s in sp.SubPaths[0].Samples) Assert.That(s.Position.y, Is.EqualTo(6f + .12f).Within(1e-4f));
+
+            var bounds = sp.GetComponent<MeshFilter>().sharedMesh.bounds;
+            Assert.That(bounds.min.y, Is.EqualTo(6f).Within(1e-4f), "mesh yüzeyde biter, karoya girmez");
+            Assert.That(bounds.max.y, Is.GreaterThan(6f + .12f + .6f));
+        }
+
+        [Test]
+        public void Surface_KillBand_IgnoresDirectionField_AndMakesTriggerCollider()
+        {
+            sp.shape = SpikePathShape.Surface;
+            sp.surfaceTilemap = MakeTilemap(TileRow(0, 5));
+            sp.surfaceStart = new Vector2(10.5f, 6f);
+            sp.surfaceEnd = new Vector2(14.5f, 6f);
+            sp.direction = SpikeDirection.Both;
+            sp.Rebuild();
+
+            Vector2 expected = SpikePathMath.KillBand(SpikeDirection.Outward, .24f, .6f, .35f);
+            Assert.That(sp.CurrentKillBand, Is.EqualTo(expected).Using(Vector2ApproxComparer.Instance));
+            var edge = sp.GetComponent<EdgeCollider2D>();
+            Assert.That(edge, Is.Not.Null);
+            Assert.That(edge.isTrigger, Is.True);
+        }
+
+        [Test]
+        public void Surface_WithoutTilemap_OrWithoutLoop_BuildsNothing_NoException()
+        {
+            sp.shape = SpikePathShape.Surface;
+            Assert.DoesNotThrow(() => sp.Rebuild());
+            Assert.That(sp.SubPaths.Count, Is.EqualTo(0));
+
+            sp.surfaceTilemap = MakeTilemap(TileRow(0, 2));
+            sp.surfaceStart = sp.surfaceEnd = new Vector2(11f, 6f); // açık yol, aynı nokta
+            Assert.DoesNotThrow(() => sp.Rebuild());
+            Assert.That(sp.SubPaths.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Surface_ClosedLoop_AroundInnerCorner_StaysClean()
+        {
+            var cells = TileRow(0, 3).ToList();
+            cells.Add(new Vector2Int(1, 1));
+            sp.shape = SpikePathShape.Surface;
+            sp.surfaceTilemap = MakeTilemap(cells);
+            sp.surfaceStart = new Vector2(10.5f, 6f);
+            sp.surfaceClosed = true;
+            sp.surfaceForward = false;
+            sp.Rebuild();
+
+            Assert.That(sp.SubPaths.Count, Is.EqualTo(1));
+            Assert.That(sp.SubPaths[0].Closed, Is.True);
+            Assert.That(sp.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void ExistingShapes_Unchanged_BySurfaceFields()
+        {
+            sp.shape = SpikePathShape.Arc;
+            sp.surfaceTilemap = MakeTilemap(TileRow(0, 5));
+            sp.direction = SpikeDirection.Inward;
+            sp.Rebuild();
+
+            Assert.That(sp.EffectiveDirection, Is.EqualTo(SpikeDirection.Inward));
+            Assert.That(sp.SubPaths[0].StartEnd, Is.EqualTo(SurfaceEndKind.None));
+        }
+
+        private sealed class Vector2ApproxComparer : IEqualityComparer<Vector2>
+        {
+            public static readonly Vector2ApproxComparer Instance = new Vector2ApproxComparer();
+            public bool Equals(Vector2 a, Vector2 b) => (a - b).sqrMagnitude < 1e-8f;
+            public int GetHashCode(Vector2 v) => 0;
         }
     }
 }

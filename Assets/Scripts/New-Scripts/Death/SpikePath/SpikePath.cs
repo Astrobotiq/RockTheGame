@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace New_Scripts.Death
 {
     /// <summary>
-    /// Yay/oval, yuvarlak kutu ya da çizgi boyunca diken yolu: değerlerden şerit mesh, alt yol başına trigger
+    /// Yay/oval, yuvarlak kutu, çizgi ya da karo dış hattı (Duvar) boyunca diken yolu: değerlerden şerit mesh, alt yol başına trigger
     /// EdgeCollider2D ve shader parametreleri üretir. Kurulum yerel uzaydadır; transform ölçeği hesaba katılmaz.
     /// Objedeki bütün EdgeCollider2D'ler bu bileşene aittir.
     /// </summary>
@@ -35,8 +36,21 @@ namespace New_Scripts.Death
         [Tooltip("Yay/kutuda derece (başlangıç, bitiş), çizgide soldan birim. Boş = tam şekil.")]
         public List<Vector2> visibleRanges = new List<Vector2>();
 
+        [Header("Duvar")]
+        [Tooltip("Dış hattı izlenecek karolar (odanın Ground'u). Yalnız Duvar şeklinde.")]
+        public Tilemap surfaceTilemap;
+        [Tooltip("Yolun başı, SpikePath yerel uzayında; en yakın dış hat noktasına 0.5 adımla yapışır.")]
+        public Vector2 surfaceStart;
+        [Tooltip("Yolun sonu, SpikePath yerel uzayında; başlangıçla aynı döngüde olmalı.")]
+        public Vector2 surfaceEnd;
+        [Tooltip("Dış hattı hangi yönde dolaşacağı: açık = dolu taraf yürüyüşün sağında.")]
+        public bool surfaceForward = true;
+        [Tooltip("Başlangıçtan çıkıp dış hattın tamamını dolaş (bitiş yok sayılır).")]
+        public bool surfaceClosed;
+
         [Header("Görünüş")]
         public SpikeStyle style = SpikeStyle.Soft;
+        [Tooltip("Duvar şeklinde yok sayılır: diken daima dışa.")]
         public SpikeDirection direction = SpikeDirection.Both;
         [Min(0f)] public float spikeHeight = 1.0f;
         [Min(0.05f)] public float spacing = 0.6f;
@@ -58,7 +72,7 @@ namespace New_Scripts.Death
 
         /// <summary>x = normal yönünde ofset, y = edgeRadius. Ayar atanmamışsa sıfır.</summary>
         public Vector2 CurrentKillBand => settings != null
-            ? SpikePathMath.KillBand(direction, coreThickness, spikeHeight, InnerHeight, settings.KillFraction(style))
+            ? SpikePathMath.KillBand(EffectiveDirection, coreThickness, spikeHeight, InnerHeight, settings.KillFraction(style))
             : Vector2.zero;
 
         /// <summary>İç taraftaki dikenler yarıçap yüzünden kısaldı (ya da hiç sığmadı).</summary>
@@ -67,9 +81,14 @@ namespace New_Scripts.Death
         /// <summary>Kurulumda kullanılan köşe yarıçapı: şeridin iç uzanımı ve kutu boyuyla sınırlı.</summary>
         public float EffectiveCornerRadius => SpikePathMath.ClampCornerRadius(AngularSize, cornerRadius, ExtentIn);
 
+        /// <summary>Duvar şeklinde diken daima dışadır; <see cref="direction"/> alanı orada kullanılmaz.</summary>
+        public SpikeDirection EffectiveDirection => shape == SpikePathShape.Surface ? SpikeDirection.Outward : direction;
+
         private float BareExtent => coreThickness * 0.5f + SpikePathMath.EdgePadding;
 
-        private float ExtentIn => direction == SpikeDirection.Outward ? BareExtent : BareExtent + InnerHeight * SpikePathMath.SpikeReach;
+        // Duvar şeklinde şerit yüzeyde biter (orta çizgi yüzeyden gövde/2 dışarıda): karonun içine mesh girmez.
+        private float ExtentIn => shape == SpikePathShape.Surface ? coreThickness * 0.5f
+            : direction == SpikeDirection.Outward ? BareExtent : BareExtent + InnerHeight * SpikePathMath.SpikeReach;
 
         private Vector2 AngularSize =>
             Vector2.Max(shape == SpikePathShape.RoundedBox ? halfSize : radii, new Vector2(MinSize, MinSize));
@@ -79,7 +98,7 @@ namespace New_Scripts.Death
         {
             get
             {
-                if (direction == SpikeDirection.Outward) return spikeHeight;
+                if (EffectiveDirection == SpikeDirection.Outward) return spikeHeight;
                 Vector2 size = AngularSize;
                 float limit = shape == SpikePathShape.Line ? float.PositiveInfinity : InnerLimitFraction * Mathf.Min(size.x, size.y);
                 return SpikePathMath.InnerSpikeHeight(spikeHeight, coreThickness, limit);
@@ -134,11 +153,18 @@ namespace New_Scripts.Death
 
         public void Rebuild()
         {
-            float extentOut = direction == SpikeDirection.Inward ? BareExtent : BareExtent + spikeHeight * SpikePathMath.SpikeReach;
+            float extentOut = EffectiveDirection == SpikeDirection.Inward ? BareExtent : BareExtent + spikeHeight * SpikePathMath.SpikeReach;
 
             _subPaths.Clear();
-            // Köşe yarıçapı sınırlanır: iç tarafta şerit kendi üstüne katlanmasın.
-            _subPaths.AddRange(SpikePathMath.BuildSubPaths(shape, AngularSize, EffectiveCornerRadius, lineLength, visibleRanges));
+            if (shape == SpikePathShape.Surface)
+            {
+                if (TryBuildSurface(out SubPath surface)) _subPaths.Add(surface);
+            }
+            else
+            {
+                // Köşe yarıçapı sınırlanır: iç tarafta şerit kendi üstüne katlanmasın.
+                _subPaths.AddRange(SpikePathMath.BuildSubPaths(shape, AngularSize, EffectiveCornerRadius, lineLength, visibleRanges));
+            }
 
             RebuildMesh(extentOut, ExtentIn);
             RebuildColliders();
@@ -147,6 +173,51 @@ namespace New_Scripts.Death
             ScheduleOverrideCleanup();
 #endif
         }
+
+        // Karolar Tilemap'ten (HasTile) hücre uzayında okunur; hücre uzayı yerel uzaya yalnız kayar (ölçek 1, dönüş yok).
+        private bool TryBuildSurface(out SubPath subPath)
+        {
+            subPath = null;
+            if (surfaceTilemap == null) return false;
+
+            var cells = new List<Vector2Int>();
+            BoundsInt bounds = surfaceTilemap.cellBounds;
+            foreach (Vector3Int cell in bounds.allPositionsWithin)
+                if (surfaceTilemap.HasTile(cell)) cells.Add(new Vector2Int(cell.x, cell.y));
+            if (cells.Count == 0) return false;
+
+            Vector2 offset = transform.InverseTransformPoint(surfaceTilemap.CellToWorld(Vector3Int.zero));
+            SpikeSurfaceCenterline.TryBuild(cells, offset, surfaceStart, surfaceEnd, surfaceForward, surfaceClosed,
+                coreThickness * 0.5f, spikeHeight, out subPath);
+#if UNITY_EDITOR
+            if (!Application.isPlaying) WarnNonSquareTiles(cells);
+#endif
+            return subPath != null;
+        }
+
+#if UNITY_EDITOR
+        // Dış hat tam kare karo varsayar. Collider'ı sprite şeklinden gelen ve birim kare olmayan karo yola oturmaz.
+        private void WarnNonSquareTiles(List<Vector2Int> cells)
+        {
+            var shape = new List<Vector2>();
+            var checkedSprites = new HashSet<Sprite>();
+            foreach (Vector2Int c in cells)
+            {
+                var cell = new Vector3Int(c.x, c.y, 0);
+                if (surfaceTilemap.GetColliderType(cell) != Tile.ColliderType.Sprite) continue;
+                Sprite sprite = surfaceTilemap.GetSprite(cell);
+                if (sprite == null || !checkedSprites.Add(sprite)) continue;
+
+                for (int i = 0; i < sprite.GetPhysicsShapeCount(); i++)
+                {
+                    sprite.GetPhysicsShape(i, shape);
+                    if (SpikeSurfaceCenterline.IsUnitSquareShape(shape, surfaceTilemap.cellSize.x)) continue;
+                    Debug.LogWarning($"{name}: {surfaceTilemap.name} karosu {c} tam kare collider değil ({sprite.name}); duvar dikeni ona oturmaz.", this);
+                    break;
+                }
+            }
+        }
+#endif
 
         private void RebuildMesh(float extentOut, float extentIn)
         {
@@ -168,6 +239,7 @@ namespace New_Scripts.Death
                 {
                     // edgeRadius uçlarda yuvarlak taşar: o kadar ve ayrıca endInset kadar kısalt.
                     var points = SpikePathMath.OffsetAndTrim(path, band.x, band.y + settings.endInset);
+                    RemoveDuplicatePoints(points);
                     if (points.Count < 2) continue;
 
                     var edge = used < colliders.Length ? colliders[used] : gameObject.AddComponent<EdgeCollider2D>();
@@ -190,6 +262,13 @@ namespace New_Scripts.Death
             for (int i = used; i < colliders.Length; i++) Remove(colliders[i]);
         }
 
+        // İç köşe aynı konumda iki örnek verir; EdgeCollider2D sıfır uzunluklu parça istemez.
+        private static void RemoveDuplicatePoints(List<Vector2> points)
+        {
+            for (int i = points.Count - 1; i > 0; i--)
+                if ((points[i] - points[i - 1]).sqrMagnitude < 1e-8f) points.RemoveAt(i);
+        }
+
         private void ApplyProperties()
         {
             var meshRenderer = GetComponent<MeshRenderer>();
@@ -201,7 +280,8 @@ namespace New_Scripts.Death
             _block.SetFloat(SpacingId, spacing);
             _block.SetFloat(CoreId, coreThickness);
             _block.SetFloat(TaperId, taperLength);
-            _block.SetFloat(DirId, (float)direction);
+            // Duvar şeklinde SZ5'e kadar "iki yana": Dışa gövdeyi yarım keser; iç taraf mesh dışında kaldığı için çizilmez.
+            _block.SetFloat(DirId, shape == SpikePathShape.Surface ? (float)SpikeDirection.Both : (float)direction);
             meshRenderer.SetPropertyBlock(_block);
         }
 

@@ -5,7 +5,8 @@ namespace New_Scripts.Death
 {
     /// <summary>
     /// Alt yollardan şerit mesh kurar. Shader şekli bilmez, yalnız şunları okur:
-    /// UV0 = (s, n), UV1 = (L, kapalı mı), UV2 = orta çizginin yerel teğeti.
+    /// UV0 = (s, n), UV1 = (L, kapalı mı), UV2 = orta çizginin yerel teğeti. Duvar şeklinde köşegen
+    /// birleşimlerinde s, <see cref="PathSample.Slide"/> ile köşe başına kaydırılır.
     /// </summary>
     public static class SpikePathMeshBuilder
     {
@@ -31,8 +32,8 @@ namespace New_Scripts.Death
 
                     vertices.Add(sample.Position + sample.Normal * extentOut);
                     vertices.Add(sample.Position - sample.Normal * extentIn);
-                    pathCoords.Add(new Vector2(sample.S, extentOut));
-                    pathCoords.Add(new Vector2(sample.S, -extentIn));
+                    pathCoords.Add(new Vector2(sample.S + sample.Slide * extentOut, extentOut));
+                    pathCoords.Add(new Vector2(sample.S - sample.Slide * extentIn, -extentIn));
                     pathInfo.Add(info);
                     pathInfo.Add(info);
                     tangents.Add(sample.Tangent);

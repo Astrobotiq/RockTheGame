@@ -178,10 +178,15 @@ namespace RockTheGame.Tests
             var uv = new List<Vector2>();
             mesh.GetUVs(0, uv);
 
-            int a = sub.Samples.FindIndex(s => s.Slide < 0f);
-            // Vertex çifti sample başına (dış, iç): dış köşe S - 1.2, iç köşe S + Half (Slide = -1).
-            Assert.That(uv[a * 2].x, Is.EqualTo(sub.Samples[a].S - 1.2f).Within(1e-4f));
-            Assert.That(uv[a * 2 + 1].x, Is.EqualTo(sub.Samples[a].S + Half).Within(1e-4f));
+            PathSample at = sub.Samples.Find(s => s.Slide < 0f);
+            // Köşe örneğinin dış köşesi S - 1.2, iç köşesi S + Half (Slide = -1); satır sırası yelpaze geçişlerinde kayar, konumla ara.
+            var vertices = mesh.vertices;
+            int outer = System.Array.FindIndex(vertices, v => Vector2.Distance(v, at.Position + at.Normal * 1.2f) < 1e-4f);
+            int inner = System.Array.FindIndex(vertices, v => Vector2.Distance(v, at.Position - at.Normal * Half) < 1e-4f);
+            Assert.That(outer, Is.GreaterThanOrEqualTo(0));
+            Assert.That(inner, Is.GreaterThanOrEqualTo(0));
+            Assert.That(uv[outer].x, Is.EqualTo(at.S - 1.2f).Within(1e-4f));
+            Assert.That(uv[inner].x, Is.EqualTo(at.S + Half).Within(1e-4f));
             Object.DestroyImmediate(mesh);
         }
 

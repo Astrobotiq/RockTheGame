@@ -33,10 +33,10 @@ namespace New_Scripts.Death
             float refRadius = halfBody + spikeHeight * 0.5f;
             float s = 0f;
 
-            void Push(Vector2 position, Vector2 normal, Vector2 tangent, float slide, float advance)
+            void Push(Vector2 position, Vector2 normal, Vector2 tangent, float slide, float advance, float fan)
             {
                 if (samples.Count > 0) s += advance >= 0f ? advance : Vector2.Distance(samples[samples.Count - 1].Position, position);
-                samples.Add(new PathSample { Position = position, Normal = normal, Tangent = tangent, S = s, Slide = slide });
+                samples.Add(new PathSample { Position = position, Normal = normal, Tangent = tangent, S = s, Slide = slide, FanRef = fan });
             }
 
             for (int i = 0; i < n; i++)
@@ -128,7 +128,7 @@ namespace New_Scripts.Death
             return true;
         }
 
-        private delegate void PushSample(Vector2 position, Vector2 normal, Vector2 tangent, float slide, float advance);
+        private delegate void PushSample(Vector2 position, Vector2 normal, Vector2 tangent, float slide, float advance, float fan);
 
         private static void EmitPoint(SurfacePathPoint p, Vector2 tIn, Vector2 tOut, bool hasIn, bool hasOut,
             float o, float refRadius, PushSample push)
@@ -144,7 +144,7 @@ namespace New_Scripts.Death
                         float a = angle * k / steps;
                         Vector2 normal = Rotate(p.NormalIn, a);
                         float advance = k == 0 ? -1f : Mathf.Abs(angle) / steps * Mathf.Deg2Rad * refRadius;
-                        push(p.Position + normal * o, normal, Rotate(tIn, a), 0f, advance);
+                        push(p.Position + normal * o, normal, Rotate(tIn, a), 0f, advance, refRadius);
                     }
                     break;
                 }
@@ -154,19 +154,19 @@ namespace New_Scripts.Death
                     if (hasIn)
                     {
                         Vector2 miter = p.NormalIn + (hasOut ? p.NormalOut : -tIn);
-                        push(p.Position + miter * o, miter, tIn, -1f, -1f);
+                        push(p.Position + miter * o, miter, tIn, -1f, -1f, 0f);
                     }
                     if (hasOut)
                     {
                         Vector2 miter = (hasIn ? p.NormalIn : tOut) + p.NormalOut;
-                        push(p.Position + miter * o, miter, tOut, 1f, -1f);
+                        push(p.Position + miter * o, miter, tOut, 1f, -1f, 0f);
                     }
                     break;
                 }
                 default: // yüz ortası ya da açık uçtaki dış köşe: yüze dik düz uç
                 {
                     Vector2 normal = hasOut ? p.NormalOut : p.NormalIn;
-                    push(p.Position + normal * o, normal, hasOut ? tOut : tIn, 0f, -1f);
+                    push(p.Position + normal * o, normal, hasOut ? tOut : tIn, 0f, -1f, 0f);
                     break;
                 }
             }

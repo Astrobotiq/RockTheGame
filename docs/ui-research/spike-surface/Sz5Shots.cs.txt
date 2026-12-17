@@ -1,0 +1,84 @@
+using System.IO;
+using New_Scripts.Death;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
+
+public static class Sz5Shots
+{
+    // paths: "sx,sy,ex,ey,fwd;..." (dünya uzayı). keepExisting: odanın kendi diken yollarını bırak.
+    public static string Run(string outPath, float cx, float cy, float ortho, int style, string paths, bool keepExisting, float core = 0.16f, float taper = 0.8f, float height = 1.0f)
+    {
+        Scene scene = EditorSceneManager.NewPreviewScene();
+        try
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/New/Room/RoomNew-24 Variant.prefab");
+            var room = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            Tilemap ground = null;
+            foreach (var t in room.GetComponentsInChildren<Tilemap>(true)) if (t.name == "Ground") ground = t;
+            var existing = room.GetComponentsInChildren<SpikePath>(true);
+            SpikePath template = existing[0];
+            foreach (var sp in existing)
+            {
+                if (!keepExisting) sp.gameObject.SetActive(false);
+                else { sp.style = (SpikeStyle)style; sp.Rebuild(); }
+            }
+
+            if (!string.IsNullOrEmpty(paths))
+            {
+                foreach (var spec in paths.Split(';'))
+                {
+                    var v = spec.Split(',');
+                    var go = new GameObject("SurfSpike");
+                    SceneManager.MoveGameObjectToScene(go, scene);
+                    go.transform.SetParent(room.transform, false);
+                    go.transform.position = Vector3.zero;
+                    var mr = go.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = template.GetComponent<MeshRenderer>().sharedMaterial;
+                    mr.sortingLayerID = template.GetComponent<MeshRenderer>().sortingLayerID;
+                    mr.sortingOrder = template.GetComponent<MeshRenderer>().sortingOrder;
+                    go.AddComponent<MeshFilter>();
+                    var sp = go.AddComponent<SpikePath>();
+                    sp.settings = template.settings;
+                    sp.shape = SpikePathShape.Surface;
+                    sp.style = (SpikeStyle)style;
+                    sp.surfaceTilemap = ground;
+                    sp.surfaceStart = new Vector2(float.Parse(v[0]), float.Parse(v[1]));
+                    sp.surfaceEnd = new Vector2(float.Parse(v[2]), float.Parse(v[3]));
+                    sp.surfaceForward = v[4] == "1";
+                    sp.surfaceClosed = v.Length > 5 && v[5] == "1";
+                    sp.coreThickness = core; sp.taperLength = taper; sp.spikeHeight = height;
+                    sp.Rebuild();
+                }
+            }
+
+            var camGo = new GameObject("Cam");
+            SceneManager.MoveGameObjectToScene(camGo, scene);
+            var cam = camGo.AddComponent<Camera>();
+            cam.scene = scene;
+            cam.orthographic = true; cam.orthographicSize = ortho;
+            cam.transform.position = new Vector3(cx, cy, -10f);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.07f, 0.09f, 0.16f, 1f);
+            var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+            cam.targetTexture = rt;
+            cam.Render();
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+            File.WriteAllBytes(outPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex); rt.Release(); Object.DestroyImmediate(rt);
+            string info = "";
+            foreach (var sp in room.GetComponentsInChildren<SpikePath>(false))
+                if (sp.shape == SpikePathShape.Surface) info += $"sub={sp.SubPaths.Count} len={(sp.SubPaths.Count > 0 ? sp.SubPaths[0].Length : 0):F2} s={sp.SubPaths[0].StartEnd} e={sp.SubPaths[0].EndEnd}; ";
+            return "ok " + info;
+        }
+        finally { EditorSceneManager.ClosePreviewScene(scene); }
+    }
+}

@@ -43,6 +43,12 @@ namespace New_Scripts.Death
         /// şeridinde diken çarpılmaz. Diğer şekillerde 0.
         /// </summary>
         public float Slide;
+        /// <summary>
+        /// Yalnız Duvar dış köşe yayında: S'nin yayda ilerlediği referans yarıçap (0 = düz yüz). Yarıçapı r olan yerde
+        /// S bir birim kayınca gerçek yol r / FanRef birim gider; shader bu oranla (<see cref="SpikePathMeshBuilder.LateralScale"/>)
+        /// mesafeleri gerçek uzaya çevirir, kontur yelpazede kalınlaşmaz.
+        /// </summary>
+        public float FanRef;
     }
 
     /// <summary>Görünür tek bir parça; S her parçada 0'dan başlar.</summary>
@@ -55,5 +61,13 @@ namespace New_Scripts.Death
         /// <summary>Yalnız Duvar şeklinde: açık yolun S=0 ve S=Length uçlarının türü (kapalıda None).</summary>
         public SurfaceEndKind StartEnd;
         public SurfaceEndKind EndEnd;
+
+        /// <summary>
+        /// S=0 ucu açık mı: dikenler orada incelir ve gövde yuvarlak kapakla biter. Kapalı halkada ve duvara dayanan
+        /// (<see cref="SurfaceEndKind.Wall"/>) uçta kapalıdır: orada incelme de kapak da yok. Shader ve öldürme bandı bu bilgiyi paylaşır.
+        /// </summary>
+        public bool StartOpen => !Closed && StartEnd != SurfaceEndKind.Wall;
+        /// <summary>S=Length ucu açık mı; bkz. <see cref="StartOpen"/>.</summary>
+        public bool EndOpen => !Closed && EndEnd != SurfaceEndKind.Wall;
     }
 }

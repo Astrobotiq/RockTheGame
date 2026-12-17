@@ -16,6 +16,10 @@ namespace New_Scripts.Death
         private const float MinSize = 0.01f;
         // Şerit iç tarafta merkeze en çok yarıçapın bu oranı kadar yaklaşır.
         private const float InnerLimitFraction = 0.9f;
+        /// <summary>Duvar şeklinde açık uçta dikenlerin incelme boyu (U3); <see cref="taperLength"/> orada kullanılmaz.</summary>
+        public const float SurfaceTaperLength = 0.8f;
+        // Shader _Dir: 0 iki yana, 1 dışa, 2 içe, 3 duvar (dışa diken, gövde yüzeyden tam kalınlıkla dışarıda).
+        private const float SurfaceDirValue = 3f;
 
         private static readonly int StyleId = Shader.PropertyToID("_Style");
         private static readonly int SpikeHeightId = Shader.PropertyToID("_SpikeHeight");
@@ -55,6 +59,7 @@ namespace New_Scripts.Death
         [Min(0f)] public float spikeHeight = 1.0f;
         [Min(0.05f)] public float spacing = 0.6f;
         [Min(0f)] public float coreThickness = 0.16f;
+        [Tooltip("Açık uçta dikenlerin incelme boyu. Duvar şeklinde yok sayılır (0.8).")]
         [Min(0f)] public float taperLength = 1.2f;
 
         [Header("Hedefe otur")]
@@ -82,7 +87,7 @@ namespace New_Scripts.Death
         /// Diken boyunun uçlarda inceldiği uzunluk: shader (_Taper) ve öldürme bandı aynı değeri okur;
         /// SZ5 incelme boyunu değiştirince bant da izler.
         /// </summary>
-        public float EffectiveTaperLength => taperLength;
+        public float EffectiveTaperLength => shape == SpikePathShape.Surface ? SurfaceTaperLength : taperLength;
 
         /// <summary>Kurulumda kullanılan köşe yarıçapı: şeridin iç uzanımı ve kutu boyuyla sınırlı.</summary>
         public float EffectiveCornerRadius => SpikePathMath.ClampCornerRadius(AngularSize, cornerRadius, ExtentIn);
@@ -229,7 +234,7 @@ namespace New_Scripts.Death
         {
             // Mesh asset olarak ya da sahneye kaydedilmez; her uyanışta yeniden kurulur.
             if (_mesh == null) _mesh = new Mesh { name = "SpikePath", hideFlags = HideFlags.DontSave };
-            SpikePathMeshBuilder.Build(_mesh, _subPaths, extentOut, extentIn);
+            SpikePathMeshBuilder.Build(_mesh, _subPaths, extentOut, extentIn, coreThickness * 0.5f);
             GetComponent<MeshFilter>().sharedMesh = _mesh;
         }
 
@@ -300,8 +305,7 @@ namespace New_Scripts.Death
             _block.SetFloat(SpacingId, spacing);
             _block.SetFloat(CoreId, coreThickness);
             _block.SetFloat(TaperId, EffectiveTaperLength);
-            // Duvar şeklinde SZ5'e kadar "iki yana": Dışa gövdeyi yarım keser; iç taraf mesh dışında kaldığı için çizilmez.
-            _block.SetFloat(DirId, shape == SpikePathShape.Surface ? (float)SpikeDirection.Both : (float)direction);
+            _block.SetFloat(DirId, shape == SpikePathShape.Surface ? SurfaceDirValue : (float)direction);
             meshRenderer.SetPropertyBlock(_block);
         }
 

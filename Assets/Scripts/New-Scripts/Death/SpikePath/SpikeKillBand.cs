@@ -47,9 +47,8 @@ namespace New_Scripts.Death
         /// </summary>
         public static float EdgeDistance(SubPath path, float s)
         {
-            if (path.Closed) return float.PositiveInfinity;
-            float fromStart = path.StartEnd == SurfaceEndKind.Wall ? float.PositiveInfinity : s;
-            float fromEnd = path.EndEnd == SurfaceEndKind.Wall ? float.PositiveInfinity : path.Length - s;
+            float fromStart = path.StartOpen ? s : float.PositiveInfinity;
+            float fromEnd = path.EndOpen ? path.Length - s : float.PositiveInfinity;
             return Mathf.Min(fromStart, fromEnd);
         }
 
@@ -125,8 +124,8 @@ namespace New_Scripts.Death
         private static bool TaperActive(SubPath path, in Profile p, float s0, float s1)
         {
             if (path.Closed || p.TaperLength <= 0f) return false;
-            bool start = path.StartEnd != SurfaceEndKind.Wall && s0 < p.TaperLength;
-            bool end = path.EndEnd != SurfaceEndKind.Wall && s1 > path.Length - p.TaperLength;
+            bool start = path.StartOpen && s0 < p.TaperLength;
+            bool end = path.EndOpen && s1 > path.Length - p.TaperLength;
             return start || end;
         }
 

@@ -182,22 +182,6 @@ namespace RockTheGame.Tests
         }
 
         [Test]
-        public void OffsetAndTrim_ShortensBothEnds()
-        {
-            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Line, Vector2.zero, 0f, 10f, new List<Vector2>())[0];
-            var pts = SpikePathMath.OffsetAndTrim(p, .5f, 1f);
-            Assert.That(pts[0], Is.EqualTo(new Vector2(-4f, .5f)).Using(new Vector2EqualityComparer(1e-4f)));
-            Assert.That(pts[pts.Count - 1].x, Is.EqualTo(4f).Within(1e-4f));
-        }
-
-        [Test]
-        public void TrimLongerThanPath_ReturnsEmpty()
-        {
-            var p = SpikePathMath.BuildSubPaths(SpikePathShape.Line, Vector2.zero, 0f, 1f, new List<Vector2>())[0];
-            Assert.That(SpikePathMath.OffsetAndTrim(p, 0f, .6f), Is.Empty);
-        }
-
-        [Test]
         public void SolveIncreasing_FindsRootInEitherDirection()
         {
             // Kök başlangıcın üstünde ve altında; hi döndüğü için sonuç kökün hemen üstünde, hedef asla aşılmaz.

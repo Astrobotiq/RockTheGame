@@ -33,7 +33,6 @@ namespace New_Scripts.Editor
         private static readonly Color KillFillColor = new Color(0.95f, 0.1f, 0.1f, 0.4f);
         private static readonly Color KillLineColor = new Color(0.6f, 0f, 0f, 1f);
         private const float KillLineWidth = 3f;
-        private const int CapSegments = 16;
         private static readonly Color SizeHandleColor = Color.white;
         private static readonly Color RangeHandleColor = Color.yellow;
 
@@ -393,7 +392,7 @@ namespace New_Scripts.Editor
                 path.Rebuild();
                 Physics2D.SyncTransforms();
                 float best = float.PositiveInfinity;
-                foreach (EdgeCollider2D edge in path.GetComponents<EdgeCollider2D>())
+                foreach (PolygonCollider2D edge in path.GetComponents<PolygonCollider2D>())
                 {
                     if (!edge.enabled) continue;
                     foreach (Collider2D target in targets)
@@ -452,7 +451,7 @@ namespace New_Scripts.Editor
         }
 
         // Gizmo olarak çizilir: obje seçiliyken Scene view'da ve Gizmos açık Game view'da, Edit ve Play Mode'da.
-        // Alan yeniden hesaplanmaz, objedeki gerçek collider'lardan okunur: fizikte öldüren kapsül zinciri.
+        // Alan yeniden hesaplanmaz, objedeki gerçek collider'lardan okunur: fizikte öldüren PolygonCollider2D bandı.
         [DrawGizmo(GizmoType.Selected | GizmoType.Active)]
         private static void DrawKillArea(SpikePath path, GizmoType gizmoType)
         {
@@ -462,60 +461,39 @@ namespace New_Scripts.Editor
             {
                 CompareFunction previousTest = Handles.zTest;
                 Handles.zTest = CompareFunction.Always;
-                foreach (EdgeCollider2D edge in path.GetComponents<EdgeCollider2D>())
+                foreach (PolygonCollider2D poly in path.GetComponents<PolygonCollider2D>())
                 {
-                    if (edge.enabled) DrawCapsuleChain(edge);
+                    if (poly.enabled) DrawBand(poly);
                 }
                 Handles.zTest = previousTest;
             }
         }
 
-        private static void DrawCapsuleChain(EdgeCollider2D edge)
+        // İçbükey bant dışbükey parçalara bölünmüş hâliyle (GetShapes) doldurulur; çevre çizgisi yol halkalarından.
+        private static void DrawBand(PolygonCollider2D poly)
         {
-            Vector2[] local = edge.points;
-            int count = local.Length;
-            if (count < 2) return;
-
-            var points = new Vector3[count];
-            for (int i = 0; i < count; i++) points[i] = edge.transform.TransformPoint(local[i] + edge.offset);
-
-            // edgeRadius transform ölçeğinden etkilenmez.
-            float radius = edge.edgeRadius;
-            bool closed = (points[0] - points[count - 1]).sqrMagnitude < 1e-6f;
-            var left = new Vector3[count];
-            var right = new Vector3[count];
-            for (int i = 0; i < count; i++)
+            var group = new PhysicsShapeGroup2D();
+            poly.GetShapes(group);
+            var vertices = new System.Collections.Generic.List<Vector2>();
+            Handles.color = KillFillColor;
+            for (int i = 0; i < group.shapeCount; i++)
             {
-                int previous = i > 0 ? i - 1 : closed ? count - 2 : 0;
-                int next = i < count - 1 ? i + 1 : closed ? 1 : count - 1;
-                Vector3 tangent = (points[next] - points[previous]).normalized;
-                Vector3 side = new Vector3(-tangent.y, tangent.x) * radius;
-                left[i] = points[i] + side;
-                right[i] = points[i] - side;
+                group.GetShapeVertices(i, vertices);
+                if (vertices.Count < 3) continue;
+                var world = new Vector3[vertices.Count];
+                for (int v = 0; v < world.Length; v++) world[v] = group.localToWorldMatrix.MultiplyPoint3x4(vertices[v]);
+                Handles.DrawAAConvexPolygon(world);
             }
 
-            Handles.color = KillFillColor;
-            for (int i = 1; i < count; i++) Handles.DrawAAConvexPolygon(left[i - 1], left[i], right[i], right[i - 1]);
-
             Handles.color = KillLineColor;
-            Handles.DrawAAPolyLine(KillLineWidth, left);
-            Handles.DrawAAPolyLine(KillLineWidth, right);
-
-            if (closed) return;
-            // Uç yarım daireleri: yolun dışına doğru, bir kenardan ötekine.
-            DrawCap(points[count - 1], right[count - 1] - points[count - 1]);
-            DrawCap(points[0], left[0] - points[0]);
-        }
-
-        private static void DrawCap(Vector3 center, Vector3 from)
-        {
-            var arc = new Vector3[CapSegments + 1];
-            for (int i = 0; i <= CapSegments; i++) arc[i] = center + Quaternion.Euler(0f, 0f, 180f * i / CapSegments) * from;
-
-            Handles.color = KillFillColor;
-            Handles.DrawSolidArc(center, Vector3.forward, from, 180f, from.magnitude);
-            Handles.color = KillLineColor;
-            Handles.DrawAAPolyLine(KillLineWidth, arc);
+            for (int p = 0; p < poly.pathCount; p++)
+            {
+                Vector2[] local = poly.GetPath(p);
+                var ring = new Vector3[local.Length + 1];
+                for (int i = 0; i < local.Length; i++) ring[i] = poly.transform.TransformPoint(local[i] + poly.offset);
+                ring[local.Length] = ring[0];
+                Handles.DrawAAPolyLine(KillLineWidth, ring);
+            }
         }
 
         private static void DrawSizeHandles(SpikePath path, bool oval)

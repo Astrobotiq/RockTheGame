@@ -155,32 +155,6 @@ namespace New_Scripts.Death
             return Mathf.Clamp((innerLimit - core * 0.5f - EdgePadding) / SpikeReach, 0f, spikeHeight);
         }
 
-        /// <summary>
-        /// Noktaları normal boyunca kaydırır ve açık yolun iki ucundan, yol uzunluğu (S) boyunca
-        /// <paramref name="trimEachEnd"/> keser. Geriye uzunluk kalmazsa boş liste döner.
-        /// </summary>
-        public static List<Vector2> OffsetAndTrim(SubPath path, float offset, float trimEachEnd)
-        {
-            float trim = path.Closed ? 0f : trimEachEnd;
-            float from = trim;
-            float to = path.Length - trim;
-            var points = new List<Vector2>();
-            if (to <= from) return points;
-
-            var samples = path.Samples;
-            for (int i = 1; i < samples.Count; i++)
-            {
-                PathSample a = samples[i - 1];
-                PathSample b = samples[i];
-                if (b.S <= from || a.S >= to) continue;
-
-                if (points.Count == 0) points.Add(OffsetPointAt(a, b, offset, from));
-                points.Add(OffsetPointAt(a, b, offset, Mathf.Min(b.S, to)));
-            }
-
-            return points;
-        }
-
         /// <summary>Öldürme alanının hedefe bakan kenarı hedeften fitGap uzakta olacak orta çizgi boyu.</summary>
         public static float FitCenterline(float targetExtent, float fitGap, SpikeDirection dir, float core, float spikeHeight, float killFraction)
         {
@@ -236,12 +210,6 @@ namespace New_Scripts.Death
             PathSample end = first;
             end.S = previous.S + Vector2.Distance(previous.Position, first.Position);
             loop[last] = end;
-        }
-
-        private static Vector2 OffsetPointAt(PathSample a, PathSample b, float offset, float s)
-        {
-            float t = Mathf.InverseLerp(a.S, b.S, s);
-            return Vector2.Lerp(a.Position + a.Normal * offset, b.Position + b.Normal * offset, t);
         }
 
         private static Vector2 OutwardNormal(Vector2 tangent, Vector2 position)

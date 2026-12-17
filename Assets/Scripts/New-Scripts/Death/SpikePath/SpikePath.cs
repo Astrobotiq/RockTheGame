@@ -6,8 +6,8 @@ namespace New_Scripts.Death
 {
     /// <summary>
     /// Yay/oval, yuvarlak kutu, çizgi ya da karo dış hattı (Duvar) boyunca diken yolu: değerlerden şerit mesh, alt yol başına trigger
-    /// EdgeCollider2D ve shader parametreleri üretir. Kurulum yerel uzaydadır; transform ölçeği hesaba katılmaz.
-    /// Objedeki bütün EdgeCollider2D'ler bu bileşene aittir.
+    /// PolygonCollider2D öldürme bandı (<see cref="SpikeKillBand"/>) ve shader parametreleri üretir. Kurulum yerel uzaydadır;
+    /// transform ölçeği hesaba katılmaz. Objedeki bütün PolygonCollider2D (ve eski EdgeCollider2D) bu bileşene aittir.
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
@@ -78,6 +78,12 @@ namespace New_Scripts.Death
         /// <summary>İç taraftaki dikenler yarıçap yüzünden kısaldı (ya da hiç sığmadı).</summary>
         public bool InnerExtentClamped => InnerHeight < spikeHeight;
 
+        /// <summary>
+        /// Diken boyunun uçlarda inceldiği uzunluk: shader (_Taper) ve öldürme bandı aynı değeri okur;
+        /// SZ5 incelme boyunu değiştirince bant da izler.
+        /// </summary>
+        public float EffectiveTaperLength => taperLength;
+
         /// <summary>Kurulumda kullanılan köşe yarıçapı: şeridin iç uzanımı ve kutu boyuyla sınırlı.</summary>
         public float EffectiveCornerRadius => SpikePathMath.ClampCornerRadius(AngularSize, cornerRadius, ExtentIn);
 
@@ -130,7 +136,7 @@ namespace New_Scripts.Death
             if (this != null && isActiveAndEnabled) Rebuild();
         }
 
-        // SetPoints prefab instance'ında noktaları override olarak yazar; nokta sayısı düşünce dizi dışında kalan
+        // SetPath prefab instance'ında noktaları override olarak yazar; nokta sayısı düşünce dizi dışında kalan
         // eski m_Points.Array.data[i] kayıtları dosyada birikir. RemoveUnusedOverrides bunları da siler.
         private void ScheduleOverrideCleanup()
         {
@@ -143,7 +149,7 @@ namespace New_Scripts.Death
         {
             if (this == null || UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode) return;
             // Kaydedilmeden önce override listesi eski m_Points.Array.size'ı tutar; yoksa dizi dışı kayıtlar "kullanılıyor" sayılır.
-            foreach (var edge in GetComponents<EdgeCollider2D>())
+            foreach (var edge in GetComponents<PolygonCollider2D>())
                 UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(edge);
             var root = UnityEditor.PrefabUtility.GetOutermostPrefabInstanceRoot(gameObject);
             if (root != null)
@@ -227,46 +233,60 @@ namespace New_Scripts.Death
             GetComponent<MeshFilter>().sharedMesh = _mesh;
         }
 
+        private SpikeKillBand.Profile BandProfile()
+        {
+            float kill = settings != null ? settings.KillFraction(style) : 0f;
+            SpikeDirection dir = EffectiveDirection;
+            Vector2 size = AngularSize;
+            return new SpikeKillBand.Profile
+            {
+                HalfCore = coreThickness * 0.5f,
+                OutSpike = dir != SpikeDirection.Inward ? spikeHeight * kill : 0f,
+                InSpike = dir != SpikeDirection.Outward ? InnerHeight * kill : 0f,
+                TaperLength = EffectiveTaperLength,
+                Surface = shape == SpikePathShape.Surface,
+                InnerLimit = shape == SpikePathShape.Line || shape == SpikePathShape.Surface
+                    ? float.PositiveInfinity
+                    : InnerLimitFraction * Mathf.Min(size.x, size.y)
+            };
+        }
+
+        // Alt yol başına bir PolygonCollider2D trigger bant. Eski sürümün EdgeCollider2D'leri yenisi kurulduktan sonra
+        // kaldırılır (DeathZone son Collider2D'nin silinmesine izin vermez); ikisi birden öldürmesin.
         private void RebuildColliders()
         {
-            var colliders = GetComponents<EdgeCollider2D>();
+            var colliders = GetComponents<PolygonCollider2D>();
+            var legacy = GetComponents<EdgeCollider2D>();
             int used = 0;
 
             if (settings != null)
             {
-                Vector2 band = CurrentKillBand;
+                SpikeKillBand.Profile profile = BandProfile();
                 foreach (var path in _subPaths)
                 {
-                    // edgeRadius uçlarda yuvarlak taşar: o kadar ve ayrıca endInset kadar kısalt.
-                    var points = SpikePathMath.OffsetAndTrim(path, band.x, band.y + settings.endInset);
-                    RemoveDuplicatePoints(points);
-                    if (points.Count < 2) continue;
+                    var loops = SpikeKillBand.Build(path, profile);
+                    if (loops.Count == 0) continue;
 
-                    var edge = used < colliders.Length ? colliders[used] : gameObject.AddComponent<EdgeCollider2D>();
+                    var poly = used < colliders.Length ? colliders[used] : gameObject.AddComponent<PolygonCollider2D>();
                     used++;
-                    edge.enabled = true;
-                    edge.isTrigger = true;
-                    edge.offset = Vector2.zero;
-                    edge.edgeRadius = band.y;
-                    edge.SetPoints(points);
+                    poly.enabled = true;
+                    poly.isTrigger = true;
+                    poly.offset = Vector2.zero;
+                    poly.pathCount = loops.Count;
+                    for (int i = 0; i < loops.Count; i++) poly.SetPath(i, loops[i]);
                 }
             }
 
             // DeathZone son Collider2D'nin silinmesine izin vermez: hiç alan kalmadıysa birini kapalı tut.
-            if (used == 0 && colliders.Length > 0 && TryGetComponent(out DeathZone _))
+            int keep = 0;
+            if (used == 0 && TryGetComponent(out DeathZone _))
             {
-                colliders[0].enabled = false;
-                used = 1;
+                if (colliders.Length > 0) { colliders[0].enabled = false; keep = 1; }
+                else if (legacy.Length > 0) { legacy[0].enabled = false; keep = -1; }
             }
 
-            for (int i = used; i < colliders.Length; i++) Remove(colliders[i]);
-        }
-
-        // İç köşe aynı konumda iki örnek verir; EdgeCollider2D sıfır uzunluklu parça istemez.
-        private static void RemoveDuplicatePoints(List<Vector2> points)
-        {
-            for (int i = points.Count - 1; i > 0; i--)
-                if ((points[i] - points[i - 1]).sqrMagnitude < 1e-8f) points.RemoveAt(i);
+            for (int i = Mathf.Max(used, keep > 0 ? 1 : 0); i < colliders.Length; i++) Remove(colliders[i]);
+            for (int i = keep < 0 ? 1 : 0; i < legacy.Length; i++) Remove(legacy[i]);
         }
 
         private void ApplyProperties()
@@ -279,7 +299,7 @@ namespace New_Scripts.Death
             _block.SetFloat(SpikeHeightInId, InnerHeight);
             _block.SetFloat(SpacingId, spacing);
             _block.SetFloat(CoreId, coreThickness);
-            _block.SetFloat(TaperId, taperLength);
+            _block.SetFloat(TaperId, EffectiveTaperLength);
             // Duvar şeklinde SZ5'e kadar "iki yana": Dışa gövdeyi yarım keser; iç taraf mesh dışında kaldığı için çizilmez.
             _block.SetFloat(DirId, shape == SpikePathShape.Surface ? (float)SpikeDirection.Both : (float)direction);
             meshRenderer.SetPropertyBlock(_block);

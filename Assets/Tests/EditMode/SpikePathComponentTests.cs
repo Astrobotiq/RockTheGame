@@ -18,7 +18,6 @@ namespace RockTheGame.Tests
             settings = ScriptableObject.CreateInstance<SpikePathSettingsSO>();
             settings.softKillFraction = 0.35f;
             settings.quartzKillFraction = 0.2f;
-            settings.endInset = 0.4f;
             sp = new GameObject("SpikePathTest").AddComponent<SpikePath>();
             sp.settings = settings;
             // Beklenen sayılar bu ölçülere göre; bileşenin varsayılanlarından bağımsız.
@@ -35,18 +34,19 @@ namespace RockTheGame.Tests
         }
 
         [Test]
-        public void TwoRanges_TwoTriggerEdgeColliders_WithBandRadius()
+        public void TwoRanges_TwoTriggerPolygonColliders()
         {
-            // Both, Soft: k = .12 + .6*.35
+            // Her alt yol için bir trigger bant
             sp.visibleRanges = new List<Vector2> { new(0, 90), new(180, 270) };
             sp.Rebuild();
 
-            var cols = sp.GetComponents<EdgeCollider2D>();
+            var cols = sp.GetComponents<PolygonCollider2D>();
             Assert.That(cols.Length, Is.EqualTo(2));
             foreach (var c in cols)
             {
                 Assert.That(c.isTrigger, Is.True);
-                Assert.That(c.edgeRadius, Is.EqualTo(.33f).Within(1e-4f));
+                Assert.That(c.pathCount, Is.EqualTo(1));
+                Assert.That(c.shapeCount, Is.GreaterThan(0));
             }
         }
 
@@ -58,17 +58,20 @@ namespace RockTheGame.Tests
             sp.visibleRanges = new List<Vector2> { new(0, 60) };
             sp.Rebuild();
 
-            Assert.That(sp.GetComponents<EdgeCollider2D>().Length, Is.EqualTo(1));
+            Assert.That(sp.GetComponents<PolygonCollider2D>().Length, Is.EqualTo(1));
         }
 
         [Test]
-        public void TinyRange_NoColliderNoException()
+        public void TinyRange_StillKills_NoException()
         {
+            // Uç kısaltması yok (SZ4): kısa yay da, uzunluğu bant kalınlığından az olsa bile öldürür.
             sp.radii = new Vector2(1f, 1f);
             sp.visibleRanges = new List<Vector2> { new(0, 10) };
 
             Assert.DoesNotThrow(() => sp.Rebuild());
-            Assert.That(sp.GetComponents<EdgeCollider2D>().Length, Is.EqualTo(0));
+            var cols = sp.GetComponents<PolygonCollider2D>();
+            Assert.That(cols.Length, Is.EqualTo(1));
+            Assert.That(cols[0].shapeCount, Is.GreaterThan(0));
         }
 
         [Test]
@@ -77,15 +80,15 @@ namespace RockTheGame.Tests
             // DeathZone son Collider2D'nin silinmesine izin vermez: eski öldürme alanı açık kalmamalı.
             sp.Rebuild();
             sp.gameObject.AddComponent<DeathZone>();
-
-            sp.radii = new Vector2(1f, 1f);
-            sp.visibleRanges = new List<Vector2> { new(0, 10) };
+            sp.shape = SpikePathShape.Line;
+            sp.lineLength = 4f;
+            sp.visibleRanges = new List<Vector2> { new(5, 6) }; // çizgi dışında: alt yol kalmaz
             sp.Rebuild();
-            Assert.That(sp.GetComponents<EdgeCollider2D>().Count(c => c.enabled), Is.EqualTo(0));
+            Assert.That(sp.GetComponents<PolygonCollider2D>().Count(c => c.enabled), Is.EqualTo(0));
 
             sp.visibleRanges = new List<Vector2>();
             sp.Rebuild();
-            Assert.That(sp.GetComponents<EdgeCollider2D>().Count(c => c.enabled), Is.EqualTo(1));
+            Assert.That(sp.GetComponents<PolygonCollider2D>().Count(c => c.enabled), Is.EqualTo(1));
         }
 
         [Test]
@@ -174,7 +177,7 @@ namespace RockTheGame.Tests
 
             Vector2 expected = SpikePathMath.KillBand(SpikeDirection.Outward, .24f, .6f, .35f);
             Assert.That(sp.CurrentKillBand, Is.EqualTo(expected).Using(Vector2ApproxComparer.Instance));
-            var edge = sp.GetComponent<EdgeCollider2D>();
+            var edge = sp.GetComponent<PolygonCollider2D>();
             Assert.That(edge, Is.Not.Null);
             Assert.That(edge.isTrigger, Is.True);
         }

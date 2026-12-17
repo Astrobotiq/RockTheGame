@@ -12,8 +12,8 @@ namespace New_Scripts.Death
         [Tooltip("Kuvars stilde öldürme bandının diken boyuna oranı (kümeler seyrek, gövdeye yakın).")]
         [Range(0f, 1f)] public float quartzKillFraction = 0.25f;
 
-        [Tooltip("Collider'ın her açık uçtan, bant yarıçapına ek olarak kısaltıldığı pay (birim).")]
-        [Min(0f)] public float endInset = 0.45f;
+        // endInset kaldırıldı (SZ4): öldürme bandı her açık uca kadar gider, uç kısaltması yok. Alan serileştirilmişti;
+        // eski asset'lerdeki değeri Unity sessizce yok sayar, veri kaybı yok.
 
         public float KillFraction(SpikeStyle style)
         {

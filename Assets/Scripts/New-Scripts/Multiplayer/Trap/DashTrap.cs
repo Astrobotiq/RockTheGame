@@ -20,6 +20,9 @@ namespace New_Scripts.Multiplayer.Trap
         private static readonly int MidId = Shader.PropertyToID("_Mid");
         private static readonly int DarkId = Shader.PropertyToID("_Dark");
 
+        /// <summary>Çok kısa dash çizgisinin en az boyu (birim): dikenler ve incelmeleri okunabilsin.</summary>
+        public const float MinVisibleLength = 1f;
+
         private float _growSeconds;
         private float _breakSeconds;
         private float _age;
@@ -38,11 +41,10 @@ namespace New_Scripts.Multiplayer.Trap
             path.visibleRanges = new List<Vector2>();
             path.spikeHeight = settings.spikeHeight;
 
-            // Diken yolu collider'ı her uçtan (bant yarıçapı + endInset) kısaltır: kısa dash'te hiç collider kalmasın diye
-            // çizgi en az bu boya uzatılır.
-            float inset = path.settings != null ? path.settings.endInset : 0f;
-            float minLength = 2f * (path.CurrentKillBand.y + inset) + 0.2f;
-            DashTrapMath.Place(start, end, minLength, out Vector2 center, out float angle, out float length);
+            // Öldürme bandı her uca kadar gider, kısaltma yok (SZ4): kısa dash yine de öldürür. Alt sınır yalnız dikenler
+            // (taperLength en çok 0.25 × boy) okunabilsin diye: çok kısa çizgi ortasından iki yana MinVisibleLength
+            // boyuna uzatılır.
+            DashTrapMath.Place(start, end, MinVisibleLength, out Vector2 center, out float angle, out float length);
             path.lineLength = length;
             path.taperLength = Mathf.Min(path.taperLength, length * 0.25f);
             path.transform.SetPositionAndRotation(center, Quaternion.Euler(0f, 0f, angle));
@@ -128,7 +130,7 @@ namespace New_Scripts.Multiplayer.Trap
 
         private void SetKilling(bool killing)
         {
-            foreach (var edge in GetComponents<EdgeCollider2D>()) edge.enabled = killing;
+            foreach (var zone in GetComponents<PolygonCollider2D>()) zone.enabled = killing;
         }
     }
 }

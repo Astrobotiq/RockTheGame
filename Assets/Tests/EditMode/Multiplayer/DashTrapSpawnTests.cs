@@ -37,11 +37,13 @@ namespace RockTheGame.Tests.Multiplayer
                 Color.red, grow: false);
             try
             {
-                var edge = trap.GetComponent<EdgeCollider2D>();
+                var edge = trap.GetComponent<PolygonCollider2D>();
                 Assert.IsNotNull(edge);
                 Assert.IsTrue(edge.enabled);
                 Assert.IsTrue(edge.isTrigger);
-                Assert.Greater(edge.points[edge.pointCount - 1].x - edge.points[0].x, 0f);
+                // Uç kısaltması yok: bant dash çizgisinin iki ucuna da uzanır.
+                Assert.Greater(edge.shapeCount, 0);
+                Assert.GreaterOrEqual(edge.bounds.size.x, dashLength - 1e-3f);
                 Assert.AreEqual(dashLength * 0.5f, trap.transform.position.x, 1e-4f);
             }
             finally { Object.DestroyImmediate(trap.gameObject); }
@@ -55,7 +57,7 @@ namespace RockTheGame.Tests.Multiplayer
             try
             {
                 Assert.IsTrue(trap.IsGrowing);
-                foreach (var edge in trap.GetComponents<EdgeCollider2D>()) Assert.IsFalse(edge.enabled);
+                foreach (var edge in trap.GetComponents<PolygonCollider2D>()) Assert.IsFalse(edge.enabled);
             }
             finally { Object.DestroyImmediate(trap.gameObject); }
         }

@@ -34,7 +34,10 @@ namespace RockTheGame.Tests
 
         private static SlingshotTutorialInput Ground() => new SlingshotTutorialInput { IsOnGround = true, CanSlingshot = true, UnscaledDt = Dt };
 
-        private static SlingshotTutorialInput Flight() => new SlingshotTutorialInput { IsAirborne = true, InSlingshotFlight = true, UnscaledDt = Dt };
+        private static SlingshotTutorialInput Flight(float distance = 4f, bool flag = true) => new SlingshotTutorialInput
+        {
+            IsAirborne = true, InSlingshotFlight = flag, FairyDistance = distance, DashRange = 5f, UnscaledDt = Dt
+        };
 
         private void Tick(SlingshotTutorialInput input, int times = 1)
         {
@@ -220,6 +223,74 @@ namespace RockTheGame.Tests
             Tick(new SlingshotTutorialInput { IsAirborne = true, UnscaledDt = Dt }, TicksFor(_settings.Freeze3Duration) - 3);
             Assert.AreEqual(SlingshotTutorialStep.Freeze3, _flow.Step);
             Assert.Greater(_flow.TargetTimeScale, _settings.HoldScale);
+        }
+
+        private void ToSling2()
+        {
+            ToWait2();
+            Tick(Sling(node2: true));
+        }
+
+        [Test]
+        public void Sling2_FlightOutOfRange_TimeFlowsUntilInRange()
+        {
+            ToSling2();
+            Tick(Flight(10f));
+            Tick(Flight(8f));
+            Assert.AreEqual(SlingshotTutorialStep.Sling2, _flow.Step);
+            Assert.AreEqual(1f, _flow.TargetTimeScale);
+            Tick(Flight(5f));
+            Assert.AreEqual(SlingshotTutorialStep.Freeze3, _flow.Step);
+        }
+
+        [Test]
+        public void Sling2_PassedClosestPointOutOfRange_Freezes()
+        {
+            ToSling2();
+            Tick(Flight(9f));
+            Tick(Flight(7f));
+            Tick(Flight(7.1f));
+            Assert.AreEqual(SlingshotTutorialStep.Sling2, _flow.Step, "Küçük oynama geçiş sayılmaz");
+            Tick(Flight(7.5f));
+            Assert.AreEqual(SlingshotTutorialStep.Freeze3, _flow.Step);
+        }
+
+        [Test]
+        public void Sling2_FlightFlagDropsBeforeRange_StillFreezes()
+        {
+            ToSling2();
+            Tick(Flight(9f));
+            Tick(Flight(4.5f, flag: false));
+            Assert.AreEqual(SlingshotTutorialStep.Freeze3, _flow.Step);
+        }
+
+        [Test]
+        public void Sling2_InRangeBeforeFlight_DoesNotFreeze()
+        {
+            ToSling2();
+            Tick(Flight(4f, flag: false));
+            Assert.AreEqual(SlingshotTutorialStep.Sling2, _flow.Step);
+        }
+
+        [Test]
+        public void Sling2_LandingBeforeRange_BackToWait2_NextFlightStartsFresh()
+        {
+            ToSling2();
+            Tick(Flight(6f));
+            Tick(Ground());
+            Assert.AreEqual(SlingshotTutorialStep.Wait2, _flow.Step);
+            Tick(Sling(node2: true));
+            Tick(Flight(10f));
+            Assert.AreEqual(SlingshotTutorialStep.Sling2, _flow.Step, "Önceki uçuşun en yakın noktası taşınmaz");
+        }
+
+        [Test]
+        public void Sling2_DashBeforeFreeze_GoesToDashing()
+        {
+            ToSling2();
+            Tick(Flight(8f));
+            Tick(new SlingshotTutorialInput { IsAirborne = true, IsDashing = true, UnscaledDt = Dt });
+            Assert.AreEqual(SlingshotTutorialStep.Dashing, _flow.Step);
         }
 
         [Test]

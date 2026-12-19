@@ -15,9 +15,9 @@ namespace New_Scripts.Tutorial
         Sling1,
         /// <summary>Sütunda; N2'ye sapan ipucusuz, serbest.</summary>
         Wait2,
-        /// <summary>İkinci sapan dash'i sürüyor.</summary>
+        /// <summary>İkinci sapan ve uçuşu; oyuncu kelebeğin dash menziline girene kadar zaman akar.</summary>
         Sling2,
-        /// <summary>Sapan dash'i bitti, zaman duruyor; "OUT OF SLINGSHOT".</summary>
+        /// <summary>Uçuşta kelebek menzile girdi (ya da en yakın nokta geçildi), zaman duruyor; "OUT OF SLINGSHOT".</summary>
         Freeze3,
         /// <summary>"DASH TO THE BUTTERFLY" + LS.</summary>
         AimFairy,
@@ -50,6 +50,10 @@ namespace New_Scripts.Tutorial
         public bool InSlingshot;
         /// <summary>Sapan dash'i bitti, oyuncu fırlatış uçuşunda (<c>NormalState.IsSlingshotFlight</c>, havada).</summary>
         public bool InSlingshotFlight;
+        /// <summary>Oyuncunun kelebeğe uzaklığı.</summary>
+        public float FairyDistance;
+        /// <summary><c>PlayerStatsSO.DashDistance</c>.</summary>
+        public float DashRange;
         public bool AimedAtFairy;
         /// <summary>Assisted nişan modu: nişan adımı atlanır.</summary>
         public bool SkipAim;
@@ -69,6 +73,9 @@ namespace New_Scripts.Tutorial
     /// </summary>
     public sealed class SlingshotTutorialFlow
     {
+        /// <summary>Kelebekten bu kadar uzaklaşıldıysa en yakın nokta geçilmiştir.</summary>
+        private const float PassedMargin = 0.25f;
+
         private readonly SlingshotTutorialSettingsSO _settings;
 
         private float _rampIn;
@@ -78,6 +85,8 @@ namespace New_Scripts.Tutorial
         private float _aimHeld;
         private float _aimLost;
         private bool _reachedColumn;
+        private bool _inFlight;
+        private float _closest;
 
         public SlingshotTutorialFlow(SlingshotTutorialSettingsSO settings)
         {
@@ -144,8 +153,7 @@ namespace New_Scripts.Tutorial
                     break;
 
                 case SlingshotTutorialStep.Sling2:
-                    if (input.InSlingshotFlight) Enter(SlingshotTutorialStep.Freeze3);
-                    else if (input.IsOnGround) Step = SlingshotTutorialStep.Wait2;
+                    TickFlight(input);
                     break;
 
                 case SlingshotTutorialStep.Freeze3:
@@ -192,6 +200,24 @@ namespace New_Scripts.Tutorial
             TargetTimeScale = ComputeTimeScale();
         }
 
+        /// <summary>
+        /// Uçuş başlar başlamaz durulmaz: erken atışta kelebek o an dash menzilinin dışında. Menzile girince ya da
+        /// en yakın nokta geçilince durulur. Uçuş bayrağı hız düşünce kalktığı için bir kez görülmesi yeter.
+        /// </summary>
+        private void TickFlight(in SlingshotTutorialInput input)
+        {
+            if (input.IsOnGround) { Step = SlingshotTutorialStep.Wait2; return; }
+            // Durmadan önce dash atan: sonucu Dashing değerlendirir.
+            if (input.IsDashing) { Step = SlingshotTutorialStep.Dashing; return; }
+
+            _inFlight |= input.InSlingshotFlight;
+            if (!_inFlight) return;
+
+            _closest = Mathf.Min(_closest, input.FairyDistance);
+            if (input.FairyDistance <= input.DashRange || input.FairyDistance > _closest + PassedMargin)
+                Enter(SlingshotTutorialStep.Freeze3);
+        }
+
         private static bool CanStart(in SlingshotTutorialInput input) =>
             input.IsAirborne && !input.HasAnyAnchor && input.CanSlingshot && input.Node1Reachable;
 
@@ -225,6 +251,8 @@ namespace New_Scripts.Tutorial
             _freeze = 0f;
             _aimHeld = 0f;
             _aimLost = 0f;
+            _inFlight = false;
+            _closest = float.MaxValue;
         }
 
         private float RampInProgress() =>

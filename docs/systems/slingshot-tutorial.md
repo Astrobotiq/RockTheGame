@@ -1,6 +1,6 @@
 # Sapan tutorial'ı (oda 10)
 
-*Plan: [`../sapan-tutorial-plani.md`](../sapan-tutorial-plani.md) (ilk tasarım ve ölçümler; akış 2026-12-17'de sadeleştirildi). Son kod doğrulaması: 2026-12-17 (`SlingshotTutorialFlowTests`, `SlingshotTutorialHintsTests` EditMode 57/57; PlayMode `SlingshotTutorialTests` 4/4, oda 10'un gerçek geometrisiyle). Gamepad denemesi yapılmadı. 2026-12-19 (HE7): yazılar kapatıldı, odaya hayalet ekranı kondu; PlayMode 378/378.*
+*Plan: [`../sapan-tutorial-plani.md`](../sapan-tutorial-plani.md) (ilk tasarım ve ölçümler; akış 2026-12-17'de sadeleştirildi). Son kod doğrulaması: 2026-12-17 (`SlingshotTutorialFlowTests`, `SlingshotTutorialHintsTests` EditMode 57/57; PlayMode `SlingshotTutorialTests` 4/4, oda 10'un gerçek geometrisiyle). Gamepad denemesi yapılmadı. 2026-12-19 (HE7): yazılar kapatıldı, odaya hayalet ekranı kondu; PlayMode 378/378. 2026-12-19: `Freeze3` kelebeğin dash menziline girince; `SlingshotTutorialFlowTests` 38/38, PlayMode 382/382 (erken atış testiyle). Gamepad denemesi yine yapılmadı.*
 
 ## Tasarım niyeti
 
@@ -18,8 +18,10 @@ dash yardımı ve kelebek aynen çalışır. Sapanın nasıl yapıldığını N1
 (`SpriteRenderer` kapalı): o kısmı ikinci hayalet ekranı gösterir. Açık kalan yalnız `Hint-Slingshot`'ın LT/RT ikonları.
 Zaman durmaları, kamera ve dash yardımı aynen çalışır (Play Mode'da sanal gamepad ile uçtan uca oynandı).
 
-**Ölçüm (2026-12-19):** sütundan N2 sapanı zıplamanın tepesinden atılırsa `Freeze3` ≈ (763, 66,8), kelebeğe 5,6 birim;
-yükselirken atılırsa (≈ (741,7; 52,8)) ≈ (761, 66), 7,6 birim kalır ve dash kelebeği ıskalar. Akış değiştirilmedi.
+**Ölçüm (2026-12-19):** sütundan N2 sapanı yükselirken atılırsa uçuş kelebeğe 7–10 birim uzakta başlıyor; uçuş başında
+durulunca oyuncu 7 birimden uzakta kalıyor ve dash ıskalıyordu. Uçuşun kendisi denenen bütün atışlarda (zıplama x 736–738,5,
+erken ve tepeden) kelebeğe 4,4 birimden fazla yaklaşıyor. Bu yüzden `Freeze3` artık uçuşun başında değil, oyuncu dash
+menziline (`DashDistance`, 5) girince başlıyor; kelebek ve node'lar yerinde kaldı.
 
 ## Akış
 
@@ -32,7 +34,7 @@ Mantık saf: `Tutorial/SlingshotTutorialFlow.cs` (`DashJarTutorialFlow` sözleş
 | `Hold1` | Zaman 0, "SLINGSHOT" + LT + RT. Tek kolla tutunma zamanı durdurmaya devam eder. | `SlingshotState` → `Sling1`. Güvenceler `Slow1` ile aynı. |
 | `Sling1` | Zaman 1. | Yere iniş (sütun) → `Wait2`. |
 | `Wait2` | İpucu yok, zaman akar. | `SlingshotState` ve N2 erişilebilir → `Sling2`. |
-| `Sling2` | Zaman 1. | Sapan dash'i bitti (`NormalState.IsSlingshotFlight`, havada) → `Freeze3`; yere inerse `Wait2`. |
+| `Sling2` | Zaman 1. | Uçuş başladıktan (`NormalState.IsSlingshotFlight` bir kez görüldü) sonra kelebek `DashDistance` içinde ya da en yakın nokta 0,25 birim geçildi → `Freeze3`; yere inerse `Wait2`; oyuncu durmadan önce dash atarsa `Dashing`. |
 | `Freeze3` | Zaman `Freeze3Duration` (0.15 sn) içinde 0'a. "OUT OF SLINGSHOT". | Rampa bitti → `AimFairy` (assisted modda `DashFairy`). |
 | `AimFairy` | "DASH TO THE BUTTERFLY" + LS. | Sol stick kelebeğe `AimToleranceDeg` (20°) içinde `AimConfirmTime` (0.2 sn) sürdü → `DashFairy`. |
 | `DashFairy` | Aynı yazı + dash tuşu, zaman 0. | `DashState` → `Dashing`. Nişan `AimLostGrace` (0.3 sn) kaybolursa `AimFairy`. |

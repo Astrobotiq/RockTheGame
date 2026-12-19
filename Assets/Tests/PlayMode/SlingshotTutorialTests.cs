@@ -145,8 +145,11 @@ namespace RockTheGame.Tests.PlayMode
             yield return WaitForStep(SlingshotTutorialStep.Wait2, 6f);
         }
 
-        /// <summary>Sütunun sağ kenarından zıplayıp tepede N2'ye sapan atar (ipucusuz); Freeze3'te durur.</summary>
-        private IEnumerator ReachFreeze3()
+        /// <summary>
+        /// Sütunun sağ kenarından zıplayıp N2'ye sapan atar (ipucusuz); Freeze3'te durur.
+        /// <paramref name="throwAtX"/> verilirse tepe beklenmez: oyuncu yükselirken o x'te atar.
+        /// </summary>
+        private IEnumerator ReachFreeze3(float jumpAtX = 738.5f, float? throwAtX = null)
         {
             yield return ReachColumn();
             Input.Clear();
@@ -156,7 +159,7 @@ namespace RockTheGame.Tests.PlayMode
             bool jumped = false;
             while (Time.unscaledTime < deadline)
             {
-                if (!jumped && Player.PlayerRigidbody.position.x >= 738.5f && Player.IsInNormalGround)
+                if (!jumped && Player.PlayerRigidbody.position.x >= jumpAtX && Player.IsInNormalGround)
                 {
                     Input.IsJumpPressed = true;
                     Input.IsJumpHeld = true;
@@ -165,8 +168,11 @@ namespace RockTheGame.Tests.PlayMode
                     Input.IsJumpPressed = false;
                 }
                 else yield return null;
-                if (jumped && Player.IsInNormalAir && Player.Velocity.y <= 0f) break;
+                if (!jumped || !Player.IsInNormalAir) continue;
+                if (throwAtX.HasValue ? Player.PlayerRigidbody.position.x >= throwAtX.Value : Player.Velocity.y <= 0f) break;
             }
+            if (throwAtX.HasValue)
+                Assert.Greater(Player.Velocity.y, 0f, $"Erken atış yükselirken olmalı: {Player.PlayerRigidbody.position}");
             Input.IsJumpHeld = false;
             AimBothArmsAt(_tutorial.Node2Position);
             yield return WaitForStep(SlingshotTutorialStep.Sling2);
@@ -183,6 +189,12 @@ namespace RockTheGame.Tests.PlayMode
 
             yield return WaitForStep(SlingshotTutorialStep.AimFairy);
             Assert.AreEqual(0f, Time.timeScale, "Kelebek adımında zaman durmalı");
+            yield return DashToFairy();
+        }
+
+        /// <summary>AimFairy'den: nişan, dash, kelebek, N3 sapanı ve Done; sonunda zaman 1.</summary>
+        private IEnumerator DashToFairy()
+        {
             Vector2 fairyPos = _tutorial.FairyPosition;
             float distance = Vector2.Distance(fairyPos, Player.PlayerRigidbody.position);
             Assert.Less(distance, Player.Stats.DashDistance + 0.8f, "Kelebek donan oyuncudan dash menzilinde olmalı");
@@ -214,6 +226,15 @@ namespace RockTheGame.Tests.PlayMode
             Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual(_baseFixedDt, Time.fixedDeltaTime, 1e-6f);
             Assert.IsFalse(Player.DashAssistPoint.HasValue, "Dash yardımı bitince kalkmalı");
+        }
+
+        [UnityTest]
+        public IEnumerator EarlyThrow_WhileRising_StillReachesFairy()
+        {
+            yield return ReachFreeze3(jumpAtX: 737f, throwAtX: 739f);
+            yield return WaitForStep(SlingshotTutorialStep.AimFairy);
+            Assert.AreEqual(0f, Time.timeScale, "Kelebek adımında zaman durmalı");
+            yield return DashToFairy();
         }
 
         [UnityTest]

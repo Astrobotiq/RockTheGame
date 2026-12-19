@@ -130,6 +130,8 @@ namespace New_Scripts.Tutorial
                 AnchoredToNode = IsAnchoredTo(Node1Position, threshold) || IsAnchoredTo(Node3Position, threshold),
                 InSlingshot = player.CurrentState is SlingshotState,
                 InSlingshotFlight = player.CurrentState is NormalState { IsSlingshotFlight: true, IsOnGround: false },
+                FairyDistance = toFairy.magnitude,
+                DashRange = player.Stats.DashDistance,
                 AimedAtFairy = aimed,
                 SkipAim = GameplaySettingsSO.Instance.NodeAimMode == NodeAimMode.Auto,
                 IsDashing = player.CurrentState is DashState,

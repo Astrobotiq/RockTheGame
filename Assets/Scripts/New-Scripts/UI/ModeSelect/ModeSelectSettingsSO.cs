@@ -77,9 +77,10 @@ namespace New_Scripts.UI.ModeSelect
         [field: Header("Süreler (sn)")]
         [field: Tooltip("Girişte gezinme ve onayın kilitli kaldığı süre (≤ 0.6).")]
         [field: SerializeField] public float EntranceLock { get; private set; } = 0.5f;
-        [field: Tooltip("Onaydan sonra damganın ekranda kaldığı süre.")]
-        [field: SerializeField] public float StampHold { get; private set; } = 0.35f;
-        [field: SerializeField] public float ExitFade { get; private set; } = 0.18f;
+        [field: Tooltip("Onaydan sonra seçilen levhaların yerinde kaldığı süre.")]
+        [field: SerializeField] public float ConfirmHold { get; private set; } = 0.3f;
+        [field: Tooltip("Parçaların ekrandan çıkış süresi.")]
+        [field: SerializeField] public float ExitTime { get; private set; } = 0.28f;
 
         [field: Header("Kumanda")]
         [field: SerializeField] public Sprite PadBody { get; private set; }

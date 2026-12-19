@@ -58,8 +58,8 @@ MonoBehaviour:
   <EntranceStiffness>k__BackingField: 220
   <EntranceDamping>k__BackingField: 22
   <EntranceLock>k__BackingField: 0.5
-  <StampHold>k__BackingField: 0.35
-  <ExitFade>k__BackingField: 0.18
+  <ConfirmHold>k__BackingField: 0.3
+  <ExitTime>k__BackingField: 0.28
   <PadBody>k__BackingField: {fileID: 21300000, guid: c3d1682baaa9b5040a3cd57867360d42, type: 3}
   <PadBodyBorder>k__BackingField: {fileID: 21300000, guid: 007f8dc7519da9244a21fed05a05dc73, type: 3}
   <PadTrigger>k__BackingField: {fileID: 21300000, guid: 381dce67c538def438c136670086b427, type: 3}

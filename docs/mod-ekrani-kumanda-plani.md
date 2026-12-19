@@ -123,7 +123,7 @@ Oyuncu hiç sallanmadan "hangi stick'le" sorusunu cevaplayamaz. X'e basınca dis
 4. **Gölge çakılır:** cevap değişince levhanın gölgesi 330 hızla teper.
 5. **Giriş ≤ 0,6 sn, kilitli:** başlık ve sorular soldan, disk sağdan, kumanda alttan. Bugünkü `EntranceLock` 0,5 kalır.
 6. **Boşta:** diskin iç halkası nefes alır, sahne döner.
-7. **Çıkış:** iki cevabı birlikte gösteren damga, sonra kısa sönme (bugünkü `StampHold` / `ExitFade`).
+7. **Çıkış:** seçilen iki levha büyüyüp çakılır (`ConfirmHold` 0,3), sonra parçalar girdikleri yönden çıkar ve ekran söner (`ExitTime` 0,28). Üste binen damga kartı denendi, geliştirici beğenmedi, kaldırıldı (2026-12-19).
 8. **Okunabilirlik:** yazılar yalnız girişte ve odak kaymasında hareket eder.
 
 Yaylar ekranın mevcut 320/20 ayarı, giriş 220/22. Hareket hissi geliştiricinin kararı.
@@ -192,7 +192,7 @@ SS6'nın 7. maddesi (satır okunuyor mu) ME6'ya geçer. ON12'deki mod ekranı ba
 3. `swing`'e geçince sahnenin atlaması yardımcı mı, rahatsız edici mi?
 4. Sahne cevap seçerken dikkat dağıtıyor mu?
 5. Hiçbir şeyi değiştirmeyen için A'ya bir kez basmak yetiyor mu, giriş kilidi yavaş mı?
-6. Ana menüden geçiş ve damgayla çıkış akıcı mı?
+6. Ana menüden geçiş ve onaydaki çıkış akıcı mı?
 7. "X try" fark ediliyor mu, ne yapılacağı yazı okumadan anlaşılıyor mu?
 8. Denemedeki sallanma oyundakine yeterince benziyor mu? Asıl oyuna girince yanıltıcı geliyor mu?
 9. Deneme, swing tutorial'ın ilk sallanma anını zayıflatıyor mu?

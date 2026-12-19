@@ -32,12 +32,11 @@ namespace New_Scripts.UI.ModeSelect
         private readonly Question[] _questions = new Question[2];
         private ModeDemoStage _stage;
         private ModeDemoPad _pad;
-        private RectTransform _title, _stageRoot, _padRoot, _beam, _cursor, _cursorRing, _stamp;
+        private RectTransform _title, _stageRoot, _padRoot, _beam, _cursor, _cursorRing;
         private RectTransform _hint, _hintBorder, _hintFace;
-        private CanvasGroup _stampGroup;
-        private TextMeshProUGUI _stampAim, _stampSwing, _hintText;
+        private TextMeshProUGUI _hintText;
         private readonly TextMeshProUGUI[] _description = new TextMeshProUGUI[2];
-        private UiSpring _titleEnter, _stageEnter, _padEnter, _cursorEnter, _cursorY, _pose, _stampScale;
+        private UiSpring _titleEnter, _stageEnter, _padEnter, _cursorEnter, _cursorY, _pose;
         private InputAction _stick, _dpad, _submit, _back, _try, _rightStick, _leftTrigger, _rightTrigger;
         private const float TriggerThreshold = 0.1f; // oyundaki InputHandler ile aynı
         private ModeTrySim _trySim;
@@ -136,17 +135,14 @@ namespace New_Scripts.UI.ModeSelect
             }
         }
 
-        /// <summary>İki seçimi kaydeder; damga ve kısa kapanıştan sonra devam edilir.</summary>
+        /// <summary>İki seçimi kaydeder; seçilen levhalar çakılır, ekran girdiği yönlerden çıkar ve devam edilir.</summary>
         public void Confirm()
         {
             if (IsLocked) return;
             GameplaySettingsSO.Instance.NodeAimMode = Selected;
             GameplaySettingsSO.Instance.SwingStickMode = SelectedSwingStick;
             _confirmAge = 0f;
-            _stampAim.text = _values[0] == 0 ? _settings.NormalName : _settings.AssistedName;
-            _stampSwing.text = _values[1] == 0 ? _settings.EachArmName : _settings.LeftStickName;
-            _stampScale.Value = 2.4f;
-            _stampScale.Target = 1f;
+            for (int i = 0; i < _questions.Length; i++) _questions[i].Press(_values[i], _settings.ShadowKick);
         }
 
         public void Back()
@@ -220,16 +216,22 @@ namespace New_Scripts.UI.ModeSelect
         {
             _age += dt;
             _demoTime += dt;
+            if (_confirmAge >= 0f) _confirmAge += dt;
+            // Onaydan sonra 0 → 1, hızlanarak: parçalar girdikleri yöne geri çıkar.
+            float exit = _confirmAge < 0f
+                ? 0f
+                : Mathf.Clamp01((_confirmAge - _settings.ConfirmHold) / Mathf.Max(0.01f, _settings.ExitTime));
+            exit *= exit;
 
             float title = Enter(_titleEnter, 0f, dt);
-            _title.anchoredPosition = _settings.TitlePosition + Vector2.left * (900f * title);
+            _title.anchoredPosition = _settings.TitlePosition + Vector2.left * (900f * (title + exit));
             _tryBlend.Step(dt);
             float trying = _tryBlend.Value;
             for (int i = 0; i < _questions.Length; i++)
-                _questions[i].Tick(dt, _age >= 0.1f + i * 0.08f, _settings.TryRetreat * trying);
+                _questions[i].Tick(dt, _age >= 0.1f + i * 0.08f, _settings.TryRetreat * trying + 900f * exit);
 
-            _stageRoot.anchoredPosition = _settings.StagePosition + Vector2.right * (1100f * Enter(_stageEnter, 0.05f, dt));
-            _padRoot.anchoredPosition = _settings.PadPosition + Vector2.down * (500f * Enter(_padEnter, 0.16f, dt));
+            _stageRoot.anchoredPosition = _settings.StagePosition + Vector2.right * (1100f * (Enter(_stageEnter, 0.05f, dt) + exit));
+            _padRoot.anchoredPosition = _settings.PadPosition + Vector2.down * (500f * (Enter(_padEnter, 0.16f, dt) + exit));
             float grow = 1f + _settings.TryGrow * trying;
             _stageRoot.localScale = Vector3.one * grow;
             _padRoot.localScale = Vector3.one * (_settings.PadScale * grow);
@@ -249,18 +251,18 @@ namespace New_Scripts.UI.ModeSelect
             _beam.localRotation = Quaternion.Euler(0f, 0f, -(0.03f - _pose.Value * 0.012f) * Mathf.Rad2Deg);
 
             _cursorY.Step(dt);
-            _cursor.anchoredPosition = new Vector2(_settings.CursorX - 200f * Enter(_cursorEnter, 0.3f, dt),
+            _cursor.anchoredPosition = new Vector2(_settings.CursorX - 200f * (Enter(_cursorEnter, 0.3f, dt) + exit),
                 _cursorY.Value + 8f);
             _cursorRing.localRotation = Quaternion.Euler(0f, 0f, -2f * Mathf.Rad2Deg * _age);
 
             if (_confirmAge < 0f) return;
-            _confirmAge += dt;
-            _stampScale.Step(dt);
-            _stamp.localScale = Vector3.one * _stampScale.Value;
-            _stampGroup.alpha = Mathf.Clamp01(_confirmAge / 0.08f);
-            float fade = Mathf.Clamp01((_confirmAge - _settings.StampHold) / Mathf.Max(0.01f, _settings.ExitFade));
-            _group.alpha = 1f - fade;
-            if (fade < 1f) return;
+            for (int i = 0; i < _description.Length; i++)
+                _description[i].rectTransform.anchoredPosition = _settings.DescriptionPosition +
+                    new Vector2(-900f * exit, -38f * i);
+            _hint.anchoredPosition = _settings.HintPosition + Vector2.up * (200f * exit);
+            // Son yarıda duvar da söner.
+            _group.alpha = 1f - Mathf.Clamp01(exit * 2f - 1f);
+            if (exit < 1f) return;
 
             _closed = true;
             _onConfirm?.Invoke();
@@ -358,7 +360,6 @@ namespace New_Scripts.UI.ModeSelect
                     TextAlignmentOptions.BaselineLeft, _settings.DescriptionPosition + Vector2.down * (38f * i));
 
             BuildHint(root);
-            BuildStamp(root);
 
             _titleEnter = EntranceSpring();
             _stageEnter = EntranceSpring();
@@ -366,7 +367,6 @@ namespace New_Scripts.UI.ModeSelect
             _cursorEnter = EntranceSpring();
             _cursorY = Spring();
             _pose = Spring();
-            _stampScale = Spring();
             _tryBlend = Spring();
             ApplySelection();
             _cursorY.Value = _cursorY.Target;
@@ -435,24 +435,6 @@ namespace New_Scripts.UI.ModeSelect
                 new Vector2(600f, 56f));
         }
 
-        private void BuildStamp(RectTransform root)
-        {
-            _stamp = ModeUi.Rect("Stamp", root, new Vector2(0f, -20f), new Vector2(860f, 240f));
-            _stamp.localRotation = Quaternion.Euler(0f, 0f, 7f);
-            _stampGroup = _stamp.gameObject.AddComponent<CanvasGroup>();
-            _stampGroup.alpha = 0f;
-            // Sahne ve kumandanın alt canvas'ları damganın üstüne çıkmasın.
-            var canvas = _stamp.gameObject.AddComponent<Canvas>();
-            canvas.overrideSorting = true;
-            canvas.sortingOrder = 51;
-            ModeUi.Box(_stamp, "Border", _theme.Red, _stamp.sizeDelta);
-            ModeUi.Box(_stamp, "Face", _theme.Paper, _stamp.sizeDelta - Vector2.one * 36f);
-            _stampAim = Text(_stamp, "Aim", _theme.TitleFont, 90f, _theme.Red, TextAlignmentOptions.Baseline,
-                new Vector2(0f, 6f));
-            _stampSwing = Text(_stamp, "Swing", _theme.TitleFont, 66f, _theme.Red, TextAlignmentOptions.Baseline,
-                new Vector2(0f, -74f));
-        }
-
         private UiSpring Spring() => new UiSpring(_settings.SpringStiffness, _settings.SpringDamping);
 
         private UiSpring EntranceSpring() =>
@@ -505,6 +487,8 @@ namespace New_Scripts.UI.ModeSelect
 
             public void Kick(int value, float velocity) => _options[value].Kick(velocity);
 
+            public void Press(int value, float velocity) => _options[value].Press(velocity);
+
             public void Snap()
             {
                 _focus.Value = _focus.Target;
@@ -533,7 +517,7 @@ namespace New_Scripts.UI.ModeSelect
             private readonly Graphic _face;
             private readonly TextMeshProUGUI _text;
             private readonly float _tilt;
-            private readonly UiSpring _selected, _kick;
+            private readonly UiSpring _selected, _kick, _pop;
             private bool _isSelected;
 
             public Option(ModeSelectSettingsSO settings, UiThemeSO theme, RectTransform root, RectTransform shadow,
@@ -548,6 +532,7 @@ namespace New_Scripts.UI.ModeSelect
                 _tilt = tilt;
                 _selected = new UiSpring(settings.SpringStiffness, settings.SpringDamping);
                 _kick = new UiSpring(settings.SpringStiffness, settings.SpringDamping);
+                _pop = new UiSpring(settings.SpringStiffness, settings.SpringDamping);
             }
 
             public void Set(bool selected, bool focused)
@@ -560,15 +545,24 @@ namespace New_Scripts.UI.ModeSelect
 
             public void Kick(float velocity) => _kick.Kick(velocity);
 
+            /// <summary>Onay: levha büyüyüp oturur, gölgesi çakılır.</summary>
+            public void Press(float velocity)
+            {
+                _kick.Kick(velocity);
+                _pop.Kick(3f);
+            }
+
             public void Snap() => _selected.Value = _selected.Target;
 
             public void Tick(float dt, float focus)
             {
                 _selected.Step(dt);
                 _kick.Step(dt);
+                _pop.Step(dt);
                 float q = _selected.Value;
                 _root.localScale = Vector3.one *
-                                   Mathf.LerpUnclamped(_settings.UnselectedScale, _settings.SelectedScale, q);
+                                   Mathf.LerpUnclamped(_settings.UnselectedScale, _settings.SelectedScale, q) *
+                                   (1f + _pop.Value);
                 _root.localRotation = Quaternion.Euler(0f, 0f, _tilt * 0.018f * Mathf.Rad2Deg * q);
                 float offset = _isSelected
                     ? Mathf.LerpUnclamped(_settings.SelectedShadowOffset, _settings.FocusShadowOffset, focus) + _kick.Value

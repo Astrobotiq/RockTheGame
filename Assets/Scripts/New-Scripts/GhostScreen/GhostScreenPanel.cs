@@ -1,0 +1,188 @@
+using System.Collections.Generic;
+using New_Scripts.Player.Visual;
+using UnityEngine;
+
+namespace New_Scripts.GhostScreens
+{
+    /// <summary>
+    /// Hayalet ekranının panosu: zemin, çerçeve ve tel node'lar (docs/systems/ghost-screen.md). Hepsi tek mesh ve
+    /// tek shader; çizim dünya koordinatında yapılır. Açıkken ekranı <see cref="GhostScreenCasters"/>'a yazar.
+    /// </summary>
+    [ExecuteAlways]
+    [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
+    public class GhostScreenPanel : MonoBehaviour
+    {
+        // RoomClip.cginc ve GhostScreenPanel.shader'daki dizi boyu.
+        private const int Max = 8;
+        private const uint RenderingLayer = 1u << 3; // "GhostScreen"
+        private const string ShaderName = "Unlit/GhostScreenPanel";
+
+        private static readonly int RectsId = Shader.PropertyToID("_RoomClipRects");
+        private static readonly int RectCountId = Shader.PropertyToID("_RoomClipRectCount");
+        private static readonly int SoftnessId = Shader.PropertyToID("_RoomClipSoftness");
+        private static readonly int NodesId = Shader.PropertyToID("_GhostNodes");
+        private static readonly int NodeCountId = Shader.PropertyToID("_GhostNodeCount");
+        private static readonly int RampId = Shader.PropertyToID("_RampTex");
+
+        [SerializeField] private Shader shader;
+        [Tooltip("Gerçek node halkasının renk rampası (RampTex_10Rings).")]
+        [SerializeField] private Texture2D ramp;
+
+        private readonly Vector4[] _rects = new Vector4[Max];
+        private readonly Vector4[] _nodeData = new Vector4[Max];
+        private readonly Transform[] _nodes = new Transform[Max];
+        private readonly bool[] _grabbed = new bool[Max];
+        private int _rectCount;
+        private int _nodeCount;
+        private Material _material;
+        private Mesh _mesh;
+
+#if UNITY_EDITOR
+        private void Reset()
+        {
+            shader = Shader.Find(ShaderName);
+            ramp = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Textures/RampTex_10Rings.png");
+        }
+#endif
+
+        private void OnEnable() => GhostScreenCasters.Register(gameObject);
+
+        private void OnDisable() => GhostScreenCasters.Unregister(gameObject);
+
+        private void LateUpdate() => WriteNodes();
+
+        private void OnDestroy()
+        {
+            Release(_material);
+            Release(_mesh);
+        }
+
+        /// <summary>Pano dikdörtgenleri odanın yerelinde; node'lar her karede Transform'dan okunur.</summary>
+        public void Configure(Transform room, IReadOnlyList<Rect> localRects, IReadOnlyList<Transform> nodes)
+        {
+            _rectCount = Clamp(localRects.Count, "dikdörtgen");
+            for (int i = 0; i < Max; i++)
+            {
+                if (i >= _rectCount)
+                {
+                    _rects[i] = Vector4.zero;
+                    continue;
+                }
+
+                Vector2 min = room.TransformPoint(localRects[i].min);
+                Vector2 max = room.TransformPoint(localRects[i].max);
+                _rects[i] = new Vector4(min.x, min.y, max.x, max.y);
+            }
+
+            _nodeCount = Clamp(nodes.Count, "node");
+            for (int i = 0; i < Max; i++)
+            {
+                _nodes[i] = i < _nodeCount ? nodes[i] : null;
+                _grabbed[i] = false;
+            }
+
+            BuildMesh();
+            BuildMaterial();
+            ApplyClip(_material);
+            WriteNodes();
+        }
+
+        public void SetGrabbed(int nodeIndex, bool grabbed)
+        {
+            if (nodeIndex < 0 || nodeIndex >= _nodeCount) return;
+            _grabbed[nodeIndex] = grabbed;
+            WriteNodes();
+        }
+
+        /// <summary>Panonun dünya dikdörtgenlerini RoomClip.cginc kullanan materyale yazar (kenar sert).</summary>
+        public void ApplyClip(Material material)
+        {
+            material.SetVectorArray(RectsId, _rects); // hep sabit boy
+            material.SetFloat(RectCountId, _rectCount);
+            material.SetFloat(SoftnessId, 0f);
+        }
+
+        private int Clamp(int count, string what)
+        {
+            if (count <= Max) return count;
+            Debug.LogWarning($"{name}: hayalet ekranı {count} {what} istiyor, ilk {Max} tanesi kullanılıyor.", this);
+            return Max;
+        }
+
+        private void BuildMesh()
+        {
+            if (_mesh == null) _mesh = new Mesh { name = "GhostScreenPanel", hideFlags = HideFlags.HideAndDontSave };
+
+            var vertices = new Vector3[_rectCount * 4];
+            var triangles = new int[_rectCount * 6];
+            for (int i = 0; i < _rectCount; i++)
+            {
+                Vector4 r = _rects[i];
+                int v = i * 4;
+                vertices[v] = transform.InverseTransformPoint(new Vector3(r.x, r.y));
+                vertices[v + 1] = transform.InverseTransformPoint(new Vector3(r.x, r.w));
+                vertices[v + 2] = transform.InverseTransformPoint(new Vector3(r.z, r.w));
+                vertices[v + 3] = transform.InverseTransformPoint(new Vector3(r.z, r.y));
+
+                int t = i * 6;
+                triangles[t] = v;
+                triangles[t + 1] = v + 1;
+                triangles[t + 2] = v + 2;
+                triangles[t + 3] = v;
+                triangles[t + 4] = v + 2;
+                triangles[t + 5] = v + 3;
+            }
+
+            _mesh.Clear();
+            _mesh.vertices = vertices;
+            _mesh.triangles = triangles;
+            GetComponent<MeshFilter>().sharedMesh = _mesh;
+        }
+
+        private void BuildMaterial()
+        {
+            if (_material == null)
+            {
+                _material = new Material(shader != null ? shader : Shader.Find(ShaderName))
+                {
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                if (ramp != null) _material.SetTexture(RampId, ramp);
+            }
+
+            var target = GetComponent<MeshRenderer>();
+            target.sharedMaterial = _material;
+            target.sortingLayerName = "Background";
+            target.sortingOrder = 100;
+            target.renderingLayerMask |= RenderingLayer;
+        }
+
+        private void WriteNodes()
+        {
+            if (_material == null) return;
+
+            for (int i = 0; i < Max; i++)
+            {
+                if (_nodes[i] == null)
+                {
+                    // Yok edilen node çizilmez (w = 1).
+                    _nodeData[i] = new Vector4(0f, 0f, 0f, 1f);
+                    continue;
+                }
+
+                Vector3 p = _nodes[i].position;
+                _nodeData[i] = new Vector4(p.x, p.y, _grabbed[i] ? 1f : 0f, 0f);
+            }
+
+            _material.SetVectorArray(NodesId, _nodeData);
+            _material.SetFloat(NodeCountId, _nodeCount);
+        }
+
+        private static void Release(Object asset)
+        {
+            if (asset == null) return;
+            if (Application.isPlaying) Destroy(asset);
+            else DestroyImmediate(asset);
+        }
+    }
+}

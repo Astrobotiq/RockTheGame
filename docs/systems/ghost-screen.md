@@ -1,11 +1,11 @@
 # Hayalet ekranı
 
-*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE1: yalnız çizim temeli).*
+*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE2: çizim temeli, pano ve tel node).*
 
 ## Tasarım niyeti
 
 Öğretici odada arka planda duran ekran CRT filtresinden **geçmez**; önünden geçen oyuncu, iris ve pause geçer.
-Pano, tel node, hayalet, kayıt ve tuş sırası henüz yok (HE2–HE7).
+Hayalet, kayıt ve tuş sırası henüz yok (HE3–HE7); panoyu oyunda henüz hiçbir oda kullanmıyor.
 
 ## CRT: ekran filtrenin dışında nasıl kalıyor
 
@@ -36,10 +36,32 @@ Sahnede açık ekran yoksa (`GhostScreenCasters.Any` false) iki geçiş de eklen
 - Temiz dokuya post-processing uygulanmaz.
 - Yarı saydam ekran parçalarının arkasında sahne görünüyorsa renkler eşleşmez, o piksel CRT'li kalır.
 
+## Pano ve tel node (`GhostScreenPanel`)
+
+`Configure(room, localRects, nodes)`: dikdörtgenler odanın yerelinde, node'lar her karede `Transform`'dan okunur.
+En fazla 8 dikdörtgen ve 8 node; fazlası uyarı verir, ilk 8'i kullanılır. Pano taşınırsa ya da dikdörtgenler değişirse
+`Configure` yeniden çağrılır. `SetGrabbed(i, on)` node'u beyazlatır ve küreyi %8 titretir. `ApplyClip(material)`
+panonun dünya dikdörtgenlerini `RoomClip.cginc` kullanan bir materyale yazar (yumuşaklık 0).
+
+- Tek mesh, `Background` 100, rendering layer `GhostScreen`. Açıkken kendini `GhostScreenCasters`'a yazar.
+- `GhostScreenPanel.shader` her şeyi dünya koordinatında çizer ve panonun içinde alfa hep 1'dir: zemin `#04100c`,
+  dışta 0,10 birim mürekkep, içinde 0,11 birim çerçeve `#2f9a5c`. Kenar testi dikdörtgenlerin birleşimine bakar,
+  iç birleşime çizgi gelmez.
+- Her node için gerçek dolu halkanın tel karşılığı: yarıçapı 1…10 birim 10 ince halka, renk `RampTex_10Rings`'ten
+  (`#04586c` → `#1f8ba3`, `#362d70` → `#6a5fc4`), 0,4'ten sonra söner; 24 dönen ışın; 0,98 yarıçaplı tel küre ve
+  dört köşe ayracı. Gerçek node'a dokunulmaz (`Default` 0, panonun önünde); dolu halka (`Background` -2) panonun
+  altında kalır, dışarıda görünmeye devam eder.
+- `shader` ve `ramp` alanları bileşen eklenirken (`Reset`) kendiliğinden dolar.
+- Zemin ya da ufuk çizgisi yoktur.
+- Yalnız `Node-Normal` içindir. Dışarıda `NodeHaloLink` ile birleşen halkalar (merkezleri yaklaşık 20 birimden
+  yakın node'lar) içeride birleşmez, ayrı halka çizilir. Oda 10'un node'ları bundan uzak.
+
 ## Kod yolları
 
 - `Assets/Scripts/New-Scripts/Player/Visual/GhostScreenCasters.cs`
 - `Assets/Scripts/CRTEffect/GhostScreen/` (`GhostScreenFeature`, `GhostScreenPass`, `GhostScreenFrameData`),
   `Assets/Scripts/CRTEffect/CrtRenderPass.cs`
-- `Assets/Shader/GhostScreenMask.shader`, `CRTFilter.shader`
-- Test: `Assets/Tests/EditMode/GhostScreen/GhostScreenCastersTests.cs`
+- `Assets/Scripts/New-Scripts/GhostScreen/GhostScreenPanel.cs` (assembly `RockTheGame.GhostScreen`,
+  namespace `New_Scripts.GhostScreens`)
+- `Assets/Shader/GhostScreenPanel.shader`, `GhostScreenMask.shader`, `CRTFilter.shader`
+- Test: `Assets/Tests/EditMode/GhostScreen/` (`GhostScreenCastersTests`, `GhostScreenPanelTests`)

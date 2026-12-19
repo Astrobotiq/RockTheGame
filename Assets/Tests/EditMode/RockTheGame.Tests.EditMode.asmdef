@@ -6,6 +6,7 @@
         "RockTheGame.Editor",
         "RockTheGame.Multiplayer",
         "RockTheGame.SelfRace",
+        "RockTheGame.GhostScreen",
         "Unity.TextMeshPro",
         "Unity.ugui",
         "UnityEngine.TestRunner",

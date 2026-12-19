@@ -123,7 +123,8 @@ namespace New_Scripts.GhostScreens
         private void ApplyClip()
         {
             if (_ghost == null) return;
-            foreach (var material in _ghost.Materials) _panel.ApplyClip(material);
+            var materials = _ghost.Materials; // foreach arayüz üzerinden her karede ayırma yapar
+            for (int i = 0; i < materials.Count; i++) _panel.ApplyClip(materials[i]);
         }
 
         private void Restart()
@@ -147,6 +148,7 @@ namespace New_Scripts.GhostScreens
         {
             GhostRecording recording = demo != null ? demo.Recording : null;
             if (recording == null || demo.Length <= 0f || !EnsureGhost()) return;
+            ApplyClip(); // her karede: bkz. GhostScreenPanel.LateUpdate
 
             _elapsed += deltaTime;
             float period = GhostDemoClock.Period(demo);

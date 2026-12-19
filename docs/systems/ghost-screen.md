@@ -53,9 +53,9 @@ panonun dünya dikdörtgenlerini `RoomClip.cginc` kullanan bir materyale yazar (
   altında kalır, dışarıda görünmeye devam eder.
 - `shader` ve `ramp` alanları bileşen eklenirken (`Reset`) kendiliğinden dolar.
 - Zemin ya da ufuk çizgisi yoktur.
-- **Bilinen sorun:** dikdörtgenler materyale yalnız `Configure`'da yazılır. Editörde `Assets/` altına bir çekim
-  kaydedince değerler materyalden düşüyor (`_RoomClipRectCount` 2 → 0) ve pano düz mürekkep rengi çiziliyor;
-  yeniden `Configure` edilince düzeliyor. Build'de olup olmadığı denenmedi.
+- **Kırpma değerleri her karede yazılır** (pano `LateUpdate`, hayalet materyalleri `GhostScreen`'de): editörde bir
+  asset içe aktarılınca materyalin `Properties`'te olmayan değerleri silinir (`_RoomClipRectCount` 0'a döner, pano
+  düz mürekkep rengi olur). Aynı tür bir değer eklersen bir kez yazıp bırakma.
 - Yalnız `Node-Normal` içindir. Dışarıda `NodeHaloLink` ile birleşen halkalar (merkezleri yaklaşık 20 birimden
   yakın node'lar) içeride birleşmez, ayrı halka çizilir. Oda 10'un node'ları bundan uzak.
 

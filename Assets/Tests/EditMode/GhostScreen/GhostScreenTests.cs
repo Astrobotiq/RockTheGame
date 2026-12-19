@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using New_Scripts.GhostScreens;
 using New_Scripts.Multiplayer.Ghost;
 using New_Scripts.Player;
@@ -189,6 +190,22 @@ namespace RockTheGame.Tests
             Assert.IsFalse(Grabbed);
             Assert.IsTrue(GhostScreenCasters.Any);
             Assert.IsFalse(_screen.GetComponent<MeshRenderer>().forceRenderingOff);
+        }
+
+        // Editörde bir asset içe aktarılınca materyallerin Properties'te olmayan değerleri silinir (sayı 0'a döner).
+        [Test]
+        public void LostClipValues_ComeBackNextFrame()
+        {
+            Run(0.2f);
+            var panel = _screen.GetComponent<GhostScreenPanel>();
+            var materials = new List<Material>(_screen.Ghost.Materials) { panel.GetComponent<MeshRenderer>().sharedMaterial };
+            foreach (var material in materials) material.SetFloat("_RoomClipRectCount", 0f);
+
+            typeof(GhostScreenPanel).GetMethod("LateUpdate", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(panel, null);
+            Run(Step);
+
+            foreach (var material in materials)
+                Assert.AreEqual(1f, material.GetFloat("_RoomClipRectCount"), material.shader.name);
         }
 
         [Test]

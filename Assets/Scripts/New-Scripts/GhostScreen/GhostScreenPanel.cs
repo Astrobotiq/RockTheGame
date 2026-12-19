@@ -53,7 +53,14 @@ namespace New_Scripts.GhostScreens
 
         private void OnDisable() => GhostScreenCasters.Unregister(gameObject);
 
-        private void LateUpdate() => WriteNodes();
+        // Kırpma da her karede yazılır: editörde bir asset içe aktarılınca materyalin Properties'te olmayan değerleri
+        // silinir, pano baştan sona mürekkep rengine döner.
+        private void LateUpdate()
+        {
+            if (_material == null) return;
+            ApplyClip(_material);
+            WriteNodes();
+        }
 
         private void OnDestroy()
         {

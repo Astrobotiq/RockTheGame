@@ -1,12 +1,18 @@
 # Sapan tutorial'ı (oda 10)
 
-*Plan: [`../sapan-tutorial-plani.md`](../sapan-tutorial-plani.md) (ilk tasarım ve ölçümler; akış 2026-12-17'de sadeleştirildi). Son kod doğrulaması: 2026-12-17 (`SlingshotTutorialFlowTests`, `SlingshotTutorialHintsTests` EditMode 57/57; PlayMode `SlingshotTutorialTests` 4/4, oda 10'un gerçek geometrisiyle). Gamepad denemesi yapılmadı.*
+*Plan: [`../sapan-tutorial-plani.md`](../sapan-tutorial-plani.md) (ilk tasarım ve ölçümler; akış 2026-12-17'de sadeleştirildi). Son kod doğrulaması: 2026-12-17 (`SlingshotTutorialFlowTests`, `SlingshotTutorialHintsTests` EditMode 57/57; PlayMode `SlingshotTutorialTests` 4/4, oda 10'un gerçek geometrisiyle). Gamepad denemesi yapılmadı. 2026-12-19 (HE7): yazılar kapatıldı, odaya hayalet ekranı kondu; PlayMode 378/378.*
 
 ## Tasarım niyeti
 
 Oda 6 kaldırılıyor; slingshot'ı ve "dash ile yenile"yi bu oda öğretir. Üç şey, üç durmayla: **N1'de** ilk sapan (zaman durur, "SLINGSHOT" + LT + RT); **N2'ye** sapan ipucusuz, serbest (tekrar); ikinci sapan bitince hak bitmiştir, zaman durur ve **kelebeğe dash** ("OUT OF SLINGSHOT", "DASH TO THE BUTTERFLY" + LS, sonra dash tuşu). Kelebeği alınca hak yenilenir ve zaman **N3'te bir kez daha durur** ("SLINGSHOT AGAIN"): yeni öğrenen için son sapanı durdurmadan atmak fazla zordu.
 
 İlk sürümde kelebek ve N3 oyuncunun uçuşuna göre hesaplanıp gizli başlıyor, uçarak geliyor, üstten iniyordu; oyuncunun atış noktası biraz değişince ya içine düşüyor ya ıskalıyordu. Kelebek ve N3 artık **elle yerleştirilmiş, baştan sahnede**; tutorial yalnızca zamanı ve ipuçlarını yönetir.
+
+**2026-12-19: yazı yok, ekran var.** Beş ipucu grubunun yazıları (`Tutorial-Text (1)`: `TextMeshPro` ve `MeshRenderer`
+kapalı, kod nesneyi açsa da görünmez) ve yürüme ipucu (`DynamicContent/Tutorial-Animation-TextEffect`, "USE [L] TO WALK",
+ikonuyla birlikte nesne kapalı) kullanıcı isteğiyle devre dışı. İpuçlarının **tuş ikonları açık**; zaman durmaları, kamera,
+dash yardımı ve kelebek aynen çalışır. Sapanın nasıl yapıldığını N1'in arkasındaki hayalet ekranı gösterir
+([`ghost-screen.md`](ghost-screen.md)). Aşağıda tırnak içinde geçen yazılar artık ekranda görünmez.
 
 ## Akış
 
@@ -53,5 +59,5 @@ Ayrıntı plan belgesinde. Özet: N1'den sapan sütuna (x ≈ 732.8) stick'ten b
 ## Açık kararlar
 
 1. Gamepad testi yapılmadı (`SR7`): zaman durmaları, dash yardımı hissi, kelebek ve N3 yerleri, yazıların okunurluğu, çıkışa ulaşma.
-2. "USE [LS] TO WALK" yazısı kaldı. Tek kolla tutunmada ipucu değişmiyor.
+2. Tek kolla tutunmada ipucu değişmiyor. İpucu ikonlarının ekranın yanında kalıp kalmayacağı kullanıcıya soruldu.
 3. Oda 6 silinecek: kavanoz tutorial'ı (`dash-jar-tutorial.md`) ile birlikte belge ve kod ayrıca temizlenmeli.

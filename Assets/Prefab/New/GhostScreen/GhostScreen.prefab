@@ -1,0 +1,145 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7037970774173083348
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5429898539029687393}
+  - component: {fileID: 8068930482771844840}
+  - component: {fileID: 8887608128558136942}
+  - component: {fileID: 2781389384918366285}
+  - component: {fileID: 8937556356929774150}
+  - component: {fileID: 3131723914910908669}
+  m_Layer: 0
+  m_Name: GhostScreen
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5429898539029687393
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7037970774173083348}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &8068930482771844840
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7037970774173083348}
+  m_Mesh: {fileID: 0}
+--- !u!23 &8887608128558136942
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7037970774173083348}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 9
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 1871934183
+  m_SortingLayer: -1
+  m_SortingOrder: 100
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &2781389384918366285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7037970774173083348}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58b87309bf9107c46b3fdc46578b9788, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.GhostScreen::New_Scripts.GhostScreens.GhostScreenPanel
+  shader: {fileID: 4800000, guid: ce67ca2366bda1a4c87e4c48c651dcc1, type: 3}
+  ramp: {fileID: 2800000, guid: 8aa76de2470f56e42adb2ed34adee114, type: 3}
+--- !u!114 &8937556356929774150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7037970774173083348}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1e1c81b808e31348a188a60e43a4842, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.GhostScreen::New_Scripts.GhostScreens.GhostScreenPrompts
+  jumpIcon: {fileID: 2100444199, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
+  dashIcon: {fileID: -231377201, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
+  leftStickIcon: {fileID: 1064912536, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
+  rightStickIcon: {fileID: 1063239035, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
+  leftTriggerIcon: {fileID: 39779109, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
+  rightTriggerIcon: {fileID: -1834339717, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
+  arrowColor: {r: 0.38431373, g: 1, b: 0.6039216, a: 1}
+  litAimColor: {r: 1, g: 0.8745098, b: 0.22745098, a: 1}
+--- !u!114 &3131723914910908669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7037970774173083348}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a628fa74d3eb82048bf777aa70b0b084, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.GhostScreen::New_Scripts.GhostScreens.GhostScreen
+  demo: {fileID: 0}
+  rects: []
+  nodes: []
+  promptOrigin: {x: 0, y: 0}

@@ -1,11 +1,41 @@
 # Hayalet ekranı
 
-*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE6: kayıt aracı ve denetim; EditMode testleri, geçici prefab üzerinde Prefab Mode'da kaydırıcı; Play Mode'da RoomNew-1'de geçici ekranla kayıt, düğme, çıkış sonrası oynatma, sanal gamepad ile. Elde gamepad ile ve gerçek ekran odasıyla denenmedi).*
+*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE7: oda 10 ekranı ve ilk
+gerçek kayıt; Play Mode'da `NewScene`, sanal gamepad; oda denetimi oda 10 için uyarısız, EditMode 1896/1896, PlayMode
+378/378). Elde gamepad ile ve gözle onaylanmadı (HE8).*
 
 ## Tasarım niyeti
 
 Öğretici odada arka planda duran ekran CRT filtresinden **geçmez**; önünden geçen oyuncu, iris ve pause geçer.
-Gerçek bir kayıt ve ekranı kullanan bir oda henüz yok (HE7).
+Şu an tek ekran oda 10'da, ilk sapan için (bkz. "Odadaki ekranlar").
+
+## Odadaki ekranlar
+
+Prefab `Assets/Prefab/New/GhostScreen/GhostScreen.prefab` (shader, rampa ve tuş ikonları dolu; `demo`, `rects`, `nodes`,
+`promptOrigin` oda örneğinde verilir).
+
+**Oda 10, sapan** (`RoomNew-10-New Variant.prefab`, `DynamicContent/GhostScreen-Slingshot`, demo
+`Tutorial/SO/GhostDemo-Slingshot.asset`):
+
+| Alan | Değer (oda yereli; oda kökü (699, 54)) |
+|---|---|
+| Sol pano | x −16 … 5,2; y −6 … 5,45 (dünyada 683 … 704,2 × 48 … 59,45) |
+| Sağ pano | x 5,2 … 26; y −6 … 13,25 (dünyada 704,2 … 725 × 48 … 67,25) |
+| `nodes` | N1 `Circle (1)` |
+| `promptOrigin` | (6,8; 12,1) |
+| Kırpma | `trimStart` 5,3, `trimEnd` 0,62 (2,08 sn kalır) |
+| `slowWindow` | 0,95 … 1,13 (iki tutunma arası; 0,25 hızda 0,72 sn sürer) |
+| Tekrar süresi | 4,82 sn |
+
+- **Kayıt script ile yapıldı** (sanal gamepad, gerçek girdi yolu): başlangıç checkpoint'inde bekle, sağa koş, x ≈ 687,3'te
+  zıpla, menzile girince sağ stick + RT, 0,16 sn sonra sol stick + LT, sapandan sonra sol stick sağda. Kayıt sırasında
+  yalnız çalışan örnekte `SlingshotTutorial` kapatıldı ve nişan modu `Classic` yapıldı.
+- İki tutunma arası kısadır çünkü beklenirse oyuncu node'un altından sağa geçmeden sarkaç onu sola döndürür ve sapan
+  sütuna gitmez; okunurluğu `slowWindow` sağlar.
+- Hayalet x ≈ 723'te, pano kenarına varmadan kesilir; sütuna inişi ekranda görünmez.
+- **Tutorial zamanı durdurunca ekran da durur** (ölçekli zaman; 1,5 sn'de süre değişimi 0). Donduğu an rastgeledir:
+  hayalet başlangıçta duruyor ya da arada bir pozda kalmış olabilir.
+- Çekimler: [`../ui-research/hayalet-ekran/he7/`](../ui-research/hayalet-ekran/he7/).
 
 ## CRT: ekran filtrenin dışında nasıl kalıyor
 

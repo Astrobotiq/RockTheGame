@@ -86,6 +86,8 @@ Belgede "Klasik" = Normal, "Otomatik" = Assisted. Otomatik, klasiğin **yerine g
 
 #### 4b. Mod seçim ekranı (single player ve multiplayer öncesi)
 
+> **2026-12-19:** "iki levha" düzeninin yerini "Kumanda" düzeni aldı: [`mod-ekrani-kumanda-plani.md`](mod-ekrani-kumanda-plani.md). Aşağısı tarihçe.
+
 - Ana menünün üstüne açılan ara ekran: iki büyük seçenek yan yana, **normal** ve **assisted**; altında seçili olana göre değişen tek cümle ("Aim with the stick." / "Nearby nodes are picked for you, just pull the trigger."; metin ON8'de ux-writing ile netleşir).
 - **Her levhada oyundan kaydedilmiş kısa klip (geliştirici kararı, 2026-12-12; mockup'taki çizim yalnızca yer tutucu):** normal levhada oyuncu sağ stickle nişan alıp (bugünkü nişangâh) tutunuyor; assisted levhada menzile giriyor, "Damga" kilitleniyor, tetikle tutunuyor. 3–4 sn, kesintisiz döngü, CRT açık, oyundaki kamera boyu (ortho ≥ 12), node ve oyuncu kadrajda.
   - Kayıt: projede kurulu Unity Recorder (`com.unity.recorder` 5.1.8), Movie kaydı, ayrı bir kayıt kamerası/kadrajı. Kayıt Play Mode ister: önce geliştiriciye sorulur. Girdiyi kim verir (geliştirici gamepad ile oynar ya da sanal gamepad betiği) kayıt task'ında kararlaştırılır.

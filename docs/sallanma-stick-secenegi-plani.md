@@ -61,6 +61,8 @@ Ayar altyapısı hazır: `GameplaySettingsSO` (`PlayerPrefs`, `Changed`). Option
 
 ### 5. Seçim ekranı
 
+> **2026-12-19:** buradaki satır düzeninin yerini "Kumanda" düzeni aldı: [`mod-ekrani-kumanda-plani.md`](mod-ekrani-kumanda-plani.md). Aşağısı tarihçe.
+
 ```
    [ normal ]        [ assisted ]
    swing stick   ‹ each arm ›

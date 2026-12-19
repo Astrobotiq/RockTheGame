@@ -1,6 +1,6 @@
 # Mod ekranı: "Kumanda" düzeni
 
-*2026-12-19, plan. Yön seçildi: **A · Kumanda**. **Onaylandı** (2026-12-19), kod yazılmadı; task'lar `TASKS.md`'de ME1–ME9. Mockup: [`ui-research/mod-secim-v2/index.html`](ui-research/mod-secim-v2/index.html) (https://claude.ai/artifact/2fWk2uSSPgeGpsd7Sr3df3). Bu plan, [`otomatik-nisan-plani.md`](otomatik-nisan-plani.md) §4b'deki "iki levha" (M1) kararının ve [`sallanma-stick-secenegi-plani.md`](sallanma-stick-secenegi-plani.md) §5'teki satırın yerine geçer. Ayarların kendisi ve oynanış değişmez.*
+*2026-12-19, plan. Yön seçildi: **A · Kumanda**. **Onaylandı** (2026-12-19), uygulandı (`feature/sallanma-stick`; ME1–ME9, geliştirici 2026-12-19'da denedi ve onayladı); task'lar `TASKS.md`'de ME1–ME9. Mockup: [`ui-research/mod-secim-v2/index.html`](ui-research/mod-secim-v2/index.html) (https://claude.ai/artifact/2fWk2uSSPgeGpsd7Sr3df3). Bu plan, [`otomatik-nisan-plani.md`](otomatik-nisan-plani.md) §4b'deki "iki levha" (M1) kararının ve [`sallanma-stick-secenegi-plani.md`](sallanma-stick-secenegi-plani.md) §5'teki satırın yerine geçer. Ayarların kendisi ve oynanış değişmez.*
 
 ## Amaç
 
@@ -185,7 +185,7 @@ Hepsi `UI/ModeSelect/` altında.
 
 ### Silinecekler
 
-İki klip (`Assets/UI/ModeSelect/clip-*.mp4`), `Editor/ModeClipRecorder.cs`, klip alanları ve `VideoPlayer` kodu yalnız eski levhalar içindi. Yeni ekran geliştiricinin gözünden geçtikten **sonra**, ayrı bir commit'te silinir. `com.unity.recorder` paketi kalır.
+İki klip (`Assets/UI/ModeSelect/clip-*.mp4`), `Editor/ModeClipRecorder.cs`, klip alanları ve `VideoPlayer` kodu yalnız eski levhalar içindi. Yeni ekran onaylandıktan sonra silindi (ME5, 2026-12-19). `com.unity.recorder` paketi kalır.
 
 ## Testler
 

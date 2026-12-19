@@ -60,15 +60,16 @@ namespace New_Scripts.UI.ModeSelect
             ModeUi.Sprite(root, "Border", settings.PadBodyBorder, theme.Ink, size, center);
             ModeUi.Sprite(root, "Body", settings.PadBody, theme.Paper, size, center);
 
-            var dpad = new Vector2(-90f, -57f);
+            var dpad = new Vector2(-80f, -57f);
             ModeUi.Box(root, "DpadV", theme.ConcreteMid, new Vector2(22f, 74f), dpad);
             ModeUi.Box(root, "DpadH", theme.ConcreteMid, new Vector2(74f, 22f), dpad);
             var buttons = new Vector2(215f, 35f);
             foreach (var offset in new[] { Vector2.up, Vector2.right, Vector2.down, Vector2.left })
                 ModeUi.Disc(root, "Button", 14f, theme.ConcreteMid, buttons + offset * 34f);
 
-            _left = BuildStick(root, "LeftStick", new Vector2(-215f, 35f), new Vector2(-215f, -82f));
-            _right = BuildStick(root, "RightStick", new Vector2(90f, -55f), new Vector2(90f, -172f));
+            // Solda iki etiket yan yana gelince D-pad'e binmesin diye çift biraz sola durur.
+            _left = BuildStick(root, "LeftStick", new Vector2(-215f, 35f), new Vector2(-215f, -82f), -12f);
+            _right = BuildStick(root, "RightStick", new Vector2(90f, -55f), new Vector2(90f, -172f), 0f);
         }
 
         private Trigger BuildTrigger(RectTransform root, string label, float x)
@@ -84,7 +85,8 @@ namespace New_Scripts.UI.ModeSelect
             return new Trigger(rect, face, _theme);
         }
 
-        private Stick BuildStick(RectTransform root, string name, Vector2 position, Vector2 tagPosition)
+        private Stick BuildStick(RectTransform root, string name, Vector2 position, Vector2 tagPosition,
+            float pairShift)
         {
             var rect = ModeUi.Rect(name, root, position, Vector2.one * 170f);
             ModeUi.Disc(rect, "Well", 68f, _theme.Ink);
@@ -101,7 +103,7 @@ namespace New_Scripts.UI.ModeSelect
             ModeUi.Disc(knob, "Shine", 16f, new Color(1f, 1f, 1f, 0.28f));
 
             var tags = new[] { BuildTag(root, name + "TagA"), BuildTag(root, name + "TagB") };
-            return new Stick(_settings, _theme, knob, cap, arc, tags, tagPosition);
+            return new Stick(_settings, _theme, knob, cap, arc, tags, tagPosition, pairShift);
         }
 
         private Tag BuildTag(RectTransform root, string name)
@@ -154,10 +156,12 @@ namespace New_Scripts.UI.ModeSelect
             private readonly Graphic _cap, _arc;
             private readonly Tag[] _tags;
             private readonly Vector2 _tagPosition;
+            private readonly float _pairShift;
 
             public Stick(ModeSelectSettingsSO settings, UiThemeSO theme, RectTransform knob, Graphic cap, Graphic arc,
-                Tag[] tags, Vector2 tagPosition)
+                Tag[] tags, Vector2 tagPosition, float pairShift)
             {
+                _pairShift = pairShift;
                 _settings = settings;
                 _theme = theme;
                 _knob = knob;
@@ -189,9 +193,10 @@ namespace New_Scripts.UI.ModeSelect
                 bool swing = (tags & ModeStickTags.Swing) != 0;
                 bool aim = (tags & ModeStickTags.Aim) != 0;
                 Vector2 shift = swing && aim ? new Vector2(58f, 0f) : Vector2.zero;
+                Vector2 center = _tagPosition + (swing && aim ? new Vector2(_pairShift, 0f) : Vector2.zero);
                 _tags[1].Hide();
-                if (swing) _tags[0].Show(_settings.SwingTag, _settings.SwingColor, _theme.Paper, _tagPosition - shift);
-                if (aim) _tags[swing ? 1 : 0].Show(_settings.AimTag, _theme.Red, _theme.Ink, _tagPosition + shift);
+                if (swing) _tags[0].Show(_settings.SwingTag, _settings.SwingColor, _theme.Paper, center - shift);
+                if (aim) _tags[swing ? 1 : 0].Show(_settings.AimTag, _theme.Red, _theme.Ink, center + shift);
                 if (!swing && !aim) _tags[0].Show(_settings.FreeTag, _theme.ConcreteMid, _theme.Ink, _tagPosition);
             }
         }

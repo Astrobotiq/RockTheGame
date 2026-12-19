@@ -2,7 +2,8 @@
 
 *Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE7: oda 10 ekranı ve ilk
 gerçek kayıt; Play Mode'da `NewScene`, sanal gamepad; oda denetimi oda 10 için uyarısız, EditMode 1896/1896, PlayMode
-378/378). Elde gamepad ile ve gözle onaylanmadı (HE8).*
+378/378; ekran artık tutorial zaman durdururken de oynuyor: Play Mode ölçümü ve çekimi, EditMode 1896/1896,
+`SlingshotTutorialTests` 4/4). Elde gamepad ile ve gözle onaylanmadı (HE8).*
 
 ## Tasarım niyeti
 
@@ -33,8 +34,7 @@ Prefab `Assets/Prefab/New/GhostScreen/GhostScreen.prefab` (shader, rampa ve tuş
 - İki tutunma arası kısadır çünkü beklenirse oyuncu node'un altından sağa geçmeden sarkaç onu sola döndürür ve sapan
   sütuna gitmez; okunurluğu `slowWindow` sağlar.
 - Hayalet x ≈ 723'te, pano kenarına varmadan kesilir; sütuna inişi ekranda görünmez.
-- **Tutorial zamanı durdurunca ekran da durur** (ölçekli zaman; 1,5 sn'de süre değişimi 0). Donduğu an rastgeledir:
-  hayalet başlangıçta duruyor ya da arada bir pozda kalmış olabilir.
+- **Tutorial zamanı durdurunca ekran oynamaya devam eder** (kullanıcı kararı, 2026-12-19); pause'da durur.
 - Çekimler: [`../ui-research/hayalet-ekran/he7/`](../ui-research/hayalet-ekran/he7/).
 
 ## CRT: ekran filtrenin dışında nasıl kalıyor
@@ -137,7 +137,11 @@ oda yerelinde, `nodes`, `promptOrigin`):
   ekranla birlikte yok edilir. Oyuncu ya da kayıt yoksa yalnız pano çizilir.
 - Ekran kapanınca (nesne ya da bileşen) hayalet ve iz gizlenir, pano `SetShown(false)` ile çizimden ve
   `GhostScreenCasters`'tan çıkar; açılınca baştan başlar. Oda uyusun diye HE7'de ekran `DynamicContent` altına konmalı.
-- Ölçekli zaman: pause ve tutorial zaman durdurması ekranı da durdurur.
+- **Saat ölçeksizdir** (`Time.unscaledDeltaTime`, `maximumDeltaTime` ile sınırlı); `PauseManager.BlocksGameplay` iken 0.
+  Tutorial zamanı durdurur ya da yavaşlatırken ve hit-stop'ta ekran normal hızda akar. Hayaletin `GhostView`'ı kapalı
+  tutulur ve `GhostScreen.TickGhost` aynı saatle sürer (kendi `LateUpdate`'i ölçekli); animatörü `UnscaledTime`,
+  pause'da `speed` 0. Panonun ışın ve küre hareketi `_GhostTime` ile (shader `_Time`'ı ölçekli olduğu için).
+  Kayıt aracı ise ölçekli zamanla kaydeder.
 - Beyaz parlama: `IsDashing` ya da hız ≥ 60 b/sn. Node tutuldu: bir kanca ucu node'a 0,6 birimden yakın.
 - Kayıt bitince canlı hayalet gizlenir, iz söner, bekleme sonunda baştan başlar.
 - `DefaultExecutionOrder(200)`: iz, `GhostView` kolları `LateUpdate`'te çizdikten sonra kopyalanır.
@@ -165,7 +169,7 @@ Ekranda hangi tuşlara basıldığı: ikonlar sönük durur, hayalet o tuşa bas
   yanık 1. Sprite'lar `FullGamepadInputs_Tileset`'in dolu kareleri (`Reset` ile dolar; HE7 prefab'ında dolu olmalı).
   `>` tel yeşili alfa 0,45; yön oku sönükken aynı, yanınca sarı `#ffdf3a`. Ölçüler mockup'tan (45 px = 1 birim).
 - **Yay** (`UiSpring`, his ayarı, gamepad ile bakılmadı): sertlik 320, sönüm 20, yanarken itiş 12 (yaklaşık %30
-  büyüyüp oturur; Play Mode ölçümü: tepe %34, ~0,06 sn'de, ~0,34 sn'de oturur). Ölçekli zaman: pause'da durur.
+  büyüyüp oturur; Play Mode ölçümü: tepe %34, ~0,06 sn'de, ~0,34 sn'de oturur). Ekranın saatiyle: pause'da durur.
 - `Background` 900, rendering layer `GhostScreen`, yerleşik `Sprites/Default` (ışıksız, panonun üstünde hedef alfa 1).
   **İkonlarla okların materyali ayrı olmalı:** ortak materyalde toplu çizim dokuları karıştırıyor, ikonlar beyaz kare
   ya da görünmez çıkıyor. Testle yalnız ayrılık sabitlenir, görüntü çekimle bakılır.

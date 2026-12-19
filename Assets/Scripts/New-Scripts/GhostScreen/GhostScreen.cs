@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using New_Scripts.LevelChange;
 using New_Scripts.Multiplayer.Ghost;
+using New_Scripts.Pause;
 using New_Scripts.Player;
 using New_Scripts.Player.Visual;
 using New_Scripts.SelfRace;
@@ -14,8 +15,8 @@ namespace New_Scripts.GhostScreens
     /// <summary>
     /// Öğretici odadaki hayalet ekranı (docs/systems/ghost-screen.md): panoyu kurar, <see cref="GhostDemoSO"/>'daki kaydı
     /// tel kafes hayaletle döngüde oynatır ve geride sönen pozlar bırakır. Odanın altında durur; kayıt ve dikdörtgenler
-    /// oda yerelindedir. Hayalet ve iz sahne kökündedir, ekran kapanınca gizlenir, açılınca baştan başlar. Ölçekli zaman:
-    /// pause'da durur.
+    /// oda yerelindedir. Hayalet ve iz sahne kökündedir, ekran kapanınca gizlenir, açılınca baştan başlar. Ölçeksiz zamanla
+    /// akar (tutorial zamanı durdururken de oynar), pause'da durur.
     /// </summary>
     [ExecuteAlways]
     // Hayalet ve kolları LateUpdate'te çizilir; iz ondan sonra kopyalar.
@@ -41,6 +42,7 @@ namespace New_Scripts.GhostScreens
         private Transform _room;
         private PlayerController _player;
         private GhostView _ghost;
+        private Animator _ghostAnimator;
         private GhostScreenTrail _trail;
         private bool[] _grabbed = Array.Empty<bool>();
         private bool _flash;
@@ -48,6 +50,7 @@ namespace New_Scripts.GhostScreens
         private float _elapsed;
         private float _time;
         private float _nextPose;
+        private float _delta;
 
         public GhostDemoSO Demo => demo;
         public Rect[] Rects => rects;
@@ -106,12 +109,17 @@ namespace New_Scripts.GhostScreens
 
         private void Update()
         {
-            if (Application.isPlaying) Advance(Time.deltaTime);
+            if (!Application.isPlaying) return;
+            // Ekran oyuncuya bir şey gösteriyor: tutorial zamanı durdurunca da akar, yalnız pause'da durur.
+            _delta = PauseManager.BlocksGameplay ? 0f : Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime);
+            _panel.Advance(_delta);
+            Advance(_delta);
         }
 
         private void LateUpdate()
         {
             if (!Application.isPlaying) return;
+            TickGhost(_delta);
             SampleTrail();
 #if UNITY_EDITOR
             RecordPlayer();
@@ -122,13 +130,19 @@ namespace New_Scripts.GhostScreens
         public void Tick(float deltaTime)
         {
             if (!isActiveAndEnabled) return;
+            _panel.Advance(deltaTime);
             Advance(deltaTime);
-            if (_ghost != null)
-            {
-                _ghost.TickEyes(deltaTime);
-                _ghost.TickEffects(deltaTime);
-            }
+            TickGhost(deltaTime);
             SampleTrail();
+        }
+
+        // Animator da aynı saatle: ölçeksiz akar, pause'da durur.
+        private void TickGhost(float deltaTime)
+        {
+            if (_ghost == null) return;
+            _ghostAnimator.speed = deltaTime > 0f ? 1f : 0f;
+            _ghost.TickEyes(deltaTime);
+            _ghost.TickEffects(deltaTime);
         }
 
         private void ApplyLayout()
@@ -242,6 +256,9 @@ namespace New_Scripts.GhostScreens
                 eyes, GhostEyeSourceFactory.ArmsFrom(_player), null, GhostRole.Screen,
                 GhostObjectName, _player.Stats.GravityFlipVisualDuration);
             _ghost.gameObject.hideFlags = TemporaryFlags;
+            _ghost.enabled = false; // kendi LateUpdate'i ölçekli zamanla ilerler; TickGhost sürer
+            _ghostAnimator = _ghost.GetComponentInChildren<Animator>(true);
+            _ghostAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
             SceneManager.MoveGameObjectToScene(_ghost.gameObject, gameObject.scene);
             ApplyClip();
             _flash = false;

@@ -41,6 +41,7 @@ Shader "Unlit/GhostScreenPanel"
             sampler2D _RampTex;
             float4 _GhostNodes[8];   // xy: dünya konumu, z: tutuldu, w: yok
             float _GhostNodeCount;
+            float _GhostTime; // ölçeksiz, pause'da durur (GhostScreenPanel.Advance)
 
             struct v2f
             {
@@ -114,7 +115,7 @@ Shader "Unlit/GhostScreenPanel"
                 if (r >= 1.33 && r <= 10.0)
                 {
                     float step = TAU / 24.0;
-                    float a = atan2(p.y, p.x) + _Time.y * 0.05; // mockup'taki yön: saat yönünde
+                    float a = atan2(p.y, p.x) + _GhostTime * 0.05; // mockup'taki yön: saat yönünde
                     float off = a - round(a / step) * step;
                     col = lerp(col, WIRE, 0.1 * Stroke(sin(off) * r, 0.022, px));
                 }
@@ -127,12 +128,12 @@ Shader "Unlit/GhostScreenPanel"
                 if (max(abs(p.x), abs(p.y)) > BRACKET + 0.1) return col;
 
                 fixed3 wire = grabbed > 0.5 ? fixed3(1, 1, 1) : WIRE;
-                float radius = BALL_RADIUS * (grabbed > 0.5 ? 1.0 + 0.08 * sin(_Time.y * 22.0) : 1.0);
+                float radius = BALL_RADIUS * (grabbed > 0.5 ? 1.0 + 0.08 * sin(_GhostTime * 22.0) : 1.0);
                 float r = length(p);
                 col = lerp(col, GROUND, saturate((radius - r) / px + 0.5));
 
                 float thin = 0.0;
-                float rot = _Time.y * 0.9;
+                float rot = _GhostTime * 0.9;
                 for (int i = 0; i < 5; i++) // boylamlar
                 {
                     float a = max(abs(cos(rot + i * TAU / 10.0)) * radius, 0.02);

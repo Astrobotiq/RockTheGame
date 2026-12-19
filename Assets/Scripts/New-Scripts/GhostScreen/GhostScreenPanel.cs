@@ -23,6 +23,7 @@ namespace New_Scripts.GhostScreens
         private static readonly int NodesId = Shader.PropertyToID("_GhostNodes");
         private static readonly int NodeCountId = Shader.PropertyToID("_GhostNodeCount");
         private static readonly int RampId = Shader.PropertyToID("_RampTex");
+        private static readonly int ClockId = Shader.PropertyToID("_GhostTime");
 
         [SerializeField] private Shader shader;
         [Tooltip("Gerçek node halkasının renk rampası (RampTex_10Rings).")]
@@ -37,6 +38,7 @@ namespace New_Scripts.GhostScreens
         private Material _material;
         private Mesh _mesh;
         private bool _hidden;
+        private float _clock;
 
 #if UNITY_EDITOR
         private void Reset()
@@ -97,6 +99,12 @@ namespace New_Scripts.GhostScreens
             ApplyClip(_material);
             WriteNodes();
         }
+
+        /// <summary>
+        /// Panonun hareketlerinin (ışınlar, küre) saati. Shader'ın <c>_Time</c>'ı ölçeklidir; ekran zaman
+        /// durdurulunca da aktığı için süreyi <see cref="GhostScreen"/> verir.
+        /// </summary>
+        public void Advance(float deltaTime) => _clock += deltaTime;
 
         /// <summary>Panoyu nesneyi kapatmadan gizler (<see cref="GhostScreen"/> kapatılınca): çizilmez, ekran sayılmaz.</summary>
         public void SetShown(bool shown)
@@ -196,6 +204,7 @@ namespace New_Scripts.GhostScreens
 
             _material.SetVectorArray(NodesId, _nodeData);
             _material.SetFloat(NodeCountId, _nodeCount);
+            _material.SetFloat(ClockId, _clock);
         }
 
         private static void Release(Object asset)

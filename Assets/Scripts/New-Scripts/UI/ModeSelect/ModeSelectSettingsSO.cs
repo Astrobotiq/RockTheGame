@@ -33,8 +33,10 @@ namespace New_Scripts.UI.ModeSelect
         [field: Header("Deneme (X try)")]
         [field: Tooltip("Sarkacın pompası, yerçekimi ve hız sınırı oyunun değerleridir.")]
         [field: SerializeField] public PlayerStatsSO Stats { get; private set; }
-        [field: SerializeField] public string TryDescription { get; private set; } =
-            "LT / RT swaps arms. swing with the stick that lights up.";
+        [field: SerializeField] public string TryNormalDescription { get; private set; } =
+            "aim and pull the other trigger to grab. swing with the blue stick.";
+        [field: SerializeField] public string TryAssistedDescription { get; private set; } =
+            "the other trigger grabs the marked node. swing with the blue stick.";
         [field: SerializeField] public string TryHint { get; private set; } = "A play · B options";
         [field: Tooltip("Denemede disk ve kumandanın büyüme oranı.")]
         [field: SerializeField] public float TryGrow { get; private set; } = 0.06f;

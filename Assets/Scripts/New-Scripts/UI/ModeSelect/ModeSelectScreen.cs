@@ -102,7 +102,9 @@ namespace New_Scripts.UI.ModeSelect
             _trySim.Reset();
             _tryBlend.Target = 1f;
             SetHint(_settings.TryHint);
-            Describe(_settings.TryDescription);
+            Describe(Selected == NodeAimMode.Classic
+                ? _settings.TryNormalDescription
+                : _settings.TryAssistedDescription);
         }
 
         private void LeaveTry()
@@ -240,7 +242,7 @@ namespace New_Scripts.UI.ModeSelect
             _stage.TryBlend = trying;
 
             ModeDemoFrame frame = _trying
-                ? _trySim.Advance(dt, Time.fixedDeltaTime, SelectedSwingStick, _stick.ReadValue<Vector2>(),
+                ? _trySim.Advance(dt, Time.fixedDeltaTime, Selected, SelectedSwingStick, _stick.ReadValue<Vector2>(),
                     _rightStick.ReadValue<Vector2>(), _leftTrigger.ReadValue<float>() > TriggerThreshold,
                     _rightTrigger.ReadValue<float>() > TriggerThreshold)
                 : ModeDemoSim.Evaluate(_demoTime, Selected, SelectedSwingStick);

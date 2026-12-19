@@ -27,11 +27,15 @@ namespace New_Scripts.UI.ModeSelect
         private const float DashLength = 14f;
         private const float DashStep = 28f;
         private const int DashCount = 24;
+        /// <summary>Boşa atışta kolun en uzun hali.</summary>
+        private const float MissReach = 200f;
+        /// <summary>Üst node'un deneme dışında beklediği yer (diskin dışı).</summary>
+        private static readonly Vector2 TopHidden = new Vector2(0f, 620f);
 
         private ModeSelectSettingsSO _settings;
         private UiThemeSO _theme;
         private RectTransform _breath;
-        private readonly RectTransform[] _nodes = new RectTransform[2];
+        private readonly RectTransform[] _nodes = new RectTransform[3];
         private RectTransform _crosshair, _autoRing, _tag, _body;
         private TextMeshProUGUI _tagText;
         private readonly Image[] _dashes = new Image[DashCount];
@@ -44,7 +48,7 @@ namespace New_Scripts.UI.ModeSelect
         public SwingStickMode Swing { get; private set; }
         public ModeDemoFrame Frame { get; private set; }
 
-        /// <summary>0 = döngülü sahne (iki node), 1 = deneme (sol node çıkmış, sağdaki ortada).</summary>
+        /// <summary>0 = döngülü sahne (iki node), 1 = deneme (üç node, üstteki yukarıdan iner).</summary>
         public float TryBlend { get; set; }
 
         public static ModeDemoStage Create(Transform parent, ModeSelectSettingsSO settings, UiThemeSO theme)
@@ -68,12 +72,15 @@ namespace New_Scripts.UI.ModeSelect
             _breath.localScale = Vector3.one * (1f + Mathf.Sin(time * 1.6f) * 6f / 354f);
 
             float blend = TryBlend;
-            Vector2 rightNode = Vector2.LerpUnclamped(ModeDemoSim.RightNode, ModeDemoSim.CenterNode, blend);
-            _nodes[0].anchoredPosition = ModeDemoSim.LeftNode + Vector2.left * (700f * blend);
-            _nodes[1].anchoredPosition = rightNode;
+            _nodes[0].anchoredPosition = Vector2.LerpUnclamped(ModeDemoSim.LeftNode, ModeTrySim.Nodes[0], blend);
+            _nodes[1].anchoredPosition = Vector2.LerpUnclamped(ModeDemoSim.RightNode, ModeTrySim.Nodes[1], blend);
+            _nodes[2].anchoredPosition = Vector2.LerpUnclamped(TopHidden, ModeTrySim.Nodes[2], blend);
 
-            // Denemede karakter kayan node'la birlikte gelir.
-            Vector2 shift = frame.Node == ModeDemoSim.CenterNode ? rightNode - ModeDemoSim.CenterNode : Vector2.zero;
+            // Denemede karakter tuttuğu node'la birlikte kayar. Döngülü sahnenin node'ları hiçbiriyle eşleşmez.
+            Vector2 shift = Vector2.zero;
+            for (int i = 0; i < _nodes.Length; i++)
+                if (frame.Node == ModeTrySim.Nodes[i])
+                    shift = _nodes[i].anchoredPosition - ModeTrySim.Nodes[i];
             Vector2 position = frame.Position + shift;
             ShowAim(frame, position, time);
 
@@ -91,9 +98,16 @@ namespace New_Scripts.UI.ModeSelect
                 {
                     // Boştaki kol yana sarkar, gidişin gerisinde kalır; atacak kol hedefe uzanır.
                     float angle = -((i == 0 ? Mathf.PI - 0.9f : 0.9f) - frame.Drift * 0.35f);
-                    if (frame.Caster == arm)
-                        angle = Mathf.Atan2(frame.Node.y - position.y, frame.Node.x - position.x);
-                    end = shoulder + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * FreeArmLength;
+                    float length = FreeArmLength;
+                    if (frame.Caster == arm && frame.HasTarget)
+                        angle = Mathf.Atan2(frame.Target.y - position.y, frame.Target.x - position.x);
+                    if (frame.Caster == arm && frame.Miss > 0f)
+                    {
+                        angle = Mathf.Atan2(frame.MissDirection.y, frame.MissDirection.x);
+                        length = Mathf.Lerp(FreeArmLength, MissReach, Mathf.Sin(frame.Miss * Mathf.PI));
+                    }
+
+                    end = shoulder + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * length;
                 }
 
                 _arms[i].Show(shoulder, end, holding ? _settings.GloveClosed : _settings.GloveOpen);
@@ -114,24 +128,25 @@ namespace New_Scripts.UI.ModeSelect
 
         private void ShowAim(in ModeDemoFrame frame, Vector2 position, float time)
         {
-            bool flying = frame.Holding == ActiveArm.None;
-            bool auto = flying && Aim == NodeAimMode.Auto;
-            bool classic = flying && Aim == NodeAimMode.Classic;
+            bool auto = frame.HasTarget && Aim == NodeAimMode.Auto;
+            bool classic = frame.HasTarget && Aim == NodeAimMode.Classic;
             SetActive(_crosshair, classic);
             SetActive(_autoRing, auto);
             SetActive(_tag, auto);
-            _crosshair.anchoredPosition = frame.Node;
-            _autoRing.anchoredPosition = frame.Node;
+            _crosshair.anchoredPosition = frame.Target;
+            _autoRing.anchoredPosition = frame.Target;
             _autoRing.localRotation = Quaternion.Euler(0f, 0f, -1.2f * Mathf.Rad2Deg * time);
 
             if (auto)
             {
                 bool right = frame.Caster == ActiveArm.Right;
-                _tag.anchoredPosition = frame.Node + new Vector2(right ? 120f : -120f, 84f);
+                // Etiket node'un dış yanında durur; ortadaki node'da atacak kolun yanında.
+                bool outer = frame.Target.x != 0f ? frame.Target.x > 0f : right;
+                _tag.anchoredPosition = frame.Target + new Vector2(outer ? 120f : -120f, 84f);
                 _tagText.text = right ? "RT" : "LT";
             }
 
-            Vector2 line = frame.Node - position;
+            Vector2 line = frame.Target - position;
             float length = line.magnitude;
             Vector2 direction = length > 0.01f ? line / length : Vector2.up;
             var rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
@@ -174,6 +189,7 @@ namespace New_Scripts.UI.ModeSelect
             BuildBits(content);
             _nodes[0] = BuildNode(content, "NodeLeft");
             _nodes[1] = BuildNode(content, "NodeRight");
+            _nodes[2] = BuildNode(content, "NodeTop");
             BuildAimMarks(content);
             _arms[0] = BuildArm(content, "ArmLeft", true);
             _arms[1] = BuildArm(content, "ArmRight", false);

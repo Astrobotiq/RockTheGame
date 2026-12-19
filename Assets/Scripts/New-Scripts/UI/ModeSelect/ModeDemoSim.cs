@@ -31,10 +31,16 @@ namespace New_Scripts.UI.ModeSelect
         public float Drift;
         /// <summary>Tutan kol; <see cref="ActiveArm.None"/> uçuş.</summary>
         public ActiveArm Holding;
-        /// <summary>Uçuşta sıradaki node'a atacak kol.</summary>
+        /// <summary>Sıradaki node'a atacak (boştaki) kol.</summary>
         public ActiveArm Caster;
         /// <summary>Tutulan ya da uçuşta hedeflenen node.</summary>
         public Vector2 Node;
+        /// <summary>Nişan işaretinin durduğu node; yalnız <see cref="HasTarget"/> iken.</summary>
+        public bool HasTarget;
+        public Vector2 Target;
+        /// <summary>Boşa atış: 0 yok, yoksa 0–1 ilerleme; kol <see cref="MissDirection"/>'a uzanıp döner.</summary>
+        public float Miss;
+        public Vector2 MissDirection;
         public Vector2 LeftStick, RightStick;
         public ModeStickRole LeftRole, RightRole;
         public bool LeftTrigger, RightTrigger;
@@ -48,8 +54,6 @@ namespace New_Scripts.UI.ModeSelect
     {
         public static readonly Vector2 LeftNode = new Vector2(-215f, 140f);
         public static readonly Vector2 RightNode = new Vector2(215f, 140f);
-        /// <summary>Denemede kalan node'un yeri.</summary>
-        public static readonly Vector2 CenterNode = new Vector2(0f, 140f);
 
         public const float Rope = 235f;
         public const float Amplitude = 0.8f;
@@ -103,6 +107,8 @@ namespace New_Scripts.UI.ModeSelect
             frame.Position = Vector2.Lerp(from, to, k) + Vector2.up * (4f * FlightRise * k * (1f - k));
             frame.Drift = side;
             frame.Node = next;
+            frame.HasTarget = true;
+            frame.Target = next;
             frame.Caster = arm == ActiveArm.Left ? ActiveArm.Right : ActiveArm.Left;
 
             // Assisted: stick nişan almaz, yalnızca havada hareket için itilir (gri kalır).

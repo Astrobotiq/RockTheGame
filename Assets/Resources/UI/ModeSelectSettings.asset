@@ -29,8 +29,10 @@ MonoBehaviour:
     arm holds on.
   <Hint>k__BackingField: "A play \xB7 X try \xB7 B back"
   <Stats>k__BackingField: {fileID: 11400000, guid: 22273e4ea4801a34c95f250701c43d99, type: 2}
-  <TryDescription>k__BackingField: LT / RT swaps arms. swing with the stick that
-    lights up.
+  <TryNormalDescription>k__BackingField: aim and pull the other trigger to grab.
+    swing with the blue stick.
+  <TryAssistedDescription>k__BackingField: the other trigger grabs the marked node.
+    swing with the blue stick.
   <TryHint>k__BackingField: "A play \xB7 B options"
   <TryGrow>k__BackingField: 0.06
   <TryRetreat>k__BackingField: 40

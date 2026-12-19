@@ -6,6 +6,21 @@
 
 ## Active
 
+### Hayalet ekranı: öğretici odalarda tel kafes gösterim (docs/hayalet-ekran-plani.md; mockup docs/ui-research/hayalet-ekran/; sıra HE1 → HE4, sonra HE5 ve HE6, HE7, HE8)
+
+- [ ] **HE1: Ekranı CRT dışında basan geçişler** #code - temiz doku + sahneyle karşılaştırma maskesi, `CRTFilter`'da birleştirme; öndeki her şey CRT'li kalır; ekran yokken görüntü piksel piksel aynı; en riskli parça, çekimler tutmazsa dur
+- [ ] **HE2: Pano ve tel node** #code - L biçimli pano, gerçek node'un halkaları ekranın içinde aynı yarıçapta tele döner; zemin/ufuk çizgisi yok
+- [ ] **HE3: Tel kafes hayalet** #code - `GhostRole.Screen` + `GhostWire` shader'ı; siluet net, iç teller ince; kayıt ve MP hayaleti değişmez
+- [ ] **HE4: Kayıt verisi ve oynatma** #code - `GhostDemoSO`, döngü ve yavaşlama, iz pozları, `PlayerFrameReader` (`SelfRaceRoom`'dan çıkarılır)
+- [ ] **HE5: Ekrandaki tuş sırası** #code - tuşlar kayıttan çıkar, sırası gelince yanar; assisted modda nişan stick'leri yok
+- [ ] **HE6: Hayalet ekranı kayıt aracı ve denetimi** #code - Play'de "Son hareketi kaydet" (son 8 sn), kırpma, zaman kaydırıcı; node kayıttan sonra oynatıldıysa uyarı
+- [ ] **HE7: Sapan ekranını odaya koy** #level - oda seçimi kullanıcıda (aday oda 10, orada zaten sapan tutorial'ı var); sapanı kullanıcı kaydeder; tam PlayMode paketi
+- [ ] **HE8: Hayalet ekranı gözle ve gamepad testi** #test - hareket yazısız anlaşılıyor mu, siluet okunuyor mu, öndeki oyuncu CRT'li mi, ölüm/oda geçişi/pause doğru örtüyor mu, dikkat dağıtıyor mu
+- [ ] **HE9: Ekran, tutorial zamanı durdurunca da oynasın** #code - yalnız pause'da durur; oyuncunun bulunduğu kısmın ekranı oynar, öbürünün panosu boş kalır; birinci ekranı da düzeltir; HE7 yerleşimi görüldükten sonra
+- [ ] **HE10: Dash, hak bitmesi ve kelebek** #code - dash tuşu ve iki satırlı tuş sırası, biten sapan hakkı kollarda sönük, kelebeğin arkasına disk + ayraç (görünüşü kullanıcı seçer)
+- [ ] **HE11: İkinci ekranı oda 10'a koy ve kaydet** #level - N2 sapanı → kelebeğe dash → N3 sapanı, hareket script ile kaydedilir; bu kısmın eski tuş ikonları kapanır; tam PlayMode paketi
+- [ ] **HE12: İkinci ekran gözle ve gamepad testi** #test - "hakkım bitti, kelebek yeniliyor" yazısız anlaşılıyor mu, iki satırlı tuşlar doğru okunuyor mu, sütunda hangi ekrana bakılacağı belli mi
+
 ### Ulaşım yolları: seviye tasarımı için ölçülmüş zıplama/dash izleri (docs/ulasim-yollari-plani.md; gerçek koddan otomatik ölçüm, formül değil)
 
 - [ ] **RP6: Ulaşım yolları belgesi ve yeniden ölçme menüsü** #code - `docs/systems/reach-paths.md` + asset'ten üretilmiş ölçü tablosu, README/movement-core/wall-movement linkleri; `Rock/Ulaşım yollarını yeniden ölç` menüsü (`TestRunnerApi`)

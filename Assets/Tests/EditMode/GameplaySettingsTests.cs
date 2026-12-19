@@ -10,6 +10,8 @@ namespace RockTheGame.Tests
         private int _saved;
         private bool _hadSwingKey;
         private int _savedSwing;
+        private bool _hadConfirmedKey;
+        private int _savedConfirmed;
         private GameplaySettingsSO _settings;
 
         // Geliştiricinin kayıtlı seçimi testten etkilenmesin.
@@ -22,6 +24,9 @@ namespace RockTheGame.Tests
             _hadSwingKey = PlayerPrefs.HasKey(GameplaySettingsSO.SwingStickModeKey);
             _savedSwing = PlayerPrefs.GetInt(GameplaySettingsSO.SwingStickModeKey);
             PlayerPrefs.DeleteKey(GameplaySettingsSO.SwingStickModeKey);
+            _hadConfirmedKey = PlayerPrefs.HasKey(GameplaySettingsSO.ModeConfirmedKey);
+            _savedConfirmed = PlayerPrefs.GetInt(GameplaySettingsSO.ModeConfirmedKey);
+            PlayerPrefs.DeleteKey(GameplaySettingsSO.ModeConfirmedKey);
             _settings = ScriptableObject.CreateInstance<GameplaySettingsSO>();
         }
 
@@ -33,6 +38,8 @@ namespace RockTheGame.Tests
             else PlayerPrefs.DeleteKey(GameplaySettingsSO.NodeAimModeKey);
             if (_hadSwingKey) PlayerPrefs.SetInt(GameplaySettingsSO.SwingStickModeKey, _savedSwing);
             else PlayerPrefs.DeleteKey(GameplaySettingsSO.SwingStickModeKey);
+            if (_hadConfirmedKey) PlayerPrefs.SetInt(GameplaySettingsSO.ModeConfirmedKey, _savedConfirmed);
+            else PlayerPrefs.DeleteKey(GameplaySettingsSO.ModeConfirmedKey);
             PlayerPrefs.Save();
         }
 
@@ -107,6 +114,22 @@ namespace RockTheGame.Tests
             _settings.SwingStickMode = SwingStickMode.LeftStick;
             _settings.SwingStickMode = SwingStickMode.LeftStick;
             Assert.AreEqual(1, count);
+        }
+
+        [Test]
+        public void HasChosenMode_FalseUntilMarked()
+        {
+            Assert.IsFalse(_settings.HasChosenMode);
+            _settings.MarkModeChosen();
+            Assert.IsTrue(_settings.HasChosenMode);
+        }
+
+        [Test]
+        public void HasChosenMode_AnyOldSettingKeyCounts(
+            [Values(GameplaySettingsSO.NodeAimModeKey, GameplaySettingsSO.SwingStickModeKey)] string key)
+        {
+            PlayerPrefs.SetInt(key, 0);
+            Assert.IsTrue(_settings.HasChosenMode);
         }
 
         [Test]

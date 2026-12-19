@@ -143,6 +143,7 @@ namespace New_Scripts.UI.ModeSelect
             if (IsLocked) return;
             GameplaySettingsSO.Instance.NodeAimMode = Selected;
             GameplaySettingsSO.Instance.SwingStickMode = SelectedSwingStick;
+            GameplaySettingsSO.Instance.MarkModeChosen();
             _confirmAge = 0f;
             for (int i = 0; i < _questions.Length; i++) _questions[i].Press(_values[i], _settings.ShadowKick);
         }
@@ -314,8 +315,11 @@ namespace New_Scripts.UI.ModeSelect
         {
             _settings = ModeSelectSettingsSO.Load();
             _theme = UiThemeSO.Load();
-            _values[0] = (int)GameplaySettingsSO.Instance.NodeAimMode;
-            _values[1] = (int)GameplaySettingsSO.Instance.SwingStickMode;
+            // Hiç seçmemiş oyuncuya öneri seçili gelir; ayarın varsayılanı değişmez, B hiçbir şey kaydetmez.
+            var saved = GameplaySettingsSO.Instance;
+            bool chosen = saved.HasChosenMode;
+            _values[0] = (int)(chosen ? saved.NodeAimMode : NodeAimMode.Auto);
+            _values[1] = (int)(chosen ? saved.SwingStickMode : SwingStickMode.LeftStick);
 
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -420,10 +424,27 @@ namespace New_Scripts.UI.ModeSelect
                 var text = Text(option, "Label", _theme.TitleFont, 46f, _theme.Ink, TextAlignmentOptions.Baseline,
                     new Vector2(0f, -15f));
                 text.text = options[i];
+                // İkinci cevaplar (assisted, left stick) yeni oyuncuya öneri.
+                if (i == 1) BuildNewPlayerTag(option);
                 built[i] = new Option(_settings, _theme, option, shadow.rectTransform, face, text, i == 1 ? -1f : 1f);
             }
 
             return new Question(_settings, rect, name, built);
+        }
+
+        /// <summary>Levhanın köşesindeki "new here?". Kâğıt ve ink: sarı "seçili" demek.</summary>
+        private void BuildNewPlayerTag(RectTransform option)
+        {
+            var tag = ModeUi.Rect("NewPlayerTag", option, _settings.TagOffset, Vector2.zero);
+            tag.localRotation = Quaternion.Euler(0f, 0f, _settings.TagTilt);
+            var label = ModeUi.Label(tag, "Label", _theme.MonoBoldFont, 22f, _theme.Ink, TextAlignmentOptions.Center,
+                new Vector2(200f, 34f));
+            label.text = _settings.NewPlayerTag;
+            var size = new Vector2(Mathf.Round(label.GetPreferredValues(label.text).x) + 20f, 34f);
+            ModeUi.Box(tag, "Shadow", _theme.Ink, size + Vector2.one * 6f, new Vector2(4f, -4f));
+            ModeUi.Box(tag, "Border", _theme.Ink, size + Vector2.one * 6f);
+            ModeUi.Box(tag, "Face", _theme.Paper, size);
+            label.transform.SetAsLastSibling();
         }
 
         private void BuildHint(RectTransform root)

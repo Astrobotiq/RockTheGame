@@ -36,8 +36,7 @@ namespace RockTheGame.Tests.PlayMode
         private bool _shortHopEnabled;
 
         // Kurallar normal modda sınanır; geliştiricinin kayıtlı nişan modu test sonunda geri yazılır.
-        private NodeAimMode _aimMode;
-        private SwingStickMode _swingStickMode;
+        private SavedModePrefs _modePrefs;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -62,9 +61,8 @@ namespace RockTheGame.Tests.PlayMode
             Player.Stats.ShortHopEnabled = false;
             // Sallanma vitesi (SV): testler varsayılan vites 4'te koşar; vites testleri kendi kurar, TearDown geri alır.
             SwingGear.Reset();
-            _aimMode = GameplaySettingsSO.Instance.NodeAimMode;
+            _modePrefs = SavedModePrefs.Capture();
             GameplaySettingsSO.Instance.NodeAimMode = NodeAimMode.Classic;
-            _swingStickMode = GameplaySettingsSO.Instance.SwingStickMode;
             GameplaySettingsSO.Instance.SwingStickMode = SwingStickMode.EachArm;
 
             yield return WaitForHitStopEnd();
@@ -75,8 +73,7 @@ namespace RockTheGame.Tests.PlayMode
         public IEnumerator TearDown()
         {
             Player.Stats.ShortHopEnabled = _shortHopEnabled;
-            GameplaySettingsSO.Instance.NodeAimMode = _aimMode;
-            GameplaySettingsSO.Instance.SwingStickMode = _swingStickMode;
+            _modePrefs.Restore();
             SwingGear.Reset();
             Input.Clear();
             foreach (var go in _spawned)

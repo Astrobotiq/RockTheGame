@@ -30,6 +30,8 @@ namespace New_Scripts.Player
     {
         public const string NodeAimModeKey = "Gameplay_NodeAimMode";
         public const string SwingStickModeKey = "Gameplay_SwingStickMode";
+        /// <summary>Mod ekranı en az bir kez onaylandı (docs/mod-ekrani-kumanda-plani.md, ME9).</summary>
+        public const string ModeConfirmedKey = "Gameplay_ModeConfirmed";
         private const string ResourcePath = "Settings/GameplaySettings";
 
         private static GameplaySettingsSO _instance;
@@ -96,6 +98,19 @@ namespace New_Scripts.Player
                 PlayerPrefs.Save();
                 Changed?.Invoke();
             }
+        }
+
+        /// <summary>
+        /// Oyuncu mod ekranından bir kez seçim yaptı mı. Ayar anahtarlarına bakmak yetmez: değeri değiştirmeden
+        /// onaylamak onları yazmaz. Eskiden kayıtlı bir ayarı olan da seçmiş sayılır.
+        /// </summary>
+        public bool HasChosenMode => PlayerPrefs.HasKey(ModeConfirmedKey) || PlayerPrefs.HasKey(NodeAimModeKey) ||
+                                     PlayerPrefs.HasKey(SwingStickModeKey);
+
+        public void MarkModeChosen()
+        {
+            PlayerPrefs.SetInt(ModeConfirmedKey, 1);
+            PlayerPrefs.Save();
         }
 
         public void Load()

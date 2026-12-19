@@ -10,8 +10,7 @@ namespace RockTheGame.Tests.PlayMode
     /// <summary>Mod seçim ekranı (docs/otomatik-nisan-plani.md §4b): kilit, onay, geri dönüş.</summary>
     public class ModeSelectScreenTests
     {
-        private NodeAimMode _saved;
-        private SwingStickMode _savedSwing;
+        private SavedModePrefs _saved;
         private ModeSelectScreen _screen;
         private int _confirmed;
         private int _backed;
@@ -19,10 +18,11 @@ namespace RockTheGame.Tests.PlayMode
         [SetUp]
         public void SetUp()
         {
-            _saved = GameplaySettingsSO.Instance.NodeAimMode;
+            _saved = SavedModePrefs.Capture();
             GameplaySettingsSO.Instance.NodeAimMode = NodeAimMode.Classic;
-            _savedSwing = GameplaySettingsSO.Instance.SwingStickMode;
             GameplaySettingsSO.Instance.SwingStickMode = SwingStickMode.EachArm;
+            // Daha önce seçmiş oyuncu: ekran kayıtlı değerlerle açılır.
+            GameplaySettingsSO.Instance.MarkModeChosen();
             _confirmed = _backed = 0;
             _screen = ModeSelectScreen.Open(() => _confirmed++, () => _backed++);
         }
@@ -31,8 +31,70 @@ namespace RockTheGame.Tests.PlayMode
         public void TearDown()
         {
             if (_screen != null) Object.Destroy(_screen.gameObject);
-            GameplaySettingsSO.Instance.NodeAimMode = _saved;
-            GameplaySettingsSO.Instance.SwingStickMode = _savedSwing;
+            _saved.Restore();
+        }
+
+        private void Reopen()
+        {
+            Object.DestroyImmediate(_screen.gameObject);
+            _screen = ModeSelectScreen.Open(() => _confirmed++, () => _backed++);
+        }
+
+        private void ReopenAsNewPlayer()
+        {
+            SavedModePrefs.Clear();
+            Reopen();
+        }
+
+        [UnityTest]
+        public IEnumerator NewPlayer_OpensWithSuggestions_AimFocused()
+        {
+            ReopenAsNewPlayer();
+            yield return null;
+
+            Assert.AreEqual(NodeAimMode.Auto, _screen.Selected);
+            Assert.AreEqual(SwingStickMode.LeftStick, _screen.SelectedSwingStick);
+            Assert.IsFalse(_screen.IsRowFocused);
+            Assert.AreEqual(NodeAimMode.Classic, GameplaySettingsSO.Instance.NodeAimMode, "Öneri ayarı değiştirmez");
+        }
+
+        [UnityTest]
+        public IEnumerator NewPlayer_ChoosingDefaults_IsRemembered()
+        {
+            ReopenAsNewPlayer();
+            yield return new WaitForSecondsRealtime(0.7f);
+            _screen.Select(NodeAimMode.Classic);
+            _screen.FocusRow(true);
+            _screen.SelectSwingStick(SwingStickMode.EachArm);
+            _screen.Confirm();
+            yield return new WaitForSecondsRealtime(1f);
+            Reopen();
+
+            Assert.AreEqual(NodeAimMode.Classic, _screen.Selected);
+            Assert.AreEqual(SwingStickMode.EachArm, _screen.SelectedSwingStick);
+        }
+
+        [UnityTest]
+        public IEnumerator NewPlayer_Back_IsStillNew()
+        {
+            ReopenAsNewPlayer();
+            yield return new WaitForSecondsRealtime(0.7f);
+            _screen.Back();
+            yield return null;
+
+            Assert.IsFalse(GameplaySettingsSO.Instance.HasChosenMode);
+        }
+
+        [UnityTest]
+        public IEnumerator OldSingleKey_OpensSavedValues()
+        {
+            SavedModePrefs.Clear();
+            PlayerPrefs.SetInt(GameplaySettingsSO.SwingStickModeKey, (int)SwingStickMode.EachArm);
+            Reopen();
+            yield return null;
+
+            Assert.AreEqual(NodeAimMode.Classic, _screen.Selected);
+            Assert.AreEqual(SwingStickMode.EachArm, _screen.SelectedSwingStick);
         }
 
         [UnityTest]

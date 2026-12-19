@@ -28,6 +28,9 @@ MonoBehaviour:
   <LeftStickDescription>k__BackingField: the left stick always swings, whichever
     arm holds on.
   <Hint>k__BackingField: "A play \xB7 X try \xB7 B back"
+  <NewPlayerTag>k__BackingField: new here?
+  <TagOffset>k__BackingField: {x: 78, y: 54}
+  <TagTilt>k__BackingField: -6
   <Stats>k__BackingField: {fileID: 11400000, guid: 22273e4ea4801a34c95f250701c43d99, type: 2}
   <TryNormalDescription>k__BackingField: aim and pull the other trigger to grab.
     swing with the blue stick.

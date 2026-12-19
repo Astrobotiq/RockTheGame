@@ -30,6 +30,12 @@ namespace New_Scripts.UI.ModeSelect
             "the left stick always swings, whichever arm holds on.";
         [field: SerializeField] public string Hint { get; private set; } = "A play · X try · B back";
 
+        [field: Header("Yeni oyuncuya öneri")]
+        [field: SerializeField] public string NewPlayerTag { get; private set; } = "new here?";
+        [field: Tooltip("Levhanın merkezine göre etiketin yeri.")]
+        [field: SerializeField] public Vector2 TagOffset { get; private set; } = new Vector2(78f, 54f);
+        [field: SerializeField] public float TagTilt { get; private set; } = -6f;
+
         [field: Header("Deneme (X try)")]
         [field: Tooltip("Sarkacın pompası, yerçekimi ve hız sınırı oyunun değerleridir.")]
         [field: SerializeField] public PlayerStatsSO Stats { get; private set; }

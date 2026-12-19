@@ -101,14 +101,17 @@ Shader "Sprites/Custom/GhostWire"
                 UNITY_SKINNED_VERTEX_COMPUTE(input);
                 UNITY_SETUP_INSTANCE_ID(input);
                 SetUpSpriteInstanceProperties();
-                input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
+                // Kol bir LineRenderer: unity_SpriteProps ve unity_SpriteColor yalnız SpriteRenderer'da dolu, çizgide
+                // önceki çizimden kalıyor ya da sıfır (kol yok oluyor).
+                bool isLine = (int)_Mode == MODE_ARM;
+                if (!isLine) input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
 
                 Varyings o;
                 float3 world = TransformObjectToWorld(input.positionOS);
                 o.positionCS = TransformWorldToHClip(world);
                 o.world = world.xy;
                 o.uv = input.uv;
-                o.alpha = input.color.a * unity_SpriteColor.a;
+                o.alpha = input.color.a * (isLine ? 1.0 : unity_SpriteColor.a);
                 return o;
             }
 

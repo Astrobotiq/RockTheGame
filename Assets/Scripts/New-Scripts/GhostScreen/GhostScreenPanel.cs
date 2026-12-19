@@ -36,6 +36,7 @@ namespace New_Scripts.GhostScreens
         private int _nodeCount;
         private Material _material;
         private Mesh _mesh;
+        private bool _hidden;
 
 #if UNITY_EDITOR
         private void Reset()
@@ -45,7 +46,10 @@ namespace New_Scripts.GhostScreens
         }
 #endif
 
-        private void OnEnable() => GhostScreenCasters.Register(gameObject);
+        private void OnEnable()
+        {
+            if (!_hidden) GhostScreenCasters.Register(gameObject);
+        }
 
         private void OnDisable() => GhostScreenCasters.Unregister(gameObject);
 
@@ -85,6 +89,15 @@ namespace New_Scripts.GhostScreens
             BuildMaterial();
             ApplyClip(_material);
             WriteNodes();
+        }
+
+        /// <summary>Panoyu nesneyi kapatmadan gizler (<see cref="GhostScreen"/> kapatılınca): çizilmez, ekran sayılmaz.</summary>
+        public void SetShown(bool shown)
+        {
+            _hidden = !shown;
+            GetComponent<MeshRenderer>().forceRenderingOff = _hidden;
+            if (shown && isActiveAndEnabled) GhostScreenCasters.Register(gameObject);
+            else GhostScreenCasters.Unregister(gameObject);
         }
 
         public void SetGrabbed(int nodeIndex, bool grabbed)

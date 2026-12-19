@@ -193,6 +193,13 @@ namespace New_Scripts.Multiplayer.Ghost
             UpdateRenderers();
         }
 
+        /// <summary>Sonraki pozu ilk poz sayar: kollar oturur, dash animasyonu sayaç farkından tetiklenmez (ekran döngüsü).</summary>
+        public void ResetHistory()
+        {
+            _hasPose = false;
+            _lastDashCount = null;
+        }
+
         public void Apply(GhostPose pose)
         {
             bool teleported = !_hasPose || Vector2.Distance(_pose.Position, pose.Position) > TrailClearDistance;

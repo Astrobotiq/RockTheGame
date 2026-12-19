@@ -1,11 +1,11 @@
 # Hayalet ekranı
 
-*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE3: tel kafes hayalet; Edit Mode testi ve çekimi, Play Mode'da bakılmadı).*
+*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE4: kayıt verisi ve oynatma; Edit Mode testi ve çekimi; Play Mode'da geçici ekran ve sentetik kayıtla denendi, gerçek kayıt ve odayla bakılmadı).*
 
 ## Tasarım niyeti
 
 Öğretici odada arka planda duran ekran CRT filtresinden **geçmez**; önünden geçen oyuncu, iris ve pause geçer.
-Kayıt, oynatma ve tuş sırası henüz yok (HE4–HE7); panoyu ve ekran hayaletini oyunda henüz hiçbir oda kullanmıyor.
+Tuş sırası ve kayıt aracı henüz yok (HE5, HE6); gerçek bir kayıt ve ekranı kullanan bir oda da yok (HE7).
 
 ## CRT: ekran filtrenin dışında nasıl kalıyor
 
@@ -68,6 +68,8 @@ eklentileri değiştirir. Hayalet ikinci bir oyuncu sanılmasın: dolu renk yok,
   - Gövde: 2 ekran pikseli tam parlak siluet, `#04100c` dolgu, alfa 0,55 ince teller (enlem 0,17 birimde bir;
     boylam 0,55 yarıçaplı silindirin 22,5°'de biri, hayaletin dünya x'ine göre döner).
   - Kol: iki kenar ve 0,33 birimde bir enine tel. Bunun için kol çizgileri `LineTextureMode.Tile` (uv.x = dünya boyu).
+  - Kol bir `LineRenderer`: kol modunda `unity_SpriteProps` ve `unity_SpriteColor` kullanılmaz (çizgide dolu değil;
+    konum ya da alfa sıfırlanıp kol kayboluyordu). Testle yakalanmaz, çekimle bakılır.
   - El: yalnız siluet. Göz beyazı düz `#62ff9a`, göz bebeği ve kırpma `#04100c`.
   - Taç: 2 ekran piksellik `#ffc83d` çerçeve, içi `#04100c` (dolu değil); hak bitince çerçeve `#6f8f80`.
 - Alfa vertex renginden; harmanlamada hedef alfa ayrı (`One OneMinusSrcAlpha`), panonun üstünde 1 kalır, yarı
@@ -81,14 +83,48 @@ eklentileri değiştirir. Hayalet ikinci bir oyuncu sanılmasın: dolu renk yok,
 - Edit Mode'da `GhostEyeSourceFactory.From` gözlerin varsayılan konumunu sıfır verir (`Awake` çalışmaz), gözler
   ayakta durur. Edit Mode önizlemesi (HE6) `GhostEyeSource`'un `Default...` alanlarını `null` yapmalı.
 
+## Kayıt verisi ve oynatma
+
+**`GhostDemoSO`** (`Rock The Game/Ghost Screen/Ghost Demo`): `GhostRecordingCodec` baytları, `trimStart`/`trimEnd`,
+`slowWindow` + `slowScale` (0,25), `poseInterval` 0,10, `poseFade` 0,60, `waitSeconds` 1,60, `cues`.
+`Recording` çözülür ve önbellekte tutulur; veri yoksa ya da bozuksa `null`, `Length` 0 (ekran yalnız panoyu çizer).
+
+- **Zaman tabanları:** `slowWindow`, `GhostDemoClock.SampleTime` ve izin yaşı **kırpılmış** kayıt zamanında;
+  `cues` **kırpılmamış** kayıt zamanında (kırpma sonradan değişince bozulmasın; tüketen `trimStart` çıkarır).
+- `GhostDemoClock.Period` = `Length` + yavaşlamanın eklediği süre + `poseFade` + `waitSeconds`.
+- `GhostCueExtractor.Extract`: yerden yukarı hızla (> 1 b/sn, dash değilken) ayrılma `Jump`; kancanın boştan doluya
+  geçmesi `GrabRight`/`GrabLeft`; dash sayacının değişmesi `Dash`. Ölüm karesiyle komşu kareler sayılmaz.
+
+**`GhostScreen`** (`GhostScreenPanel` ile aynı nesnede, odanın altında; alanlar `demo`, `rects` oda yerelinde, `nodes`):
+
+- `Room` üstte aranır; yoksa dikdörtgenler ebeveynin, o da yoksa nesnenin yerelindedir.
+- Hayalet (`[Screen Ghost]`) ve iz (`[Screen Ghost Trail]`) sahne kökünde durur; ilk oynatma karesinde oyuncudan kurulur,
+  ekranla birlikte yok edilir. Oyuncu ya da kayıt yoksa yalnız pano çizilir.
+- Ekran kapanınca (nesne ya da bileşen) hayalet ve iz gizlenir, pano `SetShown(false)` ile çizimden ve
+  `GhostScreenCasters`'tan çıkar; açılınca baştan başlar. Oda uyusun diye HE7'de ekran `DynamicContent` altına konmalı.
+- Ölçekli zaman: pause ve tutorial zaman durdurması ekranı da durdurur.
+- Beyaz parlama: `IsDashing` ya da hız ≥ 60 b/sn. Node tutuldu: bir kanca ucu node'a 0,6 birimden yakın.
+- Kayıt bitince canlı hayalet gizlenir, iz söner, bekleme sonunda baştan başlar.
+- `DefaultExecutionOrder(200)`: iz, `GhostView` kolları `LateUpdate`'te çizdikten sonra kopyalanır.
+- Edit Mode'da kendiliğinden oynamaz; `Tick(dt)` bir kare ilerletir (test ve çekim).
+
+**`GhostScreenTrail`:** `poseInterval`'da bir, hayaletin açık renderer'ları aynı materyallerle kopyalanır. Havuz
+`ceil(poseFade / poseInterval) + 1` poz, baştan kurulur. Her poz bir `SortingGroup` (`Background` 101–199, yeni üstte),
+alfa `0.75 * (1 - yaş / poseFade)`. `_Flash`, `_Blend` ve `_WireOrigin` poz anındaki değerle
+`MaterialPropertyBlock`'tan. `LineRenderer.widthCurve` okuması poz başına küçük bir yönetilen ayırma yapar.
+
+**`PlayerFrameReader`** (`SelfRace/`): oyuncunun pozunu dünya koordinatında `RecordedFrame` yapar ve dash sayacını tutar.
+`SelfRaceRoom` bunu kullanır, HE6 kayıt aracı da kullanacak.
+
 ## Kod yolları
 
 - `Assets/Scripts/New-Scripts/Player/Visual/GhostScreenCasters.cs`
 - `Assets/Scripts/CRTEffect/GhostScreen/` (`GhostScreenFeature`, `GhostScreenPass`, `GhostScreenFrameData`),
   `Assets/Scripts/CRTEffect/CrtRenderPass.cs`
-- `Assets/Scripts/New-Scripts/GhostScreen/GhostScreenPanel.cs` (assembly `RockTheGame.GhostScreen`,
-  namespace `New_Scripts.GhostScreens`)
+- `Assets/Scripts/New-Scripts/GhostScreen/` (`GhostScreen`, `GhostScreenPanel`, `GhostScreenTrail`, `GhostDemoSO`,
+  `GhostDemoClock`, `GhostCueExtractor`; assembly `RockTheGame.GhostScreen`, namespace `New_Scripts.GhostScreens`)
+- `Assets/Scripts/New-Scripts/SelfRace/PlayerFrameReader.cs`
 - `Assets/Scripts/New-Scripts/Multiplayer/Ghost/` (`GhostView`, `GhostInkMaterials`, `GhostArms`, `GhostVisualSettingsSO`)
 - `Assets/Shader/GhostScreenPanel.shader`, `GhostWire.shader`, `GhostScreenMask.shader`, `CRTFilter.shader`
 - Test: `Assets/Tests/EditMode/GhostScreen/` (`GhostScreenCastersTests`, `GhostScreenPanelTests`,
-  `GhostScreenRoleTests`)
+  `GhostScreenRoleTests`, `GhostDemoSOTests`, `GhostDemoClockTests`, `GhostCueExtractorTests`, `GhostScreenTests`)

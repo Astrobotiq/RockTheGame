@@ -2,7 +2,6 @@ using New_Scripts.Death;
 using New_Scripts.LevelChange;
 using New_Scripts.Multiplayer.Ghost;
 using New_Scripts.Player;
-using New_Scripts.Player.States;
 using New_Scripts.Player.Visual;
 using UnityEngine;
 
@@ -41,8 +40,7 @@ namespace New_Scripts.SelfRace
 
         // Kayıt
         private SelfRaceRun _run;
-        private byte _dashCount;
-        private bool _wasDashing;
+        private readonly PlayerFrameReader _reader = new PlayerFrameReader();
 
         // Yarış
         private GhostRecording _ghostRecording;
@@ -217,36 +215,6 @@ namespace New_Scripts.SelfRace
             Debug.Log($"[SelfRace] {courseId} kaydedildi: {recording.Duration:0.00} sn, {recording.Frames.Count} kare.", this);
         }
 
-        private RecordedFrame ReadFrame()
-        {
-            IPlayerState state = _player.CurrentState;
-            // Dash sayacı DashState'e her girişte +1; hayalet dash animasyonunu sayaç değişiminden tetikler (GhostView).
-            bool dashing = state is DashState;
-            if (dashing && !_wasDashing) _dashCount++;
-            _wasDashing = dashing;
-            SpriteRenderer body = _player.SpriteRenderer;
-            var world = new RecordedFrame
-            {
-                RoomId = _room.RoomId,
-                Position = _player.transform.position,
-                FacingRight = body == null || !body.flipX,
-                Speed = Mathf.Abs(_player.Velocity.x),
-                IsGrounded = _player.IsGrounded,
-                VerticalVelocity = _player.Velocity.y,
-                IsSwinging = state is SwingingState || state is DualSwingingState,
-                IsDashing = dashing,
-                IsWallClimbing = state is ClimbState,
-                IsWallSliding = state is NormalState { IsWallSliding: true },
-                DashCount = _dashCount,
-                IsHidden = !_player.gameObject.activeInHierarchy,
-                LeftAnchor = _player.LeftAnchor,
-                RightAnchor = _player.RightAnchor,
-                GravityFlipped = _player.GravitySign < 0,
-                DashExhausted = _player.ColorController != null && _player.ColorController.DashExhaustedShown,
-                SlingshotExhausted = _player.ColorController != null && _player.ColorController.SlingshotExhaustedShown,
-                BodyScale = _player.Squash != null ? (Vector2)_player.Squash.transform.localScale : Vector2.zero
-            };
-            return RoomSpace.ToLocal(transform, world);
-        }
+        private RecordedFrame ReadFrame() => RoomSpace.ToLocal(transform, _reader.Read(_player, _room.RoomId));
     }
 }

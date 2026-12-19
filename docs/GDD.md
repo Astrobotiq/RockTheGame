@@ -73,6 +73,8 @@ Yerdeyken kanca yalnızca **sağ tetikle** atılır. Bu bilinçli bir tercih; ik
 
 Her kanca, o kolun stick'inin gösterdiği node'a atılır (**normal** nişan). İsteyen oyuncu oyuna girerken **assisted** nişanı seçebilir: menzildeki node kendiliğinden seçilir ve işaretlenir, tetik yeter; eğik sağ stick sağ kola nişanı geri verir. Fizik, kancalar ve haklar aynıdır; çok oyunculuda herkes kendi seçimini kullanır, ceza yoktur (`systems/grapple.md`).
 
+Sallanırken her kanca kendi stick'iyle pompalanır (**each arm**, varsayılan). İsteyen aynı ekranda **swing stick: left stick** seçer: hangi kolla tutunursa tutunsun sol stick'le sallanır (çift kancada da yalnız sol, tam güç); sallanırken boştaki kola sağ stick'le nişan alınır, sağ stick boşsa kendi stick'i geçerlidir.
+
 ### 5.2 Hareket seti
 
 > Nasıl çalıştığı, değerler ve koddaki farklar: [`systems/movement-core.md`](systems/movement-core.md), [`systems/grapple.md`](systems/grapple.md), [`systems/wall-movement.md`](systems/wall-movement.md).

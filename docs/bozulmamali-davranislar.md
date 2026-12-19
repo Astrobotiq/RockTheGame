@@ -70,6 +70,16 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 
 Testler: `AssistedAimRulesTests` (A2–A4; A1 aynı sınıfta `ClassicMode_NoStick_DoesNotGrab` ve normal modda koşan bütün kanca testleri).
 
+## Swing stick
+
+| ID | Kural |
+|---|---|
+| SW1 | Varsayılan **each arm**'dır: her kolun salınımını (tek kanca, spiral) kendi stick'i yönetir, çift kanca iki stick'in ortalamasını okur. *(19 Aralık 2026)* |
+| SW2 | **Left stick** ayarında tek kanca, spiral ve çift kanca yalnız sol stick'i okur; çift kancada sol stick tek başına tam güç verir. *(19 Aralık 2026)* |
+| SW3 | Left stick ayarında tek kancayla sallanırken boştaki kol eğik sağ stickle, sağ stick boşsa kendi stick'iyle nişan alır. Assisted nişan bu ayardan etkilenmez. *(19 Aralık 2026)* |
+
+Testler: `SwingStickRulesTests` (SW2, SW3), `SwingInputTests` (SW1–SW3).
+
 ## Slingshot
 
 | ID | Kural |

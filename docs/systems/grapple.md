@@ -1,6 +1,6 @@
 # Kanca ailesi: swing, çift kanca, slingshot, dönen node, spiral node
 
-*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-12-17 (sapan hızı 70/45: `SlingDashSpeed`, `SlingEndSpeed`, L6/L7 mesafe toleransı %5; gamepad yok); 2026-12-13 (S12: yerden ayrılınca ip boyu kilitli, salınım o boyla başlar; kenardan yürüyerek düşüp node boşluk tarafındaysa ip 1 birim kısalır; iki nişan modunda ortak; tam PlayMode, gamepad yok); 2026-12-12 (ON1–ON9: assisted mod, hedef işareti, kol ipucu; gamepad yok), 2026-12-11 (KV8: dönen node olayları kolda; KV5–KV6: tutunan kolda halftone yük ve süpürme izi; çift kanca geri geldi, zincir kalktı; SV1–SV2: sallanma vitesi), 2026-12-10 (KY15: belge baştan sona kanca yeniden yazımına göre güncellendi, çift kanca bölümü yerini zincire verdi, ölü alanlar silindi, tam PlayMode; KY10: zincir, `CastArm`, `DualSwingingState` silindi; KY7: sapan = büyük dash, 8 yön nişan, sabit mesafe; KY5: yerden kanca gevşek ip, sıçrama yok; KY4: kanca uçuşu kalktı, zıplayarak bırakış denenip kaldırıldı; KY3: tek kanca dünya yerçekiminde, `SwingMath`; saat dalgası güvenli yarıçap ve dipte 2 tikte bir; 2026-12-08: inen saat ve asite batış; halkada `clipToRoom`; 2026-12-07: kol poz girdisi, tutunan kolda sarkma, sürüklenme yayı, gevşek kol, kamçı dalgası ve yumru; spiral çizgi rengi; 2026-12-06: eldiven sprite'ları ve avuç içi/dışı; 2026-12-05: saat node'u: kadran halkası ve menzil dalgası; 2026-11-29: halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
+*GDD §2 (sütun 2), §5.1, §5.2 "Kanca ailesi". Son kod doğrulaması: 2026-12-19 (SS1–SS4: "swing stick" ayarı; gamepad yok); 2026-12-17 (sapan hızı 70/45: `SlingDashSpeed`, `SlingEndSpeed`, L6/L7 mesafe toleransı %5; gamepad yok); 2026-12-13 (S12: yerden ayrılınca ip boyu kilitli, salınım o boyla başlar; kenardan yürüyerek düşüp node boşluk tarafındaysa ip 1 birim kısalır; iki nişan modunda ortak; tam PlayMode, gamepad yok); 2026-12-12 (ON1–ON9: assisted mod, hedef işareti, kol ipucu; gamepad yok), 2026-12-11 (KV8: dönen node olayları kolda; KV5–KV6: tutunan kolda halftone yük ve süpürme izi; çift kanca geri geldi, zincir kalktı; SV1–SV2: sallanma vitesi), 2026-12-10 (KY15: belge baştan sona kanca yeniden yazımına göre güncellendi, çift kanca bölümü yerini zincire verdi, ölü alanlar silindi, tam PlayMode; KY10: zincir, `CastArm`, `DualSwingingState` silindi; KY7: sapan = büyük dash, 8 yön nişan, sabit mesafe; KY5: yerden kanca gevşek ip, sıçrama yok; KY4: kanca uçuşu kalktı, zıplayarak bırakış denenip kaldırıldı; KY3: tek kanca dünya yerçekiminde, `SwingMath`; saat dalgası güvenli yarıçap ve dipte 2 tikte bir; 2026-12-08: inen saat ve asite batış; halkada `clipToRoom`; 2026-12-07: kol poz girdisi, tutunan kolda sarkma, sürüklenme yayı, gevşek kol, kamçı dalgası ve yumru; spiral çizgi rengi; 2026-12-06: eldiven sprite'ları ve avuç içi/dışı; 2026-12-05: saat node'u: kadran halkası ve menzil dalgası; 2026-11-29: halka birleşmesi; halka oda kırpması; çiçekte dash rüzgârı; 2026-11-25: ters yerçekimi; 2026-11-22: çiçek hareketi, tepkisi ve poleni; kollar 2026-11-20).*
 
 ## Tasarım niyeti
 
@@ -14,13 +14,30 @@ Oyunun kalbi. İki bağımsız kol var, her biri bir node'a tutunabiliyor, iki k
 |---|---|
 | Sol tetik (basılı tut) | Sol kol, **sol stick** yönündeki node'a tutunur. Bırakınca kopar. |
 | Sağ tetik (basılı tut) | Sağ kol, **sağ stick** yönündeki node'a tutunur. Bırakınca kopar. |
-| Tutunan kolun stick'i, X ekseni | Sarkacı pompalar (sol kolla sallanırken sol stick, sağ kolla sallanırken sağ stick) |
+| Tutunan kolun stick'i, X ekseni | Sarkacı pompalar (sol kolla sallanırken sol stick, sağ kolla sallanırken sağ stick; `left stick` ayarında hep sol) |
 | Sallanırken öbür kolun tetiği + stick'i | Başka bir node'u yakalarsa çift kanca; aynı node'u yakalarsa ve hak varsa sapan; hak yoksa çift kanca (L4) |
 | Zıplama tuşu | Sallanırken ve sapan fırlatışında hiçbir şey yapmaz (S9, L5) |
 
 Kanca bir tetikleyici değil, **basılı tutulan** bir eylem: tetik eşiği `InputHandler.triggerThreshold` = 0.1. Normal modda stick boştayken tetiğe basmak hiçbir şey yapmaz (`NodeDetector` yön ister). GDD §5.1'deki kontrol tablosunda sağ stick'in bu rolü yazmıyor.
 
-Yukarıdaki tablo **normal** moddur. **Assisted** modda stick gerekmez: aşağıya bak.
+Yukarıdaki tablo **normal** moddur. **Assisted** modda stick gerekmez: aşağıya bak. Tablodaki salınım stick'leri **swing stick: each arm** (varsayılan) içindir.
+
+## Swing stick ayarı (sol stick'le sallanma)
+
+*Plan: [`../sallanma-stick-secenegi-plani.md`](../sallanma-stick-secenegi-plani.md). Nişan modundan bağımsız.*
+
+- **Ayar:** `GameplaySettingsSO.SwingStickMode` `EachArm` / `LeftStick`, `PlayerPrefs` `Gameplay_SwingStickMode`; tanınmayan kayıt `EachArm`. Ekranda `each arm` / `left stick`. Şimdilik yalnızca mod seçim ekranındaki satırdan değişir (options ekranı yok, ON8). Her adımda okunur; herkes kendi ayarını kullanır, yarış kaydına yazılmaz.
+
+| Durum | `each arm` | `left stick` |
+|---|---|---|
+| Tek kanca, sol kol | Sol stick | Sol stick |
+| Tek kanca, sağ kol | Sağ stick | Sol stick |
+| Spiral node | Tutunan kolun stick'i | Sol stick |
+| Çift kanca | İki stick X'inin ortalaması | Yalnız sol stick X, tam güç |
+
+- **Boştaki kolun nişanı** (`left stick`, tek kancayla sallanırken, normal nişan): sağ stick ölü bölge (`DashDirection.DeadZone`) dışındaysa boştaki kol onunla nişan alır; içindeyse kol kendi stick'ini kullanır. Sağ stick node'da + RT, ardından LT → aynı node'a sapan; sağ stick başka node'da → çift kanca. Assisted nişan ve sallanma dışı (yer, hava) değişmez.
+- **Kod:** saf `Player/SwingInput.cs` (`PumpStick`, `DualX`, `FreeArmAim`); nişan için tek karar noktası `PlayerController.AimStick(arm)` (atış, boştaki kolun duruşu, `TargetVisualizer`).
+- **Testler:** EditMode `SwingInputTests`, `GameplaySettingsTests`; PlayMode `SwingStickRulesTests`, `ModeSelectScreenTests`. His gamepad ile denenmedi (SS6).
 
 ## Assisted mod (stick'siz nişan)
 
@@ -83,7 +100,7 @@ Bu asimetri bilinçli bir tercih (GDD §5.1).
 
 - **`PlayerController.CastArm`** yerde dışındaki tüm kol atışlarının tek karar noktası: `Miss`, `Single`, `Dual`, `Sling`.
 - **Giriş:** sallanırken ya da havada ikinci kol başka bir node'u yakalarsa (hak yoksa aynı node'da da, L4). İp boyları o anki mesafeler; havadaki gevşek ipten de girilir.
-- **Fizik:** kendi yerçekimi `SwingGravity` (25; tek kanca `CoreGravity` 128.6 ile sallanır, sallanma vitesi çift kancayı etkilemez), iki ip yalnızca gerilince çeken yay (`DualSpringStiffness` 40, `DualSpringDamping` 5.5), pompa iki stick X'inin ortalaması × `DualSwingForceMultiplier` (20). Çarpışma `DualSwingCollisionRadius` (0.4) daire; eğimde test edilmedi.
+- **Fizik:** kendi yerçekimi `SwingGravity` (25; tek kanca `CoreGravity` 128.6 ile sallanır, sallanma vitesi çift kancayı etkilemez), iki ip yalnızca gerilince çeken yay (`DualSpringStiffness` 40, `DualSpringDamping` 5.5), pompa iki stick X'inin ortalaması (`left stick` ayarında yalnız sol) × `DualSwingForceMultiplier` (20). Çarpışma `DualSwingCollisionRadius` (0.4) daire; eğimde test edilmedi.
 - **Çıkış:** tek tetik bırakılınca öbür kolla `SwingingState`; ikisi birden bırakılınca `AirEntry.SwingRelease` (tek kancayla aynı hava kuralı, ortalama node hızı taşınır).
 - **Haklar:** girişte dash yenilenir; slingshot yenilenmez (L3).
 

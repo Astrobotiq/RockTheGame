@@ -84,6 +84,16 @@
 - [ ] **SS5: Sallanma stick'i belgeleri** #code - `grapple.md`, `ui-motion.md`, GDD §5.1, `bozulmamali-davranislar.md`; SS3 ve SS4'ten sonra
 - [ ] **SS6: Sol stick'le sallanma gamepad testi** #test - plandaki 7 madde: koşarken RT'de ilk itiş, istemsiz sapan, çift kanca gücü, spiral, each arm değişmedi mi, satırın okunurluğu
 
+### Mod ekranı: "Kumanda" düzeni ve diskte deneme (docs/mod-ekrani-kumanda-plani.md, mockup `ui-research/mod-secim-v2/index.html`; "iki levha" ve swing stick satırının yerine geçer; ayrı deneme odası yok)
+
+- [ ] **ME1: Sahnenin hareket ve stick mantığı** #code - saf `ModeDemoSim`, sallayan stick `SwingInput.PumpStick`'ten; EditMode testleri
+- [ ] **ME2: Kumanda çizimi** #code - gövde PNG'si, oynayan stick'ler, tetikler, swing / aim / free etiketleri; ME1'den sonra
+- [ ] **ME3: Canlı sahne** #code - disk, node'lar, gerçek karakter ve eldivenler, nişangâh / otomatik hedef halkası; ME1'den sonra
+- [ ] **ME4: Yeni düzen ve hareket** #code - iki eşit soru, halka imleç, giriş/çıkış, testler, dört kombinasyonun ekran görüntüsü; ME2 ve ME3'ten sonra
+- [ ] **ME7: Diskte deneme ("X try")** #code - `ModeTrySim` (`SwingMath` + `PlayerStatsSO`), LT / RT kol değiştirir, B seçeneklere döner, A oyuna girer; ME4'ten sonra
+- [ ] **ME5: Eski klip kodunu sil, belgeler** #code - klipler, `ModeClipRecorder`, `ui-motion.md`, `grapple.md`, ON8 notu; ME4, ME7 ve görsel onaydan sonra
+- [ ] **ME6: Yeni mod ekranı ve deneme gamepad testi** #test - plandaki 9 madde: odak belli mi, stick farkı anlaşılıyor mu, deneme hissi, swing tutorial'ı zayıflatıyor mu
+
 ### Sapan tutorial'ı: oda 10, üç node + kelebek (docs/sapan-tutorial-plani.md, mockup `ui-research/sapan-tutorial/oda10-akis.html`; kelebek ve N3 başta gizli; açık sorular planın sonunda)
 
 - [ ] **SR1: Oda 10 ölçümü ve yerleşim** #code - N1→sütun ve N2→kelebek→N3→çıkış yollarını sahte girdiyle ölç (N1'den sütuna 31 birim, sapan ~15–25), N1/N3 konumunu öner, ekran görüntüsü

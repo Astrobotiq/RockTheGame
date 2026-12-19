@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Mod ekranı yönleri</title>
+<meta name="claude:search" content="Rock The Game için mod seçim ekranının üç yeni düzeni, oynanabilir mockup. Klavye, gamepad ya da fareyle gezilir; nişan ve sallanma ayarları canlı bir sahne ve kumanda çizimiyle gösterilir. Bauhaus ve brutalist görünüm. Altında şimdiki ekranın sorunları, araştırma ve karşılaştırma var.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@800&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#c9c6bf,#1d1a24);--slab:light-dark(#e2dfd8,#2a2631);--ink:light-dark(#140c1c,#f1e6c7);--mut:light-dark(#4e4a4e,#b9b0a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Space Mono',monospace;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 64px}
+h1,h2,h3{font-family:Jost,Futura,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,46px)}h2{font-size:clamp(26px,3.2vw,34px);margin-top:52px}h3{font-size:21px;margin-bottom:6px}
+p{max-width:70ch;margin:.6em 0}a{color:inherit}
+canvas{display:block;width:100%;height:auto;border:4px solid #140c1c;box-shadow:8px 8px 0 #140c1c;background:#c9c6bf;cursor:pointer;margin-top:14px}
+canvas:focus-visible,button:focus-visible{outline:3px solid #597dce;outline-offset:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+button{font:700 15px 'Space Mono',monospace;min-height:44px;padding:8px 14px;border:3px solid #140c1c;background:var(--slab);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 #140c1c}
+button[aria-pressed=true]{background:#fcae04;color:#140c1c;box-shadow:6px 6px 0 #140c1c;transform:translate(-2px,-2px)}
+#note{margin-top:22px;min-height:6em}
+.now{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin-top:16px;align-items:start}
+.now img{width:100%;border:4px solid #140c1c;display:block}
+ul{margin:0;padding-left:1.2em}li{margin:0 0 .6em}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}
+.three div{background:var(--slab);border:3px solid #140c1c;padding:14px}
+.three p{margin:.5em 0;font-size:15px}
+small{font-size:14px;color:var(--mut)}
+@media(max-width:800px){.now,.three{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<h1>Mod ekranı: üç yeni düzen</h1>
+<p>Ekrana tıkla, sonra ok tuşlarıyla ya da gamepad'le gez. Enter / A onaylar, Esc / B geri alır.</p>
+<div class="row" id="dirs"></div>
+<canvas id="cv" width="1920" height="1080" tabindex="0" aria-label="Mod seçim ekranı mockup'ı"></canvas>
+<div id="note" aria-live="polite"></div>
+
+<h2>Şimdiki ekranda ne bozuk</h2>
+<div class="now"><img src="simdiki.png" alt="Şimdiki mod ekranı: iki levha ve altına sıkışmış swing stick satırı">
+<ul>
+<li><b>İki soru eşit sorulmuyor.</b> Nişan dev, resimli levhalarda; sallanma araya sıkışmış bir yazı satırında.</li>
+<li><b>Sarı iki anlama geliyor.</b> Hem "seçili" hem "odak burada". İki sarı kutudan hangisinde olduğun belli değil.</li>
+<li><b>Satır boş yere sığmıyor.</b> Seçili levhanın gölgesi satırın üstüne geliyor.</li>
+<li><b>"left stick" yazıdan ibaret.</b> Ne değiştiğini gösteren bir şey yok.</li>
+<li><b>Klipte karakter seçilmiyor.</b> Oyun kamerası levhaya göre fazla uzak, iki klip neredeyse aynı görünüyor.</li>
+<li><b>Seçilmeyen levha bozuk duruyor.</b> Yarı saydamlık betonun üstünde gri bir lekeye dönüşüyor.</li>
+</ul></div>
+
+<h2>Araştırmadan çıkan kurallar</h2>
+<div class="three">
+<div><h3>Odak ve değer ayrı görünür</h3><p>Microsoft'un kılavuzu, Gears 5'in kontrol menüsünü odaktaki ayar ve o anki değeri birlikte okunuyor diye örnek veriyor. Burada sarı yalnız odaktaki seçim; öbür sorunun cevabı ink zeminde kalıyor.</p><small><a href="https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107">Xbox Accessibility Guideline 107</a></small></div>
+<div><h3>Şema, stick'in işiyle anlatılır</h3><p>The Last of Us Part II hazır kontrol şemaları sunuyor: varsayılan, yalnız sol el, yalnız sağ el. Burada da soru "hangi elim ne yapacak"; cevabı kumanda çizimi veriyor.</p><small><a href="https://www.playstation.com/en-gb/games/the-last-of-us-part-ii/accessibility/">PlayStation, erişilebilirlik sayfası</a></small></div>
+<div><h3>Kolaylık yargılamadan sunulur</h3><p>Celeste'in Assist Mode'u, küçümsemeyen metniyle iyi örnek sayılıyor. Burada hiçbir seçenek "kolay" ya da "önerilen" diye damgalanmıyor, metin yalnız ne olduğunu söylüyor.</p><small><a href="https://gameaccessibilityguidelines.com/celeste-assist-mode">Game Accessibility Guidelines, Celeste</a></small></div>
+</div>
+<p><small>Canlı önizlemeli ayar ekranları için doğrudan bir kaynak bulamadım; o fikir bu oyunun ihtiyacından çıkan kendi önerim.</small></p>
+
+<h2>Hangisi ne kazandırır</h2>
+<div class="three">
+<div><h3>A · Kumanda</h3><p><b>Artısı:</b> iki ayarın birlikte ne yaptığı tek resimde. Options'taki gameplay sekmesine de aynen taşınır.</p><p><b>Eksisi:</b> sahne ve kumanda canlı çizilecek, Unity'de en çok iş bunda.</p></div>
+<div><h3>B · İki adım</h3><p><b>Artısı:</b> her an tek soru, en büyük resim. Seçtiğin iki levha fikri korunur.</p><p><b>Eksisi:</b> her başlangıçta bir A basışı daha. Yeni klipler kaydetmek gerekir.</p></div>
+<div><h3>C · Bölünmüş afiş</h3><p><b>Artısı:</b> en cesur görünüm; odak, ekranın yarısının büyümesiyle anlaşılır.</p><p><b>Eksisi:</b> options'a taşınmaz, orası için ayrı düzen gerekir. Renk alanları menünün betonundan kopar.</p></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),cv=$('#cv'),c=cv.getContext('2d');
+const INK='#140c1c',PAPER='#f1e6c7',Y='#fcae04',RED='#fc1e00',COB='#2343c8',BLUE='#597dce',SKY='#71baea',WALL='#c9c6bf',SLAB='#e2dfd8',ORG='#ff5a1f',MID='#9a9791';
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const im={};for(const n of['idle','closed','open']){im[n]=new Image();im[n].src=n+'.png'}
+const AIM=['normal','assisted'],SW=['each arm','left stick'];
+const ADESC=['aim with the stick. full control.','nearby nodes are picked for you. just pull the trigger.'];
+const SDESC=['each stick swings its own arm.','the left stick always swings, whichever arm holds on.'];
+const NOTES={
+A:['A · Kumanda (önerim)','Solda iki soru, sağda tek canlı resim. Menüdeki büyük hedef kayıp sahneye dönüşür; karakter içinde bir sol, bir sağ kolla sallanır. Alttaki kumanda o an hangi stick\'in çalıştığını gösterir: mavi sallar, kırmızı nişan alır, gri boştadır. Ayarı değiştirince resim hemen değişir.'],
+B:['B · İki adım','Önce nişan, A\'ya basınca sallanma. İki soru da aynı iki levhayla sorulur; levhalar seçimle yer değiştirir, ilk adım sola kayıp çıkar. Sallanma levhasında sahnenin altında kumanda durur.'],
+C:['C · Bölünmüş afiş','Ekran çapraz ikiye bölünür: solda nişan, sağda sallanma. Sol/sağ yarımlar arasında geçer ve odaktaki yarım büyür; yukarı/aşağı değeri değiştirir.']};
+let st={dir:'A',aim:0,sw:1,f:0,step:0,born:performance.now(),ok:0};
+let hits=[];
+// yay: oyundaki UiSpring değerleri (320/20)
+let S={};
+function sp(k,t,init=t,K=320,D=20){let s=S[k];if(!s)s=S[k]={x:init,v:0};s.t=t;s.K=K;s.D=D;if(RM)s.x=t;return s.x}
+function tick(dt){for(const k in S){const s=S[k];const n=Math.ceil(dt/.004);for(let i=0;i<n;i++){const h=dt/n;s.v+=(s.K*(s.t-s.x)-s.D*s.v)*h;s.x+=s.v*h}}}
+const kick=(k,v)=>{if(S[k])S[k].v+=v};
+
+function at(x,y,r,s,fn){c.save();c.translate(x,y);c.rotate(r);c.scale(s,s);fn();c.restore()}
+function poly(p,fill,w=0){c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(w){c.lineWidth=w;c.strokeStyle=INK;c.lineJoin='miter';c.stroke()}}
+const quad=(w,h,k,m)=>{const a=w/2,b=h/2;return m?[[-a+k,-b],[a,-b+k*.7],[a-k,b],[-a,b-k*.7]]:[[-a,-b+k*.7],[a-k,-b],[a,b-k*.7],[-a+k,b]]};
+function slab(p,fill,sh,w=7){poly(p.map(([x,y])=>[x+sh,y+sh]),INK);poly(p,fill,w)}
+function disc(x,y,r,f,w=0){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=f;c.fill();if(w){c.lineWidth=w;c.strokeStyle=INK;c.stroke()}}
+function txt(s,x,y,size,col,al='left',f='Jost'){c.font=(f==='Jost'?'800 ':'700 ')+size+`px ${f==='Jost'?'Jost,Futura,sans-serif':"'Space Mono',monospace"}`;c.textAlign=al;c.textBaseline='alphabetic';c.fillStyle=col;c.fillText(s,x,y)}
+function extr(s,x,y,size,col,d,al){for(let i=d;i>0;i--)txt(s,x+i,y+i,size,INK,al);txt(s,x,y,size,col,al)}
+const speck=[];{let q=7;const r=()=>(q=q*16807%2147483647)/2147483647;for(let i=0;i<420;i++)speck.push([r()*1920,r()*1080,r()>.5?'#dedbd3':'#b7b4ac',r()>.6?10:5])}
+function wall(){c.fillStyle=WALL;c.fillRect(0,0,1920,1080);for(let y=122;y<1080;y+=120){c.fillStyle='#b4b1a9';c.fillRect(0,y,1920,4);c.fillStyle='#dedbd3';c.fillRect(0,y+4,1920,3)}for(const[x,y,f,w]of speck){c.fillStyle=f;c.fillRect(x,y,w,5)}}
+function ring(x,y,r,a,col=INK,w=13){c.lineWidth=w;c.strokeStyle=col;c.beginPath();c.arc(x,y,r,a,a+5);c.stroke()}
+function tag(s,x,y,fill,col=INK){c.font="700 24px 'Space Mono',monospace";const w=c.measureText(s).width+28;c.fillStyle=INK;c.fillRect(x-w/2+5,y-21+5,w,42);c.fillStyle=fill;c.fillRect(x-w/2,y-21,w,42);c.lineWidth=4;c.strokeStyle=INK;c.strokeRect(x-w/2,y-21,w,42);txt(s,x,y+8,24,col,'center','m')}
+
+// ---- canlı sahne: sol kolla N1, uçuş, sağ kolla N2, geri
+const N1={x:-215,y:-140},N2={x:215,y:-140},L=235,AMP=.8,SWT=2.5,FLY=.85,PER=2*(SWT+FLY);
+function sim(aim,sw,t){
+ t=((t%PER)+PER)%PER;const half=t>=SWT+FLY,u=half?t-SWT-FLY:t,arm=half?1:0,node=half?N2:N1,next=half?N1:N2,sg=half?-1:1;
+ const end=(n,s)=>({x:n.x+s*L*Math.sin(AMP),y:n.y+L*Math.cos(AMP)});
+ const r={l:{x:0,y:0},r:{x:0,y:0},lr:'',rr:'',lt:false,rt:false,node:null,next:null,vx:0};
+ if(u<SWT){const w=2*Math.PI/SWT,th=sg*AMP*Math.cos(w*u),d=-sg*Math.sin(w*u);
+  r.p={x:node.x+L*Math.sin(th),y:node.y+L*Math.cos(th)};r.th=th;r.node=node;r.arm=arm;r.vx=d;if(arm)r.rt=true;else r.lt=true;
+  const drive=sw||!arm?'l':'r';r[drive].x=Math.max(-1,Math.min(1,d*1.7));r[drive+'r']='swing';
+ }else{const k=(u-SWT)/FLY,a=end(node,sg),b=end(next,-sg);
+  r.p={x:a.x+(b.x-a.x)*k,y:a.y-4*95*k*(1-k)};r.th=0;r.next=next;r.arm=1-arm;r.vx=sg;
+  if(aim)r.l={x:sg*.8,y:0};
+  else{const s=arm?'l':'r',dx=next.x-r.p.x,dy=next.y-r.p.y,m=Math.hypot(dx,dy),g=Math.min(1,k*4);r[s]={x:dx/m*g,y:dy/m*g};r[s+'r']='aim'}
+ }
+ return r}
+const COLS=['#e48a8a','#2aa0a0','#f3ecd0','#8a8c1d','#fcae04','#fc4a1a','#ffe45c'];
+function node(x,y,r){COLS.forEach((f,i)=>disc(x,y,r*(1-i*.135),f,i?0:5))}
+function glove(n,x,y,a,s){const g=im[n];if(!g.complete||!g.naturalWidth)return;c.save();c.imageSmoothingEnabled=false;c.translate(x,y);c.rotate(a+Math.PI/2);c.drawImage(g,-13*s,-13*s,26*s,26*s);c.restore()}
+function armTo(x0,y0,x1,y1,g){c.lineCap='round';for(const[f,w]of[[INK,24],[ORG,15]]){c.strokeStyle=f;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()}glove(g,x1,y1,Math.atan2(y1-y0,x1-x0),2.6)}
+function hero(s,t){
+ const{x,y}=s.p,sh=y+8;
+ for(const i of[0,1]){const sx=x+(i?17:-17);
+  if(s.node&&s.arm===i)armTo(sx,sh,s.node.x,s.node.y,'closed');
+  else{let a=i?.9:Math.PI-.9;a+=-s.vx*.35;if(s.next&&s.arm===i)a=Math.atan2(s.next.y-y,s.next.x-x);armTo(sx,sh,sx+Math.cos(a)*62,sh+Math.sin(a)*62,'open')}}
+ const g=im.idle,k=3.3;if(g.complete&&g.naturalWidth){c.save();c.imageSmoothingEnabled=false;c.translate(x,y);c.rotate(-s.th*.35);c.drawImage(g,64*(Math.floor(t*6)%5),0,64,64,-32*k,-36*k,64*k,64*k);
+  for(const e of[-1,1]){disc(e*14+3,-4,11,'#fff',4);disc(e*14+3+s.vx*4,-4,5,INK)}c.restore()}}
+function scene(aim,sw,t){const s=sim(aim,sw,t);
+ for(const n of[N1,N2])node(n.x,n.y,72);
+ if(s.next){const n=s.next;if(aim){c.save();c.translate(n.x,n.y);c.rotate(t*1.2);c.setLineDash([26,15]);for(const[f,w]of[[INK,18],[COB,10]]){c.strokeStyle=f;c.lineWidth=w;c.beginPath();c.arc(0,0,92,0,7);c.stroke()}c.restore();tag(s.arm?'RT':'LT',n.x+(s.arm?120:-120),n.y-84,INK,PAPER)}
+  else{c.save();c.setLineDash([14,14]);c.lineWidth=8;c.strokeStyle=RED;c.beginPath();c.moveTo(s.p.x,s.p.y);c.lineTo(n.x,n.y);c.stroke();c.restore();c.strokeStyle=INK;c.lineWidth=10;c.beginPath();c.arc(n.x,n.y,34,0,7);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(n.x+a*20,n.y+b*20);c.lineTo(n.x+a*56,n.y+b*56)}c.stroke()}}
+ hero(s,t);return s}
+function bits(){for(const[x,y,w,f]of[[-380,60,46,'#e9b6a5'],[-330,220,28,'#a9d4c3'],[20,-250,36,'#f0d77f'],[360,150,50,'#f0d77f'],[130,235,26,'#e9b6a5'],[-120,-230,24,'#a9d4c3'],[400,-260,30,'#e9b6a5']]){c.fillStyle=f;c.fillRect(x,y,w,w)}}
+
+// ---- kumanda
+function pad(s,aim,sw,labels=true){
+ const on=f=>f?Y:SLAB;
+ for(const[x,d,n]of[[-190,s.lt,'LT'],[190,s.rt,'RT']]){const y=-158+(d?10:0);slab([[x-62,y-34],[x+62,y-34],[x+72,y+44],[x-72,y+44]],on(d),6,6);txt(n,x,y+5,32,INK,'center')}
+ const body=()=>{c.beginPath();c.moveTo(-230,-125);c.lineTo(230,-125);c.bezierCurveTo(330,-110,375,90,350,165);c.bezierCurveTo(330,225,255,205,215,125);c.lineTo(-215,125);c.bezierCurveTo(-255,205,-330,225,-350,165);c.bezierCurveTo(-375,90,-330,-110,-230,-125);c.closePath()};
+ c.save();c.translate(12,12);body();c.fillStyle=INK;c.fill();c.restore();body();c.fillStyle=PAPER;c.fill();c.lineWidth=8;c.strokeStyle=INK;c.stroke();
+ c.fillStyle=MID;c.fillRect(-101,20,22,74);c.fillRect(-127,46,74,22);
+ for(const[a,b]of[[0,-34],[34,0],[0,34],[-34,0]])disc(215+a,-35+b,14,MID);
+ const stick=(x,y,v,role)=>{disc(x,y,68,INK);disc(x,y,58,SLAB);const f=role==='swing'?COB:role==='aim'?RED:MID;
+  if(role){c.lineWidth=10;c.strokeStyle=f;const a=Math.atan2(v.y,v.x);if(Math.hypot(v.x,v.y)>.25){c.beginPath();c.arc(x,y,80,a-.6,a+.6);c.stroke()}}
+  disc(x+v.x*24,y+v.y*24,38,f,7);disc(x+v.x*24,y+v.y*24,16,'rgba(255,255,255,.28)')};
+ stick(-215,-35,s.l,s.lr);stick(90,55,s.r,s.rr);
+ if(labels){const role=(side)=>{const a=[];if(side==='l'||!sw)a.push('swing');if(!aim)a.push('aim');return a};
+  const put=(side,x,y)=>{const a=role(side);if(!a.length){tag('free',x,y,MID,INK);return}a.forEach((n,i)=>tag(n,x+(a.length>1?(i?58:-58):0),y,n==='swing'?COB:RED,n==='swing'?PAPER:INK))};
+  put('l',-215,82);put('r',90,172)}}
+
+const age=()=>(performance.now()-st.born)/1000;
+const enter=(k,delay,from=1)=>sp('in'+k,age()>delay?0:from,from,220,22);
+function hit(x,y,w,h,fn){hits.push([x,y,w,h,fn])}
+function hint(a='A play',b='B back',x=1690,y=78,col=SLAB){c.fillStyle=INK;c.fillRect(x-172,y-34,344,68);c.fillStyle=col;c.fillRect(x-166,y-28,332,56);txt(a+' · '+b,x,y+9,26,INK,'center','m')}
+
+// ---- A
+function drawA(t){
+ wall();
+ const ex=enter('p',.05)*1100,cx=1350+ex,cy=452,pose=sp('poseA',st.f*2+(st.f?st.sw:st.aim),0);
+ // menüdeki hedef: dış halkalar sahnenin çerçevesi
+ disc(cx+14,cy+14,400,INK);disc(cx,cy,400,BLUE,8);disc(cx,cy,354+6*Math.sin(t*1.6),SKY,8);
+ c.save();c.beginPath();c.arc(cx,cy,324,0,7);c.clip();c.fillStyle=PAPER;c.fillRect(cx-340,cy-340,680,680);
+ let s;at(cx,cy-14,0,.73,()=>{bits();s=scene(st.aim,st.sw,t)});c.restore();c.lineWidth=8;c.strokeStyle=INK;c.beginPath();c.arc(cx,cy,324,0,7);c.stroke();
+ // çapraz kiriş: her odakta sabit poz
+ at(752,0,.03-pose*.012,1,()=>{c.fillStyle=INK;c.fillRect(-12,-60,24,1260)});
+ at(cx,842+enter('g',.16)*500,0,.94+.0*pose,()=>pad(s,st.aim,st.sw));
+ at(96+enter('t',0)*-900,210,-.052,1,()=>{extr('how do you',0,0,86,RED,10);extr('want to play?',0,86,86,RED,10)});
+ group('aim',0,AIM,st.aim,478);group('swing',1,SW,st.sw,762);
+ const gy=sp('curA',st.f?762:478);ring(56+enter('c',.3)*-200,gy-8,23,t*2);
+ (st.f?SDESC[st.sw]:ADESC[st.aim]).split(/(?<=[.,]) /).forEach((l,i)=>txt(l,96,976+i*38,25,INK,'left','m'));hint('A play','B back',1725);
+ function group(name,i,opts,v,y){const f=st.f===i,e=enter('r'+i,.1+i*.08)*-900,sh=sp('gs'+i,f?1:0);
+  txt(name,104+e+sh*12,y-74,f?46:40,INK);
+  opts.forEach((o,k)=>{const sel=v===k,q=sp('o'+i+k,sel?1:0),w=276,x=104+w/2+k*292+e+sh*12;
+   at(x,y,(k?1:-1)*.018*q,.94+.06*q+(sel?sh*.04:0),()=>{slab(quad(w,104,9,k),sel?(f?Y:INK):SLAB,sel?9+sh*7+(S['k'+i]?S['k'+i].x:0):5,6);txt(o,0,15,46,sel?(f?INK:PAPER):INK,'center')});
+   hit(x-w/2,y-60,w,120,()=>{st.f=i;set(i,k)})});sp('k'+i,0)}
+}
+// ---- B
+function drawB(t){
+ wall();const S2=sp('step',st.step,0,190,24);
+ at(96+enter('t',0)*-900,150,-.045,1,()=>{const q=['how do you aim?','how do you swing?'];c.globalAlpha=1;extr(q[st.step],sp('tb'+st.step,0,160),0,96,RED,10)});
+ for(const i of[0,1]){const x=1000+i*52;disc(x+250,78,17,i<=st.step?INK:WALL,6);if(i===st.step)ring(x+250,78,27,t*2,INK,5)}
+ for(const p of[0,1])for(const k of[0,1]){const off=(p-S2)*2000;if(Math.abs(off)>1950)continue;
+  const v=p?st.sw:st.aim,sel=v===k,q=sp('b'+p+k,sel?1:0),x=(k?1415:505)+off+(k?-1:1)*q*14,y=605-q*14+enter('b'+k,.07+k*.08)*900;
+  at(x,y,(k?1:-1)*.02*q,.9+.11*q,()=>{const P=quad(840,700,34,k);slab(P,sel?Y:SLAB,8+q*16,8);
+   c.save();c.beginPath();c.rect(-366,-300,732,p?330:470);c.clip();c.fillStyle=PAPER;c.fillRect(-366,-300,732,470);let s;
+   const tt=sel?t:p?SWT+FLY+.55:SWT+.42;at(0,p?-118:-35,0,p?.68:1.02,()=>{bits();s=scene(p?st.aim:k,p?k:st.sw,tt)});c.restore();c.lineWidth=8;c.strokeStyle=INK;c.strokeRect(-366,-300,732,p?330:470);
+   if(p)at(178,178,0,.52,()=>pad(s,st.aim,k,false));
+   txt((p?SW:AIM)[k],-362,p?170:278,p?72:94,INK);
+   if(p)txt(k?'always the left one':'left arm, right arm',-358,222,22,INK,'left','m')});
+  if(p===st.step)hit(x-400,y-340,800,680,()=>set(p,k))}
+ txt(st.step?SDESC[st.sw]:ADESC[st.aim],96,1040,28,INK,'left','m');hint(st.step?'A play':'A next')
+}
+// ---- C
+function drawC(t){
+ const e=enter('c',.02),m=sp('split',st.f?780:1140,960,170,22),top=m+110,bot=m-110;
+ poly([[0,0],[top-e*1200,0],[bot-e*1200,1080],[0,1080]],SKY);poly([[top+e*1200,0],[1920,0],[1920,1080],[bot+e*1200,1080]],RED);
+ half(0,0,top,bot);half(1,0,top,bot);
+ c.save();c.lineWidth=26;c.strokeStyle=INK;c.beginPath();c.moveTo(top,-10);c.lineTo(bot,1090);c.stroke();c.restore();
+ function half(i){const f=st.f===i,q=sp('h'+i,f?1:0),mid=i?(m+1920)/2:m/2;c.save();
+  c.beginPath();if(i){c.moveTo(top,0);c.lineTo(1920,0);c.lineTo(1920,1080);c.lineTo(bot,1080)}else{c.moveTo(0,0);c.lineTo(top,0);c.lineTo(bot,1080);c.lineTo(0,1080)}c.clip();
+  // dev motif
+  const R=330+q*40;disc(mid,430,R+10*Math.sin(t*1.5),i?'#30346d':BLUE,10);disc(mid,430,R*.84,PAPER,8);
+  c.save();c.beginPath();c.arc(mid,430,R*.84,0,7);c.clip();let s;at(mid,420,0,.58+q*.12,()=>{bits();s=scene(st.aim,st.sw,t)});c.restore();c.lineWidth=8;c.strokeStyle=INK;c.beginPath();c.arc(mid,430,R*.84,0,7);c.stroke();
+  if(i)at(mid-130-q*40,745,0,.5+q*.14,()=>pad(s,st.aim,st.sw,false));
+  const X=i?1840:80,al=i?'right':'left';extr(i?'swing':'aim',X,140,104+q*26,PAPER,9,al);
+  (i?SW:AIM).forEach((o,k)=>{const sel=(i?st.sw:st.aim)===k,z=sp('c'+i+k,sel?1:0),w=330,x=i?1840-w/2-z*14*q:80+w/2+z*14*q,y=850+k*104;
+   at(x,y,0,.93+.07*z,()=>{slab(quad(w,86,8,i),sel?(f?Y:INK):SLAB,sel?8+q*7:4,6);txt(o,0,14,44,sel?(f?INK:PAPER):INK,'center')});hit(x-w/2,y-50,w,100,()=>{st.f=i;set(i,k)})});
+  c.restore()}
+ const cy=sp('curC',850+(st.f?st.sw:st.aim)*104),cx=sp('curCx',st.f?1452:472);ring(cx,cy,23,t*2);
+ const d=st.f?SDESC[st.sw]:ADESC[st.aim];c.font="700 25px 'Space Mono',monospace";const w=c.measureText(d).width+44;
+ c.fillStyle=INK;c.fillRect(960-w/2,1024,w,50);txt(d,960,1058,25,PAPER,'center','m');hint('A play','B back',960,56);
+}
+
+function set(i,k){const key=i?'sw':'aim';if(st[key]===k)return;st[key]=k;S['k'+i]?kick('k'+i,330):0}
+function nav(dx,dy){if(st.ok||age()<.45)return;
+ if(st.dir==='A'){if(dy)st.f=dy>0?1:0;else if(dx)set(st.f,dx>0?1:0)}
+ else if(st.dir==='B'){if(dx)set(st.step,dx>0?1:0)}
+ else{if(dx)st.f=dx>0?1:0;else if(dy)set(st.f,dy>0?1:0)}}
+function ok(){if(st.ok)return;if(st.dir==='B'&&!st.step){st.step=1;delete S.tb1;return}st.ok=performance.now();S.stamp={x:2.4,v:0,t:1,K:320,D:20}}
+function back(){if(st.ok)return;if(st.dir==='B'&&st.step){st.step=0;delete S.tb0}else restart()}
+function restart(){S={};st.born=performance.now();st.ok=0;st.step=0;st.f=0}
+function btns(){$('#dirs').innerHTML=Object.keys(NOTES).map(k=>`<button id="d${k}" aria-pressed="${st.dir===k}">${NOTES[k][0]}</button>`).join('')+'<button id="replay">Girişi tekrar oynat</button>';
+ for(const k in NOTES)$('#d'+k).onclick=()=>{st.dir=k;restart();btns();cv.focus({preventScroll:true})};$('#replay').onclick=()=>{restart();cv.focus({preventScroll:true})};
+ $('#note').innerHTML=`<h3>${NOTES[st.dir][0]}</h3><p>${NOTES[st.dir][1]}</p>`}
+cv.addEventListener('keydown',e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(m)nav(...m);else if(e.key==='Enter'||e.key===' ')ok();else if(e.key==='Escape')back();else return;e.preventDefault()});
+cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left-4)/(b.width-8)*1920,y=(e.clientY-b.top-4)/(b.height-8)*1080;for(const h of hits)if(x>h[0]&&x<h[0]+h[2]&&y>h[1]&&y<h[1]+h[3]){h[4]();return}});
+let pv=[0,0,0,0];
+function gp(){const g=navigator.getGamepads&&[...navigator.getGamepads()].find(Boolean);if(!g)return;const b=i=>g.buttons[i]?.pressed;
+ const x=Math.abs(g.axes[0])>.5&&Math.abs(g.axes[0])>Math.abs(g.axes[1])?Math.sign(g.axes[0]):(b(15)?1:b(14)?-1:0),y=x?0:Math.abs(g.axes[1])>.5?Math.sign(g.axes[1]):(b(13)?1:b(12)?-1:0);
+ const n=[x,y,+!!b(0),+!!b(1)];if((x||y)&&(x!==pv[0]||y!==pv[1]))nav(x,y);if(n[2]&&!pv[2])ok();if(n[3]&&!pv[3])back();pv=n}
+let last=performance.now();
+function frame(now){const dt=Math.min(.4,(now-last)/1000);last=now;gp();hits=[];c.setTransform(1,0,0,1,0,0);const t=RM?1:now/1000;
+ ({A:drawA,B:drawB,C:drawC})[st.dir](t);tick(dt);
+ if(st.ok){const a=(now-st.ok)/1000;at(960,560,-.12,S.stamp.x,()=>{c.globalAlpha=Math.min(1,a/.08);c.fillStyle=RED;c.fillRect(-430,-120,860,240);c.fillStyle=PAPER;c.fillRect(-412,-102,824,204);txt(AIM[st.aim],0,-6,90,RED,'center');txt(SW[st.sw],0,74,66,RED,'center')});if(a>1.3)restart()}
+ requestAnimationFrame(frame)}
+btns();document.fonts.load('800 40px Jost').finally(()=>requestAnimationFrame(frame));
+
+}
+</script>
+</main></body></html>

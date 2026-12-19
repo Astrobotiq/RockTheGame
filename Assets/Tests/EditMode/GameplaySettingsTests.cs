@@ -8,6 +8,8 @@ namespace RockTheGame.Tests
     {
         private bool _hadKey;
         private int _saved;
+        private bool _hadSwingKey;
+        private int _savedSwing;
         private GameplaySettingsSO _settings;
 
         // Geliştiricinin kayıtlı seçimi testten etkilenmesin.
@@ -17,6 +19,9 @@ namespace RockTheGame.Tests
             _hadKey = PlayerPrefs.HasKey(GameplaySettingsSO.NodeAimModeKey);
             _saved = PlayerPrefs.GetInt(GameplaySettingsSO.NodeAimModeKey);
             PlayerPrefs.DeleteKey(GameplaySettingsSO.NodeAimModeKey);
+            _hadSwingKey = PlayerPrefs.HasKey(GameplaySettingsSO.SwingStickModeKey);
+            _savedSwing = PlayerPrefs.GetInt(GameplaySettingsSO.SwingStickModeKey);
+            PlayerPrefs.DeleteKey(GameplaySettingsSO.SwingStickModeKey);
             _settings = ScriptableObject.CreateInstance<GameplaySettingsSO>();
         }
 
@@ -26,6 +31,8 @@ namespace RockTheGame.Tests
             Object.DestroyImmediate(_settings);
             if (_hadKey) PlayerPrefs.SetInt(GameplaySettingsSO.NodeAimModeKey, _saved);
             else PlayerPrefs.DeleteKey(GameplaySettingsSO.NodeAimModeKey);
+            if (_hadSwingKey) PlayerPrefs.SetInt(GameplaySettingsSO.SwingStickModeKey, _savedSwing);
+            else PlayerPrefs.DeleteKey(GameplaySettingsSO.SwingStickModeKey);
             PlayerPrefs.Save();
         }
 
@@ -62,6 +69,43 @@ namespace RockTheGame.Tests
             _settings.NodeAimMode = NodeAimMode.Classic;
             _settings.NodeAimMode = NodeAimMode.Auto;
             _settings.NodeAimMode = NodeAimMode.Auto;
+            Assert.AreEqual(1, count);
+        }
+
+        [Test]
+        public void SwingStick_DefaultIsEachArm()
+        {
+            _settings.Load();
+            Assert.AreEqual(SwingStickMode.EachArm, _settings.SwingStickMode);
+        }
+
+        [Test]
+        public void SwingStick_SavedMode_IsLoaded()
+        {
+            _settings.SwingStickMode = SwingStickMode.LeftStick;
+            var other = ScriptableObject.CreateInstance<GameplaySettingsSO>();
+            other.Load();
+            Assert.AreEqual(SwingStickMode.LeftStick, other.SwingStickMode);
+            Assert.AreEqual(NodeAimMode.Classic, other.NodeAimMode, "Nişan modundan bağımsız");
+            Object.DestroyImmediate(other);
+        }
+
+        [Test]
+        public void SwingStick_UnknownValue_IsEachArm()
+        {
+            PlayerPrefs.SetInt(GameplaySettingsSO.SwingStickModeKey, 7);
+            _settings.Load();
+            Assert.AreEqual(SwingStickMode.EachArm, _settings.SwingStickMode);
+        }
+
+        [Test]
+        public void SwingStick_Changed_FiresOnlyOnRealChange()
+        {
+            int count = 0;
+            _settings.Changed += () => count++;
+            _settings.SwingStickMode = SwingStickMode.EachArm;
+            _settings.SwingStickMode = SwingStickMode.LeftStick;
+            _settings.SwingStickMode = SwingStickMode.LeftStick;
             Assert.AreEqual(1, count);
         }
 

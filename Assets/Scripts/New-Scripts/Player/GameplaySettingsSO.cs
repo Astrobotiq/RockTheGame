@@ -12,6 +12,15 @@ namespace New_Scripts.Player
         Auto
     }
 
+    /// <summary>Sallanırken hangi stick'in okunduğu (docs/sallanma-stick-secenegi-plani.md).</summary>
+    public enum SwingStickMode
+    {
+        /// <summary>Ekranda "each arm": her kolun salınımı kendi stick'inde.</summary>
+        EachArm,
+        /// <summary>Ekranda "left stick": salınım hep sol stick'te.</summary>
+        LeftStick
+    }
+
     /// <summary>
     /// Oyuncunun seçtiği oynanış ayarları. Tek asset (<c>Resources/Settings/GameplaySettings</c>); çalışma anı değeri
     /// PlayerPrefs'ten okunur, asset'e yazılmaz.
@@ -20,11 +29,14 @@ namespace New_Scripts.Player
     public class GameplaySettingsSO : ScriptableObject
     {
         public const string NodeAimModeKey = "Gameplay_NodeAimMode";
+        public const string SwingStickModeKey = "Gameplay_SwingStickMode";
         private const string ResourcePath = "Settings/GameplaySettings";
 
         private static GameplaySettingsSO _instance;
 
         [NonSerialized] private NodeAimMode _nodeAimMode;
+
+        [NonSerialized] private SwingStickMode _swingStickMode;
 
         public event Action Changed;
 
@@ -53,6 +65,7 @@ namespace New_Scripts.Player
             foreach (var settings in Resources.FindObjectsOfTypeAll<GameplaySettingsSO>())
             {
                 settings._nodeAimMode = default;
+                settings._swingStickMode = default;
                 settings.Changed = null;
             }
         }
@@ -71,16 +84,36 @@ namespace New_Scripts.Player
             }
         }
 
+        /// <summary>Değiştirmek kaydeder ve <see cref="Changed"/> tetikler.</summary>
+        public SwingStickMode SwingStickMode
+        {
+            get => _swingStickMode;
+            set
+            {
+                if (_swingStickMode == value) return;
+                _swingStickMode = value;
+                PlayerPrefs.SetInt(SwingStickModeKey, (int)value);
+                PlayerPrefs.Save();
+                Changed?.Invoke();
+            }
+        }
+
         public void Load()
         {
-            NodeAimMode loaded = Parse(PlayerPrefs.GetInt(NodeAimModeKey, (int)NodeAimMode.Classic));
-            if (loaded == _nodeAimMode) return;
-            _nodeAimMode = loaded;
+            NodeAimMode aim = Parse(PlayerPrefs.GetInt(NodeAimModeKey, (int)NodeAimMode.Classic));
+            SwingStickMode swing = ParseSwingStick(PlayerPrefs.GetInt(SwingStickModeKey, (int)SwingStickMode.EachArm));
+            if (aim == _nodeAimMode && swing == _swingStickMode) return;
+            _nodeAimMode = aim;
+            _swingStickMode = swing;
             Changed?.Invoke();
         }
 
         /// <summary>Kayıtlı sayıdan mod; tanınmayan değer Classic.</summary>
         public static NodeAimMode Parse(int stored) =>
             stored == (int)NodeAimMode.Auto ? NodeAimMode.Auto : NodeAimMode.Classic;
+
+        /// <summary>Kayıtlı sayıdan sallanma stick'i; tanınmayan değer EachArm.</summary>
+        public static SwingStickMode ParseSwingStick(int stored) =>
+            stored == (int)SwingStickMode.LeftStick ? SwingStickMode.LeftStick : SwingStickMode.EachArm;
     }
 }

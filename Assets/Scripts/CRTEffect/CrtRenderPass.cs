@@ -38,6 +38,9 @@ namespace CRTEffect
         private static readonly int BlueOffsetId = Shader.PropertyToID("_BlueOffset");
         private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         private static readonly int TimeId = Shader.PropertyToID("_CrtTime");
+        private static readonly int GhostScreenOnId = Shader.PropertyToID("_GhostScreenOn");
+        private static readonly int GhostScreenColorId = Shader.PropertyToID("_GhostScreenColor");
+        private static readonly int GhostScreenMaskId = Shader.PropertyToID("_GhostScreenMask");
 
         private readonly Material _filterMaterial;
 
@@ -52,6 +55,9 @@ namespace CRTEffect
             public CrtFilterVolume volume;
             public TextureHandle source;
             public float time;
+            public bool ghostScreen;
+            public TextureHandle ghostColor;
+            public TextureHandle ghostMask;
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -80,6 +86,16 @@ namespace CRTEffect
 
                 builder.UseTexture(passData.source, AccessFlags.Read);
                 builder.SetRenderAttachment(tempTexture, 0);
+
+                passData.ghostScreen = frameData.Contains<GhostScreenFrameData>();
+                if (passData.ghostScreen)
+                {
+                    var ghost = frameData.Get<GhostScreenFrameData>();
+                    passData.ghostColor = ghost.Color;
+                    passData.ghostMask = ghost.Mask;
+                    builder.UseTexture(passData.ghostColor, AccessFlags.Read);
+                    builder.UseTexture(passData.ghostMask, AccessFlags.Read);
+                }
 
                 builder.SetRenderFunc<PassData>((data, context) =>
                 {
@@ -114,6 +130,14 @@ namespace CRTEffect
                     mat.SetFloat(BlueOffsetId, vol.blueOffset.value);
                     mat.SetFloat(IntensityId, vol.intensity.value);
                     mat.SetFloat(TimeId, data.time);
+
+                    // Materyal kameralar arasında paylaşılıyor: 0 da her karede yazılmalı.
+                    mat.SetFloat(GhostScreenOnId, data.ghostScreen ? 1f : 0f);
+                    if (data.ghostScreen)
+                    {
+                        mat.SetTexture(GhostScreenColorId, (Texture)data.ghostColor);
+                        mat.SetTexture(GhostScreenMaskId, (Texture)data.ghostMask);
+                    }
 
                     Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), mat, 0);
                 });

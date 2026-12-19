@@ -55,7 +55,8 @@ MonoBehaviour:
   - {fileID: 7813409268901293912}
   - {fileID: 3434810336895398841}
   - {fileID: -7722246868102461486}
-  m_RendererFeatureMap: 582f9b3555ce6e6cb9737d91cde5aa2fd247e13e6311d594
+  - {fileID: 3221817173887550360}
+  m_RendererFeatureMap: 582f9b3555ce6e6cb9737d91cde5aa2fd247e13e6311d5949803d254a631b62c
   m_UseNativeRenderPass: 0
   m_LayerMask:
     serializedVersion: 2
@@ -86,6 +87,20 @@ MonoBehaviour:
   m_PostProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_DefaultMaterialType: 0
   m_DefaultCustomMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+--- !u!114 &3221817173887550360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7577d0495c24a540a6b6e4e55930254, type: 3}
+  m_Name: GhostScreenFeature
+  m_EditorClassIdentifier: Assembly-CSharp::CRTEffect.GhostScreenFeature
+  m_Active: 1
+  maskShader: {fileID: 4800000, guid: 6515ab1de682ac047ad3a902d38e3f73, type: 3}
 --- !u!114 &3434810336895398841
 MonoBehaviour:
   m_ObjectHideFlags: 0

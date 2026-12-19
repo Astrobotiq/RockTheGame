@@ -93,6 +93,11 @@ Shader "Hidden/Custom/CRTFilter"
             float  _Intensity;
             float  _CrtTime;
 
+            // Hayalet ekranı (docs/systems/ghost-screen.md)
+            float  _GhostScreenOn;
+            TEXTURE2D(_GhostScreenColor);
+            TEXTURE2D(_GhostScreenMask);
+
             // ── Helpers ──────────────────────────────────────────────────────
 
             float hash(float2 p)
@@ -264,6 +269,15 @@ Shader "Hidden/Custom/CRTFilter"
                 color *= half3(_Red, _Green, _Blue);
 
                 color = saturate(color);
+
+                // Hayalet ekranı: önü boş CRT pikselinde temiz dokuyu bas. Sahne değil temiz doku örneklenir,
+                // yoksa öndeki nesnenin filtresiz kenarı CRT pikselinin çevresinden sızar.
+                if (_GhostScreenOn > 0.5)
+                {
+                    half  open   = SAMPLE_TEXTURE2D(_GhostScreenMask, sampler_PointClamp, snappedUV).r;
+                    half4 screen = SAMPLE_TEXTURE2D(_GhostScreenColor, sampler_LinearClamp, uv);
+                    color = lerp(color, screen.rgb, step(0.5, open) * screen.a * bounds);
+                }
 
                 // 17. Blend with original
                 half4 original = SAMPLE_TEXTURE2D(_BlitTexture, sampler_LinearClamp, input.texcoord);

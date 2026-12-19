@@ -128,7 +128,8 @@ namespace New_Scripts.Player.States
             pivotVelocity = Vector2.MoveTowards(pivotVelocity, MeanAnchorVelocity(), stats.MovingNodeMaxPivotAccel * Time.fixedDeltaTime);
             currentVelocity -= (pivotVelocity - previousPivot) * stats.MovingNodeInertia;
 
-            float playerInputX = (context.Input.LeftStick.x + context.Input.RightStick.x) * 0.5f;
+            float playerInputX = SwingInput.DualX(GameplaySettingsSO.Instance.SwingStickMode,
+                context.Input.LeftStick, context.Input.RightStick);
             currentVelocity.x += playerInputX * stats.DualSwingForceMultiplier * Time.fixedDeltaTime;
 
             currentVelocity += CalculateSpringForce(context.LeftAnchor.Value, leftRopeLength);

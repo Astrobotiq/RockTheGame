@@ -192,7 +192,7 @@ namespace New_Scripts.Player.States
         /// </summary>
         private float DriveSpiral(float speedAlongTangent, Vector2 tangent)
         {
-            Vector2 stick = _swingingArm == ActiveArm.Left ? _context.Input.LeftStick : _context.Input.RightStick;
+            Vector2 stick = PumpStick();
             int spinSign = _spiral.SpinSign;
             _context.SpiralFacingSign = spinSign;
             // Kamera dönüş dairesini çerçeveler; hareketli node için her adım güncel çapa.
@@ -237,6 +237,10 @@ namespace New_Scripts.Player.States
             if (_context.VibrationSettings != null && HapticManager.Instance != null)
                 HapticManager.Instance.Vibrate(_context.VibrationSettings.SpiralRelease);
         }
+
+        // Ayar her adımda okunur: sallanırken değişirse hemen geçer.
+        private Vector2 PumpStick() => SwingInput.PumpStick(GameplaySettingsSO.Instance.SwingStickMode, _swingingArm,
+            _context.Input.LeftStick, _context.Input.RightStick);
 
         // --- 360 DÖNÜŞ METOTLARI ---
 
@@ -310,9 +314,7 @@ namespace New_Scripts.Player.States
                 return;
             }
 
-            float playerInputX = _swingingArm == ActiveArm.Left
-                ? _context.Input.LeftStick.x
-                : _context.Input.RightStick.x;
+            float playerInputX = PumpStick().x;
             float dt = Time.fixedDeltaTime;
 
             ReelRope(dt);

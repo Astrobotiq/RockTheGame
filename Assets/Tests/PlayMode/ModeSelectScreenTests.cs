@@ -101,6 +101,21 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FocusAndAnswer_ReachTheStage()
+        {
+            yield return new WaitForSecondsRealtime(0.7f);
+            _screen.FocusRow(true);
+            _screen.SelectSwingStick(SwingStickMode.LeftStick);
+            yield return null;
+
+            Assert.AreEqual(NodeAimMode.Classic, _screen.Stage.Aim);
+            Assert.AreEqual(SwingStickMode.LeftStick, _screen.Stage.Swing);
+            // İlk geçişte sahne sağ kola atlar; left stick'te onu sol stick sallar.
+            Assert.AreEqual(ActiveArm.Right, _screen.Stage.Frame.Holding);
+            Assert.AreEqual(ModeStickRole.Swing, _screen.Stage.Frame.LeftRole);
+        }
+
+        [UnityTest]
         public IEnumerator Cursor_StartsOnSavedMode()
         {
             Object.Destroy(_screen.gameObject);

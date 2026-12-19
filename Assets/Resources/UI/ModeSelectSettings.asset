@@ -15,21 +15,45 @@ MonoBehaviour:
   <Title>k__BackingField: 'how do you
 
     want to play?'
-  <Subtitle>k__BackingField: you can pick again every time you start
+  <AimLabel>k__BackingField: aim
+  <SwingLabel>k__BackingField: swing
   <NormalName>k__BackingField: normal
   <AssistedName>k__BackingField: assisted
+  <EachArmName>k__BackingField: each arm
+  <LeftStickName>k__BackingField: left stick
   <NormalDescription>k__BackingField: aim with the stick. full control.
   <AssistedDescription>k__BackingField: nearby nodes are picked for you. just pull
     the trigger.
-  <SwingStickLabel>k__BackingField: swing stick
-  <EachArmName>k__BackingField: each arm
-  <LeftStickName>k__BackingField: left stick
   <EachArmDescription>k__BackingField: each stick swings its own arm.
-  <LeftStickDescription>k__BackingField: the left stick always swings. aim with the
-    right one.
-  <RowY>k__BackingField: -430
-  <RowValueSlide>k__BackingField: 90
-  <RowArrowKick>k__BackingField: 400
+  <LeftStickDescription>k__BackingField: the left stick always swings, whichever
+    arm holds on.
+  <Hint>k__BackingField: "A play \xB7 B back"
+  <TitlePosition>k__BackingField: {x: -864, y: 330}
+  <AimRowY>k__BackingField: 62
+  <SwingRowY>k__BackingField: -222
+  <FirstOptionX>k__BackingField: -718
+  <OptionSpacing>k__BackingField: 292
+  <CursorX>k__BackingField: -904
+  <BeamX>k__BackingField: -208
+  <StagePosition>k__BackingField: {x: 390, y: 52}
+  <PadPosition>k__BackingField: {x: 390, y: -302}
+  <PadScale>k__BackingField: 0.94
+  <DescriptionPosition>k__BackingField: {x: -864, y: -436}
+  <HintPosition>k__BackingField: {x: 935, y: 462}
+  <SelectedScale>k__BackingField: 1
+  <UnselectedScale>k__BackingField: 0.94
+  <FocusShift>k__BackingField: 12
+  <ShadowOffset>k__BackingField: 5
+  <SelectedShadowOffset>k__BackingField: 9
+  <FocusShadowOffset>k__BackingField: 16
+  <ShadowKick>k__BackingField: 330
+  <SpringStiffness>k__BackingField: 320
+  <SpringDamping>k__BackingField: 20
+  <EntranceStiffness>k__BackingField: 220
+  <EntranceDamping>k__BackingField: 22
+  <EntranceLock>k__BackingField: 0.5
+  <StampHold>k__BackingField: 0.35
+  <ExitFade>k__BackingField: 0.18
   <PadBody>k__BackingField: {fileID: 21300000, guid: c3d1682baaa9b5040a3cd57867360d42, type: 3}
   <PadBodyBorder>k__BackingField: {fileID: 21300000, guid: 007f8dc7519da9244a21fed05a05dc73, type: 3}
   <PadTrigger>k__BackingField: {fileID: 21300000, guid: 381dce67c538def438c136670086b427, type: 3}
@@ -38,19 +62,24 @@ MonoBehaviour:
   <SwingTag>k__BackingField: swing
   <AimTag>k__BackingField: aim
   <FreeTag>k__BackingField: free
+  <BodyFrames>k__BackingField:
+  - {fileID: 4723107735738678597, guid: 366e771b70b372641af82416eee15a14, type: 3}
+  - {fileID: -7385789195546760866, guid: 366e771b70b372641af82416eee15a14, type: 3}
+  - {fileID: 3234629978573100161, guid: 366e771b70b372641af82416eee15a14, type: 3}
+  - {fileID: 6373048116405451881, guid: 366e771b70b372641af82416eee15a14, type: 3}
+  - {fileID: 7264182050183361747, guid: 366e771b70b372641af82416eee15a14, type: 3}
+  <EyeBack>k__BackingField: {fileID: 21300000, guid: 67e289da57005a745a5d6cb8ae61a291, type: 3}
+  <Eye>k__BackingField: {fileID: 21300000, guid: 6739599ef7bc93c4a843477735de9c55, type: 3}
+  <GloveOpen>k__BackingField: {fileID: 21300000, guid: 8af00a10871a1d94793ad128f0a0ef22, type: 3}
+  <GloveClosed>k__BackingField: {fileID: 21300000, guid: 927217d8f5bbbdb4b96ae1175bda4139, type: 3}
+  <ArmColor>k__BackingField: {r: 1, g: 0.3529412, b: 0.12156863, a: 1}
+  <NodeColors>k__BackingField:
+  - {r: 0.89411765, g: 0.5411765, b: 0.5411765, a: 1}
+  - {r: 0.16470589, g: 0.627451, b: 0.627451, a: 1}
+  - {r: 0.9529412, g: 0.9254902, b: 0.8156863, a: 1}
+  - {r: 0.5411765, g: 0.54901963, b: 0.11372549, a: 1}
+  - {r: 0.9882353, g: 0.68235296, b: 0.015686275, a: 1}
+  - {r: 0.9882353, g: 0.2901961, b: 0.101960786, a: 1}
+  - {r: 1, g: 0.89411765, b: 0.36078432, a: 1}
   <NormalClip>k__BackingField: {fileID: 32900000, guid: ed897ed2de125a54b8768a75d4d99e46, type: 3}
   <AssistedClip>k__BackingField: {fileID: 32900000, guid: 0b0f4a1a01802a24c8cc5933489790d5, type: 3}
-  <SelectedLift>k__BackingField: 20
-  <SelectedScale>k__BackingField: 1.06
-  <UnselectedScale>k__BackingField: 0.95
-  <SelectedTilt>k__BackingField: 1.5
-  <UnselectedAlpha>k__BackingField: 0.7
-  <ShadowOffset>k__BackingField: 12
-  <SelectedShadowOffset>k__BackingField: 22
-  <SpringStiffness>k__BackingField: 320
-  <SpringDamping>k__BackingField: 20
-  <ShadowKick>k__BackingField: 9
-  <EntranceLock>k__BackingField: 0.5
-  <EntranceStagger>k__BackingField: 0.07
-  <StampHold>k__BackingField: 0.35
-  <ExitFade>k__BackingField: 0.18

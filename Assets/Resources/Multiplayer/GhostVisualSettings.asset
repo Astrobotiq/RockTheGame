@@ -21,3 +21,17 @@ MonoBehaviour:
   crownColor2: {r: 0.843, g: 0.737, b: 0.09, a: 1}
   crownColor3: {r: 0.722, g: 0.624, b: 0.063, a: 1}
   crownTolerance: 0.225
+  markerPaper: {r: 0.94509804, g: 0.9019608, b: 0.78039217, a: 1}
+  markerShadow: {r: 0.078431375, g: 0.047058824, b: 0.10980392, a: 0.3019608}
+  markerPixelsPerUnit: 15
+  markerGapPixels: 2
+  markerBobSeconds: 0.6
+  markerPopSeconds: 0.22
+  outlineRenderingLayer: 4
+  wireShader: {fileID: 4800000, guid: 03f84f4b68e80fa40bf1fd11e4892be1, type: 3}
+  wire: {r: 0.38431373, g: 1, b: 0.6039216, a: 1}
+  wireFill: {r: 0.015686275, g: 0.0627451, b: 0.047058824, a: 1}
+  wireCrown: {r: 1, g: 0.78431374, b: 0.23921569, a: 1}
+  wireCrownSpent: {r: 0.43529412, g: 0.56078434, b: 0.5019608, a: 1}
+  wireInnerAlpha: 0.55
+  screenRenderingLayer: 8

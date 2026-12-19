@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using New_Scripts.Multiplayer.Penalty;
 using New_Scripts.Player.Visual;
 using UnityEngine;
@@ -5,7 +6,7 @@ using UnityEngine;
 namespace New_Scripts.Multiplayer.Ghost
 {
     /// <summary>
-    /// Rakibin ya da kaydın hayaleti: tek düz mürekkep renginde ("kâğıt kesik") gövde, gözler ve oyuncunun kol koduyla çizilen iki kol. Görsel çalışırken
+    /// Rakibin ya da kaydın hayaleti: tek düz mürekkep renginde ("kâğıt kesik"; <see cref="GhostRole.Screen"/>'de tel kafes) gövde, gözler ve oyuncunun kol koduyla çizilen iki kol. Görsel çalışırken
     /// oyuncunun kendi sprite, animator ve kol kaynaklarından kurulur (karakter değişince hayalet de güncel kalır).
     /// Collider ve oyuncu script'i yok. Gövde ve gözler bir görsel kökte durur; ters yerçekiminde o kök oyuncudaki gibi
     /// 180° takla atar. Sahne kökünde durur; hiçbir Room'un altında olmadığı için oda uyutulunca kapanmaz.
@@ -15,6 +16,9 @@ namespace New_Scripts.Multiplayer.Ghost
         public const string ObjectName = "[MP Ghost]";
         /// <summary>Hayaletin bütün sprite'ları bu kadar geri alınır: kendi içindeki sıra korunur, hepsi gerçek oyuncunun arkasında kalır.</summary>
         public const int SortingOrderOffset = 10;
+        // Hayalet ekranı: panonun (Background 100) üstünde, tuşların (900) altında.
+        private const string ScreenSortingLayer = "Background";
+        private const int ScreenSortingOrder = 200;
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
@@ -26,6 +30,8 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int DashTriggerHash = Animator.StringToHash("DashTrigger");
         private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
+        private static readonly int FlashId = Shader.PropertyToID("_Flash");
+        private static readonly int WireOriginId = Shader.PropertyToID("_WireOrigin");
 
         /// <summary>Gövde ve gözlerin kökü; yerçekimi taklası bunu döndürür.</summary>
         public const string VisualName = "Visual";
@@ -77,6 +83,18 @@ namespace New_Scripts.Multiplayer.Ghost
         /// <summary>Gövdenin kendi mürekkep materyali: taç <c>_Blend</c>'i rakibin dash hakkını izler (HG1, HG4).</summary>
         public Material BodyMaterial => _materials?.Body;
 
+        /// <summary>Hayaletin kendi materyalleri; ekran bunlara pano kırpmasını yazar (<c>ApplyClip</c>).</summary>
+        public IReadOnlyList<Material> Materials => _materials.All;
+
+        /// <summary>Ekran rolünde bütün telleri beyaza çevirir (dash, sapan). Göz bebeği koyu kalır.</summary>
+        public void SetFlash(bool flash)
+        {
+            if (!_materials.IsScreen) return;
+            float value = flash ? 1f : 0f;
+            foreach (var material in _materials.All)
+                if (material != _materials.Ink) material.SetFloat(FlashId, value);
+        }
+
         /// <summary>Görsel kökün z açısı (0 ya da 180, takla sırasında arası).</summary>
         public float VisualAngle => _angle;
 
@@ -90,6 +108,12 @@ namespace New_Scripts.Multiplayer.Ghost
             var view = root.AddComponent<GhostView>();
             view._flipSeconds = gravityFlipSeconds;
             var materials = view._materials = new GhostInkMaterials(GhostVisualSettingsSO.Load(), role);
+            // Ekranda yalnız gövde, gözler ve kollar: iz, toz, işaret ve kâğıt kenar yok.
+            if (materials.IsScreen)
+            {
+                dashSource = null;
+                withMarker = false;
+            }
 
             view._visual = new GameObject(VisualName).transform;
             view._visual.SetParent(root.transform, false);
@@ -137,9 +161,30 @@ namespace New_Scripts.Multiplayer.Ghost
 
             if (withMarker) view._marker = GhostMarker.Create(root.transform, view._body, GhostVisualSettingsSO.Load(), role);
 
-            GhostOutlineCasters.Register(root);
+            if (materials.IsScreen) MoveToScreenLayer(root);
+            else GhostOutlineCasters.Register(root);
             view.SetVisible(false);
             return view;
+        }
+
+        // Parçaların kendi sırası korunur, en alttaki ScreenSortingOrder'a oturur.
+        private static void MoveToScreenLayer(GameObject root)
+        {
+            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            int lowest = int.MaxValue;
+            foreach (var renderer in renderers) lowest = Mathf.Min(lowest, renderer.sortingOrder);
+            int layer = SortingLayer.NameToID(ScreenSortingLayer);
+            foreach (var renderer in renderers)
+            {
+                renderer.sortingLayerID = layer;
+                renderer.sortingOrder += ScreenSortingOrder - lowest;
+            }
+        }
+
+        // İç teller gövdeye göre çizilir; sprite köşeleri gruplanınca nesne matrisi güvenilmez, konum buradan verilir.
+        private void WriteWireOrigin()
+        {
+            if (_materials.IsScreen) _materials.Body.SetVector(WireOriginId, _body.transform.position);
         }
 
         public void SetVisible(bool visible)
@@ -170,6 +215,7 @@ namespace New_Scripts.Multiplayer.Ghost
             }
             ApplyAnimator(pose);
             UpdateRenderers();
+            WriteWireOrigin();
         }
 
         // Oyuncudaki PlayerGravityVisual: yerçekimi dönünce kök hareket yönüne doğru takla atar; ışınlanmada anında.
@@ -273,6 +319,7 @@ namespace New_Scripts.Multiplayer.Ghost
             RefreshBubble();
             TickLean(deltaTime);
             TickMarker(deltaTime);
+            WriteWireOrigin();
         }
 
         private void LateUpdate()

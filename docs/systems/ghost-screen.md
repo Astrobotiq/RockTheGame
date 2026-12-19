@@ -1,11 +1,11 @@
 # Hayalet ekranı
 
-*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE2: çizim temeli, pano ve tel node).*
+*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE3: tel kafes hayalet; Edit Mode testi ve çekimi, Play Mode'da bakılmadı).*
 
 ## Tasarım niyeti
 
 Öğretici odada arka planda duran ekran CRT filtresinden **geçmez**; önünden geçen oyuncu, iris ve pause geçer.
-Hayalet, kayıt ve tuş sırası henüz yok (HE3–HE7); panoyu oyunda henüz hiçbir oda kullanmıyor.
+Kayıt, oynatma ve tuş sırası henüz yok (HE4–HE7); panoyu ve ekran hayaletini oyunda henüz hiçbir oda kullanmıyor.
 
 ## CRT: ekran filtrenin dışında nasıl kalıyor
 
@@ -56,6 +56,31 @@ panonun dünya dikdörtgenlerini `RoomClip.cginc` kullanan bir materyale yazar (
 - Yalnız `Node-Normal` içindir. Dışarıda `NodeHaloLink` ile birleşen halkalar (merkezleri yaklaşık 20 birimden
   yakın node'lar) içeride birleşmez, ayrı halka çizilir. Oda 10'un node'ları bundan uzak.
 
+## Tel kafes hayalet (`GhostRole.Screen`)
+
+Kayıt hayaletiyle aynı `GhostView`; `CreateFrom(..., role: GhostRole.Screen)` yalnız materyalleri, katmanı ve
+eklentileri değiştirir. Hayalet ikinci bir oyuncu sanılmasın: dolu renk yok, tel.
+
+- Yalnız gövde, gözler ve iki kol. Dash kopyası, iz, toz, işaret ve kâğıt kenar (`GhostOutlineCasters`) yok.
+- Bütün parçalar `GhostScreen` rendering layer'ında, sorting layer `Background`; kendi sıralarıyla 200'den başlar
+  (pano 100, tuşlar 900). Hayaleti `GhostScreenCasters`'a ayrıca yazmak gerekmez, pano yazıyor.
+- `GhostWire.shader` (ışıksız, `LightMode` etiketsiz), dört mod: gövde, kol, el, düz.
+  - Gövde: 2 ekran pikseli tam parlak siluet, `#04100c` dolgu, alfa 0,55 ince teller (enlem 0,17 birimde bir;
+    boylam 0,55 yarıçaplı silindirin 22,5°'de biri, hayaletin dünya x'ine göre döner).
+  - Kol: iki kenar ve 0,33 birimde bir enine tel. Bunun için kol çizgileri `LineTextureMode.Tile` (uv.x = dünya boyu).
+  - El: yalnız siluet. Göz beyazı düz `#62ff9a`, göz bebeği ve kırpma `#04100c`.
+  - Taç: 2 ekran piksellik `#ffc83d` çerçeve, içi `#04100c` (dolu değil); hak bitince çerçeve `#6f8f80`.
+- Alfa vertex renginden; harmanlamada hedef alfa ayrı (`One OneMinusSrcAlpha`), panonun üstünde 1 kalır, yarı
+  saydam pozda CRT'li sahne sızmaz.
+- `GhostView.Materials`: pano kırpması için `panel.ApplyClip(material)`; yazılmazsa kırpma yoktur. Panonun dış
+  kenarında kesilir (mürekkep ve çerçeve çizgisinin üstünden geçebilir).
+- `SetFlash(true)`: göz bebeği dışında bütün teller beyaz.
+- İç teller için gövde materyaline her karede `_WireOrigin` (gövdenin dünya konumu) yazılır. Aynı materyalle çizilen
+  bir kopya (HE4'ün poz izi) kendi konumunu ve `_Flash`'ını `MaterialPropertyBlock` ile vermeli.
+- Renkler ve `wireInnerAlpha`: `GhostVisualSettingsSO`.
+- Edit Mode'da `GhostEyeSourceFactory.From` gözlerin varsayılan konumunu sıfır verir (`Awake` çalışmaz), gözler
+  ayakta durur. Edit Mode önizlemesi (HE6) `GhostEyeSource`'un `Default...` alanlarını `null` yapmalı.
+
 ## Kod yolları
 
 - `Assets/Scripts/New-Scripts/Player/Visual/GhostScreenCasters.cs`
@@ -63,5 +88,7 @@ panonun dünya dikdörtgenlerini `RoomClip.cginc` kullanan bir materyale yazar (
   `Assets/Scripts/CRTEffect/CrtRenderPass.cs`
 - `Assets/Scripts/New-Scripts/GhostScreen/GhostScreenPanel.cs` (assembly `RockTheGame.GhostScreen`,
   namespace `New_Scripts.GhostScreens`)
-- `Assets/Shader/GhostScreenPanel.shader`, `GhostScreenMask.shader`, `CRTFilter.shader`
-- Test: `Assets/Tests/EditMode/GhostScreen/` (`GhostScreenCastersTests`, `GhostScreenPanelTests`)
+- `Assets/Scripts/New-Scripts/Multiplayer/Ghost/` (`GhostView`, `GhostInkMaterials`, `GhostArms`, `GhostVisualSettingsSO`)
+- `Assets/Shader/GhostScreenPanel.shader`, `GhostWire.shader`, `GhostScreenMask.shader`, `CRTFilter.shader`
+- Test: `Assets/Tests/EditMode/GhostScreen/` (`GhostScreenCastersTests`, `GhostScreenPanelTests`,
+  `GhostScreenRoleTests`)

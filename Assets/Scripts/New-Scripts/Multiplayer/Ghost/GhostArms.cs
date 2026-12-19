@@ -63,8 +63,14 @@ namespace New_Scripts.Multiplayer.Ghost
         {
             if (side?.Visual == null) return null;
             Vector2 shoulder = (Vector2)root.position + side.ShoulderOffset;
-            var view = ArmVisual.CreateDetached(side.Visual, root, shoulder, materials.Ink, offset);
-            foreach (var renderer in view.GetComponentsInChildren<Renderer>(true)) materials.Outline(renderer);
+            var view = ArmVisual.CreateDetached(side.Visual, root, shoulder, materials.Arm, offset);
+            view.HandRenderer.sharedMaterial = materials.Hand;
+            foreach (var renderer in view.GetComponentsInChildren<Renderer>(true))
+            {
+                materials.Outline(renderer);
+                // Telin enine çizgileri uv.x'i dünya boyu olarak okur.
+                if (materials.IsScreen && renderer is LineRenderer line) line.textureMode = LineTextureMode.Tile;
+            }
             var keys = new Transform[2];
             for (int i = 0; i < keys.Length; i++)
             {

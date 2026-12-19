@@ -160,7 +160,7 @@ Başlangıç değerleri (gamepad ile ayarlanır, `LobbyScreen` Inspector'ında):
 
 **Hayalet görünürlüğü.** Rakibin odası senin odan ya da komşu odalarından biriyse görünür, değilse gizlenir. Opak ve tek renk (aşağıda); `Player` katmanında, gerçek oyuncunun arkasında.
 
-**Hayaletin görünüşü: "Kâğıt kesik" (HK1–HK3, 2026-12-12).** Karar ve gerekçe: [`../hayalet-kagit-kesik-plani.md`](../hayalet-kagit-kesik-plani.md). İki hayalet de (MP rakibi ve kayıt hayaleti) aynı `GhostView`'dan kurulur; `CreateFrom` renk değil **rol** alır (`GhostRole.Rival` / `Recording`).
+**Hayaletin görünüşü: "Kâğıt kesik" (HK1–HK3, 2026-12-12).** Karar ve gerekçe: [`../hayalet-kagit-kesik-plani.md`](../hayalet-kagit-kesik-plani.md). İki hayalet de (MP rakibi ve kayıt hayaleti) aynı `GhostView`'dan kurulur; `CreateFrom` renk değil **rol** alır (`GhostRole.Rival` / `Recording`; üçüncü rol `Screen` hayalet ekranının tel kafes hayaletidir ve bu bölüm onu kapsamaz, bkz. [`ghost-screen.md`](ghost-screen.md)).
 
 | Parça | Görünüş |
 |---|---|

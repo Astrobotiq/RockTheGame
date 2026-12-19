@@ -2,13 +2,28 @@ using UnityEngine;
 
 namespace New_Scripts.Multiplayer.Ghost
 {
-    /// <summary>Hayaletin kime ait olduğu; mürekkep rengini belirler.</summary>
+    /// <summary>GhostWire.shader'ın <c>_Mode</c> değerleri.</summary>
+    internal enum GhostWireMode
+    {
+        /// <summary>Siluet çizgisi, taç ve iç teller.</summary>
+        Body,
+        /// <summary>Kol çizgisi: kenarlar ve enine teller.</summary>
+        Arm,
+        /// <summary>El: yalnız siluet çizgisi.</summary>
+        Hand,
+        /// <summary>Düz renk (göz beyazı ve bebeği).</summary>
+        Solid
+    }
+
+    /// <summary>Hayaletin kime ait olduğu; rengini ve görünüşünü belirler.</summary>
     public enum GhostRole
     {
         /// <summary>Multiplayer rakibi.</summary>
         Rival,
         /// <summary>Kendine karşı yarışın kayıt hayaleti.</summary>
-        Recording
+        Recording,
+        /// <summary>Öğretici odadaki hayalet ekranında oynayan tel kafes hayalet (docs/systems/ghost-screen.md).</summary>
+        Screen
     }
 
     /// <summary>
@@ -21,6 +36,12 @@ namespace New_Scripts.Multiplayer.Ghost
         public const string ResourcePath = "Multiplayer/GhostVisualSettings";
 
         private static readonly int InkColorId = Shader.PropertyToID("_InkColor");
+        private static readonly int ModeId = Shader.PropertyToID("_Mode");
+        private static readonly int WireColorId = Shader.PropertyToID("_WireColor");
+        private static readonly int FillColorId = Shader.PropertyToID("_FillColor");
+        private static readonly int InnerAlphaId = Shader.PropertyToID("_InnerAlpha");
+        private static readonly int CrownWireId = Shader.PropertyToID("_CrownWire");
+        private static readonly int CrownSpentId = Shader.PropertyToID("_CrownSpent");
         private static readonly int CrownToleranceId = Shader.PropertyToID("_CrownTolerance");
         private static readonly int[] CrownColorIds =
         {
@@ -61,9 +82,47 @@ namespace New_Scripts.Multiplayer.Ghost
         [Tooltip("Kâğıt kenarın rendering layer biti (GhostOutline = 4); renderer asset'indeki hayalet feature'ıyla aynı")]
         public uint outlineRenderingLayer = 4;
 
+        [Header("Hayalet ekranı: tel kafes (HE3)")]
+        [Tooltip("Sprites/Custom/GhostWire")]
+        public Shader wireShader;
+        public Color wire = new Color32(0x62, 0xff, 0x9a, 0xff);
+        [Tooltip("Telin içindeki dolgu ve göz bebeği (ekran zemini)")]
+        public Color wireFill = new Color32(0x04, 0x10, 0x0c, 0xff);
+        public Color wireCrown = new Color32(0xff, 0xc8, 0x3d, 0xff);
+        public Color wireCrownSpent = new Color32(0x6f, 0x8f, 0x80, 0xff);
+        [Tooltip("Gövdenin iç telleri ve kolun enine telleri; siluet çizgisi hep tam parlak")]
+        [Range(0f, 1f)] public float wireInnerAlpha = 0.55f;
+        [Tooltip("Ekran nesnelerinin rendering layer biti (GhostScreen = 8)")]
+        public uint screenRenderingLayer = 8;
+
         public static GhostVisualSettingsSO Load() => Resources.Load<GhostVisualSettingsSO>(ResourcePath);
 
-        public Color Ink(GhostRole role) => role == GhostRole.Recording ? recordingInk : rivalInk;
+        public Color Ink(GhostRole role) =>
+            role == GhostRole.Screen ? wireFill : role == GhostRole.Recording ? recordingInk : rivalInk;
+
+        /// <summary>Hayaletin parçalarının girdiği rendering layer biti: kâğıt kenar ya da hayalet ekranı.</summary>
+        public uint RenderingLayer(GhostRole role) => role == GhostRole.Screen ? screenRenderingLayer : outlineRenderingLayer;
+
+        /// <summary>Tel kafes materyali (GhostWire.shader). Sahibi yok edince materyali de yok eder.</summary>
+        internal Material CreateWireMaterial(GhostWireMode mode, Color color)
+        {
+            var material = new Material(wireShader) { name = "GhostWire", hideFlags = HideFlags.DontSave };
+            material.SetFloat(ModeId, (float)mode);
+            material.SetColor(WireColorId, color);
+            material.SetColor(FillColorId, wireFill);
+            material.SetFloat(InnerAlphaId, wireInnerAlpha);
+            return material;
+        }
+
+        /// <summary>Tel gövde: taç pikselleri taç renginde, <c>_Blend</c> ile hakkı bitmiş renge kayar.</summary>
+        internal Material CreateWireBodyMaterial()
+        {
+            var material = CreateWireMaterial(GhostWireMode.Body, wire);
+            SetCrownMask(material);
+            material.SetColor(CrownWireId, wireCrown);
+            material.SetColor(CrownSpentId, wireCrownSpent);
+            return material;
+        }
 
         /// <summary>Tek düz renk materyali. Sahibi yok edince materyali de yok eder.</summary>
         public Material CreateMaterial(Color color)
@@ -77,11 +136,16 @@ namespace New_Scripts.Multiplayer.Ghost
         public Material CreateBodyMaterial(GhostRole role)
         {
             var material = CreateMaterial(Ink(role));
+            SetCrownMask(material);
+            return material;
+        }
+
+        private void SetCrownMask(Material material)
+        {
             material.SetColor(CrownColorIds[0], crownColor1);
             material.SetColor(CrownColorIds[1], crownColor2);
             material.SetColor(CrownColorIds[2], crownColor3);
             material.SetFloat(CrownToleranceId, crownTolerance);
-            return material;
         }
     }
 }

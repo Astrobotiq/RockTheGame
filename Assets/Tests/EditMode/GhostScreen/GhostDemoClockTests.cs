@@ -25,6 +25,16 @@ namespace RockTheGame.Tests
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_demo);
 
+        [Test]
+        public void Elapsed_IsTheInverseOfSampleTime()
+        {
+            _demo.slowWindow = new Vector2(0.5f, 1f);
+            _demo.slowScale = 0.25f;
+
+            foreach (float time in new[] { 0f, 0.3f, 0.7f, 1f, 1.8f })
+                Assert.AreEqual(time, GhostDemoClock.SampleTime(_demo, GhostDemoClock.Elapsed(_demo, time)), 0.001f);
+        }
+
         [TestCase(0f)]
         [TestCase(0.7f)]
         [TestCase(2.5f)]

@@ -41,9 +41,16 @@ namespace New_Scripts.GhostScreens
 
         [SerializeField, HideInInspector] private byte[] data;
 
-        // Çözülen bayt dizisi de saklanır: asset yeniden okununca (Undo, SetRecording) dizi değişir, baştan çözülür.
+        // Çözülen bayt dizisi de saklanır: SetRecording diziyi değiştirir, baştan çözülür.
         private byte[] _decodedFrom;
         private GhostRecording _decoded;
+
+        // Undo aynı boydaki diziyi yerinde yazar, referans değişmez: önbellek burada atılır.
+        private void OnValidate()
+        {
+            _decodedFrom = null;
+            _decoded = null;
+        }
 
         /// <summary>Kayıt yoksa ya da veri bozuksa <c>null</c>.</summary>
         public GhostRecording Recording

@@ -55,7 +55,7 @@ namespace New_Scripts.GhostScreens
         public GhostScreenTrail(GameObject ghost, int poseCount, Scene scene)
         {
             _sources = ghost.GetComponentsInChildren<Renderer>(true);
-            _root = new GameObject("[Screen Ghost Trail]") { hideFlags = HideFlags.DontSave };
+            _root = new GameObject("[Screen Ghost Trail]") { hideFlags = GhostScreen.TemporaryFlags };
             SceneManager.MoveGameObjectToScene(_root, scene);
 
             _poses = new Pose[poseCount];

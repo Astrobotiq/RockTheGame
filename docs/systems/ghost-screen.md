@@ -1,11 +1,11 @@
 # Hayalet ekranı
 
-*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE5: tuş sırası; Edit Mode testi ve geçici panoda sentetik sapan kaydıyla çekim, [`../ui-research/hayalet-ekran/he5/`](../ui-research/hayalet-ekran/he5/); Play Mode'da geçici ekranda yay ölçüldü ve pause'da durduğu görüldü; his gamepad ile değerlendirilmedi, gerçek kayıt ve odayla denenmedi).*
+*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE6: kayıt aracı ve denetim; EditMode testleri, geçici prefab üzerinde Prefab Mode'da kaydırıcı; Play Mode'da RoomNew-1'de geçici ekranla kayıt, düğme, çıkış sonrası oynatma, sanal gamepad ile. Elde gamepad ile ve gerçek ekran odasıyla denenmedi).*
 
 ## Tasarım niyeti
 
 Öğretici odada arka planda duran ekran CRT filtresinden **geçmez**; önünden geçen oyuncu, iris ve pause geçer.
-Kayıt aracı henüz yok (HE6); gerçek bir kayıt ve ekranı kullanan bir oda da yok (HE7).
+Gerçek bir kayıt ve ekranı kullanan bir oda henüz yok (HE7).
 
 ## CRT: ekran filtrenin dışında nasıl kalıyor
 
@@ -119,7 +119,7 @@ alfa `0.75 * (1 - yaş / poseFade)`. `_Flash`, `_Blend` ve `_WireOrigin` poz an�
 `MaterialPropertyBlock`'tan. `LineRenderer.widthCurve` okuması poz başına küçük bir yönetilen ayırma yapar.
 
 **`PlayerFrameReader`** (`SelfRace/`): oyuncunun pozunu dünya koordinatında `RecordedFrame` yapar ve dash sayacını tutar.
-`SelfRaceRoom` bunu kullanır, HE6 kayıt aracı da kullanacak.
+`SelfRaceRoom` ve kayıt aracı bunu kullanır.
 
 ## Tuş sırası (`GhostScreenPrompts`)
 
@@ -144,16 +144,54 @@ Ekranda hangi tuşlara basıldığı: ikonlar sönük durur, hayalet o tuşa bas
   ya da kayıt yoksa hiç kurulmaz. Oynatma sırasında yeni nesne yaratılmaz. `GameplaySettingsSO.Changed`'e abonedir
   (nişan modu değişince hemen yeniden kurar), kapanınca bırakır.
 
+## Gösterim kaydetmek
+
+Hazırlık (Play Mode **dışında**): `Create > Rock The Game > Ghost Screen > Ghost Demo` ile bir asset aç, ekranın
+`Demo` alanına ata, odayı kaydet. Play Mode'da atanan alan çıkışta kaybolur; demo atanmamışsa düğme kapalıdır.
+
+1. **Hareketi yap.** Play Mode'da, ekranın olduğu odada, gamepad ile.
+2. **Duraklat ve düğmeye bas.** Oyunun pause'u ya da editörün Pause'u; ekranı seç, **"Son hareketi kaydet"**.
+   Son 8 saniye demoya yazılır, tuş sırası çıkarılır, asset hemen diske kaydedilir. `Ctrl+Z` eski kaydı getirir.
+3. **Kırp.** Demo asset'inde `trimStart` / `trimEnd`. Play Mode'dan çıkınca ekranın inspector'ındaki **Zaman** kaydırıcısı
+   kaydın o anını gösterir. İstersen `slowWindow`'u (kırpılmış zaman) iki tutunmanın arasına koy.
+
+Yeni kayıt `trimStart`, `trimEnd` ve `slowWindow`'u sıfırlar (eski kayda aittiler); öteki ayarlar kalır.
+
+## Kayıt aracı (`GhostScreenEditor`, yalnız Editör)
+
+- Kayıt `GhostScreen` içinde `#if UNITY_EDITOR` altında: `LateUpdate`'te `PlayerFrameReader` + `RoomSpace.ToLocal`,
+  `RollingGhostRecorder(8 sn, 60 Hz)`. Build'de yoktur (30 Hz'de sapan bir karede 2,3 birim gider).
+- Yalnız oda güncelken (`Room.IsCurrent`; oda yoksa hep) kaydeder; ekran kapanınca ya da oda değişince tampon atılır.
+  Ölçekli zaman: pause ve hit-stop kaydı da durdurur.
+- Kaydırıcı ekranın kendisini `Preview(zaman)` ile sürer: baştan alıp o ana kadar adımlar. Oyuncuyu **açık sahneden**
+  alır (Prefab Mode'da da); sahnede oyuncu yoksa Console'a uyarı düşer. Göz varsayılanları Edit Mode'da boşaltılır.
+- Önizleme nesneleri `HideAndDontSave`, sahne ve prefab kirlenmez; seçim değişince, inspector kapanınca, script
+  reload'da ve Play'e girerken yok edilir. Edit Mode'da `GhostView.OnDestroy` çalışmadığı için hayaletin materyalleri
+  `DestroyGhost`'ta ayrıca atılır.
+- `GhostDemoSO` çözülen kaydı önbellekte tutar; `Undo` bayt dizisini yerinde yazdığı için önbellek `OnValidate`'te atılır.
+
+## Denetim (`GhostScreenAudit`)
+
+Ekranın inspector'ında ve **Rock The Game > Oda bağlantılarını denetle** çıktısında (`HayaletEkranı`):
+
+- Kayıttaki bir kanca ucu hiçbir node'a 0,6 birimden yakın değil → node oynatılmış, yeniden kaydet.
+- Ekranın listesindeki node `Node-Normal` prefab örneği değil → tel halka gerçek node'a uymaz. Yalnız Edit Mode'da: Play Mode'da prefab bağlantısı okunamaz.
+- Hayaletin konumu pano dikdörtgenlerinin dışında → pano büyütülmeli ya da kayıt kırpılmalı.
+
+Kanca ve yol yalnız kırpılan aralıkta denetlenir. Yolda yalnız karakterin merkez noktasına bakılır.
+
 ## Kod yolları
 
 - `Assets/Scripts/New-Scripts/Player/Visual/GhostScreenCasters.cs`
 - `Assets/Scripts/CRTEffect/GhostScreen/` (`GhostScreenFeature`, `GhostScreenPass`, `GhostScreenFrameData`),
   `Assets/Scripts/CRTEffect/CrtRenderPass.cs`
 - `Assets/Scripts/New-Scripts/GhostScreen/` (`GhostScreen`, `GhostScreenPanel`, `GhostScreenTrail`,
-  `GhostScreenPrompts`, `GhostPromptRules`, `GhostDemoSO`, `GhostDemoClock`, `GhostCueExtractor`; assembly `RockTheGame.GhostScreen`, namespace `New_Scripts.GhostScreens`)
+  `GhostScreenPrompts`, `GhostPromptRules`, `GhostDemoSO`, `GhostDemoClock`, `GhostCueExtractor`, `RollingGhostRecorder`; assembly `RockTheGame.GhostScreen`, namespace `New_Scripts.GhostScreens`)
 - `Assets/Scripts/New-Scripts/SelfRace/PlayerFrameReader.cs`
+- `Assets/Scripts/New-Scripts/Editor/GhostScreenEditor.cs`, `GhostScreenAudit.cs`
 - `Assets/Scripts/New-Scripts/Multiplayer/Ghost/` (`GhostView`, `GhostInkMaterials`, `GhostArms`, `GhostVisualSettingsSO`)
 - `Assets/Shader/GhostScreenPanel.shader`, `GhostWire.shader`, `GhostScreenMask.shader`, `CRTFilter.shader`
 - Test: `Assets/Tests/EditMode/GhostScreen/` (`GhostScreenCastersTests`, `GhostScreenPanelTests`,
   `GhostScreenRoleTests`, `GhostDemoSOTests`, `GhostDemoClockTests`, `GhostCueExtractorTests`, `GhostScreenTests`,
-  `GhostPromptRulesTests`, `GhostScreenPromptsTests`)
+  `GhostPromptRulesTests`, `GhostScreenPromptsTests`, `RollingGhostRecorderTests`, `GhostScreenAuditTests`,
+  `GhostScreenEditorTests`)

@@ -25,6 +25,15 @@ namespace New_Scripts.GhostScreens
             return to + (elapsed - from - slowed);
         }
 
+        /// <summary><see cref="SampleTime"/>'ın tersi: kaydın bu anı kaçıncı saniyede oynar.</summary>
+        public static float Elapsed(GhostDemoSO demo, float sampleTime)
+        {
+            Window(demo, out float from, out float to, out float scale);
+            if (sampleTime <= from) return sampleTime;
+            if (sampleTime <= to) return from + (sampleTime - from) / scale;
+            return from + (to - from) / scale + (sampleTime - to);
+        }
+
         // Pencerenin yalnız oynatılan kısmı sayılır.
         private static void Window(GhostDemoSO demo, out float from, out float to, out float scale)
         {

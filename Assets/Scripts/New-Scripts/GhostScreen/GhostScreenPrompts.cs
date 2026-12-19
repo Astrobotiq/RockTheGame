@@ -195,7 +195,7 @@ namespace New_Scripts.GhostScreens
 
         private void Build()
         {
-            _root = new GameObject(RowObjectName) { hideFlags = HideFlags.DontSave };
+            _root = new GameObject(RowObjectName) { hideFlags = GhostScreen.TemporaryFlags };
             SceneManager.MoveGameObjectToScene(_root, gameObject.scene);
 
             var trimmed = new List<GhostCue>();
@@ -245,7 +245,7 @@ namespace New_Scripts.GhostScreens
 
         private SpriteRenderer Add(string name, Sprite sprite, Vector2 offset, ref Material material)
         {
-            var go = new GameObject(name) { hideFlags = HideFlags.DontSave };
+            var go = new GameObject(name) { hideFlags = GhostScreen.TemporaryFlags };
             go.transform.SetParent(_root.transform, false);
             go.transform.position = _origin + (Vector3)offset;
             var part = go.AddComponent<SpriteRenderer>();

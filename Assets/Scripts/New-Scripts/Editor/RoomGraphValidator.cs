@@ -44,6 +44,7 @@ namespace New_Scripts.Editor
         public const string NodeOutsideKind = "NodeDışarıda";
         public const string ConvergentGravityKind = "YakınsakYerçekimi";
         public const string SpikePocketKind = "DikenCebi";
+        public const string GhostScreenKind = "HayaletEkranı";
 
         /// <summary>Bu kadar birimden derin çakışma uyarıdır (dikişlerdeki ~2 birim normaldir).</summary>
         public const float MaxOverlapDepth = 3f;
@@ -214,6 +215,10 @@ namespace New_Scripts.Editor
 
             AddGravityBoundaryIssues(issues, shapes);
             AddSpikePocketIssues(issues, RoomOf);
+
+            foreach (var screen in All<New_Scripts.GhostScreens.GhostScreen>())
+            foreach (string warning in GhostScreenAudit.Check(screen))
+                Warn(RoomOf(screen), GhostScreenKind, $"{screen.name}: {warning}");
 
             var detector = NodeRangeGizmos.FindDetector();
             int nodeMask = detector != null ? detector.NodeLayers.value : 0;

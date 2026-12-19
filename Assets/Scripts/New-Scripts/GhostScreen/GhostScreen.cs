@@ -26,7 +26,7 @@ namespace New_Scripts.GhostScreens
         public const string GhostObjectName = "[Screen Ghost]";
         // Sapan 70 b/sn; SlingshotState kayıtta ayrı bayrak değil.
         private const float FlashSpeed = 60f;
-        private const float GrabDistance = 0.6f;
+        public const float GrabDistance = 0.6f;
 
         [SerializeField] private GhostDemoSO demo;
         [Tooltip("Pano dikdörtgenleri, odanın yerelinde")]
@@ -49,6 +49,20 @@ namespace New_Scripts.GhostScreens
         private float _time;
         private float _nextPose;
 
+        public GhostDemoSO Demo => demo;
+        public Rect[] Rects => rects;
+        public Transform[] Nodes => nodes;
+
+        /// <summary>Dikdörtgenlerin ve kaydın yerel uzayı: üstteki oda, yoksa ebeveyn, o da yoksa nesnenin kendisi.</summary>
+        public Transform RoomTransform
+        {
+            get
+            {
+                var room = GetComponentInParent<Room>(true);
+                return room != null ? room.transform : transform.parent != null ? transform.parent : transform;
+            }
+        }
+
         /// <summary>Oynatan hayalet; kayıt ya da oyuncu yoksa null.</summary>
         public GhostView Ghost => _ghost;
         /// <summary>Bu tekrarın başından beri geçen süre.</summary>
@@ -67,6 +81,9 @@ namespace New_Scripts.GhostScreens
 
         private void OnDisable()
         {
+#if UNITY_EDITOR
+            _recorder = null; // uyuyan odanın son saniyeleri sayılmaz
+#endif
             Restart();
             Hide();
             _panel.SetShown(false);
@@ -94,7 +111,11 @@ namespace New_Scripts.GhostScreens
 
         private void LateUpdate()
         {
-            if (Application.isPlaying) SampleTrail();
+            if (!Application.isPlaying) return;
+            SampleTrail();
+#if UNITY_EDITOR
+            RecordPlayer();
+#endif
         }
 
         /// <summary>Bir kareyi elle ilerletir (Edit Mode testi ve çekimi; Play Mode'da Update/LateUpdate yapar).</summary>
@@ -112,8 +133,7 @@ namespace New_Scripts.GhostScreens
 
         private void ApplyLayout()
         {
-            var room = GetComponentInParent<Room>(true);
-            _room = room != null ? room.transform : transform.parent != null ? transform.parent : transform;
+            _room = RoomTransform;
             _panel.Configure(_room, rects, nodes);
             _grabbed = new bool[nodes.Length];
             ApplyClip();
@@ -210,15 +230,18 @@ namespace New_Scripts.GhostScreens
         private bool EnsureGhost()
         {
             if (_ghost != null) return true;
-            if (_player == null) _player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
-            if (_player == null) return false;
+            if (!FindPlayer()) return false;
             var animation = _player.GetComponentInChildren<PlayerAnimationController>(true);
             if (animation == null) return false;
 
+            GhostEyeSource eyes = GhostEyeSourceFactory.From(_player);
+#if UNITY_EDITOR
+            if (!Application.isPlaying) UseCurrentEyePositions(eyes);
+#endif
             _ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
-                GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player), null, GhostRole.Screen,
+                eyes, GhostEyeSourceFactory.ArmsFrom(_player), null, GhostRole.Screen,
                 GhostObjectName, _player.Stats.GravityFlipVisualDuration);
-            _ghost.gameObject.hideFlags = HideFlags.DontSave;
+            _ghost.gameObject.hideFlags = TemporaryFlags;
             SceneManager.MoveGameObjectToScene(_ghost.gameObject, gameObject.scene);
             ApplyClip();
             _flash = false;
@@ -228,13 +251,89 @@ namespace New_Scripts.GhostScreens
             return true;
         }
 
+        private bool FindPlayer()
+        {
+            if (_player == null) _player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+            return _player != null;
+        }
+
+        // Edit Mode önizlemesi kullanıcının sahnesine ya da prefab'ına hiçbir şey bırakmamalı.
+        internal static HideFlags TemporaryFlags =>
+            Application.isPlaying ? HideFlags.DontSave : HideFlags.HideAndDontSave;
+
+#if UNITY_EDITOR
+        // ---- Kayıt aracı ve Edit Mode önizlemesi (GhostScreenEditor); build'de yok ----
+
+        private const float RecordSeconds = 8f;
+        private const float RecordFrameRate = 60f; // 30 Hz'de sapan bir karede 2,3 birim gider
+        private const float PreviewStep = 1f / 60f;
+
+        private RollingGhostRecorder _recorder;
+        private PlayerFrameReader _reader;
+
+        /// <summary>Kaydedilecek bir şey var mı (Play Mode, oda açıkken).</summary>
+        public bool HasRecentMotion => _recorder != null;
+
+        /// <summary>Son 8 saniye, oda yerelinde; yoksa null.</summary>
+        public GhostRecording RecentMotion() => _recorder?.Snapshot();
+
+        private void RecordPlayer()
+        {
+            var room = GetComponentInParent<Room>(true);
+            if (room != null && !room.IsCurrent)
+            {
+                _recorder = null;
+                return;
+            }
+            if (!FindPlayer()) return;
+
+            _reader ??= new PlayerFrameReader(); // dash sayacı burada: her karede okunur
+            _recorder ??= new RollingGhostRecorder(RecordSeconds, RecordFrameRate);
+            RecordedFrame frame = _reader.Read(_player, room != null ? room.RoomId : 0);
+            _recorder.Tick(Time.deltaTime, RoomSpace.ToLocal(RoomTransform, frame));
+        }
+
+        /// <summary>
+        /// Edit Mode: kırpılmış kayıt zamanının bir anını gösterir. <see cref="Tick"/> yalnız ileri gittiği için baştan
+        /// alıp o ana kadar adımlar; hayalet ve iz sonraki çağrıda yeniden kullanılır.
+        /// </summary>
+        public void Preview(float time)
+        {
+            if (Application.isPlaying || !isActiveAndEnabled || demo == null || demo.Length <= 0f) return;
+
+            Restart();
+            float goal = GhostDemoClock.Elapsed(demo, Mathf.Clamp(time, 0f, demo.Length - 1e-3f));
+            Tick(0f);
+            while (_ghost != null && goal - _elapsed > 1e-4f) Tick(Mathf.Min(PreviewStep, goal - _elapsed));
+        }
+
+        // Edit Mode'da PlayerEyesController.Awake çalışmaz, "varsayılan" konumlar sıfır kalır: sahnedeki konum kullanılır.
+        private static void UseCurrentEyePositions(GhostEyeSource source)
+        {
+            if (source == null) return;
+            source.DefaultRootLocalPosition = null;
+            source.DefaultAnchorLocalPosition = null;
+            foreach (var eye in source.Eyes)
+            {
+                eye.DefaultContainerLocalPosition = null;
+                eye.DefaultPupilLocalPosition = null;
+            }
+        }
+#endif
+
         private void DestroyGhost()
         {
             _trail?.Destroy();
             _trail = null;
             if (_ghost == null) return;
             if (Application.isPlaying) Destroy(_ghost.gameObject);
-            else DestroyImmediate(_ghost.gameObject);
+            else
+            {
+                // Edit Mode'da GhostView.OnDestroy çalışmaz: materyaller burada atılır.
+                foreach (var material in _ghost.Materials)
+                    if (material != null) DestroyImmediate(material);
+                DestroyImmediate(_ghost.gameObject);
+            }
             _ghost = null;
         }
     }

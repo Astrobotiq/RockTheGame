@@ -4,6 +4,7 @@
     "references": [
         "RockTheGame.Runtime",
         "RockTheGame.SelfRace",
+        "RockTheGame.GhostScreen",
         "RockTheGame.Multiplayer",
         "UniTask",
         "Unity.TextMeshPro",

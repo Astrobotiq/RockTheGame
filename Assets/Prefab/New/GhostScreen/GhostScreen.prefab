@@ -107,6 +107,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: RockTheGame.GhostScreen::New_Scripts.GhostScreens.GhostScreenPanel
   shader: {fileID: 4800000, guid: ce67ca2366bda1a4c87e4c48c651dcc1, type: 3}
   ramp: {fileID: 2800000, guid: 8aa76de2470f56e42adb2ed34adee114, type: 3}
+  refillDisc: 1
 --- !u!114 &8937556356929774150
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -142,4 +143,12 @@ MonoBehaviour:
   demo: {fileID: 0}
   rects: []
   nodes: []
-  promptOrigin: {x: 0, y: 0}
+  promptRows:
+  - {x: 0, y: 0}
+  refills: []
+  activeArea:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0
+    height: 0

@@ -13,7 +13,7 @@ namespace New_Scripts.GhostScreens
     {
         public float Time;
         public GhostInputStep Step;
-        /// <summary>Yalnız tutunmada: oyuncudan kanca ucuna yön (derece, +x'ten saat yönünün tersine).</summary>
+        /// <summary>Tutunmada ve dash'te: atılan yön (derece, +x'ten saat yönünün tersine).</summary>
         public float AimDegrees;
     }
 
@@ -38,6 +38,8 @@ namespace New_Scripts.GhostScreens
         [Tooltip("İki tekrar arası bekleme")]
         [Min(0f)] public float waitSeconds = 1.60f;
         public List<GhostCue> cues = new List<GhostCue>();
+        [Tooltip("Sapan hakkının havada yenilendiği anlar (kırpılmamış kayıt zamanı)")]
+        public List<float> refillTimes = new List<float>();
 
         [SerializeField, HideInInspector] private byte[] data;
 

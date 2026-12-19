@@ -21,6 +21,7 @@ Shader "Sprites/Custom/GhostWire"
         _CrownWire ("Crown Wire", Color) = (1, 0.784, 0.239, 1)
         _CrownSpent ("Crown Spent", Color) = (0.435, 0.561, 0.502, 1)
         _Blend ("Crown To Spent", Range(0, 1)) = 0
+        _Exhausted ("Arm And Hand To Spent", Range(0, 1)) = 0
 
         _RoomClipRect ("Room Clip Rect (world minX,minY,maxX,maxY)", Vector) = (-100000,-100000,100000,100000)
         _RoomClipSoftness ("Room Clip Softness (world)", Float) = 0
@@ -95,6 +96,7 @@ Shader "Sprites/Custom/GhostWire"
             half4 _CrownWire;
             half4 _CrownSpent;
             float _Blend;
+            float _Exhausted;
 
             Varyings Vert(Attributes input)
             {
@@ -184,7 +186,9 @@ Shader "Sprites/Custom/GhostWire"
                 int mode = (int)_Mode;
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 half alpha = tex.a * input.alpha * RoomClipMask(input.world);
-                half3 wire = lerp(_WireColor.rgb, half3(1, 1, 1), _Flash);
+                // Sapan hakkı bitince kol ve el söner (yalnız o iki modda); parlama önceliklidir.
+                half spent = mode == MODE_ARM || mode == MODE_HAND ? _Exhausted : 0;
+                half3 wire = lerp(lerp(_WireColor.rgb, _CrownSpent.rgb, spent), half3(1, 1, 1), _Flash);
                 if (mode == MODE_SOLID) return half4(wire, alpha);
 
                 if (IsCrown(tex.rgb))

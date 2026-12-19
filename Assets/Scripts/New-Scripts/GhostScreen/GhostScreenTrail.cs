@@ -21,6 +21,7 @@ namespace New_Scripts.GhostScreens
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int WireOriginId = Shader.PropertyToID("_WireOrigin");
+        private static readonly int ExhaustedId = Shader.PropertyToID("_Exhausted");
 
         private sealed class Pose
         {
@@ -153,6 +154,7 @@ namespace New_Scripts.GhostScreens
             _block.Clear();
             _block.SetFloat(FlashId, material.GetFloat(FlashId));
             _block.SetFloat(BlendId, material.GetFloat(BlendId));
+            _block.SetFloat(ExhaustedId, material.GetFloat(ExhaustedId));
             _block.SetVector(WireOriginId, material.GetVector(WireOriginId));
             part.SetPropertyBlock(_block);
         }

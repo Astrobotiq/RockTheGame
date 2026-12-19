@@ -13,7 +13,7 @@ gerçek kayıt; Play Mode'da `NewScene`, sanal gamepad; oda denetimi oda 10 içi
 ## Odadaki ekranlar
 
 Prefab `Assets/Prefab/New/GhostScreen/GhostScreen.prefab` (shader, rampa ve tuş ikonları dolu; `demo`, `rects`, `nodes`,
-`promptOrigin` oda örneğinde verilir).
+`promptRows`, `refills`, `activeArea` oda örneğinde verilir).
 
 **Oda 10, sapan** (`RoomNew-10-New Variant.prefab`, `DynamicContent/GhostScreen-Slingshot`, demo
 `Tutorial/SO/GhostDemo-Slingshot.asset`):
@@ -23,7 +23,7 @@ Prefab `Assets/Prefab/New/GhostScreen/GhostScreen.prefab` (shader, rampa ve tuş
 | Sol pano | x −16 … 5,2; y −6 … 5,45 (dünyada 683 … 704,2 × 48 … 59,45) |
 | Sağ pano | x 5,2 … 26; y −6 … 13,25 (dünyada 704,2 … 725 × 48 … 67,25) |
 | `nodes` | N1 `Circle (1)` |
-| `promptOrigin` | (6,8; 12,1) |
+| `promptRows` | (6,8; 12,1) |
 | Kırpma | `trimStart` 5,3, `trimEnd` 0,62 (2,08 sn kalır) |
 | `slowWindow` | 0,95 … 1,13 (iki tutunma arası; 0,25 hızda 0,72 sn sürer) |
 | Tekrar süresi | 4,82 sn |
@@ -130,7 +130,7 @@ eklentileri değiştirir. Hayalet ikinci bir oyuncu sanılmasın: dolu renk yok,
   Tutunmada `GhostCue.AimDegrees` o karedeki oyuncu konumundan kanca ucuna yöndür (derece).
 
 **`GhostScreen`** (`GhostScreenPanel` ve `GhostScreenPrompts` ile aynı nesnede, odanın altında; alanlar `demo`, `rects`
-oda yerelinde, `nodes`, `promptOrigin`):
+oda yerelinde, `nodes`, `promptRows`, `refills`, `activeArea`):
 
 - **Oynama alanı** (`activeArea`, oda yerelinde): oyuncu dışındayken hayalet, iz ve tuş sırası gizlenir, pano ve tel
   node'lar açık kalır; girince gösterim baştan başlar. Boyutu sıfırsa hep oynar. Seçili ekranda gizmo olarak görünür.
@@ -161,13 +161,14 @@ alfa `0.75 * (1 - yaş / poseFade)`. `_Flash`, `_Blend` ve `_WireOrigin` poz an�
 
 Ekranda hangi tuşlara basıldığı: ikonlar sönük durur, hayalet o tuşa basınca yanar.
 
-- **Sıra** (`GhostPromptRules.Build`, saf): `Jump` → A, `Dash` → X, `GrabRight`/`GrabLeft` → RT/LT. `Classic` modda
+- **Sıra** (`GhostPromptRules.Build`, saf): `Jump` → A, `Dash` → X (`Classic`'te önünde sol stick ve dash yönü oku), `GrabRight`/`GrabLeft` → RT/LT. `Classic` modda
   her tetikten önce o kolun stick'i (sağ/sol) gelir, ikisi aynı anda yanar; stick'in yanında atış yönünü gösteren ok
   durur (`AimDegrees`). `Auto` (assisted) modda nişan alınmadığı için stick ve yön oku yoktur. Adımlar arasında `>`.
 - **Zaman:** cue'lar kırpılmamış zamandan `trimStart` çıkarılarak çevrilir; kırpılan kısımda kalanlar sıraya girmez.
   İkon, saat cue'ya gelince yanar, iz sönene kadar (`Length + poseFade`) yanık kalır, beklemede söner. Her tekrar ve
   her kapat-aç baştan başlar.
-- **Görünüş:** `promptOrigin` (oda yerelinde) ilk ikonun merkezi, sıra sağa uzar. İkon 1,24 birim; sönük alfa 0,32,
+- **İki satır:** `promptRows` iki noktaysa sıra ilk `Dash`'te bölünür (`SplitRows`), satır sonunda `>` kalmaz.
+- **Görünüş:** `promptRows` (oda yerelinde) her satırın ilk ikonunun merkezi, satır sağa uzar. İkon 1,24 birim; sönük alfa 0,32,
   yanık 1. Sprite'lar `FullGamepadInputs_Tileset`'in dolu kareleri (`Reset` ile dolar; HE7 prefab'ında dolu olmalı).
   `>` tel yeşili alfa 0,45; yön oku sönükken aynı, yanınca sarı `#ffdf3a`. Ölçüler mockup'tan (45 px = 1 birim).
 - **Yay** (`UiSpring`, his ayarı, gamepad ile bakılmadı): sertlik 320, sönüm 20, yanarken itiş 12 (yaklaşık %30
@@ -192,6 +193,17 @@ Hazırlık (Play Mode **dışında**): `Create > Rock The Game > Ghost Screen > 
    kaydın o anını gösterir. İstersen `slowWindow`'u (kırpılmış zaman) iki tutunmanın arasına koy.
 
 Yeni kayıt `trimStart`, `trimEnd` ve `slowWindow`'u sıfırlar (eski kayda aittiler); öteki ayarlar kalır.
+
+## Dash, biten sapan hakkı ve yenileyici
+
+- **Dash yönü:** `GhostCueExtractor` dash'te yönü, konumun en az 0,1 birim kımıldadığı ilk kareden alır (başta hit-stop).
+- **Biten hak:** pozun `SlingshotExhausted`'ı `Screen` rolünde kol ve ele `_Exhausted` olarak yazılır (renk `#6f8f80`, taç
+  `_Blend`'iyle aynı hız; parlama önceliklidir). İz pozu kendi anının değerini tutar.
+- **Yenileyici** (`GhostScreen.refills`, en çok 4): panoda her biri için 1,7 birimlik `#1f6b45` disk ve dört köşe ayracı
+  (disk `GhostScreenPanel.refillDisc` ile kapatılır; disksiz kelebeğin siyah çizgileri zeminde kayboluyor:
+  [`he10/`](../ui-research/hayalet-ekran/he10/)). Kayıttaki yenilenme anında (`GhostDemoSO.refillTimes`: hak havada geri
+  gelir; yere inince sayılmaz) ayraçlar beyaz parlayıp söner ve 0,35 sn'de 3,2 birime açılan bir halka çıkar. Yeni
+  tekrarda geri gelir.
 
 ## Kayıt aracı (`GhostScreenEditor`, yalnız Editör)
 

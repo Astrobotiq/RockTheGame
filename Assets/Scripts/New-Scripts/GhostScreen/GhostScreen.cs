@@ -34,8 +34,10 @@ namespace New_Scripts.GhostScreens
         [SerializeField] private Rect[] rects = Array.Empty<Rect>();
         [Tooltip("Ekranda tel karşılığı çizilecek node'lar")]
         [SerializeField] private Transform[] nodes = Array.Empty<Transform>();
-        [Tooltip("Tuş sırasının ilk ikonunun merkezi, odanın yerelinde")]
-        [SerializeField] private Vector2 promptOrigin;
+        [Tooltip("Tuş satırlarının ilk ikonunun merkezi, odanın yerelinde; iki satırda ikincisi dash'te başlar")]
+        [SerializeField] private Vector2[] promptRows = { Vector2.zero };
+        [Tooltip("Sapan hakkını yenileyen toplanabilirler (en çok 4): ekranda arkalarına disk çizilir")]
+        [SerializeField] private Transform[] refills = Array.Empty<Transform>();
         [Tooltip("Gösterim yalnız oyuncu bu alandayken oynar (odanın yerelinde); boyutu sıfırsa hep oynar")]
         [SerializeField] private Rect activeArea;
 
@@ -58,6 +60,7 @@ namespace New_Scripts.GhostScreens
         public GhostDemoSO Demo => demo;
         public Rect[] Rects => rects;
         public Transform[] Nodes => nodes;
+        public Transform[] Refills => refills;
         /// <summary>Boyutu sıfırsa hep oynar; değilse yalnız oyuncu içindeyken.</summary>
         public Rect ActiveArea { get => activeArea; set => activeArea = value; }
 
@@ -100,9 +103,11 @@ namespace New_Scripts.GhostScreens
 
         private void OnDestroy() => DestroyGhost();
 
-        public void Configure(GhostDemoSO newDemo, Rect[] newRects, Transform[] newNodes, Vector2? newPromptOrigin = null)
+        public void Configure(GhostDemoSO newDemo, Rect[] newRects, Transform[] newNodes, Vector2[] newPromptRows = null,
+            Transform[] newRefills = null)
         {
-            promptOrigin = newPromptOrigin ?? promptOrigin;
+            promptRows = newPromptRows ?? promptRows;
+            refills = newRefills ?? refills;
             demo = newDemo;
             rects = newRects ?? Array.Empty<Rect>();
             nodes = newNodes ?? Array.Empty<Transform>();
@@ -150,7 +155,44 @@ namespace New_Scripts.GhostScreens
             _ghost.TickEffects(deltaTime);
         }
 
-        private void ShowPrompts() => _prompts.Show(demo, _room.TransformPoint(promptOrigin));
+        private void ShowPrompts()
+        {
+            var origins = new Vector3[promptRows.Length];
+            for (int i = 0; i < origins.Length; i++) origins[i] = _room.TransformPoint(promptRows[i]);
+            _prompts.Show(demo, origins);
+        }
+
+        // Her yenilenme anı, o anda hayalete en yakın yenileyicinindir.
+        private void BurstRefills(GhostRecording recording)
+        {
+            for (int i = 0; i < refills.Length; i++)
+            {
+                float age = -1f;
+                foreach (float time in demo.refillTimes)
+                {
+                    float since = _time - (time - demo.trimStart);
+                    if (since >= 0f && i == NearestRefill(recording, time)) age = since;
+                }
+                _panel.SetRefillAge(i, age);
+            }
+        }
+
+        private int NearestRefill(GhostRecording recording, float time)
+        {
+            if (!GhostRecordingSampler.TrySample(recording, time, out GhostPose pose)) return -1;
+            Vector2 at = _room.TransformPoint(pose.Position);
+            int nearest = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < refills.Length; i++)
+            {
+                if (refills[i] == null) continue;
+                float distance = Vector2.Distance(at, refills[i].position);
+                if (distance >= best) continue;
+                best = distance;
+                nearest = i;
+            }
+            return nearest;
+        }
 
         // Oyuncu alandan çıkınca gösterim bir kez sıfırlanır: pano ve node'lar kalır, girince baştan başlar.
         private bool OutsideActiveArea()
@@ -178,7 +220,7 @@ namespace New_Scripts.GhostScreens
         private void ApplyLayout()
         {
             _room = RoomTransform;
-            _panel.Configure(_room, rects, nodes);
+            _panel.Configure(_room, rects, nodes, refills);
             _grabbed = new bool[nodes.Length];
             ApplyClip();
             ShowPrompts();
@@ -198,6 +240,8 @@ namespace New_Scripts.GhostScreens
             _trail?.Clear();
             if (_prompts != null) _prompts.Restart();
             if (_ghost != null) _ghost.ResetHistory();
+            if (_panel != null)
+                for (int i = 0; i < refills.Length; i++) _panel.SetRefillAge(i, -1f);
         }
 
         private void Hide()
@@ -225,6 +269,7 @@ namespace New_Scripts.GhostScreens
 
             _time = GhostDemoClock.SampleTime(demo, _elapsed);
             _prompts.Step(_time, deltaTime);
+            BurstRefills(recording);
             if (_time > demo.Length || !GhostRecordingSampler.TrySample(recording, demo.trimStart + _time, out GhostPose pose))
             {
                 Hide();

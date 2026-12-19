@@ -14,6 +14,7 @@ namespace New_Scripts.GhostScreens
     {
         // RoomClip.cginc ve GhostScreenPanel.shader'daki dizi boyu.
         private const int Max = 8;
+        private const int MaxRefills = 4;
         private const uint RenderingLayer = 1u << 3; // "GhostScreen"
         private const string ShaderName = "Unlit/GhostScreenPanel";
 
@@ -24,10 +25,15 @@ namespace New_Scripts.GhostScreens
         private static readonly int NodeCountId = Shader.PropertyToID("_GhostNodeCount");
         private static readonly int RampId = Shader.PropertyToID("_RampTex");
         private static readonly int ClockId = Shader.PropertyToID("_GhostTime");
+        private static readonly int RefillsId = Shader.PropertyToID("_GhostRefills");
+        private static readonly int RefillCountId = Shader.PropertyToID("_GhostRefillCount");
+        private static readonly int RefillDiscId = Shader.PropertyToID("_GhostRefillDisc");
 
         [SerializeField] private Shader shader;
         [Tooltip("Gerçek node halkasının renk rampası (RampTex_10Rings).")]
         [SerializeField] private Texture2D ramp;
+        [Tooltip("Yenileyicilerin arkasındaki koyu yeşil disk (kelebeğin siyah çizgileri zeminde kaybolmasın)")]
+        [SerializeField] private bool refillDisc = true;
 
         private readonly Vector4[] _rects = new Vector4[Max];
         private readonly Vector4[] _nodeData = new Vector4[Max];
@@ -35,6 +41,10 @@ namespace New_Scripts.GhostScreens
         private readonly bool[] _grabbed = new bool[Max];
         private int _rectCount;
         private int _nodeCount;
+        private readonly Vector4[] _refillData = new Vector4[MaxRefills];
+        private readonly Transform[] _refills = new Transform[MaxRefills];
+        private readonly float[] _refillAges = new float[MaxRefills];
+        private int _refillCount;
         private Material _material;
         private Mesh _mesh;
         private bool _hidden;
@@ -71,9 +81,17 @@ namespace New_Scripts.GhostScreens
         }
 
         /// <summary>Pano dikdörtgenleri odanın yerelinde; node'lar her karede Transform'dan okunur.</summary>
-        public void Configure(Transform room, IReadOnlyList<Rect> localRects, IReadOnlyList<Transform> nodes)
+        public void Configure(Transform room, IReadOnlyList<Rect> localRects, IReadOnlyList<Transform> nodes,
+            IReadOnlyList<Transform> refills = null)
         {
-            _rectCount = Clamp(localRects.Count, "dikdörtgen");
+            _refillCount = Clamp(refills?.Count ?? 0, MaxRefills, "yenileyici");
+            for (int i = 0; i < MaxRefills; i++)
+            {
+                _refills[i] = i < _refillCount ? refills[i] : null;
+                _refillAges[i] = -1f;
+            }
+
+            _rectCount = Clamp(localRects.Count, Max, "dikdörtgen");
             for (int i = 0; i < Max; i++)
             {
                 if (i >= _rectCount)
@@ -87,7 +105,7 @@ namespace New_Scripts.GhostScreens
                 _rects[i] = new Vector4(min.x, min.y, max.x, max.y);
             }
 
-            _nodeCount = Clamp(nodes.Count, "node");
+            _nodeCount = Clamp(nodes.Count, Max, "node");
             for (int i = 0; i < Max; i++)
             {
                 _nodes[i] = i < _nodeCount ? nodes[i] : null;
@@ -122,6 +140,13 @@ namespace New_Scripts.GhostScreens
             WriteNodes();
         }
 
+        /// <summary>Yenileyicinin hayalet tarafından alınmasından beri geçen süre; negatifse henüz alınmadı.</summary>
+        public void SetRefillAge(int index, float age)
+        {
+            if (index < 0 || index >= _refillCount) return;
+            _refillAges[index] = age;
+        }
+
         /// <summary>Panonun dünya dikdörtgenlerini RoomClip.cginc kullanan materyale yazar (kenar sert).</summary>
         public void ApplyClip(Material material)
         {
@@ -130,11 +155,11 @@ namespace New_Scripts.GhostScreens
             material.SetFloat(SoftnessId, 0f);
         }
 
-        private int Clamp(int count, string what)
+        private int Clamp(int count, int max, string what)
         {
-            if (count <= Max) return count;
-            Debug.LogWarning($"{name}: hayalet ekranı {count} {what} istiyor, ilk {Max} tanesi kullanılıyor.", this);
-            return Max;
+            if (count <= max) return count;
+            Debug.LogWarning($"{name}: hayalet ekranı {count} {what} istiyor, ilk {max} tanesi kullanılıyor.", this);
+            return max;
         }
 
         private void BuildMesh()
@@ -205,6 +230,15 @@ namespace New_Scripts.GhostScreens
             _material.SetVectorArray(NodesId, _nodeData);
             _material.SetFloat(NodeCountId, _nodeCount);
             _material.SetFloat(ClockId, _clock);
+
+            for (int i = 0; i < MaxRefills; i++)
+            {
+                Vector3 p = _refills[i] != null ? _refills[i].position : Vector3.zero;
+                _refillData[i] = new Vector4(p.x, p.y, _refillAges[i], _refills[i] == null ? 1f : 0f);
+            }
+            _material.SetVectorArray(RefillsId, _refillData);
+            _material.SetFloat(RefillCountId, _refillCount);
+            _material.SetFloat(RefillDiscId, refillDisc ? 1f : 0f);
         }
 
         private static void Release(Object asset)

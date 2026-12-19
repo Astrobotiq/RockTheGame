@@ -46,6 +46,29 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void Dash_AimIsTheFirstMovementAfterTheHitStop()
+        {
+            var at = new Vector2(2f, 1f);
+            var cues = GhostCueExtractor.Extract(Record(new RecordedFrame { Position = at },
+                new RecordedFrame { Position = at, DashCount = 1 },
+                new RecordedFrame { Position = at + new Vector2(0.05f, 0f), DashCount = 1 },
+                new RecordedFrame { Position = at + new Vector2(1f, 1f), DashCount = 1 }));
+
+            Assert.AreEqual(GhostInputStep.Dash, cues.Single().Step);
+            Assert.AreEqual(45f, cues[0].AimDegrees, 1e-3f);
+        }
+
+        [Test]
+        public void Refill_IsOnlyExhaustionEndingInTheAir()
+        {
+            var spent = new RecordedFrame { SlingshotExhausted = true };
+
+            CollectionAssert.AreEqual(new[] { 0.2f },
+                GhostCueExtractor.ExtractRefills(Record(spent, spent, new RecordedFrame())));
+            CollectionAssert.IsEmpty(GhostCueExtractor.ExtractRefills(Record(spent, spent, Ground())));
+        }
+
+        [Test]
         public void Grab_CarriesDirectionFromPlayerToAnchor()
         {
             var at = new Vector2(2f, 1f);

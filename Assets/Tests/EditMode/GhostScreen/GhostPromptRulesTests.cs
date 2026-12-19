@@ -44,11 +44,56 @@ namespace RockTheGame.Tests
         }
 
         [Test]
-        public void Dash_IsTheDashButton([Values] NodeAimMode aim)
+        public void Dash_Classic_HasLeftStickWithAimBeforeTheButton()
         {
-            var row = GhostPromptRules.Build(new[] { new GhostCue { Time = 1f, Step = GhostInputStep.Dash } }, aim);
+            var row = GhostPromptRules.Build(
+                new[] { new GhostCue { Time = 1f, Step = GhostInputStep.Dash, AimDegrees = 30f } }, NodeAimMode.Classic);
+
+            CollectionAssert.AreEqual(new[] { UIAnimations.LS_All, UIAnimations.X_Button }, Icons(row));
+            Assert.AreEqual(30f, row[0].AimDegrees);
+        }
+
+        [Test]
+        public void Dash_Auto_IsOnlyTheButton()
+        {
+            var row = GhostPromptRules.Build(
+                new[] { new GhostCue { Time = 1f, Step = GhostInputStep.Dash, AimDegrees = 30f } }, NodeAimMode.Auto);
 
             CollectionAssert.AreEqual(new[] { UIAnimations.X_Button }, Icons(row));
+        }
+
+        private static List<GhostCue> SlingDashSling()
+        {
+            var cues = Slingshot();
+            cues.Add(new GhostCue { Time = 1.5f, Step = GhostInputStep.Dash });
+            cues.Add(new GhostCue { Time = 2f, Step = GhostInputStep.GrabRight });
+            return cues;
+        }
+
+        [Test]
+        public void TwoRows_SecondStartsAtTheDash_WithoutTrailingArrow([Values] NodeAimMode aim)
+        {
+            var all = GhostPromptRules.Build(SlingDashSling(), aim);
+
+            var rows = GhostPromptRules.SplitRows(all, 2);
+
+            Assert.AreEqual(2, rows.Count);
+            Assert.AreEqual(all.Count, rows[0].Count + rows[1].Count);
+            Assert.AreEqual(1.5f, rows[1][0].LitTime);
+            Assert.AreEqual(aim == NodeAimMode.Classic ? UIAnimations.LS_All : UIAnimations.X_Button, rows[1][0].Icon);
+            Assert.IsFalse(rows[0][rows[0].Count - 1].ArrowAfter);
+            Assert.IsFalse(rows[1][rows[1].Count - 1].ArrowAfter);
+        }
+
+        [Test]
+        public void OneRow_IsNotSplit()
+        {
+            var all = GhostPromptRules.Build(SlingDashSling(), NodeAimMode.Classic);
+
+            var rows = GhostPromptRules.SplitRows(all, 1);
+
+            Assert.AreEqual(1, rows.Count);
+            CollectionAssert.AreEqual(Icons(all), Icons(rows[0]));
         }
 
         [Test]

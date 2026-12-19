@@ -55,7 +55,7 @@ namespace RockTheGame.Tests
             var go = new GameObject("screen");
             _spawned.Add(go);
             _screen = go.AddComponent<GhostScreen>();
-            _screen.Configure(_demo, new[] { new Rect(0f, 0f, 20f, 12f) }, Array.Empty<Transform>(), new Vector2(1f, 11f));
+            _screen.Configure(_demo, new[] { new Rect(0f, 0f, 20f, 12f) }, Array.Empty<Transform>(), new[] { new Vector2(1f, 11f) });
             _prompts = go.GetComponent<GhostScreenPrompts>();
         }
 

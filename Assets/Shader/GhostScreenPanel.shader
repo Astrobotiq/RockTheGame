@@ -37,10 +37,18 @@ Shader "Unlit/GhostScreenPanel"
             #define BALL_RADIUS 0.98
             #define BRACKET     1.378
             #define TAU 6.2831853
+            #define REFILL_DISC    fixed3(0.1216, 0.4196, 0.2745)  // #1f6b45
+            #define REFILL_RADIUS  1.7
+            #define REFILL_BRACKET 2.0
+            #define REFILL_RING    3.2
+            #define REFILL_BURST   0.35
 
             sampler2D _RampTex;
             float4 _GhostNodes[8];   // xy: dünya konumu, z: tutuldu, w: yok
             float _GhostNodeCount;
+            float4 _GhostRefills[4]; // xy: dünya konumu, z: alınalı beri (<0 alınmadı), w: yok
+            float _GhostRefillCount;
+            float _GhostRefillDisc;
             float _GhostTime; // ölçeksiz, pause'da durur (GhostScreenPanel.Advance)
 
             struct v2f
@@ -157,6 +165,32 @@ Shader "Unlit/GhostScreenPanel"
                 return lerp(col, wire, 0.7 * leg);
             }
 
+            // Yenileyicinin (kelebek) arkası: koyu yeşil disk ve dört köşe ayracı. Alınınca ayraçlar beyaz parlayıp söner,
+            // bir halka açılır.
+            fixed3 Refill(fixed3 col, float2 p, float age, float px)
+            {
+                if (max(abs(p.x), abs(p.y)) > REFILL_RING + 0.1) return col;
+                float r = length(p);
+                if (_GhostRefillDisc > 0.5)
+                    col = lerp(col, REFILL_DISC, saturate((REFILL_RADIUS - r) / px + 0.5));
+
+                float burst = age < 0.0 ? 0.0 : saturate(age / REFILL_BURST);
+                float2 m = abs(p);
+                float leg = 0.0;
+                if (m.y >= REFILL_BRACKET - 0.55 && m.y <= REFILL_BRACKET + 0.03)
+                    leg = Stroke(m.x - REFILL_BRACKET, 0.066, px);
+                if (m.x >= REFILL_BRACKET - 0.55 && m.x <= REFILL_BRACKET + 0.03)
+                    leg = max(leg, Stroke(m.y - REFILL_BRACKET, 0.066, px));
+                col = lerp(col, age < 0.0 ? WIRE : fixed3(1, 1, 1), (1.0 - burst) * leg);
+
+                if (age >= 0.0 && burst < 1.0)
+                {
+                    float ring = lerp(REFILL_RADIUS, REFILL_RING, burst);
+                    col = lerp(col, fixed3(1, 1, 1), (1.0 - burst) * Stroke(r - ring, 0.089, px));
+                }
+                return col;
+            }
+
             fixed4 frag(v2f IN) : SV_Target
             {
                 float2 world = IN.world;
@@ -169,6 +203,9 @@ Shader "Unlit/GhostScreenPanel"
                 int count = (int)_GhostNodeCount;
                 for (int i = 0; i < 8; i++)
                     if (i < count && _GhostNodes[i].w < 0.5) col = Halo(col, world - _GhostNodes[i].xy, px);
+                for (int k = 0; k < 4; k++)
+                    if (k < (int)_GhostRefillCount && _GhostRefills[k].w < 0.5)
+                        col = Refill(col, world - _GhostRefills[k].xy, _GhostRefills[k].z, px);
                 for (int j = 0; j < 8; j++)
                     if (j < count && _GhostNodes[j].w < 0.5)
                         col = Node(col, world - _GhostNodes[j].xy, _GhostNodes[j].z, px);

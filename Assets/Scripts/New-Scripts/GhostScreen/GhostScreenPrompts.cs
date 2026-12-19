@@ -66,7 +66,7 @@ namespace New_Scripts.GhostScreens
         private List<GhostPrompt> _row = new List<GhostPrompt>();
         private readonly List<SpriteRenderer> _icons = new List<SpriteRenderer>();
         private GhostDemoSO _demo;
-        private Vector3 _origin;
+        private Vector3[] _origins = { Vector3.zero };
         private GameplaySettingsSO _settings;
         private GameObject _root;
         private float _time;
@@ -102,12 +102,15 @@ namespace New_Scripts.GhostScreens
             DestroyRow();
         }
 
-        /// <summary>Sırayı gösterime hazırlar; satır ilk <see cref="Step"/>'te kurulur. Origin ilk ikonun dünya merkezi.</summary>
-        public void Show(GhostDemoSO demo, Vector3 origin)
+        /// <summary>
+        /// Sırayı gösterime hazırlar; satırlar ilk <see cref="Step"/>'te kurulur. <paramref name="origins"/> her satırın
+        /// ilk ikonunun dünya merkezi; birden çoksa sıra dash'te bölünür.
+        /// </summary>
+        public void Show(GhostDemoSO demo, params Vector3[] origins)
         {
             DestroyRow();
             _demo = demo;
-            _origin = origin;
+            _origins = origins.Length > 0 ? origins : new[] { Vector3.zero };
             _time = 0f;
             if (enabled) Subscribe();
         }
@@ -211,21 +214,27 @@ namespace New_Scripts.GhostScreens
             }
             _row = GhostPromptRules.Build(trimmed, GameplaySettingsSO.Instance.NodeAimMode);
 
+            var rows = GhostPromptRules.SplitRows(_row, _origins.Length);
+            for (int i = 0; i < rows.Count; i++) BuildRow(rows[i], _origins[i]);
+        }
+
+        private void BuildRow(List<GhostPrompt> row, Vector3 origin)
+        {
             float x = 0f;
-            foreach (var prompt in _row)
+            foreach (var prompt in row)
             {
                 Sprite sprite = IconOf(prompt.Icon);
                 var item = new Item
                 {
-                    Icon = Add(prompt.Icon.ToString(), sprite, new Vector2(x, 0f), ref _iconMaterial),
-                    Center = _origin + new Vector3(x, 0f),
+                    Icon = Add(prompt.Icon.ToString(), sprite, origin + new Vector3(x, 0f), ref _iconMaterial),
+                    Center = origin + new Vector3(x, 0f),
                     LitTime = prompt.LitTime,
                     Scale = sprite != null ? IconSize / sprite.bounds.size.y : 1f
                 };
                 if (prompt.AimDegrees is float degrees)
                 {
-                    var at = new Vector2(x + AimOffset, Mathf.Sin(degrees * Mathf.Deg2Rad) * AimLift);
-                    item.Aim = Add("Aim", Arrow(), at, ref _arrowMaterial);
+                    var at = new Vector3(x + AimOffset, Mathf.Sin(degrees * Mathf.Deg2Rad) * AimLift);
+                    item.Aim = Add("Aim", Arrow(), origin + at, ref _arrowMaterial);
                     item.Aim.transform.localRotation = Quaternion.Euler(0f, 0f, degrees);
                     x += AimStep;
                 }
@@ -234,7 +243,7 @@ namespace New_Scripts.GhostScreens
                 {
                     Color color = arrowColor;
                     color.a = ArrowAlpha;
-                    Add("Next", Arrow(), new Vector2(x + SeparatorOffset, 0f), ref _arrowMaterial).color = color;
+                    Add("Next", Arrow(), origin + new Vector3(x + SeparatorOffset, 0f), ref _arrowMaterial).color = color;
                     x += SeparatorStep;
                 }
                 _items.Add(item);
@@ -243,11 +252,11 @@ namespace New_Scripts.GhostScreens
             }
         }
 
-        private SpriteRenderer Add(string name, Sprite sprite, Vector2 offset, ref Material material)
+        private SpriteRenderer Add(string name, Sprite sprite, Vector3 position, ref Material material)
         {
             var go = new GameObject(name) { hideFlags = GhostScreen.TemporaryFlags };
             go.transform.SetParent(_root.transform, false);
-            go.transform.position = _origin + (Vector3)offset;
+            go.transform.position = position;
             var part = go.AddComponent<SpriteRenderer>();
             part.sprite = sprite;
             if (material == null)

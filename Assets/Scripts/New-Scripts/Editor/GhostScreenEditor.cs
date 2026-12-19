@@ -74,6 +74,7 @@ namespace New_Scripts.Editor
             Undo.RegisterCompleteObjectUndo(demo, "Son hareketi kaydet");
             demo.SetRecording(recording);
             demo.cues = GhostCueExtractor.Extract(recording);
+            demo.refillTimes = GhostCueExtractor.ExtractRefills(recording);
             demo.trimStart = demo.trimEnd = 0f;
             demo.slowWindow = Vector2.zero;
             EditorUtility.SetDirty(demo);

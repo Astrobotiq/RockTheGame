@@ -31,6 +31,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
+        private static readonly int ExhaustedId = Shader.PropertyToID("_Exhausted");
         private static readonly int WireOriginId = Shader.PropertyToID("_WireOrigin");
 
         /// <summary>Gövde ve gözlerin kökü; yerçekimi taklası bunu döndürür.</summary>
@@ -39,6 +40,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private SpriteRenderer _body;
         private GhostInkMaterials _materials;
         private float _blend;
+        private float _exhausted = -1f; // -1: ilk pozda anında
         private float _colorSeconds = 0.15f;
         private Transform _visual;
         private Transform _squash;
@@ -198,6 +200,7 @@ namespace New_Scripts.Multiplayer.Ghost
         {
             _hasPose = false;
             _lastDashCount = null;
+            _exhausted = -1f;
         }
 
         public void Apply(GhostPose pose)
@@ -321,6 +324,7 @@ namespace New_Scripts.Multiplayer.Ghost
             _arms?.Tick(_pose, ShouldShow, deltaTime);
             _dust?.Tick(_pose, ShouldShow);
             TickCrown(deltaTime);
+            TickExhausted(deltaTime);
             _dashFx?.Tick(_pose, ShouldShow, _body, deltaTime);
             _bubbleSeconds += deltaTime;
             RefreshBubble();
@@ -363,6 +367,19 @@ namespace New_Scripts.Multiplayer.Ghost
             if (_blend == target) return;
             _blend = Mathf.MoveTowards(_blend, target, deltaTime / Mathf.Max(0.01f, _colorSeconds));
             _materials.Body.SetFloat(BlendId, _blend);
+        }
+
+        // Hayalet ekranında biten sapan hakkı: kollar ve eller taçla aynı hızda söner.
+        private void TickExhausted(float deltaTime)
+        {
+            if (!_materials.IsScreen || !_hasPose) return;
+            float target = _pose.SlingshotExhausted ? 1f : 0f;
+            if (_exhausted == target) return;
+            _exhausted = _exhausted < 0f
+                ? target
+                : Mathf.MoveTowards(_exhausted, target, deltaTime / Mathf.Max(0.01f, _colorSeconds));
+            _materials.Arm.SetFloat(ExhaustedId, _exhausted);
+            _materials.Hand.SetFloat(ExhaustedId, _exhausted);
         }
 
         private void OnDestroy()

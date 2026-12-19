@@ -1,11 +1,11 @@
 # Hayalet ekranı
 
-*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE4: kayıt verisi ve oynatma; Edit Mode testi ve çekimi; Play Mode'da geçici ekran ve sentetik kayıtla denendi, gerçek kayıt ve odayla bakılmadı).*
+*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE5: tuş sırası; Edit Mode testi ve geçici panoda sentetik sapan kaydıyla çekim, [`../ui-research/hayalet-ekran/he5/`](../ui-research/hayalet-ekran/he5/); Play Mode'da geçici ekranda yay ölçüldü ve pause'da durduğu görüldü; his gamepad ile değerlendirilmedi, gerçek kayıt ve odayla denenmedi).*
 
 ## Tasarım niyeti
 
 Öğretici odada arka planda duran ekran CRT filtresinden **geçmez**; önünden geçen oyuncu, iris ve pause geçer.
-Tuş sırası ve kayıt aracı henüz yok (HE5, HE6); gerçek bir kayıt ve ekranı kullanan bir oda da yok (HE7).
+Kayıt aracı henüz yok (HE6); gerçek bir kayıt ve ekranı kullanan bir oda da yok (HE7).
 
 ## CRT: ekran filtrenin dışında nasıl kalıyor
 
@@ -53,6 +53,9 @@ panonun dünya dikdörtgenlerini `RoomClip.cginc` kullanan bir materyale yazar (
   altında kalır, dışarıda görünmeye devam eder.
 - `shader` ve `ramp` alanları bileşen eklenirken (`Reset`) kendiliğinden dolar.
 - Zemin ya da ufuk çizgisi yoktur.
+- **Bilinen sorun:** dikdörtgenler materyale yalnız `Configure`'da yazılır. Editörde `Assets/` altına bir çekim
+  kaydedince değerler materyalden düşüyor (`_RoomClipRectCount` 2 → 0) ve pano düz mürekkep rengi çiziliyor;
+  yeniden `Configure` edilince düzeliyor. Build'de olup olmadığı denenmedi.
 - Yalnız `Node-Normal` içindir. Dışarıda `NodeHaloLink` ile birleşen halkalar (merkezleri yaklaşık 20 birimden
   yakın node'lar) içeride birleşmez, ayrı halka çizilir. Oda 10'un node'ları bundan uzak.
 
@@ -94,8 +97,10 @@ eklentileri değiştirir. Hayalet ikinci bir oyuncu sanılmasın: dolu renk yok,
 - `GhostDemoClock.Period` = `Length` + yavaşlamanın eklediği süre + `poseFade` + `waitSeconds`.
 - `GhostCueExtractor.Extract`: yerden yukarı hızla (> 1 b/sn, dash değilken) ayrılma `Jump`; kancanın boştan doluya
   geçmesi `GrabRight`/`GrabLeft`; dash sayacının değişmesi `Dash`. Ölüm karesiyle komşu kareler sayılmaz.
+  Tutunmada `GhostCue.AimDegrees` o karedeki oyuncu konumundan kanca ucuna yöndür (derece).
 
-**`GhostScreen`** (`GhostScreenPanel` ile aynı nesnede, odanın altında; alanlar `demo`, `rects` oda yerelinde, `nodes`):
+**`GhostScreen`** (`GhostScreenPanel` ve `GhostScreenPrompts` ile aynı nesnede, odanın altında; alanlar `demo`, `rects`
+oda yerelinde, `nodes`, `promptOrigin`):
 
 - `Room` üstte aranır; yoksa dikdörtgenler ebeveynin, o da yoksa nesnenin yerelindedir.
 - Hayalet (`[Screen Ghost]`) ve iz (`[Screen Ghost Trail]`) sahne kökünde durur; ilk oynatma karesinde oyuncudan kurulur,
@@ -116,15 +121,39 @@ alfa `0.75 * (1 - yaş / poseFade)`. `_Flash`, `_Blend` ve `_WireOrigin` poz an�
 **`PlayerFrameReader`** (`SelfRace/`): oyuncunun pozunu dünya koordinatında `RecordedFrame` yapar ve dash sayacını tutar.
 `SelfRaceRoom` bunu kullanır, HE6 kayıt aracı da kullanacak.
 
+## Tuş sırası (`GhostScreenPrompts`)
+
+Ekranda hangi tuşlara basıldığı: ikonlar sönük durur, hayalet o tuşa basınca yanar.
+
+- **Sıra** (`GhostPromptRules.Build`, saf): `Jump` → A, `Dash` → X, `GrabRight`/`GrabLeft` → RT/LT. `Classic` modda
+  her tetikten önce o kolun stick'i (sağ/sol) gelir, ikisi aynı anda yanar; stick'in yanında atış yönünü gösteren ok
+  durur (`AimDegrees`). `Auto` (assisted) modda nişan alınmadığı için stick ve yön oku yoktur. Adımlar arasında `>`.
+- **Zaman:** cue'lar kırpılmamış zamandan `trimStart` çıkarılarak çevrilir; kırpılan kısımda kalanlar sıraya girmez.
+  İkon, saat cue'ya gelince yanar, iz sönene kadar (`Length + poseFade`) yanık kalır, beklemede söner. Her tekrar ve
+  her kapat-aç baştan başlar.
+- **Görünüş:** `promptOrigin` (oda yerelinde) ilk ikonun merkezi, sıra sağa uzar. İkon 1,24 birim; sönük alfa 0,32,
+  yanık 1. Sprite'lar `FullGamepadInputs_Tileset`'in dolu kareleri (`Reset` ile dolar; HE7 prefab'ında dolu olmalı).
+  `>` tel yeşili alfa 0,45; yön oku sönükken aynı, yanınca sarı `#ffdf3a`. Ölçüler mockup'tan (45 px = 1 birim).
+- **Yay** (`UiSpring`, his ayarı, gamepad ile bakılmadı): sertlik 320, sönüm 20, yanarken itiş 12 (yaklaşık %30
+  büyüyüp oturur; Play Mode ölçümü: tepe %34, ~0,06 sn'de, ~0,34 sn'de oturur). Ölçekli zaman: pause'da durur.
+- `Background` 900, rendering layer `GhostScreen`, yerleşik `Sprites/Default` (ışıksız, panonun üstünde hedef alfa 1).
+  **İkonlarla okların materyali ayrı olmalı:** ortak materyalde toplu çizim dokuları karıştırıyor, ikonlar beyaz kare
+  ya da görünmez çıkıyor. Testle yalnız ayrılık sabitlenir, görüntü çekimle bakılır.
+- Ok sprite'ı kodda bir kez üretilir (`Sprite.OverrideGeometry` editörde geometriyi uygulamadı).
+- Satır (`[Screen Prompts]`) sahne kökünde durur, ilk oynatma karesinde kurulur, ekran kapanınca yok edilir; oyuncu
+  ya da kayıt yoksa hiç kurulmaz. Oynatma sırasında yeni nesne yaratılmaz. `GameplaySettingsSO.Changed`'e abonedir
+  (nişan modu değişince hemen yeniden kurar), kapanınca bırakır.
+
 ## Kod yolları
 
 - `Assets/Scripts/New-Scripts/Player/Visual/GhostScreenCasters.cs`
 - `Assets/Scripts/CRTEffect/GhostScreen/` (`GhostScreenFeature`, `GhostScreenPass`, `GhostScreenFrameData`),
   `Assets/Scripts/CRTEffect/CrtRenderPass.cs`
-- `Assets/Scripts/New-Scripts/GhostScreen/` (`GhostScreen`, `GhostScreenPanel`, `GhostScreenTrail`, `GhostDemoSO`,
-  `GhostDemoClock`, `GhostCueExtractor`; assembly `RockTheGame.GhostScreen`, namespace `New_Scripts.GhostScreens`)
+- `Assets/Scripts/New-Scripts/GhostScreen/` (`GhostScreen`, `GhostScreenPanel`, `GhostScreenTrail`,
+  `GhostScreenPrompts`, `GhostPromptRules`, `GhostDemoSO`, `GhostDemoClock`, `GhostCueExtractor`; assembly `RockTheGame.GhostScreen`, namespace `New_Scripts.GhostScreens`)
 - `Assets/Scripts/New-Scripts/SelfRace/PlayerFrameReader.cs`
 - `Assets/Scripts/New-Scripts/Multiplayer/Ghost/` (`GhostView`, `GhostInkMaterials`, `GhostArms`, `GhostVisualSettingsSO`)
 - `Assets/Shader/GhostScreenPanel.shader`, `GhostWire.shader`, `GhostScreenMask.shader`, `CRTFilter.shader`
 - Test: `Assets/Tests/EditMode/GhostScreen/` (`GhostScreenCastersTests`, `GhostScreenPanelTests`,
-  `GhostScreenRoleTests`, `GhostDemoSOTests`, `GhostDemoClockTests`, `GhostCueExtractorTests`, `GhostScreenTests`)
+  `GhostScreenRoleTests`, `GhostDemoSOTests`, `GhostDemoClockTests`, `GhostCueExtractorTests`, `GhostScreenTests`,
+  `GhostPromptRulesTests`, `GhostScreenPromptsTests`)

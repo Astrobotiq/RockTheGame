@@ -46,6 +46,18 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void Grab_CarriesDirectionFromPlayerToAnchor()
+        {
+            var at = new Vector2(2f, 1f);
+            var cues = GhostCueExtractor.Extract(Record(new RecordedFrame { Position = at },
+                new RecordedFrame { Position = at, RightAnchor = at + new Vector2(3f, 3f) },
+                new RecordedFrame { Position = at, RightAnchor = at + new Vector2(3f, 3f), LeftAnchor = at + new Vector2(-2f, 0f) }));
+
+            Assert.AreEqual(45f, cues[0].AimDegrees, 1e-3f);
+            Assert.AreEqual(180f, Mathf.Abs(cues[1].AimDegrees), 1e-3f);
+        }
+
+        [Test]
         public void DashCountIncrease_IsDash_EvenWhenCounterWraps()
         {
             CollectionAssert.AreEqual(new[] { GhostInputStep.Dash, GhostInputStep.Dash },

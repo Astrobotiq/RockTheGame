@@ -20,7 +20,7 @@ namespace New_Scripts.GhostScreens
     [ExecuteAlways]
     // Hayalet ve kolları LateUpdate'te çizilir; iz ondan sonra kopyalar.
     [DefaultExecutionOrder(200)]
-    [RequireComponent(typeof(GhostScreenPanel))]
+    [RequireComponent(typeof(GhostScreenPanel), typeof(GhostScreenPrompts))]
     public sealed class GhostScreen : MonoBehaviour
     {
         public const string GhostObjectName = "[Screen Ghost]";
@@ -33,8 +33,11 @@ namespace New_Scripts.GhostScreens
         [SerializeField] private Rect[] rects = Array.Empty<Rect>();
         [Tooltip("Ekranda tel karşılığı çizilecek node'lar")]
         [SerializeField] private Transform[] nodes = Array.Empty<Transform>();
+        [Tooltip("Tuş sırasının ilk ikonunun merkezi, odanın yerelinde")]
+        [SerializeField] private Vector2 promptOrigin;
 
         private GhostScreenPanel _panel;
+        private GhostScreenPrompts _prompts;
         private Transform _room;
         private PlayerController _player;
         private GhostView _ghost;
@@ -57,6 +60,7 @@ namespace New_Scripts.GhostScreens
         {
             _panel = GetComponent<GhostScreenPanel>();
             _panel.SetShown(true);
+            _prompts = GetComponent<GhostScreenPrompts>();
             ApplyLayout();
             Restart();
         }
@@ -66,12 +70,14 @@ namespace New_Scripts.GhostScreens
             Restart();
             Hide();
             _panel.SetShown(false);
+            _prompts.Hide();
         }
 
         private void OnDestroy() => DestroyGhost();
 
-        public void Configure(GhostDemoSO newDemo, Rect[] newRects, Transform[] newNodes)
+        public void Configure(GhostDemoSO newDemo, Rect[] newRects, Transform[] newNodes, Vector2? newPromptOrigin = null)
         {
+            promptOrigin = newPromptOrigin ?? promptOrigin;
             demo = newDemo;
             rects = newRects ?? Array.Empty<Rect>();
             nodes = newNodes ?? Array.Empty<Transform>();
@@ -111,6 +117,7 @@ namespace New_Scripts.GhostScreens
             _panel.Configure(_room, rects, nodes);
             _grabbed = new bool[nodes.Length];
             ApplyClip();
+            _prompts.Show(demo, _room.TransformPoint(promptOrigin));
         }
 
         private void ApplyClip()
@@ -124,6 +131,7 @@ namespace New_Scripts.GhostScreens
             _elapsed = _time = _nextPose = 0f;
             _emitting = false;
             _trail?.Clear();
+            if (_prompts != null) _prompts.Restart();
             if (_ghost != null) _ghost.ResetHistory();
         }
 
@@ -150,6 +158,7 @@ namespace New_Scripts.GhostScreens
             }
 
             _time = GhostDemoClock.SampleTime(demo, _elapsed);
+            _prompts.Step(_time, deltaTime);
             if (_time > demo.Length || !GhostRecordingSampler.TrySample(recording, demo.trimStart + _time, out GhostPose pose))
             {
                 Hide();

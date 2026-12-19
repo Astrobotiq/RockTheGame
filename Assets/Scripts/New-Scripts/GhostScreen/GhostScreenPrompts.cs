@@ -1,0 +1,315 @@
+using System.Collections.Generic;
+using New_Scripts.Player;
+using New_Scripts.UI.Theme;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace New_Scripts.GhostScreens
+{
+    /// <summary>
+    /// Ekrandaki tuş sırası (docs/systems/ghost-screen.md): ikonlar sönük durur, hayalet o tuşa basınca yanar ve yayla
+    /// büyüyüp oturur. <see cref="GhostScreen"/> sürer. Satır sahne kökündedir, ilk oynatma karesinde kurulur ve ekran
+    /// kapanınca yok edilir. Nişan modu değişince hemen yeniden kurulur.
+    /// </summary>
+    [ExecuteAlways]
+    public sealed class GhostScreenPrompts : MonoBehaviour
+    {
+        public const string RowObjectName = "[Screen Prompts]";
+        private const uint RenderingLayer = 1u << 3; // "GhostScreen"
+        private const int SortingOrder = 900;
+
+        // Ölçüler mockup'tan (45 px = 1 birim).
+        private const float IconSize = 1.24f;
+        private const float IconStep = 1.2f;       // sonraki ikona
+        private const float AimOffset = 1.02f;     // stick'ten yön okuna
+        private const float AimLift = 0.18f;
+        private const float AimStep = 0.98f;       // yön okunun eklediği yer
+        private const float SeparatorOffset = -0.04f;
+        private const float SeparatorStep = 1.16f;
+
+        private const float DimAlpha = 0.32f;
+        private const float ArrowAlpha = 0.45f;
+        // His ayarı: docs/systems/ui-motion.md başlangıç yayı; itiş en fazla ~%30 büyütür.
+        private const float Stiffness = 320f;
+        private const float Damping = 20f;
+        private const float Kick = 12f;
+
+        private const string AtlasPath = "Assets/Sprites/UI-Icons/FullGamepadInputs_Tileset.png";
+
+        [SerializeField] private Sprite jumpIcon;
+        [SerializeField] private Sprite dashIcon;
+        [SerializeField] private Sprite leftStickIcon;
+        [SerializeField] private Sprite rightStickIcon;
+        [SerializeField] private Sprite leftTriggerIcon;
+        [SerializeField] private Sprite rightTriggerIcon;
+        [SerializeField] private Color arrowColor = new Color32(0x62, 0xff, 0x9a, 0xff);
+        [SerializeField] private Color litAimColor = new Color32(0xff, 0xdf, 0x3a, 0xff);
+
+        private sealed class Item
+        {
+            public SpriteRenderer Icon;
+            public SpriteRenderer Aim;
+            public float LitTime;
+            public Vector3 Center; // atlas sprite'larının pivotu altta: büyürken merkez sabit kalsın
+            public float Scale;
+            public bool Lit;
+            public readonly UiSpring Spring = new UiSpring(Stiffness, Damping);
+        }
+
+        // Işıksız, hedef alfayı 1'de tutan (One OneMinusSrcAlpha) yerleşik sprite shader'ı. İkon ve okun materyali ayrı:
+        // ortak olunca toplu çizim dokuları karıştırıyor (ikonlar beyaz kare ya da görünmez çıkıyor).
+        private static Material _iconMaterial;
+        private static Material _arrowMaterial;
+        private static Sprite _arrow;
+
+        private readonly List<Item> _items = new List<Item>();
+        private List<GhostPrompt> _row = new List<GhostPrompt>();
+        private readonly List<SpriteRenderer> _icons = new List<SpriteRenderer>();
+        private GhostDemoSO _demo;
+        private Vector3 _origin;
+        private GameplaySettingsSO _settings;
+        private GameObject _root;
+        private float _time;
+
+        /// <summary>Şu anki sıra; kurulmadıysa boş.</summary>
+        public IReadOnlyList<GhostPrompt> Row => _row;
+        /// <summary><see cref="Row"/> ile aynı sırada ikon renderer'ları.</summary>
+        public IReadOnlyList<SpriteRenderer> Icons => _icons;
+
+#if UNITY_EDITOR
+        private void Reset()
+        {
+            var sprites = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(AtlasPath);
+            Sprite Find(int index) => System.Array.Find(sprites, s => s.name == "FullGamepadInputs_Tileset_" + index) as Sprite;
+            // Tutorial animasyonlarının (UI.controller) atlasından, mockup gibi dolu biçimler.
+            jumpIcon = Find(20);
+            dashIcon = Find(32);
+            leftStickIcon = Find(99);
+            rightStickIcon = Find(100);
+            leftTriggerIcon = Find(427);
+            rightTriggerIcon = Find(429);
+        }
+#endif
+
+        private void OnEnable()
+        {
+            if (_demo != null) Subscribe();
+        }
+
+        private void OnDisable()
+        {
+            Unsubscribe();
+            DestroyRow();
+        }
+
+        /// <summary>Sırayı gösterime hazırlar; satır ilk <see cref="Step"/>'te kurulur. Origin ilk ikonun dünya merkezi.</summary>
+        public void Show(GhostDemoSO demo, Vector3 origin)
+        {
+            DestroyRow();
+            _demo = demo;
+            _origin = origin;
+            _time = 0f;
+            if (enabled) Subscribe();
+        }
+
+        /// <summary>Satırı kaldırır ve ayar aboneliğini bırakır.</summary>
+        public void Hide()
+        {
+            _demo = null;
+            Unsubscribe();
+            DestroyRow();
+        }
+
+        /// <summary>Yeni tekrar: hepsi söner, yaylar sıfırlanır.</summary>
+        public void Restart()
+        {
+            _time = 0f;
+            foreach (var item in _items)
+            {
+                item.Lit = false;
+                item.Spring.Value = item.Spring.Velocity = 0f;
+                Paint(item);
+            }
+        }
+
+        /// <param name="time">Kırpılmış kayıt zamanı; kayıt bitince de ilerler.</param>
+        public void Step(float time, float deltaTime)
+        {
+            if (!isActiveAndEnabled || _demo == null) return;
+            if (_root == null) Build();
+            _time = time;
+
+            foreach (var item in _items)
+            {
+                bool lit = IsLit(item);
+                if (lit && !item.Lit) item.Spring.Kick(Kick);
+                item.Lit = lit;
+                item.Spring.Step(deltaTime);
+                Paint(item);
+            }
+        }
+
+        // İz sönene kadar yanık kalır, beklemede söner.
+        private bool IsLit(Item item) => _time >= item.LitTime && _time < _demo.Length + _demo.poseFade;
+
+        private void Paint(Item item)
+        {
+            item.Icon.color = new Color(1f, 1f, 1f, item.Lit ? 1f : DimAlpha);
+            float scale = item.Scale * (1f + item.Spring.Value);
+            item.Icon.transform.localScale = new Vector3(scale, scale, 1f);
+            if (item.Icon.sprite != null)
+            {
+                Vector3 pivotToCenter = item.Icon.sprite.bounds.center * scale;
+                item.Icon.transform.position = item.Center - pivotToCenter;
+            }
+            if (item.Aim == null) return;
+            Color color = item.Lit ? litAimColor : arrowColor;
+            color.a = item.Lit ? 1f : ArrowAlpha;
+            item.Aim.color = color;
+        }
+
+        private void Subscribe()
+        {
+            Unsubscribe();
+            _settings = GameplaySettingsSO.Instance;
+            _settings.Changed += OnSettingsChanged;
+        }
+
+        private void Unsubscribe()
+        {
+            if (_settings != null) _settings.Changed -= OnSettingsChanged;
+            _settings = null;
+        }
+
+        private void OnSettingsChanged()
+        {
+            if (_root == null) return;
+            DestroyRow();
+            Build();
+            foreach (var item in _items)
+            {
+                item.Lit = IsLit(item); // yanık olan yeniden sıçramaz
+                Paint(item);
+            }
+        }
+
+        private void Build()
+        {
+            _root = new GameObject(RowObjectName) { hideFlags = HideFlags.DontSave };
+            SceneManager.MoveGameObjectToScene(_root, gameObject.scene);
+
+            var trimmed = new List<GhostCue>();
+            float length = _demo.Length;
+            if (length > 0f)
+            {
+                foreach (var cue in _demo.cues)
+                {
+                    GhostCue moved = cue;
+                    moved.Time = cue.Time - _demo.trimStart;
+                    if (moved.Time > -1e-3f && moved.Time <= length + 1e-3f) trimmed.Add(moved);
+                }
+            }
+            _row = GhostPromptRules.Build(trimmed, GameplaySettingsSO.Instance.NodeAimMode);
+
+            float x = 0f;
+            foreach (var prompt in _row)
+            {
+                Sprite sprite = IconOf(prompt.Icon);
+                var item = new Item
+                {
+                    Icon = Add(prompt.Icon.ToString(), sprite, new Vector2(x, 0f), ref _iconMaterial),
+                    Center = _origin + new Vector3(x, 0f),
+                    LitTime = prompt.LitTime,
+                    Scale = sprite != null ? IconSize / sprite.bounds.size.y : 1f
+                };
+                if (prompt.AimDegrees is float degrees)
+                {
+                    var at = new Vector2(x + AimOffset, Mathf.Sin(degrees * Mathf.Deg2Rad) * AimLift);
+                    item.Aim = Add("Aim", Arrow(), at, ref _arrowMaterial);
+                    item.Aim.transform.localRotation = Quaternion.Euler(0f, 0f, degrees);
+                    x += AimStep;
+                }
+                x += IconStep;
+                if (prompt.ArrowAfter)
+                {
+                    Color color = arrowColor;
+                    color.a = ArrowAlpha;
+                    Add("Next", Arrow(), new Vector2(x + SeparatorOffset, 0f), ref _arrowMaterial).color = color;
+                    x += SeparatorStep;
+                }
+                _items.Add(item);
+                _icons.Add(item.Icon);
+                Paint(item);
+            }
+        }
+
+        private SpriteRenderer Add(string name, Sprite sprite, Vector2 offset, ref Material material)
+        {
+            var go = new GameObject(name) { hideFlags = HideFlags.DontSave };
+            go.transform.SetParent(_root.transform, false);
+            go.transform.position = _origin + (Vector3)offset;
+            var part = go.AddComponent<SpriteRenderer>();
+            part.sprite = sprite;
+            if (material == null)
+                material = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
+            part.sharedMaterial = material;
+            part.sortingLayerName = "Background";
+            part.sortingOrder = SortingOrder;
+            part.renderingLayerMask |= RenderingLayer;
+            return part;
+        }
+
+        private Sprite IconOf(UIAnimations icon)
+        {
+            switch (icon)
+            {
+                case UIAnimations.A_Button: return jumpIcon;
+                case UIAnimations.X_Button: return dashIcon;
+                case UIAnimations.LS_All: return leftStickIcon;
+                case UIAnimations.RS_All: return rightStickIcon;
+                case UIAnimations.LT_Button: return leftTriggerIcon;
+                case UIAnimations.RT_Button: return rightTriggerIcon;
+                default: return null;
+            }
+        }
+
+        // Mockup'taki arrow(): 22 x 22 px, sağa bakar, dönme merkezi soldan 9 px. Gövde x 0–10, uç x 10–22.
+        private static Sprite Arrow()
+        {
+            if (_arrow != null) return _arrow;
+            const int scale = 4;
+            const int size = 22 * scale;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float px = (x + 0.5f) / scale;
+                float fromMiddle = Mathf.Abs((y + 0.5f) / scale - 11f);
+                bool inside = px < 10f ? fromMiddle < 4f : fromMiddle < (22f - px) * 11f / 12f;
+                pixels[y * size + x] = new Color32(255, 255, 255, inside ? (byte)255 : (byte)0);
+            }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            _arrow = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(9f / 22f, 0.5f), 45f * scale, 0,
+                SpriteMeshType.FullRect);
+            _arrow.hideFlags = HideFlags.HideAndDontSave;
+            return _arrow;
+        }
+
+        private void DestroyRow()
+        {
+            _items.Clear();
+            _icons.Clear();
+            _row = new List<GhostPrompt>();
+            if (_root == null) return;
+            if (Application.isPlaying) Destroy(_root);
+            else DestroyImmediate(_root);
+            _root = null;
+        }
+    }
+}

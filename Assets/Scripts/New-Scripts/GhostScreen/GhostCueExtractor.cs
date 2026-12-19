@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using New_Scripts.SelfRace;
+using UnityEngine;
 
 namespace New_Scripts.GhostScreens
 {
@@ -28,13 +29,20 @@ namespace New_Scripts.GhostScreens
                 if (before.IsGrounded && !now.IsGrounded && !now.IsDashing && now.VerticalVelocity > JumpSpeed)
                     cues.Add(new GhostCue { Time = time, Step = GhostInputStep.Jump });
                 if (!before.RightAnchor.HasValue && now.RightAnchor.HasValue)
-                    cues.Add(new GhostCue { Time = time, Step = GhostInputStep.GrabRight });
+                    cues.Add(Grab(time, GhostInputStep.GrabRight, now.Position, now.RightAnchor.Value));
                 if (!before.LeftAnchor.HasValue && now.LeftAnchor.HasValue)
-                    cues.Add(new GhostCue { Time = time, Step = GhostInputStep.GrabLeft });
+                    cues.Add(Grab(time, GhostInputStep.GrabLeft, now.Position, now.LeftAnchor.Value));
                 if (now.DashCount != before.DashCount)
                     cues.Add(new GhostCue { Time = time, Step = GhostInputStep.Dash });
             }
             return cues;
         }
+
+        private static GhostCue Grab(float time, GhostInputStep step, Vector2 from, Vector2 anchor) => new GhostCue
+        {
+            Time = time,
+            Step = step,
+            AimDegrees = Mathf.Atan2(anchor.y - from.y, anchor.x - from.x) * Mathf.Rad2Deg
+        };
     }
 }

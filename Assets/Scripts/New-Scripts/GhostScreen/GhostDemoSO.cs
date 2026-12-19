@@ -8,7 +8,14 @@ namespace New_Scripts.GhostScreens
     public enum GhostInputStep { Jump, GrabRight, GrabLeft, Dash }
 
     /// <summary>Bir tuşun basıldığı an: kırpılmamış kayıt zamanı (kırpma sonradan değişebilir).</summary>
-    [Serializable] public struct GhostCue { public float Time; public GhostInputStep Step; }
+    [Serializable]
+    public struct GhostCue
+    {
+        public float Time;
+        public GhostInputStep Step;
+        /// <summary>Yalnız tutunmada: oyuncudan kanca ucuna yön (derece, +x'ten saat yönünün tersine).</summary>
+        public float AimDegrees;
+    }
 
     /// <summary>
     /// Hayalet ekranında oynayan bir gösterim: kayıt (<see cref="GhostRecordingCodec"/> baytları), kırpma, yavaşlama ve iz

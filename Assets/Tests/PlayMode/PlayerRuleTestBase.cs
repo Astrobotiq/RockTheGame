@@ -37,6 +37,7 @@ namespace RockTheGame.Tests.PlayMode
 
         // Kurallar normal modda sınanır; geliştiricinin kayıtlı nişan modu test sonunda geri yazılır.
         private NodeAimMode _aimMode;
+        private SwingStickMode _swingStickMode;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -63,6 +64,8 @@ namespace RockTheGame.Tests.PlayMode
             SwingGear.Reset();
             _aimMode = GameplaySettingsSO.Instance.NodeAimMode;
             GameplaySettingsSO.Instance.NodeAimMode = NodeAimMode.Classic;
+            _swingStickMode = GameplaySettingsSO.Instance.SwingStickMode;
+            GameplaySettingsSO.Instance.SwingStickMode = SwingStickMode.EachArm;
 
             yield return WaitForHitStopEnd();
             yield return ResetPlayerAt(Origin);
@@ -73,6 +76,7 @@ namespace RockTheGame.Tests.PlayMode
         {
             Player.Stats.ShortHopEnabled = _shortHopEnabled;
             GameplaySettingsSO.Instance.NodeAimMode = _aimMode;
+            GameplaySettingsSO.Instance.SwingStickMode = _swingStickMode;
             SwingGear.Reset();
             Input.Clear();
             foreach (var go in _spawned)

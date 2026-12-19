@@ -371,6 +371,17 @@ namespace New_Scripts.Player
         public static bool IsAimOverride(Vector2 rightStick) =>
             rightStick.sqrMagnitude > DashDirection.DeadZone * DashDirection.DeadZone;
 
+        /// <summary>
+        /// Kolun nişan stick'i: atış, kol duruşu ve nişangâh bunu okur. Tek kancayla sallanırken "left stick" ayarı
+        /// boştaki kola sağ stick'i verir (<see cref="SwingInput.FreeArmAim"/>); assisted nişanda kural yok.
+        /// </summary>
+        public Vector2 AimStick(ActiveArm arm)
+        {
+            Vector2 own = arm == ActiveArm.Left ? Input.LeftStick : Input.RightStick;
+            if (IsAssistedAim || !(CurrentState is SwingingState)) return own;
+            return SwingInput.FreeArmAim(GameplaySettingsSO.Instance.SwingStickMode, own, Input.RightStick);
+        }
+
         private void RefreshAutoTarget()
         {
             if (nodeDetector == null || !IsAssistedAim || (_leftAnchor.HasValue && _rightAnchor.HasValue))

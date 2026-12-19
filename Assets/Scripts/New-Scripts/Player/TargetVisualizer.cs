@@ -17,8 +17,8 @@ namespace New_Scripts.Player
 
         private void LateUpdate()
         {
-            Vector2 left = playerContext.Input.LeftStick;
-            Vector2 right = playerContext.Input.RightStick;
+            Vector2 left = playerContext.AimStick(ActiveArm.Left);
+            Vector2 right = playerContext.AimStick(ActiveArm.Right);
             // Assisted modda nişangâhın yerini hedef işareti alır; yalnızca eğik sağ stickte sağınki geri gelir (K2).
             if (playerContext.IsAssistedAim)
             {

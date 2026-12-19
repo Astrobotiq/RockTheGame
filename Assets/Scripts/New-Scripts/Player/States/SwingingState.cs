@@ -417,8 +417,8 @@ namespace New_Scripts.Player.States
 
         private void HandleArmRouting()
         {
-            _context.LeftArm.UpdateArmRotation(_context.Input.LeftStick);
-            _context.RightArm.UpdateArmRotation(_context.Input.RightStick);
+            _context.LeftArm.UpdateArmRotation(_context.AimStick(ActiveArm.Left));
+            _context.RightArm.UpdateArmRotation(_context.AimStick(ActiveArm.Right));
 
             Vector2 directionToAnchor = (_anchorPoint - _context.PlayerRigidbody.position).normalized;
 
@@ -475,7 +475,7 @@ namespace New_Scripts.Player.States
             if (!oppositeTriggerHeld) return;
 
             ActiveArm opposite = _swingingArm == ActiveArm.Left ? ActiveArm.Right : ActiveArm.Left;
-            Vector2 aimStick = _swingingArm == ActiveArm.Left ? _context.Input.RightStick : _context.Input.LeftStick;
+            Vector2 aimStick = _context.AimStick(opposite);
 
             // Sonraki durum dünyaya göre hız bekler (sallanırken Velocity node'a göre); kol bırakılınca node hızı da sıfırlanır.
             Vector2 worldVelocity = _currentVelocity + _context.AnchorVelocity(_swingingArm);

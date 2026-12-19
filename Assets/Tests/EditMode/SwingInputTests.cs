@@ -29,5 +29,20 @@ namespace RockTheGame.Tests
             Assert.AreEqual(0.2f, SwingInput.DualX(SwingStickMode.EachArm, Left, Right), 1e-5f);
             Assert.AreEqual(-0.6f, SwingInput.DualX(SwingStickMode.LeftStick, Left, Right), 1e-5f);
         }
+
+        [Test]
+        public void FreeArm_LeftStickMode_TiltedRightStickAims_OtherwiseOwn()
+        {
+            Assert.AreEqual(Right, SwingInput.FreeArmAim(SwingStickMode.LeftStick, Left, Right));
+            Assert.AreEqual(Left, SwingInput.FreeArmAim(SwingStickMode.LeftStick, Left, Vector2.zero));
+            Assert.AreEqual(Left, SwingInput.FreeArmAim(SwingStickMode.LeftStick, Left,
+                Vector2.right * (DashDirection.DeadZone * 0.5f)));
+        }
+
+        [Test]
+        public void FreeArm_EachArm_AimsWithOwnStick()
+        {
+            Assert.AreEqual(Left, SwingInput.FreeArmAim(SwingStickMode.EachArm, Left, Right));
+        }
     }
 }

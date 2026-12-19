@@ -41,6 +41,9 @@ namespace New_Scripts.UI.ModeSelect
         private readonly Image[] _dashes = new Image[DashCount];
         private readonly Arm[] _arms = new Arm[2];
         private Image _bodyImage;
+        private readonly UiSpring[] _armAngles = new UiSpring[2];
+        private readonly bool[] _armTurning = new bool[2];
+        private float _lastTime;
         private readonly RectTransform[] _pupils = new RectTransform[2];
         private readonly Vector2[] _pupilHome = new Vector2[2];
 
@@ -83,6 +86,8 @@ namespace New_Scripts.UI.ModeSelect
                     shift = _nodes[i].anchoredPosition - ModeTrySim.Nodes[i];
             Vector2 position = frame.Position + shift;
             ShowAim(frame, position, time);
+            float dt = Mathf.Clamp(time - _lastTime, 0f, 0.05f);
+            _lastTime = time;
 
             for (int i = 0; i < _arms.Length; i++)
             {
@@ -92,6 +97,8 @@ namespace New_Scripts.UI.ModeSelect
                 Vector2 end;
                 if (holding)
                 {
+                    // Kol bırakınca eski açısından değil, o anki yerinden başlar.
+                    _armTurning[i] = false;
                     end = frame.Node + shift;
                 }
                 else
@@ -107,6 +114,7 @@ namespace New_Scripts.UI.ModeSelect
                         length = Mathf.Lerp(FreeArmLength, MissReach, Mathf.Sin(frame.Miss * Mathf.PI));
                     }
 
+                    angle = TurnFreeArm(i, angle, frame.IsTry && !(frame.Caster == arm && frame.Miss > 0f), dt);
                     end = shoulder + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * length;
                 }
 
@@ -124,6 +132,27 @@ namespace New_Scripts.UI.ModeSelect
 
             for (int i = 0; i < _pupils.Length; i++)
                 _pupils[i].anchoredPosition = _pupilHome[i] + Vector2.right * (frame.Drift * 4f);
+        }
+
+        /// <summary>
+        /// Denemede boştaki kol yeni açıya kısa yoldan, yayla döner. Döngülü sahnede, ıska anında ve ilk karede
+        /// doğrudan yerine geçer. Açılar radyan.
+        /// </summary>
+        private float TurnFreeArm(int index, float angle, bool smooth, float dt)
+        {
+            UiSpring spring = _armAngles[index];
+            float degrees = angle * Mathf.Rad2Deg;
+            if (!smooth || !_armTurning[index])
+            {
+                spring.Value = spring.Target = degrees;
+                spring.Velocity = 0f;
+                _armTurning[index] = smooth;
+                return angle;
+            }
+
+            spring.Target = spring.Value + Mathf.DeltaAngle(spring.Value, degrees);
+            spring.Step(dt);
+            return spring.Value * Mathf.Deg2Rad;
         }
 
         private void ShowAim(in ModeDemoFrame frame, Vector2 position, float time)
@@ -172,6 +201,8 @@ namespace New_Scripts.UI.ModeSelect
             _settings = settings;
             _theme = theme;
             var root = (RectTransform)transform;
+            for (int i = 0; i < _armAngles.Length; i++)
+                _armAngles[i] = new UiSpring(settings.FreeArmStiffness, settings.FreeArmDamping);
 
             // Menüdeki hedefin dış halkaları sahnenin çerçevesi olur.
             ModeUi.Disc(root, "Shadow", 404f, theme.Ink, new Vector2(14f, -14f));

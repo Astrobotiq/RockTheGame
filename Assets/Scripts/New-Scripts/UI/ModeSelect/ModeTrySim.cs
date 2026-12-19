@@ -177,6 +177,7 @@ namespace New_Scripts.UI.ModeSelect
             bool target = TargetNode >= 0;
             var frame = new ModeDemoFrame
             {
+                IsTry = true,
                 Position = Position * SceneUnitsPerWorld,
                 Lean = Mathf.Atan2(rope.x, -rope.y),
                 Drift = Mathf.Clamp(Velocity.x / (_stats.MaxSwingSpeed * 0.5f), -1f, 1f),

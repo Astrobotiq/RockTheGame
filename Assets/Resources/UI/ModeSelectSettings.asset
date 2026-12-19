@@ -28,6 +28,8 @@ MonoBehaviour:
   <LeftStickDescription>k__BackingField: the left stick always swings, whichever
     arm holds on.
   <Hint>k__BackingField: "A play \xB7 X try \xB7 B back"
+  <FreeArmStiffness>k__BackingField: 220
+  <FreeArmDamping>k__BackingField: 26
   <NewPlayerTag>k__BackingField: new here?
   <TagOffset>k__BackingField: {x: 78, y: 54}
   <TagTilt>k__BackingField: -6

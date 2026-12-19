@@ -9,8 +9,7 @@
         "Unity.TextMeshPro",
         "Unity.Cinemachine",
         "Unity.InputSystem",
-        "EasyTextEffects",
-        "Unity.Recorder.Editor"
+        "EasyTextEffects"
     ],
     "includePlatforms": [
         "Editor"

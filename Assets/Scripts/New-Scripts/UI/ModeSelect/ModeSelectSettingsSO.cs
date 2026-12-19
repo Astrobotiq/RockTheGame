@@ -1,6 +1,5 @@
 using New_Scripts.Player;
 using UnityEngine;
-using UnityEngine.Video;
 
 namespace New_Scripts.UI.ModeSelect
 {
@@ -122,11 +121,6 @@ namespace New_Scripts.UI.ModeSelect
             new Color32(0xFC, 0xAE, 0x04, 255), new Color32(0xFC, 0x4A, 0x1A, 255),
             new Color32(0xFF, 0xE4, 0x5C, 255)
         };
-
-        // Eski "iki levha" ekranının klipleri: ME5'te, yeni ekran onaylanınca silinecek.
-        [field: Header("Klipler (kullanılmıyor)")]
-        [field: SerializeField] public VideoClip NormalClip { get; private set; }
-        [field: SerializeField] public VideoClip AssistedClip { get; private set; }
 
         public static ModeSelectSettingsSO Load()
         {

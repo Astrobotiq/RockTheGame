@@ -48,6 +48,8 @@ namespace New_Scripts.UI.ModeSelect
     {
         public static readonly Vector2 LeftNode = new Vector2(-215f, 140f);
         public static readonly Vector2 RightNode = new Vector2(215f, 140f);
+        /// <summary>Denemede kalan node'un yeri.</summary>
+        public static readonly Vector2 CenterNode = new Vector2(0f, 140f);
 
         public const float Rope = 235f;
         public const float Amplitude = 0.8f;

@@ -45,6 +45,23 @@ namespace New_Scripts.UI.ModeSelect
         [field: SerializeField] public string AimTag { get; private set; } = "aim";
         [field: SerializeField] public string FreeTag { get; private set; } = "free";
 
+        [field: Header("Sahne")]
+        [field: Tooltip("Karakterin boşta kareleri (Sprites/Candy/Idle).")]
+        [field: SerializeField] public Sprite[] BodyFrames { get; private set; }
+        [field: SerializeField] public Sprite EyeBack { get; private set; }
+        [field: SerializeField] public Sprite Eye { get; private set; }
+        [field: SerializeField] public Sprite GloveOpen { get; private set; }
+        [field: SerializeField] public Sprite GloveClosed { get; private set; }
+        [field: SerializeField] public Color ArmColor { get; private set; } = new Color32(0xFF, 0x5A, 0x1F, 255);
+        [field: Tooltip("Node halkaları, dıştan içe.")]
+        [field: SerializeField] public Color[] NodeColors { get; private set; } =
+        {
+            new Color32(0xE4, 0x8A, 0x8A, 255), new Color32(0x2A, 0xA0, 0xA0, 255),
+            new Color32(0xF3, 0xEC, 0xD0, 255), new Color32(0x8A, 0x8C, 0x1D, 255),
+            new Color32(0xFC, 0xAE, 0x04, 255), new Color32(0xFC, 0x4A, 0x1A, 255),
+            new Color32(0xFF, 0xE4, 0x5C, 255)
+        };
+
         [field: Header("Klipler")]
         [field: Tooltip("Oyundan kayıt (menü: Rock The Game/Mod seçim kliplerini kaydet).")]
         [field: SerializeField] public VideoClip NormalClip { get; private set; }

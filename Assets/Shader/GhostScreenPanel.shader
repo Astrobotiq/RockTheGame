@@ -5,6 +5,9 @@ Shader "Unlit/GhostScreenPanel"
     Properties
     {
         [NoScaleOffset] _RampTex ("Ramp Texture (node halkası)", 2D) = "white" {}
+        // Bilerek UnityPerMaterial dışında: shader SRP Batcher'a girerse materyalden yazılan diziler (pano dikdörtgenleri,
+        // node'lar) iki pano aynı anda çizilirken birbirine karışıyor.
+        [HideInInspector] _GhostNodeCount ("Node Count", Float) = 0
     }
 
     SubShader

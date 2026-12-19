@@ -8,7 +8,7 @@ gerçek kayıt; Play Mode'da `NewScene`, sanal gamepad; oda denetimi oda 10 içi
 ## Tasarım niyeti
 
 Öğretici odada arka planda duran ekran CRT filtresinden **geçmez**; önünden geçen oyuncu, iris ve pause geçer.
-Şu an tek ekran oda 10'da, ilk sapan için (bkz. "Odadaki ekranlar").
+Oda 10'da iki ekran var (bkz. "Odadaki ekranlar").
 
 ## Odadaki ekranlar
 
@@ -27,6 +27,7 @@ Prefab `Assets/Prefab/New/GhostScreen/GhostScreen.prefab` (shader, rampa ve tuş
 | Kırpma | `trimStart` 5,3, `trimEnd` 0,62 (2,08 sn kalır) |
 | `slowWindow` | 0,95 … 1,13 (iki tutunma arası; 0,25 hızda 0,72 sn sürer) |
 | Tekrar süresi | 4,82 sn |
+| `activeArea` | x −35 … 29; y −24 … 46 (dünyada x 664 … 728) |
 
 - **Kayıt script ile yapıldı** (sanal gamepad, gerçek girdi yolu): başlangıç checkpoint'inde bekle, sağa koş, x ≈ 687,3'te
   zıpla, menzile girince sağ stick + RT, 0,16 sn sonra sol stick + LT, sapandan sonra sol stick sağda. Kayıt sırasında
@@ -36,6 +37,29 @@ Prefab `Assets/Prefab/New/GhostScreen/GhostScreen.prefab` (shader, rampa ve tuş
 - Hayalet x ≈ 723'te, pano kenarına varmadan kesilir; sütuna inişi ekranda görünmez.
 - **Tutorial zamanı durdurunca ekran oynamaya devam eder** (kullanıcı kararı, 2026-12-19); pause'da durur.
 - Çekimler: [`../ui-research/hayalet-ekran/he7/`](../ui-research/hayalet-ekran/he7/).
+
+**Oda 10, sapan + kelebek** (`DynamicContent/GhostScreen-SlingshotRefill`, demo `Tutorial/SO/GhostDemo-SlingshotRefill.asset`):
+N2'den sapan → hak biter (kollar söner) → kelebeğe dash → N3'ten sapan.
+
+| Alan | Değer (oda yereli) |
+|---|---|
+| Alt basamak | x 32 … 58; y −5,1 … 9 (dünyada 731 … 757 × 48,9 … 63) |
+| Üst basamak | x 54 … 88; y 2 … 23 (dünyada 753 … 787 × 56 … 77) |
+| `nodes` / `refills` | N2 `Circle`, N3 `Circle (2)` / `Fairy` |
+| `promptRows` | (33,6; 7,85) ve (56; 21,85) |
+| Kırpma | `trimStart` 4,65, `trimEnd` 0,93 (2,42 sn) |
+| `slowWindow` | 1,75 … 1,98 (sapan sonundan kelebeğe) |
+| Tekrar süresi | 5,31 sn |
+| `activeArea` | x 29 … 114 (dünyada x ≥ 728) |
+
+- Kayıt script ile: sütunda bekle, sağa koş, x ≈ 738,5'te zıpla, **zıplamanın tepesinde** sağ kanca, 0,06 sn sonra sol
+  kanca; kelebeğe 5,6 birim kala dash (`DashAssistPoint` kelebeğe script ile, tutorial kayıtta kapalı); dash biter bitmez
+  N3'e iki kanca (0,035 sn arayla).
+- N2 atışı yükselirken yapılırsa tutorial zamanı kelebeğe 7,6 birim kala durdurur ve dash (5 birim) ıskalar; tepeden
+  atılınca 5,6'da durur ve akış sonuna kadar gider. Gösterim bu yüzden tepeden.
+- N2 ve N3'teki iki tutunma 0,03–0,07 sn arayla: tuşlar neredeyse aynı anda yanar, sırayı yalnız soldan sağa dizilim verir.
+- Son sapanın yalnız başı gösterilir (dik yükselir, kadrajdan çıkar).
+- Çekimler: [`../ui-research/hayalet-ekran/he11/`](../ui-research/hayalet-ekran/he11/).
 
 ## CRT: ekran filtrenin dışında nasıl kalıyor
 
@@ -81,6 +105,8 @@ panonun dünya dikdörtgenlerini `RoomClip.cginc` kullanan bir materyale yazar (
   (`#04586c` → `#1f8ba3`, `#362d70` → `#6a5fc4`), 0,4'ten sonra söner; 24 dönen ışın; 0,98 yarıçaplı tel küre ve
   dört köşe ayracı. Gerçek node'a dokunulmaz (`Default` 0, panonun önünde); dolu halka (`Background` -2) panonun
   altında kalır, dışarıda görünmeye devam eder.
+- **Shader SRP Batcher'a girmemeli:** `_GhostNodeCount` `Properties`'te, `UnityPerMaterial` dışında durur. Girerse iki pano
+  aynı anda çizilirken dikdörtgen ve node dizileri karışıyor (ikinci pano düz mürekkep rengi çıkıyor).
 - `shader` ve `ramp` alanları bileşen eklenirken (`Reset`) kendiliğinden dolar.
 - Zemin ya da ufuk çizgisi yoktur.
 - **Kırpma değerleri her karede yazılır** (pano `LateUpdate`, hayalet materyalleri `GhostScreen`'de): editörde bir

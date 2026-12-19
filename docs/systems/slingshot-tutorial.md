@@ -14,6 +14,13 @@ ikonuyla birlikte nesne kapalı) kullanıcı isteğiyle devre dışı. İpuçlar
 dash yardımı ve kelebek aynen çalışır. Sapanın nasıl yapıldığını N1'in arkasındaki hayalet ekranı gösterir
 ([`ghost-screen.md`](ghost-screen.md)). Aşağıda tırnak içinde geçen yazılar artık ekranda görünmez.
 
+**2026-12-19 (HE11):** `Hint-DashAim`, `Hint-DashPress` ve `Hint-SlingshotAgain` **tuş ikonları da kapalı**
+(`SpriteRenderer` kapalı): o kısmı ikinci hayalet ekranı gösterir. Açık kalan yalnız `Hint-Slingshot`'ın LT/RT ikonları.
+Zaman durmaları, kamera ve dash yardımı aynen çalışır (Play Mode'da sanal gamepad ile uçtan uca oynandı).
+
+**Ölçüm (2026-12-19):** sütundan N2 sapanı zıplamanın tepesinden atılırsa `Freeze3` ≈ (763, 66,8), kelebeğe 5,6 birim;
+yükselirken atılırsa (≈ (741,7; 52,8)) ≈ (761, 66), 7,6 birim kalır ve dash kelebeği ıskalar. Akış değiştirilmedi.
+
 ## Akış
 
 Mantık saf: `Tutorial/SlingshotTutorialFlow.cs` (`DashJarTutorialFlow` sözleşmesi: `IsControllingTime` false'a döndüğü karede `TargetTimeScale` tam 1).

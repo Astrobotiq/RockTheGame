@@ -13,13 +13,26 @@ namespace New_Scripts.UI.ModeSelect
         public const string ResourcePath = "UI/ModeSelectSettings";
 
         [field: Header("Metin")]
-        [field: SerializeField] public string Title { get; private set; } = "how do you\nwant to aim?";
+        [field: SerializeField] public string Title { get; private set; } = "how do you\nwant to play?";
         [field: SerializeField] public string Subtitle { get; private set; } = "you can pick again every time you start";
         [field: SerializeField] public string NormalName { get; private set; } = "normal";
         [field: SerializeField] public string AssistedName { get; private set; } = "assisted";
         [field: SerializeField] public string NormalDescription { get; private set; } = "aim with the stick. full control.";
         [field: SerializeField] public string AssistedDescription { get; private set; } =
             "nearby nodes are picked for you. just pull the trigger.";
+
+        [field: Header("Sallanma stick'i satırı")]
+        [field: SerializeField] public string SwingStickLabel { get; private set; } = "swing stick";
+        [field: SerializeField] public string EachArmName { get; private set; } = "each arm";
+        [field: SerializeField] public string LeftStickName { get; private set; } = "left stick";
+        [field: SerializeField] public string EachArmDescription { get; private set; } = "each stick swings its own arm.";
+        [field: SerializeField] public string LeftStickDescription { get; private set; } =
+            "the left stick always swings. aim with the right one.";
+        [field: SerializeField] public float RowY { get; private set; } = -430f;
+        [field: Tooltip("Değer değişince yazının yandan geldiği uzaklık.")]
+        [field: SerializeField] public float RowValueSlide { get; private set; } = 90f;
+        [field: Tooltip("Seçilen yöndeki okun itme hızı.")]
+        [field: SerializeField] public float RowArrowKick { get; private set; } = 400f;
 
         [field: Header("Klipler")]
         [field: Tooltip("Oyundan kayıt (menü: Rock The Game/Mod seçim kliplerini kaydet).")]

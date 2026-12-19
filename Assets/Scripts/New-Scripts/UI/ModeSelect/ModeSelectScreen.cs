@@ -11,8 +11,9 @@ using UnityEngine.Video;
 namespace New_Scripts.UI.ModeSelect
 {
     /// <summary>
-    /// Mod seçim ekranı, "iki levha" (docs/otomatik-nisan-plani.md §4b): ana menünün üstüne açılır, sol/sağ seçer, A
-    /// kaydedip devam eder, B geri döner. İmleç kayıtlı modda başlar. Arayüz açılışta kodla kurulur (sahne kaydı yok);
+    /// Mod seçim ekranı, "iki levha" (docs/otomatik-nisan-plani.md §4b): ana menünün üstüne açılır. Sol/sağ odaktakini
+    /// değiştirir, aşağı "swing stick" satırına iner, yukarı levhalara döner; A iki seçimi birden kaydedip devam eder,
+    /// B geri döner. Odak levhalarda, imleç kayıtlı modda başlar. Arayüz açılışta kodla kurulur (sahne kaydı yok);
     /// hareket <see cref="UiSpring"/> ile, unscaled zaman. Levhalarda oyundan kaydedilmiş döngülü, sessiz klipler (ON13).
     /// </summary>
     public sealed class ModeSelectScreen : MonoBehaviour
@@ -36,7 +37,10 @@ namespace New_Scripts.UI.ModeSelect
         private CanvasGroup _stampGroup;
         private TextMeshProUGUI _stampText;
         private TextMeshProUGUI _description;
-        private UiSpring _titleX, _cursorX, _stampScale;
+        private UiSpring _titleX, _cursorX, _stampScale, _rowFocus;
+        private Row _row;
+        private int _swing;
+        private bool _rowFocused;
         private InputAction _stick, _dpad, _submit, _back;
         private int _selected;
         private float _age;
@@ -46,6 +50,8 @@ namespace New_Scripts.UI.ModeSelect
         private bool _closed;
 
         public NodeAimMode Selected => (NodeAimMode)_selected;
+        public SwingStickMode SelectedSwingStick => (SwingStickMode)_swing;
+        public bool IsRowFocused => _rowFocused;
 
         /// <summary>Giriş bitmeden ve onaydan sonra girdi alınmaz.</summary>
         public bool IsLocked => _closed || _confirmAge >= 0f || _age < _settings.EntranceLock;
@@ -70,11 +76,32 @@ namespace New_Scripts.UI.ModeSelect
             _spin = direction * 640f;
         }
 
+        /// <summary>Odağı swing stick satırına indirir ya da levhalara döndürür.</summary>
+        public void FocusRow(bool row)
+        {
+            if (IsLocked || row == _rowFocused) return;
+            _rowFocused = row;
+            _rowFocus.Target = row ? 1f : 0f;
+            _spin = row ? 640f : -640f;
+            _row.SetFocused(row);
+            ApplyDescription();
+        }
+
+        public void SelectSwingStick(SwingStickMode mode)
+        {
+            if (IsLocked || (int)mode == _swing) return;
+            int direction = (int)mode > _swing ? 1 : -1;
+            _swing = (int)mode;
+            _row.Show(_swing, direction);
+            ApplyDescription();
+        }
+
         /// <summary>Seçimi kaydeder; damga ve kısa kapanıştan sonra devam edilir.</summary>
         public void Confirm()
         {
             if (IsLocked) return;
             GameplaySettingsSO.Instance.NodeAimMode = Selected;
+            GameplaySettingsSO.Instance.SwingStickMode = SelectedSwingStick;
             _confirmAge = 0f;
             _stampText.text = _selected == 0 ? _settings.NormalName : _settings.AssistedName;
             _stampScale.Value = 2.4f;
@@ -124,9 +151,17 @@ namespace New_Scripts.UI.ModeSelect
         {
             if (_settings == null || _closed) return;
 
-            float x = _stick.ReadValue<Vector2>().x + _dpad.ReadValue<Vector2>().x;
-            if (x < -0.5f) Select(NodeAimMode.Classic);
-            else if (x > 0.5f) Select(NodeAimMode.Auto);
+            Vector2 move = _stick.ReadValue<Vector2>() + _dpad.ReadValue<Vector2>();
+            // Baskın eksen: çapraz itilen stick hem satır değiştirip hem seçim yapmasın.
+            if (Mathf.Abs(move.y) > Mathf.Abs(move.x))
+            {
+                if (Mathf.Abs(move.y) > 0.5f) FocusRow(move.y < 0f);
+            }
+            else if (Mathf.Abs(move.x) > 0.5f)
+            {
+                if (_rowFocused) SelectSwingStick(move.x > 0f ? SwingStickMode.LeftStick : SwingStickMode.EachArm);
+                else Select(move.x > 0f ? NodeAimMode.Auto : NodeAimMode.Classic);
+            }
             if (_submit.WasPressedThisFrame()) Confirm();
             else if (_back.WasPressedThisFrame()) Back();
 
@@ -142,10 +177,15 @@ namespace New_Scripts.UI.ModeSelect
             for (int i = 0; i < _cards.Length; i++)
                 _cards[i].Tick(dt, _age >= 0.08f + i * _settings.EntranceStagger);
 
+            _row.Tick(dt, _age >= 0.08f + _cards.Length * _settings.EntranceStagger);
+
             _cursorX.Step(dt);
+            _rowFocus.Step(dt);
             _spin = Mathf.MoveTowards(_spin, 0f, 1600f * dt);
             _ringAngle += (110f + _spin) * dt;
-            _cursor.anchoredPosition = new Vector2(_cursorX.Value, _cards[_selected].Root.anchoredPosition.y - 214f);
+            _cursor.anchoredPosition = Vector2.LerpUnclamped(
+                new Vector2(_cursorX.Value, _cards[_selected].Root.anchoredPosition.y - 214f),
+                _row.CursorPosition, _rowFocus.Value);
             _cursorRing.localRotation = Quaternion.Euler(0f, 0f, -_ringAngle);
             _cursor.localScale = Vector3.one * Mathf.Clamp01((_age - _settings.EntranceLock * 0.7f) * 8f);
 
@@ -166,7 +206,15 @@ namespace New_Scripts.UI.ModeSelect
         {
             for (int i = 0; i < _cards.Length; i++) _cards[i].SetSelected(i == _selected);
             _cursorX.Target = _cards[_selected].HomeX + 290f;
-            _description.text = _selected == 0 ? _settings.NormalDescription : _settings.AssistedDescription;
+            ApplyDescription();
+        }
+
+        private void ApplyDescription()
+        {
+            if (_rowFocused)
+                _description.text = _swing == 0 ? _settings.EachArmDescription : _settings.LeftStickDescription;
+            else
+                _description.text = _selected == 0 ? _settings.NormalDescription : _settings.AssistedDescription;
         }
 
         // ---- Kurulum ----
@@ -198,6 +246,8 @@ namespace New_Scripts.UI.ModeSelect
             BuildHint(root);
 
             for (int i = 0; i < _cards.Length; i++) _cards[i] = BuildCard(root, i);
+            _swing = (int)GameplaySettingsSO.Instance.SwingStickMode;
+            _row = BuildRow(root);
 
             _cursor = Rect("Cursor", root, Vector2.zero, Vector2.zero);
             _cursorRing = Rect("Ring", _cursor, Vector2.zero, Vector2.one * 56f);
@@ -215,6 +265,10 @@ namespace New_Scripts.UI.ModeSelect
             _titleX.Value = -900f;
             _cursorX = Spring();
             _stampScale = Spring();
+            _rowFocus = Spring();
+            _row.Show(_swing, 0);
+            _row.SetFocused(false);
+            _row.SnapToEntrance();
             ApplySelection();
             _cursorX.Value = _cursorX.Target;
             foreach (var card in _cards) card.SnapToEntrance();
@@ -286,6 +340,32 @@ namespace New_Scripts.UI.ModeSelect
             name.rectTransform.anchoredPosition = new Vector2(-CardSize.x * 0.5f + 310f, -CardSize.y * 0.5f + 80f);
 
             return new Card(_settings, _theme, rect, group, shadow.rectTransform, face, homeX, right);
+        }
+
+        /// <summary>Levhaların altındaki "swing stick &lt; each arm &gt;" satırı.</summary>
+        private Row BuildRow(RectTransform root)
+        {
+            var size = new Vector2(660f, 58f);
+            var rect = Rect("SwingStickRow", root, new Vector2(0f, _settings.RowY), size);
+            var group = rect.gameObject.AddComponent<CanvasGroup>();
+            Box(rect, "Border", _theme.Ink, size + Vector2.one * 10f);
+            var face = Box(rect, "Face", _theme.ConcreteSlab, size);
+
+            var label = Label(rect, "Label", _theme.MonoBoldFont, 28f, _theme.Ink, TextAlignmentOptions.Center,
+                new Vector2(260f, 50f));
+            label.text = _settings.SwingStickLabel;
+            label.rectTransform.anchoredPosition = new Vector2(-170f, 0f);
+
+            var value = Label(rect, "Value", _theme.TitleFont, 40f, _theme.Ink, TextAlignmentOptions.Center,
+                new Vector2(240f, 50f));
+            var left = Label(rect, "ArrowLeft", _theme.MonoBoldFont, 40f, _theme.Ink, TextAlignmentOptions.Center,
+                new Vector2(40f, 50f));
+            var right = Label(rect, "ArrowRight", _theme.MonoBoldFont, 40f, _theme.Ink, TextAlignmentOptions.Center,
+                new Vector2(40f, 50f));
+            left.text = "<noparse><</noparse>";
+            right.text = ">";
+
+            return new Row(_settings, _theme, rect, group, face, value, left, right);
         }
 
         /// <summary>Levhanın klip penceresi: <c>VideoPlayer</c> → <c>RenderTexture</c> → <c>RawImage</c>.</summary>
@@ -379,6 +459,85 @@ namespace New_Scripts.UI.ModeSelect
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = position;
             return label;
+        }
+
+        /// <summary>Satırın pozu: odaklanınca büyür ve sarıya boyanır; değer yandan girer, seçilen yöndeki ok teper.</summary>
+        private sealed class Row
+        {
+            private const float ValueX = 140f;
+            private const float ArrowOffset = 150f;
+
+            private readonly ModeSelectSettingsSO _settings;
+            private readonly UiThemeSO _theme;
+            private readonly RectTransform _root;
+            private readonly CanvasGroup _group;
+            private readonly Image _face;
+            private readonly TextMeshProUGUI _value, _left, _right;
+            private readonly UiSpring _scale, _slide, _kickLeft, _kickRight, _enter;
+
+            public Row(ModeSelectSettingsSO settings, UiThemeSO theme, RectTransform root, CanvasGroup group, Image face,
+                TextMeshProUGUI value, TextMeshProUGUI left, TextMeshProUGUI right)
+            {
+                _settings = settings;
+                _theme = theme;
+                _root = root;
+                _group = group;
+                _face = face;
+                _value = value;
+                _left = left;
+                _right = right;
+                _scale = new UiSpring(settings.SpringStiffness, settings.SpringDamping);
+                _slide = new UiSpring(settings.SpringStiffness, settings.SpringDamping);
+                _kickLeft = new UiSpring(settings.SpringStiffness, settings.SpringDamping);
+                _kickRight = new UiSpring(settings.SpringStiffness, settings.SpringDamping);
+                _enter = new UiSpring(220f, 22f) { Value = 1f, Target = 1f };
+            }
+
+            /// <summary>İmlecin satırdaki yeri: kutunun solu.</summary>
+            public Vector2 CursorPosition => _root.anchoredPosition + Vector2.left * (_root.sizeDelta.x * 0.5f + 52f);
+
+            public void SetFocused(bool focused)
+            {
+                _scale.Target = focused ? _settings.SelectedScale : _settings.UnselectedScale;
+                _face.color = focused ? _theme.Yellow : _theme.ConcreteSlab;
+            }
+
+            /// <param name="direction">Değişimin yönü; 0 ise hareketsiz yerleşir (açılış).</param>
+            public void Show(int value, int direction)
+            {
+                _value.text = value == 0 ? _settings.EachArmName : _settings.LeftStickName;
+                // Uçtaki yönün oku soluk.
+                _left.alpha = value == 0 ? 0.25f : 1f;
+                _right.alpha = value == 1 ? 0.25f : 1f;
+                if (direction == 0) return;
+                _slide.Value = direction * _settings.RowValueSlide;
+                if (direction < 0) _kickLeft.Kick(-_settings.RowArrowKick);
+                else _kickRight.Kick(_settings.RowArrowKick);
+            }
+
+            public void SnapToEntrance()
+            {
+                _scale.Value = _scale.Target;
+                _group.alpha = 0f;
+                Tick(0f, false);
+            }
+
+            public void Tick(float dt, bool entered)
+            {
+                if (entered) _enter.Target = 0f;
+                _enter.Step(dt);
+                _scale.Step(dt);
+                _slide.Step(dt);
+                _kickLeft.Step(dt);
+                _kickRight.Step(dt);
+
+                _root.anchoredPosition = new Vector2(0f, _settings.RowY - 250f * _enter.Value);
+                _root.localScale = Vector3.one * _scale.Value;
+                _value.rectTransform.anchoredPosition = new Vector2(ValueX + _slide.Value, 0f);
+                _left.rectTransform.anchoredPosition = new Vector2(ValueX - ArrowOffset + _kickLeft.Value, 0f);
+                _right.rectTransform.anchoredPosition = new Vector2(ValueX + ArrowOffset + _kickRight.Value, 0f);
+                _group.alpha = entered ? Mathf.MoveTowards(_group.alpha, 1f, dt * 8f) : 0f;
+            }
         }
 
         /// <summary>Bir levhanın pozu: seçilince büyür, öne kayar, sarıya boyanır, gölgesi çakılır.</summary>

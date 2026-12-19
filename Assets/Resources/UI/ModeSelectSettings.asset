@@ -14,13 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.UI.ModeSelect.ModeSelectSettingsSO
   <Title>k__BackingField: 'how do you
 
-    want to aim?'
+    want to play?'
   <Subtitle>k__BackingField: you can pick again every time you start
   <NormalName>k__BackingField: normal
   <AssistedName>k__BackingField: assisted
   <NormalDescription>k__BackingField: aim with the stick. full control.
   <AssistedDescription>k__BackingField: nearby nodes are picked for you. just pull
     the trigger.
+  <SwingStickLabel>k__BackingField: swing stick
+  <EachArmName>k__BackingField: each arm
+  <LeftStickName>k__BackingField: left stick
+  <EachArmDescription>k__BackingField: each stick swings its own arm.
+  <LeftStickDescription>k__BackingField: the left stick always swings. aim with the
+    right one.
+  <RowY>k__BackingField: -430
+  <RowValueSlide>k__BackingField: 90
+  <RowArrowKick>k__BackingField: 400
   <NormalClip>k__BackingField: {fileID: 32900000, guid: ed897ed2de125a54b8768a75d4d99e46, type: 3}
   <AssistedClip>k__BackingField: {fileID: 32900000, guid: 0b0f4a1a01802a24c8cc5933489790d5, type: 3}
   <SelectedLift>k__BackingField: 20

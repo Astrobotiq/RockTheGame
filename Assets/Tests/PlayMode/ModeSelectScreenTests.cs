@@ -11,6 +11,7 @@ namespace RockTheGame.Tests.PlayMode
     public class ModeSelectScreenTests
     {
         private NodeAimMode _saved;
+        private SwingStickMode _savedSwing;
         private ModeSelectScreen _screen;
         private int _confirmed;
         private int _backed;
@@ -20,6 +21,8 @@ namespace RockTheGame.Tests.PlayMode
         {
             _saved = GameplaySettingsSO.Instance.NodeAimMode;
             GameplaySettingsSO.Instance.NodeAimMode = NodeAimMode.Classic;
+            _savedSwing = GameplaySettingsSO.Instance.SwingStickMode;
+            GameplaySettingsSO.Instance.SwingStickMode = SwingStickMode.EachArm;
             _confirmed = _backed = 0;
             _screen = ModeSelectScreen.Open(() => _confirmed++, () => _backed++);
         }
@@ -29,6 +32,7 @@ namespace RockTheGame.Tests.PlayMode
         {
             if (_screen != null) Object.Destroy(_screen.gameObject);
             GameplaySettingsSO.Instance.NodeAimMode = _saved;
+            GameplaySettingsSO.Instance.SwingStickMode = _savedSwing;
         }
 
         [UnityTest]
@@ -67,6 +71,33 @@ namespace RockTheGame.Tests.PlayMode
             Assert.AreEqual(NodeAimMode.Classic, GameplaySettingsSO.Instance.NodeAimMode);
             Assert.AreEqual(1, _backed);
             Assert.IsTrue(_screen == null, "Ekran kapanmalı");
+        }
+
+        [UnityTest]
+        public IEnumerator SwingStickRow_Confirm_SavesBothSelections()
+        {
+            yield return new WaitForSecondsRealtime(0.7f);
+            Assert.IsFalse(_screen.IsRowFocused, "Odak levhalarda başlar");
+            _screen.Select(NodeAimMode.Auto);
+            _screen.FocusRow(true);
+            _screen.SelectSwingStick(SwingStickMode.LeftStick);
+            _screen.Confirm();
+            yield return new WaitForSecondsRealtime(1f);
+
+            Assert.AreEqual(NodeAimMode.Auto, GameplaySettingsSO.Instance.NodeAimMode);
+            Assert.AreEqual(SwingStickMode.LeftStick, GameplaySettingsSO.Instance.SwingStickMode);
+        }
+
+        [UnityTest]
+        public IEnumerator SwingStickRow_Back_DoesNotSave()
+        {
+            yield return new WaitForSecondsRealtime(0.7f);
+            _screen.FocusRow(true);
+            _screen.SelectSwingStick(SwingStickMode.LeftStick);
+            _screen.Back();
+            yield return null;
+
+            Assert.AreEqual(SwingStickMode.EachArm, GameplaySettingsSO.Instance.SwingStickMode);
         }
 
         [UnityTest]

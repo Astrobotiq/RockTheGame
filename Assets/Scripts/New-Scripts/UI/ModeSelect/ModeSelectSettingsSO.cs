@@ -1,3 +1,4 @@
+using New_Scripts.Player;
 using UnityEngine;
 using UnityEngine.Video;
 
@@ -27,7 +28,18 @@ namespace New_Scripts.UI.ModeSelect
         [field: SerializeField] public string EachArmDescription { get; private set; } = "each stick swings its own arm.";
         [field: SerializeField] public string LeftStickDescription { get; private set; } =
             "the left stick always swings, whichever arm holds on.";
-        [field: SerializeField] public string Hint { get; private set; } = "A play · B back";
+        [field: SerializeField] public string Hint { get; private set; } = "A play · X try · B back";
+
+        [field: Header("Deneme (X try)")]
+        [field: Tooltip("Sarkacın pompası, yerçekimi ve hız sınırı oyunun değerleridir.")]
+        [field: SerializeField] public PlayerStatsSO Stats { get; private set; }
+        [field: SerializeField] public string TryDescription { get; private set; } =
+            "LT / RT swaps arms. swing with the stick that lights up.";
+        [field: SerializeField] public string TryHint { get; private set; } = "A play · B options";
+        [field: Tooltip("Denemede disk ve kumandanın büyüme oranı.")]
+        [field: SerializeField] public float TryGrow { get; private set; } = 0.06f;
+        [field: Tooltip("Denemede soruların sola çekilme uzaklığı.")]
+        [field: SerializeField] public float TryRetreat { get; private set; } = 40f;
 
         [field: Header("Yerler")]
         [field: Tooltip("Başlığın ilk satırının sol ucu (taban çizgisi).")]

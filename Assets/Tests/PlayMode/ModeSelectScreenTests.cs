@@ -116,6 +116,43 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Try_StickDoesNotChangeAnswers_BackReturnsToOptions()
+        {
+            yield return new WaitForSecondsRealtime(0.7f);
+            _screen.Try();
+            _screen.Navigate(Vector2.right);
+            _screen.Navigate(Vector2.down);
+            yield return null;
+
+            Assert.IsTrue(_screen.IsTrying);
+            Assert.AreEqual(NodeAimMode.Classic, _screen.Selected);
+            Assert.IsFalse(_screen.IsRowFocused);
+            Assert.AreEqual(ActiveArm.Right, _screen.Stage.Frame.Holding);
+
+            _screen.Back();
+            yield return null;
+
+            Assert.IsFalse(_screen.IsTrying);
+            Assert.IsTrue(_screen != null, "Ekran açık kalmalı");
+            Assert.AreEqual(0, _backed);
+        }
+
+        [UnityTest]
+        public IEnumerator Try_Confirm_SavesBothSelections()
+        {
+            yield return new WaitForSecondsRealtime(0.7f);
+            _screen.Select(NodeAimMode.Auto);
+            _screen.SelectSwingStick(SwingStickMode.LeftStick);
+            _screen.Try();
+            _screen.Confirm();
+            yield return new WaitForSecondsRealtime(1f);
+
+            Assert.AreEqual(NodeAimMode.Auto, GameplaySettingsSO.Instance.NodeAimMode);
+            Assert.AreEqual(SwingStickMode.LeftStick, GameplaySettingsSO.Instance.SwingStickMode);
+            Assert.AreEqual(1, _confirmed);
+        }
+
+        [UnityTest]
         public IEnumerator Cursor_StartsOnSavedMode()
         {
             Object.Destroy(_screen.gameObject);

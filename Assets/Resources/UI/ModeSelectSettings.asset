@@ -27,7 +27,13 @@ MonoBehaviour:
   <EachArmDescription>k__BackingField: each stick swings its own arm.
   <LeftStickDescription>k__BackingField: the left stick always swings, whichever
     arm holds on.
-  <Hint>k__BackingField: "A play \xB7 B back"
+  <Hint>k__BackingField: "A play \xB7 X try \xB7 B back"
+  <Stats>k__BackingField: {fileID: 11400000, guid: 22273e4ea4801a34c95f250701c43d99, type: 2}
+  <TryDescription>k__BackingField: LT / RT swaps arms. swing with the stick that
+    lights up.
+  <TryHint>k__BackingField: "A play \xB7 B options"
+  <TryGrow>k__BackingField: 0.06
+  <TryRetreat>k__BackingField: 40
   <TitlePosition>k__BackingField: {x: -864, y: 330}
   <AimRowY>k__BackingField: 62
   <SwingRowY>k__BackingField: -222

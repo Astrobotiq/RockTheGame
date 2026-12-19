@@ -13,7 +13,8 @@ namespace New_Scripts.UI.ModeSelect
     /// <summary>
     /// Mod seçim ekranı, "Kumanda" düzeni (docs/mod-ekrani-kumanda-plani.md): ana menünün üstüne açılır. Solda iki
     /// eşit soru (aim, swing), sağda seçimi gösteren canlı sahne ve kumanda. Yukarı/aşağı soruyu, sol/sağ cevabı
-    /// değiştirir; A iki seçimi birden kaydedip devam eder, B geri döner. Odak aim'de, cevaplar kayıtlı değerlerde
+    /// değiştirir; A iki seçimi birden kaydedip devam eder, B geri döner. X diskin kontrolünü oyuncuya verir
+    /// (<see cref="ModeTrySim"/>); denemede B seçeneklere döner. Odak aim'de, cevaplar kayıtlı değerlerde
     /// başlar. Arayüz açılışta kodla kurulur (sahne kaydı yok); hareket <see cref="UiSpring"/> ile, unscaled zaman.
     /// </summary>
     public sealed class ModeSelectScreen : MonoBehaviour
@@ -37,7 +38,12 @@ namespace New_Scripts.UI.ModeSelect
         private TextMeshProUGUI _stampAim, _stampSwing, _hintText;
         private readonly TextMeshProUGUI[] _description = new TextMeshProUGUI[2];
         private UiSpring _titleEnter, _stageEnter, _padEnter, _cursorEnter, _cursorY, _pose, _stampScale;
-        private InputAction _stick, _dpad, _submit, _back;
+        private InputAction _stick, _dpad, _submit, _back, _try, _rightStick, _leftTrigger, _rightTrigger;
+        private const float TriggerThreshold = 0.1f; // oyundaki InputHandler ile aynı
+        private ModeTrySim _trySim;
+        private UiSpring _tryBlend;
+        private bool _trying;
+        private bool _waitNeutral;
         private readonly int[] _values = new int[2];
         private int _focus;
         private float _age;
@@ -49,6 +55,8 @@ namespace New_Scripts.UI.ModeSelect
         public NodeAimMode Selected => (NodeAimMode)_values[0];
         public SwingStickMode SelectedSwingStick => (SwingStickMode)_values[1];
         public bool IsRowFocused => _focus == 1;
+
+        public bool IsTrying => _trying;
 
         /// <summary>Canlı sahne: ekranın gösterdiği ayarları ve son resmi okumak için.</summary>
         public ModeDemoStage Stage => _stage;
@@ -86,9 +94,38 @@ namespace New_Scripts.UI.ModeSelect
             ApplySelection();
         }
 
-        /// <summary>Sol stick + D-pad: baskın eksen; yukarı/aşağı soru, sol/sağ cevap.</summary>
+        /// <summary>Diskin kontrolünü oyuncuya verir: sağ kolla asılı başlar.</summary>
+        public void Try()
+        {
+            if (IsLocked || _trying || _settings.Stats == null) return;
+            _trying = true;
+            if (_trySim == null) _trySim = new ModeTrySim(_settings.Stats);
+            _trySim.Reset();
+            _tryBlend.Target = 1f;
+            SetHint(_settings.TryHint);
+            Describe(_settings.TryDescription);
+        }
+
+        private void LeaveTry()
+        {
+            _trying = false;
+            // Sallamakta olan stick ortaya dönmeden cevabı değiştirmesin.
+            _waitNeutral = true;
+            _tryBlend.Target = 0f;
+            SetHint(_settings.Hint);
+            ApplySelection();
+        }
+
+        /// <summary>Sol stick + D-pad: baskın eksen; yukarı/aşağı soru, sol/sağ cevap. Denemede stick sallar, seçmez.</summary>
         public void Navigate(Vector2 move)
         {
+            if (_trying) return;
+            if (_waitNeutral)
+            {
+                if (move.sqrMagnitude < 0.04f) _waitNeutral = false;
+                return;
+            }
+
             if (Mathf.Abs(move.y) > Mathf.Abs(move.x))
             {
                 if (Mathf.Abs(move.y) > 0.5f) FocusRow(move.y < 0f);
@@ -115,6 +152,12 @@ namespace New_Scripts.UI.ModeSelect
         public void Back()
         {
             if (IsLocked) return;
+            if (_trying)
+            {
+                LeaveTry();
+                return;
+            }
+
             _closed = true;
             _onBack?.Invoke();
             Destroy(gameObject);
@@ -135,6 +178,14 @@ namespace New_Scripts.UI.ModeSelect
             _dpad = new InputAction("ModeSelectDpad", InputActionType.Value, "<Gamepad>/dpad");
             _submit = new InputAction("ModeSelectSubmit", InputActionType.Button, "<Gamepad>/buttonSouth");
             _back = new InputAction("ModeSelectBack", InputActionType.Button, "<Gamepad>/buttonEast");
+            _try = new InputAction("ModeSelectTry", InputActionType.Button, "<Gamepad>/buttonWest");
+            _rightStick = new InputAction("ModeSelectRightStick", InputActionType.Value, "<Gamepad>/rightStick");
+            _leftTrigger = new InputAction("ModeSelectLeftTrigger", InputActionType.Value, "<Gamepad>/leftTrigger");
+            _rightTrigger = new InputAction("ModeSelectRightTrigger", InputActionType.Value, "<Gamepad>/rightTrigger");
+            _try.Enable();
+            _rightStick.Enable();
+            _leftTrigger.Enable();
+            _rightTrigger.Enable();
             _stick.Enable();
             _dpad.Enable();
             _submit.Enable();
@@ -147,6 +198,10 @@ namespace New_Scripts.UI.ModeSelect
             _dpad.Dispose();
             _submit.Dispose();
             _back.Dispose();
+            _try.Dispose();
+            _rightStick.Dispose();
+            _leftTrigger.Dispose();
+            _rightTrigger.Dispose();
         }
 
         private void Update()
@@ -156,6 +211,7 @@ namespace New_Scripts.UI.ModeSelect
             Navigate(_stick.ReadValue<Vector2>() + _dpad.ReadValue<Vector2>());
             if (_submit.WasPressedThisFrame()) Confirm();
             else if (_back.WasPressedThisFrame()) Back();
+            else if (_try.WasPressedThisFrame()) Try();
 
             if (!_closed) Tick(Time.unscaledDeltaTime);
         }
@@ -167,14 +223,25 @@ namespace New_Scripts.UI.ModeSelect
 
             float title = Enter(_titleEnter, 0f, dt);
             _title.anchoredPosition = _settings.TitlePosition + Vector2.left * (900f * title);
+            _tryBlend.Step(dt);
+            float trying = _tryBlend.Value;
             for (int i = 0; i < _questions.Length; i++)
-                _questions[i].Tick(dt, _age >= 0.1f + i * 0.08f);
+                _questions[i].Tick(dt, _age >= 0.1f + i * 0.08f, _settings.TryRetreat * trying);
 
             _stageRoot.anchoredPosition = _settings.StagePosition + Vector2.right * (1100f * Enter(_stageEnter, 0.05f, dt));
             _padRoot.anchoredPosition = _settings.PadPosition + Vector2.down * (500f * Enter(_padEnter, 0.16f, dt));
-            _padRoot.localScale = Vector3.one * _settings.PadScale;
+            float grow = 1f + _settings.TryGrow * trying;
+            _stageRoot.localScale = Vector3.one * grow;
+            _padRoot.localScale = Vector3.one * (_settings.PadScale * grow);
+            // Denemede gezinme yok: imleç çekilir.
+            _cursor.localScale = Vector3.one * Mathf.Clamp01(1f - trying);
+            _stage.TryBlend = trying;
 
-            ModeDemoFrame frame = ModeDemoSim.Evaluate(_demoTime, Selected, SelectedSwingStick);
+            ModeDemoFrame frame = _trying
+                ? _trySim.Advance(dt, Time.fixedDeltaTime, SelectedSwingStick, _stick.ReadValue<Vector2>(),
+                    _rightStick.ReadValue<Vector2>(), _leftTrigger.ReadValue<float>() > TriggerThreshold,
+                    _rightTrigger.ReadValue<float>() > TriggerThreshold)
+                : ModeDemoSim.Evaluate(_demoTime, Selected, SelectedSwingStick);
             _stage.Show(frame, _demoTime);
             _pad.Show(frame);
 
@@ -300,6 +367,7 @@ namespace New_Scripts.UI.ModeSelect
             _cursorY = Spring();
             _pose = Spring();
             _stampScale = Spring();
+            _tryBlend = Spring();
             ApplySelection();
             _cursorY.Value = _cursorY.Target;
             _pose.Value = _pose.Target;
@@ -443,12 +511,12 @@ namespace New_Scripts.UI.ModeSelect
                 foreach (var option in _options) option.Snap();
             }
 
-            public void Tick(float dt, bool entered)
+            public void Tick(float dt, bool entered, float retreat)
             {
                 if (entered) _enter.Target = 0f;
                 _enter.Step(dt);
                 _focus.Step(dt);
-                _root.anchoredPosition = new Vector2(_focus.Value * _settings.FocusShift - 900f * _enter.Value, 0f);
+                _root.anchoredPosition = new Vector2(_focus.Value * _settings.FocusShift - 900f * _enter.Value - retreat, 0f);
                 foreach (var option in _options) option.Tick(dt, _focus.Value);
             }
         }

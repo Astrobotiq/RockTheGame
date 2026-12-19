@@ -30,6 +30,14 @@ MonoBehaviour:
   <RowY>k__BackingField: -430
   <RowValueSlide>k__BackingField: 90
   <RowArrowKick>k__BackingField: 400
+  <PadBody>k__BackingField: {fileID: 21300000, guid: c3d1682baaa9b5040a3cd57867360d42, type: 3}
+  <PadBodyBorder>k__BackingField: {fileID: 21300000, guid: 007f8dc7519da9244a21fed05a05dc73, type: 3}
+  <PadTrigger>k__BackingField: {fileID: 21300000, guid: 381dce67c538def438c136670086b427, type: 3}
+  <PadTriggerBorder>k__BackingField: {fileID: 21300000, guid: 5f96eb71b96d37848b41334e7435281c, type: 3}
+  <SwingColor>k__BackingField: {r: 0.13725491, g: 0.2627451, b: 0.78431374, a: 1}
+  <SwingTag>k__BackingField: swing
+  <AimTag>k__BackingField: aim
+  <FreeTag>k__BackingField: free
   <NormalClip>k__BackingField: {fileID: 32900000, guid: ed897ed2de125a54b8768a75d4d99e46, type: 3}
   <AssistedClip>k__BackingField: {fileID: 32900000, guid: 0b0f4a1a01802a24c8cc5933489790d5, type: 3}
   <SelectedLift>k__BackingField: 20

@@ -34,6 +34,17 @@ namespace New_Scripts.UI.ModeSelect
         [field: Tooltip("Seçilen yöndeki okun itme hızı.")]
         [field: SerializeField] public float RowArrowKick { get; private set; } = 400f;
 
+        [field: Header("Kumanda")]
+        [field: SerializeField] public Sprite PadBody { get; private set; }
+        [field: SerializeField] public Sprite PadBodyBorder { get; private set; }
+        [field: SerializeField] public Sprite PadTrigger { get; private set; }
+        [field: SerializeField] public Sprite PadTriggerBorder { get; private set; }
+        [field: Tooltip("Sallayan stick'in rengi.")]
+        [field: SerializeField] public Color SwingColor { get; private set; } = new Color32(0x23, 0x43, 0xC8, 255);
+        [field: SerializeField] public string SwingTag { get; private set; } = "swing";
+        [field: SerializeField] public string AimTag { get; private set; } = "aim";
+        [field: SerializeField] public string FreeTag { get; private set; } = "free";
+
         [field: Header("Klipler")]
         [field: Tooltip("Oyundan kayıt (menü: Rock The Game/Mod seçim kliplerini kaydet).")]
         [field: SerializeField] public VideoClip NormalClip { get; private set; }

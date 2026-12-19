@@ -71,9 +71,18 @@
 ### Assisted mod: stick'siz node nişanı (docs/otomatik-nisan-plani.md; normal / assisted, single ve multiplayer öncesi sorulur, options'tan değişir, ceza yok; menzil aynı 10, sağ stick eğikse sağ kol normal nişan)
 
 - [ ] **ON4: Görsel yön mockup'ı** #art - hedef işareti (kilit halkası, L/R çentikleri) oda arka planı üstünde 2–3 seçenek + mod seçim ekranı (normal / assisted kartları, canlı gösterim); HTML
-- [ ] **ON8: Options: gameplay sekmesi** #code - aim: normal / assisted, çok oyunculu pause'da da options açık; Waiting On'daki Options ekranı task'larından sonra
+- [ ] **ON8: Options: gameplay sekmesi** #code - aim: normal / assisted, swing stick satırı (SS1), çok oyunculu pause'da da options açık; Waiting On'daki Options ekranı task'larından sonra
 - [ ] **ON11: Assisted oynanış gamepad testi** #test - stick'siz tutunma, hedef seçimi hissi, sağ stick geçersiz kılma, sapan/çift kanca, işaret okunurluğu, kol ipucu, titreşim; normal mod değişmedi mi
 - [ ] **ON12: Mod seçim ekranı ve options gamepad testi** #test - single ve multiplayer öncesi ekran, options'tan oyun içinde değiştirme, çok oyunculuda iki oyuncu farklı modla (arkadaşla), hareket ve okunurluk
+
+### Sallanma stick'i: iki kolla da sol stick'le sallanma (docs/sallanma-stick-secenegi-plani.md; ayrı ayar, varsayılan bugünkü hal)
+
+- [ ] **SS1: Swing stick ayarı ve kaydı** #code - `SwingStickMode` (each arm / left stick), `GameplaySettingsSO`, PlayerPrefs, EditMode testleri
+- [ ] **SS2: Sol stick'le sallanma** #code - `SwingInput`: tek kanca, spiral, çift kanca (tek stick tam güç), testler; SS1'den sonra
+- [ ] **SS3: Sallanırken boştaki kolun nişanı** #code - `PlayerController.AimStick`: sağ stick öncelikli, boşsa sol; atış, kol duruşu, nişangâh, PlayMode testleri; SS2'den sonra
+- [ ] **SS4: Mod ekranında swing stick satırı** #code - levhaların altında, A iki seçimi birden kaydeder, başlık "how do you want to play?", ui-motion listesi; SS1'den sonra
+- [ ] **SS5: Sallanma stick'i belgeleri** #code - `grapple.md`, `ui-motion.md`, GDD §5.1, `bozulmamali-davranislar.md`; SS3 ve SS4'ten sonra
+- [ ] **SS6: Sol stick'le sallanma gamepad testi** #test - plandaki 7 madde: koşarken RT'de ilk itiş, istemsiz sapan, çift kanca gücü, spiral, each arm değişmedi mi, satırın okunurluğu
 
 ### Sapan tutorial'ı: oda 10, üç node + kelebek (docs/sapan-tutorial-plani.md, mockup `ui-research/sapan-tutorial/oda10-akis.html`; kelebek ve N3 başta gizli; açık sorular planın sonunda)
 

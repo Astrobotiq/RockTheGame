@@ -1,6 +1,6 @@
 # Mod ekranı: "Kumanda" düzeni
 
-*2026-12-19, plan. Yön seçildi: **A · Kumanda**. **Onaylandı** (2026-12-19), kod yazılmadı; task'lar `TASKS.md`'de ME1–ME8. Mockup: [`ui-research/mod-secim-v2/index.html`](ui-research/mod-secim-v2/index.html) (https://claude.ai/artifact/2fWk2uSSPgeGpsd7Sr3df3). Bu plan, [`otomatik-nisan-plani.md`](otomatik-nisan-plani.md) §4b'deki "iki levha" (M1) kararının ve [`sallanma-stick-secenegi-plani.md`](sallanma-stick-secenegi-plani.md) §5'teki satırın yerine geçer. Ayarların kendisi ve oynanış değişmez.*
+*2026-12-19, plan. Yön seçildi: **A · Kumanda**. **Onaylandı** (2026-12-19), kod yazılmadı; task'lar `TASKS.md`'de ME1–ME9. Mockup: [`ui-research/mod-secim-v2/index.html`](ui-research/mod-secim-v2/index.html) (https://claude.ai/artifact/2fWk2uSSPgeGpsd7Sr3df3). Bu plan, [`otomatik-nisan-plani.md`](otomatik-nisan-plani.md) §4b'deki "iki levha" (M1) kararının ve [`sallanma-stick-secenegi-plani.md`](sallanma-stick-secenegi-plani.md) §5'teki satırın yerine geçer. Ayarların kendisi ve oynanış değişmez.*
 
 ## Amaç
 
@@ -71,7 +71,7 @@ Renk tek ipucu değil: stick altında `swing` / `aim` / `free` etiketi, odakta h
 - Yukarı/aşağı soru değiştirir, sol/sağ cevabı. Sol stick ve D-pad; çapraz itmede baskın eksen (bugünkü kural).
 - A nereden basılırsa basılsın iki ayarı birden kaydeder ve devam eder. B kaydetmeden döner.
 - X denemeyi açar (bkz. "Deneme").
-- Odak `aim`'de, cevaplar kayıtlı değerlerde başlar.
+- Odak `aim`'de, cevaplar kayıtlı değerlerde başlar. Ekranı hiç onaylamamış oyuncuda önerilen ikili seçilidir (ME9).
 
 ## Canlı sahne
 
@@ -131,6 +131,22 @@ Geliştirici: "swing'i try edebilip aim'i edememek saçma". İki soru eşit soru
 **Neden ayrı oda değil:** yeni oyuncu yürümeyi ve tutunmayı bilmeden odaya düşerdi; ya ikinci bir tutorial gerekirdi ya da sallanmayı keşfetme anı boş bir odaya kayardı. Disk yalnız "hangi stick sallıyor"u cevaplar; nişan alıp havada yakalamayı oyundaki swing tutorial'ı öğretmeye devam eder. Gerçek bir deneme odası ileride options'tan açılabilir, bu planda yok.
 
 **Bilinen farklar:** his oyundakine yakındır, birebir değildir (gerçek oyuncu kodu çalışmaz). Tetikler oyunda basılı tutulur; aynı node'a iki kol oyunda sapan demektir, burada yalnız kol değişir.
+
+## Yeni oyuncuya öneri (ME9, onaylandı 2026-12-19)
+
+Yeni oyuncu iki soruyu neye göre cevaplayacağını bilmiyor. Ekran ona `assisted` + `left stick`'i önerir.
+
+- **Etiket:** bu iki levhanın köşesinde hafif eğik, küçük `new here?` etiketi. Kâğıt dolgu, ink kenar ve yazı; sarı kullanılmaz, çünkü sarı "seçili" demek. Levha seçili olsun olmasın görünür ve levhayla birlikte hareket eder. Levha yazısına, soru adına, komşu levhaya ve kirişe binmez.
+- "recommended", "easy", "beginner" yazılmaz: `normal` seçen yanlış yapıyormuş gibi hissetmemeli. Etiket metni `ModeSelectSettingsSO`'dadır.
+- **İlk açılış:** ekranı hiç onaylamamış oyuncuda `assisted` ve `left stick` seçili gelir, odak yine `aim`'dedir. Daha önce seçim yapan kendi seçimini görür. B ile çıkmak onay sayılmaz ve hiçbir şey kaydetmez.
+- **"Onayladı" bilgisi ayrı saklanır** (PlayerPrefs). Ayar anahtarlarına bakmak yetmez: değeri değiştirmeden onaylamak bugün hiçbir şey kaydetmiyor. Daha önce kayıtlı `NodeAimMode` ya da `SwingStickMode` anahtarı olan da onaylamış sayılır.
+- `GameplaySettingsSO`'nun varsayılanı **değişmez** (`Classic` + `EachArm`): ekrandan geçmeden açılan odalar ve testler bugünkü gibi çalışır. Öneri yalnız ekranın açılış seçimidir.
+
+**Bilinen sonuç:** güncellemeden önce oynamış ama ayarlarına hiç dokunmamış oyuncu da bir kez yeni oyuncu sayılır.
+
+**Yayından önce:** önerinin yeni biri için gerçekten daha rahat olduğu denenmedi; ON11, SS6 ve arkadaş testi (CM19) bunu göstermeli. Göstermezse etiket ve ilk açılış seçimi birlikte kalkar.
+
+**Testler:** hiç onaylanmamışken ekran iki öneriyle açılır; `normal` + `each arm` değiştirilmeden ya da seçilerek onaylanınca sonraki açılışta o seçim gelir; `Back` onaylanmış saymaz; eski kayıtlı tek anahtar varsa kayıtlı değerler gelir. Testler PlayerPrefs'i eski haline döndürür.
 
 ## Hareket ([`systems/ui-motion.md`](systems/ui-motion.md) listesi)
 
@@ -198,6 +214,7 @@ Hepsi `UI/ModeSelect/` altında.
 | ME6 | Yeni mod ekranı ve deneme gamepad testi | #test | ME4, ME7 |
 | ME7 | Diskte deneme ("X try"): `ModeTrySim`, kontrol geçişi, testler | #code | ME4 |
 | ME8 | Denemede nişan: üç node, normal / assisted atış, testler | #code | ME7 |
+| ME9 | Yeni oyuncuya öneri: `new here?` etiketi, ilk açılış seçimi, testler | #code | ME8 |
 
 İş `feature/sallanma-stick` dalında sürer; yeni ekran o daldaki swing stick ayarına bağlı.
 

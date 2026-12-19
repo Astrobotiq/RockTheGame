@@ -1,6 +1,6 @@
 # Mod ekranı: "Kumanda" düzeni
 
-*2026-12-19, plan. Yön seçildi: **A · Kumanda**. **Onaylandı** (2026-12-19), kod yazılmadı; task'lar `TASKS.md`'de ME1–ME7. Mockup: [`ui-research/mod-secim-v2/index.html`](ui-research/mod-secim-v2/index.html) (https://claude.ai/artifact/2fWk2uSSPgeGpsd7Sr3df3). Bu plan, [`otomatik-nisan-plani.md`](otomatik-nisan-plani.md) §4b'deki "iki levha" (M1) kararının ve [`sallanma-stick-secenegi-plani.md`](sallanma-stick-secenegi-plani.md) §5'teki satırın yerine geçer. Ayarların kendisi ve oynanış değişmez.*
+*2026-12-19, plan. Yön seçildi: **A · Kumanda**. **Onaylandı** (2026-12-19), kod yazılmadı; task'lar `TASKS.md`'de ME1–ME8. Mockup: [`ui-research/mod-secim-v2/index.html`](ui-research/mod-secim-v2/index.html) (https://claude.ai/artifact/2fWk2uSSPgeGpsd7Sr3df3). Bu plan, [`otomatik-nisan-plani.md`](otomatik-nisan-plani.md) §4b'deki "iki levha" (M1) kararının ve [`sallanma-stick-secenegi-plani.md`](sallanma-stick-secenegi-plani.md) §5'teki satırın yerine geçer. Ayarların kendisi ve oynanış değişmez.*
 
 ## Amaç
 
@@ -111,6 +111,23 @@ Oyuncu hiç sallanmadan "hangi stick'le" sorusunu cevaplayamaz. X'e basınca dis
 
 **Yok:** yürüme, zıplama, düşme, ölüm, node'dan node'a uçuş, nişan, çift kanca, sapan. Normal / assisted farkını otomatik sahne göstermeye devam eder.
 
+### Denemede nişan (ME8, onaylandı 2026-12-19)
+
+Geliştirici: "swing'i try edebilip aim'i edememek saçma". İki soru eşit sorulduğu için ikisi de denenir. Bu bölüm, yukarıdaki "Giriş" (tek node), "Kol değiştirme", açıklama satırı ve "Yok" listesindeki "nişan" ile "node'dan node'a" maddelerinin yerine geçer.
+
+- **Üç node:** solda, sağda ve üstte. Karakter sağ kolla birinde asılı başlar. İki node yetmez: assisted'ın *seçtiği*, normal'de *senin seçtiğin* ancak birden çok aday varken görülür.
+- **Boştaki kolun tetiği atar:** kol hedef node'u yakalar, öbür kol bırakır, hız korunur, karakter yeni node'da sallanır. Kol her atışta değiştiği için swing ayarının farkı da kendiliğinden denenir.
+- **normal:** boştaki kolun stick'iyle node'a doğrultulur; nişangâh hedefte çıkar, stick kırmızı yanar. Hedef yokken tetik çekilirse kol boşa uzanıp döner, karakter asılı kalır.
+- **assisted:** oyunun seçeceği node'da kobalt halka ve LT / RT etiketi hep durur; tetik yeter.
+- Asılı kolun tetiği bir şey yapmaz. **Düşme yine yok**; havada yakalamayı oyundaki swing tutorial'ı öğretir.
+- Açıklama: normal `aim and pull the other trigger to grab. swing with the blue stick.`, assisted `the other trigger grabs the marked node. swing with the blue stick.`
+
+**Kurallar oyundan okunur, yeniden yazılmaz:** assisted hedefi `AutoNodeTargeting.Pick` (ve `PlayerStatsSO`'daki ağırlıkları), normal'de boştaki kolun stick'i `SwingInput.FreeArmAim`, yakalama hızı `SwingMath.EntryTangentSpeed`. Normal'in açı kuralı (`minimumDotProduct`) bugün `NodeDetector.TryFindBestNode`'un içinde; fizik gerektirmeyen küçük bir saf seçim fonksiyonu `ModeTrySim`'e yazılır, `NodeDetector`'a dokunulmaz. Assisted'da eğik sağ stick'in sağ kolu yönlendirmesi (K2) denemede de geçerlidir.
+
+**Başlangıç değerleri** (sahne birimi): node'lar (−190, 60), (190, 60), (0, 220); ip 150 (dünyada yine 5 birim). Tam tur atan karakter de diskin içinde kalmalı. Yakalayınca ip kısa sürede sabit boya çekilir.
+
+**Testler:** normal'de stick'in gösterdiği node seçilir, boşa atışta tutan kol değişmez; assisted'da stick'siz atış işaretli node'u yakalar ve tutulan node'u seçmez; `normal + left stick`'te sağ stick boştaki sol kolu yönlendirir; yakalamada konum sıçramaz. Ekran görüntüsü: denemenin normal ve assisted hali, 1920×1080.
+
 **Neden ayrı oda değil:** yeni oyuncu yürümeyi ve tutunmayı bilmeden odaya düşerdi; ya ikinci bir tutorial gerekirdi ya da sallanmayı keşfetme anı boş bir odaya kayardı. Disk yalnız "hangi stick sallıyor"u cevaplar; nişan alıp havada yakalamayı oyundaki swing tutorial'ı öğretmeye devam eder. Gerçek bir deneme odası ileride options'tan açılabilir, bu planda yok.
 
 **Bilinen farklar:** his oyundakine yakındır, birebir değildir (gerçek oyuncu kodu çalışmaz). Tetikler oyunda basılı tutulur; aynı node'a iki kol oyunda sapan demektir, burada yalnız kol değişir.
@@ -180,6 +197,7 @@ Hepsi `UI/ModeSelect/` altında.
 | ME5 | Eski klip kodunu sil; `ui-motion.md`, `grapple.md`, ON8 notunu güncelle | #code | ME4, ME7 ve geliştiricinin görsel onayı |
 | ME6 | Yeni mod ekranı ve deneme gamepad testi | #test | ME4, ME7 |
 | ME7 | Diskte deneme ("X try"): `ModeTrySim`, kontrol geçişi, testler | #code | ME4 |
+| ME8 | Denemede nişan: üç node, normal / assisted atış, testler | #code | ME7 |
 
 İş `feature/sallanma-stick` dalında sürer; yeni ekran o daldaki swing stick ayarına bağlı.
 
@@ -196,3 +214,4 @@ SS6'nın 7. maddesi (satır okunuyor mu) ME6'ya geçer. ON12'deki mod ekranı ba
 7. "X try" fark ediliyor mu, ne yapılacağı yazı okumadan anlaşılıyor mu?
 8. Denemedeki sallanma oyundakine yeterince benziyor mu? Asıl oyuna girince yanıltıcı geliyor mu?
 9. Deneme, swing tutorial'ın ilk sallanma anını zayıflatıyor mu?
+10. Denemede normal ile assisted farkı birkaç atışta anlaşılıyor mu? Sol stick hem sallayıp hem nişan alınca (`normal` + `left stick`) kafa karıştırıyor mu?

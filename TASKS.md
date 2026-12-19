@@ -91,6 +91,7 @@
 - [ ] **ME3: Canlı sahne** #code - disk, node'lar, gerçek karakter ve eldivenler, nişangâh / otomatik hedef halkası; ME1'den sonra
 - [ ] **ME4: Yeni düzen ve hareket** #code - iki eşit soru, halka imleç, giriş/çıkış, testler, dört kombinasyonun ekran görüntüsü; ME2 ve ME3'ten sonra
 - [ ] **ME7: Diskte deneme ("X try")** #code - `ModeTrySim` (`SwingMath` + `PlayerStatsSO`), LT / RT kol değiştirir, B seçeneklere döner, A oyuna girer; ME4'ten sonra
+- [ ] **ME8: Denemede nişan** #code - diskte üç node; boştaki kolun tetiği atar, normal'de stick'le nişan, assisted'da işaretli node; düşme yok; ME7'den sonra
 - [ ] **ME5: Eski klip kodunu sil, belgeler** #code - klipler, `ModeClipRecorder`, `ui-motion.md`, `grapple.md`, ON8 notu; ME4, ME7 ve görsel onaydan sonra
 - [ ] **ME6: Yeni mod ekranı ve deneme gamepad testi** #test - plandaki 9 madde: odak belli mi, stick farkı anlaşılıyor mu, deneme hissi, swing tutorial'ı zayıflatıyor mu
 

@@ -38,8 +38,8 @@ namespace New_Scripts.UI.ModeSelect
 
         public void Show(in ModeDemoFrame frame)
         {
-            _left.Show(frame.LeftStick, frame.LeftRole);
-            _right.Show(frame.RightStick, frame.RightRole);
+            _left.Show(frame.LeftStick, frame.LeftRole, frame.LeftAlsoAims);
+            _right.Show(frame.RightStick, frame.RightRole, frame.RightAlsoAims);
             _leftTrigger.Show(frame.LeftTrigger);
             _rightTrigger.Show(frame.RightTrigger);
         }
@@ -167,7 +167,7 @@ namespace New_Scripts.UI.ModeSelect
                 _tagPosition = tagPosition;
             }
 
-            public void Show(Vector2 value, ModeStickRole role)
+            public void Show(Vector2 value, ModeStickRole role, bool alsoAims)
             {
                 value = Vector2.ClampMagnitude(value, 1f);
                 _knob.anchoredPosition = value * StickTravel;
@@ -175,7 +175,9 @@ namespace New_Scripts.UI.ModeSelect
                     : role == ModeStickRole.Aim ? _theme.Red
                     : _theme.ConcreteMid;
                 // Renk yalnız değişince yazılır: mesh boşuna yeniden üretilmesin.
-                if (_cap.color != color) _cap.color = _arc.color = color;
+                if (_cap.color != color) _cap.color = color;
+                Color arcColor = alsoAims ? _theme.Red : color;
+                if (_arc.color != arcColor) _arc.color = arcColor;
                 bool arc = role != ModeStickRole.Idle && value.magnitude > 0.25f;
                 if (_arc.enabled != arc) _arc.enabled = arc;
                 if (arc)

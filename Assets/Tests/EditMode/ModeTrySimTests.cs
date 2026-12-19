@@ -132,6 +132,18 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void Normal_LeftStickSwingsAndAims_StaysSwingColoured()
+        {
+            var sim = new ModeTrySim(_stats);
+            ModeDemoFrame frame = Run(sim, 1, SwingStickMode.LeftStick, left: ToTop);
+
+            Assert.AreEqual(Top, sim.TargetNode);
+            Assert.AreEqual(ModeStickRole.Swing, frame.LeftRole);
+            Assert.IsTrue(frame.LeftAlsoAims);
+            Assert.AreEqual(ModeStickRole.Idle, frame.RightRole);
+        }
+
+        [Test]
         public void Grab_DoesNotJump_AndRopeReturnsToItsLength()
         {
             var sim = new ModeTrySim(_stats);

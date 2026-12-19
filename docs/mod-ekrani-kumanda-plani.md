@@ -117,7 +117,7 @@ Geliştirici: "swing'i try edebilip aim'i edememek saçma". İki soru eşit soru
 
 - **Üç node:** solda, sağda ve üstte. Karakter sağ kolla birinde asılı başlar. İki node yetmez: assisted'ın *seçtiği*, normal'de *senin seçtiğin* ancak birden çok aday varken görülür.
 - **Boştaki kolun tetiği atar:** kol hedef node'u yakalar, öbür kol bırakır, hız korunur, karakter yeni node'da sallanır. Kol her atışta değiştiği için swing ayarının farkı da kendiliğinden denenir.
-- **normal:** boştaki kolun stick'iyle node'a doğrultulur; nişangâh hedefte çıkar, stick kırmızı yanar. Hedef yokken tetik çekilirse kol boşa uzanıp döner, karakter asılı kalır.
+- **normal:** boştaki kolun stick'iyle node'a doğrultulur; nişangâh hedefte çıkar, stick kırmızı yanar (stick aynı anda sallıyorsa ortası kobalt kalır, yalnız yön yayı kırmızı olur). Hedef yokken tetik çekilirse kol boşa uzanıp döner, karakter asılı kalır.
 - **assisted:** oyunun seçeceği node'da kobalt halka ve LT / RT etiketi hep durur; tetik yeter.
 - Asılı kolun tetiği bir şey yapmaz. **Düşme yine yok**; havada yakalamayı oyundaki swing tutorial'ı öğretir.
 - Açıklama: normal `aim and pull the other trigger to grab. swing with the blue stick.`, assisted `the other trigger grabs the marked node. swing with the blue stick.`

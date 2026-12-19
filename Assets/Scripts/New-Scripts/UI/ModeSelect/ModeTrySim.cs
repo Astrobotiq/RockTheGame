@@ -192,12 +192,18 @@ namespace New_Scripts.UI.ModeSelect
                 LeftTrigger = leftTrigger,
                 RightTrigger = rightTrigger
             };
-            // O an işe yaramayan stick gri kalır; hedef bulan stick kırmızı.
+            // O an işe yaramayan stick gri kalır; yalnız nişan alan stick hedef bulunca kırmızı, ikisini birden yapan
+            // swing renginde kalır ve yalnız yayı kırmızıdır (açıklama "mavi stick'le sallan" diyor).
             if (ModeDemoSim.Drives(mode, Arm, ActiveArm.Left)) frame.LeftRole = ModeStickRole.Swing;
             else frame.RightRole = ModeStickRole.Swing;
             if (target && usesStick)
             {
-                if (aimStick == rightStick) frame.RightRole = ModeStickRole.Aim;
+                if (aimStick == rightStick)
+                {
+                    if (frame.RightRole == ModeStickRole.Swing) frame.RightAlsoAims = true;
+                    else frame.RightRole = ModeStickRole.Aim;
+                }
+                else if (frame.LeftRole == ModeStickRole.Swing) frame.LeftAlsoAims = true;
                 else frame.LeftRole = ModeStickRole.Aim;
             }
 

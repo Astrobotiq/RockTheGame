@@ -44,6 +44,8 @@ namespace New_Scripts.UI.ModeSelect
         public Vector2 LeftStick, RightStick;
         public ModeStickRole LeftRole, RightRole;
         public bool LeftTrigger, RightTrigger;
+        /// <summary>Sallayan stick aynı anda nişan alıyor: ortası swing renginde kalır, yön yayı nişan renginde.</summary>
+        public bool LeftAlsoAims, RightAlsoAims;
     }
 
     /// <summary>

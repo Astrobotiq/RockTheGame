@@ -132,6 +132,8 @@ eklentileri değiştirir. Hayalet ikinci bir oyuncu sanılmasın: dolu renk yok,
 **`GhostScreen`** (`GhostScreenPanel` ve `GhostScreenPrompts` ile aynı nesnede, odanın altında; alanlar `demo`, `rects`
 oda yerelinde, `nodes`, `promptOrigin`):
 
+- **Oynama alanı** (`activeArea`, oda yerelinde): oyuncu dışındayken hayalet, iz ve tuş sırası gizlenir, pano ve tel
+  node'lar açık kalır; girince gösterim baştan başlar. Boyutu sıfırsa hep oynar. Seçili ekranda gizmo olarak görünür.
 - `Room` üstte aranır; yoksa dikdörtgenler ebeveynin, o da yoksa nesnenin yerelindedir.
 - Hayalet (`[Screen Ghost]`) ve iz (`[Screen Ghost Trail]`) sahne kökünde durur; ilk oynatma karesinde oyuncudan kurulur,
   ekranla birlikte yok edilir. Oyuncu ya da kayıt yoksa yalnız pano çizilir.

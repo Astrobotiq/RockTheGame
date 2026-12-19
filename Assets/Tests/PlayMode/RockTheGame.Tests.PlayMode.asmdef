@@ -4,6 +4,8 @@
     "references": [
         "RockTheGame.Runtime",
         "RockTheGame.Multiplayer",
+        "RockTheGame.GhostScreen",
+        "RockTheGame.SelfRace",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

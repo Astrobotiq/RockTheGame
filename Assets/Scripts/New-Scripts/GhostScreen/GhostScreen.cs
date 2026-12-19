@@ -36,6 +36,8 @@ namespace New_Scripts.GhostScreens
         [SerializeField] private Transform[] nodes = Array.Empty<Transform>();
         [Tooltip("Tuş sırasının ilk ikonunun merkezi, odanın yerelinde")]
         [SerializeField] private Vector2 promptOrigin;
+        [Tooltip("Gösterim yalnız oyuncu bu alandayken oynar (odanın yerelinde); boyutu sıfırsa hep oynar")]
+        [SerializeField] private Rect activeArea;
 
         private GhostScreenPanel _panel;
         private GhostScreenPrompts _prompts;
@@ -47,6 +49,7 @@ namespace New_Scripts.GhostScreens
         private bool[] _grabbed = Array.Empty<bool>();
         private bool _flash;
         private bool _emitting;
+        private bool _idle;
         private float _elapsed;
         private float _time;
         private float _nextPose;
@@ -55,6 +58,8 @@ namespace New_Scripts.GhostScreens
         public GhostDemoSO Demo => demo;
         public Rect[] Rects => rects;
         public Transform[] Nodes => nodes;
+        /// <summary>Boyutu sıfırsa hep oynar; değilse yalnız oyuncu içindeyken.</summary>
+        public Rect ActiveArea { get => activeArea; set => activeArea = value; }
 
         /// <summary>Dikdörtgenlerin ve kaydın yerel uzayı: üstteki oda, yoksa ebeveyn, o da yoksa nesnenin kendisi.</summary>
         public Transform RoomTransform
@@ -145,13 +150,38 @@ namespace New_Scripts.GhostScreens
             _ghost.TickEffects(deltaTime);
         }
 
+        private void ShowPrompts() => _prompts.Show(demo, _room.TransformPoint(promptOrigin));
+
+        // Oyuncu alandan çıkınca gösterim bir kez sıfırlanır: pano ve node'lar kalır, girince baştan başlar.
+        private bool OutsideActiveArea()
+        {
+            bool outside = activeArea.size != Vector2.zero && FindPlayer()
+                           && !activeArea.Contains((Vector2)_room.InverseTransformPoint(_player.transform.position));
+            if (outside && !_idle)
+            {
+                Restart();
+                Hide();
+                ShowPrompts(); // satır ilk oynatma karesinde yeniden kurulur
+            }
+            _idle = outside;
+            return outside;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (activeArea.size == Vector2.zero) return;
+            Gizmos.matrix = RoomTransform.localToWorldMatrix;
+            Gizmos.color = new Color(0.38f, 1f, 0.6f);
+            Gizmos.DrawWireCube(activeArea.center, activeArea.size);
+        }
+
         private void ApplyLayout()
         {
             _room = RoomTransform;
             _panel.Configure(_room, rects, nodes);
             _grabbed = new bool[nodes.Length];
             ApplyClip();
-            _prompts.Show(demo, _room.TransformPoint(promptOrigin));
+            ShowPrompts();
         }
 
         private void ApplyClip()
@@ -181,7 +211,7 @@ namespace New_Scripts.GhostScreens
         private void Advance(float deltaTime)
         {
             GhostRecording recording = demo != null ? demo.Recording : null;
-            if (recording == null || demo.Length <= 0f || !EnsureGhost()) return;
+            if (recording == null || demo.Length <= 0f || OutsideActiveArea() || !EnsureGhost()) return;
             ApplyClip(); // her karede: bkz. GhostScreenPanel.LateUpdate
 
             _elapsed += deltaTime;

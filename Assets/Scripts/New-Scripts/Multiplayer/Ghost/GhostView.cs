@@ -75,6 +75,10 @@ namespace New_Scripts.Multiplayer.Ghost
         private JumpPoseDetector _jumpDetector;
         private bool _hop, _fromGround;
         private bool _jumpedThisPose;
+        // Tamponlu zıplamanın yer teması tek karedir, mesaja düşmeyebilir: düşüyordu ve altında zemin var.
+        private bool _fell, _landedUnseen;
+        /// <summary>Zıplama bulunduğunda merkezin bu kadar altındaki zemin, kalkışın yerden olduğunu söyler.</summary>
+        private const float TakeoffDepth = 1.5f;
         // Seri zıplama (BA11): yerden ayrılalı geçen süre pozun yerden mi havadan mı kalktığını söyler.
         private JumpChain _chain;
         private float _airSeconds;
@@ -88,6 +92,10 @@ namespace New_Scripts.Multiplayer.Ghost
         private float _duckTime;
         private SkidDetector _skid;
         private int _moveSign;
+        // Zemine göre yatay hızın kısa belleği: bakış hızdan önce döner (dönüş kayması).
+        private float _runVelocity;
+        /// <summary>Bellekteki hız MaxRun'dan sıfıra 1/bu kadar saniyede söner.</summary>
+        private const float RunMemoryRate = 4f;
         // Uçurum kenarı (BA6): yerel oyuncunun zemin sorgusu hayaletin konumunda. Ekran hayaletinde yok.
         private KinematicPhysicsHandler _footing;
         private bool _onLedge;
@@ -112,6 +120,7 @@ namespace New_Scripts.Multiplayer.Ghost
 
         /// <summary>Bu kadardan büyük sıçrama ışınlanmadır (ölüm/respawn, ceza): iz temizlenir.</summary>
         private const float TrailClearDistance = 3f;
+        private const float HitchSeconds = 0.1f;
 
         /// <summary>Kayıt hayaletinin "bizim hayalet" işareti; MP rakibinde yok (null).</summary>
         public GhostMarker Marker => _marker;
@@ -254,13 +263,18 @@ namespace New_Scripts.Multiplayer.Ghost
             _duckTime = 0f;
             _skid = default;
             _moveSign = 0;
+            _runVelocity = 0f;
+            _fell = _landedUnseen = false;
             _onLedge = false;
             _exhausted = -1f;
         }
 
         public void Apply(GhostPose pose)
         {
-            bool teleported = !_hasPose || Vector2.Distance(_pose.Position, pose.Position) > TrailClearDistance;
+            // Hızlı harekette (sapan 70 birim/sn) takılan bir kare 3 birimi aşar: eşik hızla büyür.
+            float step = TrailClearDistance + Mathf.Max(Mathf.Abs(pose.Speed), Mathf.Abs(pose.VerticalVelocity)) * HitchSeconds;
+            bool teleported = !_hasPose || Vector2.Distance(_pose.Position, pose.Position) > step
+                              || (_pose.IsHidden && !pose.IsHidden); // yakında yeniden doğuş
             if (teleported && _hasPose) _dashFx?.ClearTrail();
             if (teleported)
             {
@@ -272,6 +286,8 @@ namespace New_Scripts.Multiplayer.Ghost
                 _duckTime = 0f;
                 _skid = default;
                 _moveSign = 0;
+                _runVelocity = 0f;
+                _fell = _landedUnseen = false;
                 _onLedge = false;
             }
             else TrackMoveSign(pose);
@@ -294,8 +310,19 @@ namespace New_Scripts.Multiplayer.Ghost
                 PlaceSquash();
             }
             ApplyAnimator(pose);
+            if (teleported) Settle(pose);
             UpdateRenderers();
             WriteWireOrigin();
+        }
+
+        private static readonly int IdleState = Animator.StringToHash("Idle");
+        private static readonly int FallState = Animator.StringToHash("Fall");
+
+        // İlk beliriş ve ışınlanma: Animator önceki yerden kalma durumdan (ya da boş parametrelerden) iniş oynatmasın.
+        private void Settle(GhostPose pose)
+        {
+            if (_animator.runtimeAnimatorController == null || !_animator.isActiveAndEnabled) return;
+            _animator.Play(pose.IsGrounded ? IdleState : FallState, 0, 0f);
         }
 
         // Pozda yatay hızın yalnız büyüklüğü var; yönü konum farkından, hareketli zeminin payı düşülerek.
@@ -420,7 +447,7 @@ namespace New_Scripts.Multiplayer.Ghost
             TickSling(deltaTime);
             TickDuckAndSkid(deltaTime);
             TickLedge();
-            _arms?.Tick(_pose, ShouldShow, deltaTime, _shoulderLean);
+            _arms?.Tick(_pose, ShouldShow, deltaTime, _shoulderLean, _squash != null ? _squash.localScale.x : 1f);
             _dust?.Tick(_pose, ShouldShow);
             TickCrown(deltaTime);
             TickExhausted(deltaTime);
@@ -453,10 +480,18 @@ namespace New_Scripts.Multiplayer.Ghost
 
             if (_stats == null) return;
             bool canSkid = _pose.IsGrounded && !_ducking && !_pose.IsDashing && !_pose.IsSwinging
-                           && !_pose.IsWallClimbing && !_pose.IsWallSliding && !_pose.InBubble && !_jumpedThisPose;
+                           && !_pose.IsWallClimbing && !_pose.IsWallSliding && !_pose.InBubble && !_jumpedThisPose
+                           // Anchor varken oyuncu koşu durumunda değildir (salınım ya da sapan).
+                           && !_pose.LeftAnchor.HasValue && !_pose.RightAnchor.HasValue && !_slingDetector.Gathering && !_slingDetector.Launching;
             int facing = _pose.FacingRight ^ _pose.GravityFlipped ? 1 : -1;
-            _animator.SetBool(IsSkiddingHash,
-                _skid.Step(canSkid, facing, _moveSign * _pose.Speed, _stats.MaxRun, deltaTime));
+            float velocityX = _moveSign * _pose.Speed;
+            _runVelocity = Mathf.Abs(velocityX) >= Mathf.Abs(_runVelocity) && velocityX * _runVelocity >= 0f
+                ? velocityX
+                : Mathf.MoveTowards(_runVelocity, velocityX, _stats.MaxRun * RunMemoryRate * deltaTime);
+            if (!canSkid) _runVelocity = 0f;
+            // Gönderenin bakışı stick'le aynı karede döner, hızı 0,1 sn içinde: örnekler yüksek hızı atlayabilir.
+            _animator.SetBool(IsSkiddingHash, _skid.Step(canSkid, facing,
+                _runVelocity * facing < 0f ? _runVelocity : velocityX, _stats.MaxRun, deltaTime));
         }
 
         // Duvarı itme hayalette yok: stick mesajda taşınmıyor, duvarın dibinde boşta durmakla itmek aynı poz.
@@ -479,7 +514,9 @@ namespace New_Scripts.Multiplayer.Ghost
             // Hız büyüklükleri: |x| ve dünya y'si; eğim için yön bakıştan geldiğinden bu yeter.
             var speed = new Vector2(_pose.Speed, _pose.VerticalVelocity);
             _slingDetector.Step(_pose.LeftAnchor, _pose.RightAnchor, speed,
-                _pose.IsSwinging || _pose.IsDashing || _pose.InBubble, _pose.SlingshotExhausted, _stats, deltaTime);
+                _pose.IsSwinging || _pose.IsDashing || _pose.InBubble,
+                // Yerde sapan hakkı hemen dolar: gerilirken harcanmış görünmeyebilir.
+                _pose.SlingshotExhausted || _pose.IsGrounded, _stats, deltaTime);
 
             if (_squashSettings != null)
             {
@@ -580,8 +617,14 @@ namespace New_Scripts.Multiplayer.Ghost
             // Zıplama mesajda yok: elindeki pozdan bulunur. Önceki uygulamada alınmayan tetik düşer.
             _animator.ResetTrigger(JumpTriggerHash);
             float upSpeed = VisualPose(pose).VerticalVelocity;
+            // Sapanda hız 0'dan fırlatış hızına ara değerle geçer: aradaki değer zıplama sanılmasın.
             _jumpedThisPose = _jumpDetector.Step(pose.Position, pose.Speed, upSpeed,
-                pose.IsDashing || pose.IsSwinging, _jumpSpeed);
+                pose.IsDashing || pose.IsSwinging || _slingDetector.Gathering || _slingDetector.Launching, _jumpSpeed);
+            _landedUnseen = _jumpedThisPose && _fell && _footing != null
+                            && _footing.HasFooting(pose.Position, pose.GravityFlipped ? -1 : 1, TakeoffDepth);
+            if (_jumpedThisPose || pose.IsGrounded || pose.IsDashing || pose.IsSwinging || pose.IsWallClimbing
+                || pose.IsWallSliding) _fell = false;
+            else if (upSpeed < -1f) _fell = true;
             ApplyHop(pose, upSpeed);
             if (_jumpedThisPose) ApplyChain(pose);
             if (_jumpedThisPose) _animator.SetTrigger(JumpTriggerHash);
@@ -595,7 +638,7 @@ namespace New_Scripts.Multiplayer.Ghost
         // Zıplama pozunda zemin bayrağı hâlâ açık olabilir; tamponlu zıplamada yerde poz hiç gelmeyebilir.
         private void ApplyChain(GhostPose pose)
         {
-            bool fromGround = pose.IsGrounded || _airSeconds <= JumpChain.MaxContactSeconds;
+            bool fromGround = pose.IsGrounded || _landedUnseen || _airSeconds <= JumpChain.MaxContactSeconds;
             int foot = _chain.Jump(JumpClipMath.PoseKind(fromGround, pose.Speed, _jumpSpeed), _ducking);
             _animator.SetInteger(JumpChainHash, foot);
             if (foot == 0) return;
@@ -621,7 +664,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private void ApplyHop(GhostPose pose, float upSpeed)
         {
             bool offGroundOnly = !pose.IsDashing && !pose.IsSwinging && !pose.IsWallClimbing && !pose.IsWallSliding && !IsFlipping;
-            if (pose.IsGrounded) _fromGround = true;
+            if (pose.IsGrounded || _landedUnseen) _fromGround = true;
             else if (upSpeed <= 0f || !offGroundOnly) _fromGround = false;
 
             if (_jumpedThisPose)

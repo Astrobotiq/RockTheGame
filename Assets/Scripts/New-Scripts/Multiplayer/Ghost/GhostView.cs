@@ -29,6 +29,8 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int IsWallSlidingHash = Animator.StringToHash("IsWallSliding");
         private static readonly int DashTriggerHash = Animator.StringToHash("DashTrigger");
         private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
+        private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
+        private static readonly int SwingPhaseHash = Animator.StringToHash("SwingPhase");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
         private static readonly int ExhaustedId = Shader.PropertyToID("_Exhausted");
@@ -51,6 +53,11 @@ namespace New_Scripts.Multiplayer.Ghost
         private Animator _animator;
         private bool _visible;
         private byte? _lastDashCount;
+        private JumpPoseDetector _jumpDetector;
+        private float _jumpSpeed;
+        private float _gravity;
+        private float _swingPhase = SwingAnimMath.ForwardBottom;
+        private Vector2 _swingPosition;
         private GhostPose _pose;
         private GhostMarker _marker;
         private GhostEyes _eyes;
@@ -104,11 +111,13 @@ namespace New_Scripts.Multiplayer.Ghost
         public static GhostView CreateFrom(SpriteRenderer bodySource, Animator animatorSource,
             GhostEyeSource eyesSource = null, GhostArmSource armsSource = null, GhostDashSource dashSource = null,
             GhostRole role = GhostRole.Rival, string objectName = null, float gravityFlipSeconds = 0.15f,
-            bool withMarker = false)
+            bool withMarker = false, float jumpSpeed = 0f, float gravity = 0f)
         {
             var root = new GameObject(objectName ?? ObjectName);
             var view = root.AddComponent<GhostView>();
             view._flipSeconds = gravityFlipSeconds;
+            view._jumpSpeed = jumpSpeed;
+            view._gravity = gravity;
             var materials = view._materials = new GhostInkMaterials(GhostVisualSettingsSO.Load(), role);
             // Ekranda yalnız gövde, gözler ve kollar: iz, toz, işaret ve kâğıt kenar yok.
             if (materials.IsScreen)
@@ -200,6 +209,7 @@ namespace New_Scripts.Multiplayer.Ghost
         {
             _hasPose = false;
             _lastDashCount = null;
+            _jumpDetector = default;
             _exhausted = -1f;
         }
 
@@ -207,6 +217,7 @@ namespace New_Scripts.Multiplayer.Ghost
         {
             bool teleported = !_hasPose || Vector2.Distance(_pose.Position, pose.Position) > TrailClearDistance;
             if (teleported && _hasPose) _dashFx?.ClearTrail();
+            if (teleported) _jumpDetector = default;
             ApplyGravity(pose, teleported);
             _hasPose = true;
             _pose = pose;
@@ -402,9 +413,34 @@ namespace New_Scripts.Multiplayer.Ghost
             _animator.SetBool(IsWallSlidingHash, pose.IsWallSliding);
             _animator.SetBool(IsGravityFlippingHash, IsFlipping);
 
+            // Zıplama mesajda yok: elindeki pozdan bulunur. Önceki uygulamada alınmayan tetik düşer.
+            _animator.ResetTrigger(JumpTriggerHash);
+            if (_jumpDetector.Step(pose.Position, pose.Speed, VisualPose(pose).VerticalVelocity,
+                    pose.IsDashing || pose.IsSwinging, _jumpSpeed))
+                _animator.SetTrigger(JumpTriggerHash);
+            ApplySwingPhase(pose);
+
             // Dash sayacı değiştiyse dash başladı (kayıp paket olsa da sayaç farkı görülür).
             if (_lastDashCount.HasValue && pose.DashCount != _lastDashCount.Value) _animator.SetTrigger(DashTriggerHash);
             _lastDashCount = pose.DashCount;
+        }
+
+        // Pozda hızın yalnız büyüklükleri var; yönleri konum farkından.
+        private void ApplySwingPhase(GhostPose pose)
+        {
+            Vector2 delta = pose.Position - _swingPosition;
+            _swingPosition = pose.Position;
+            Vector2? left = pose.LeftAnchor, right = pose.RightAnchor;
+            if (!pose.IsSwinging || (left ?? right) is not { } anchor)
+                _swingPhase = SwingAnimMath.ForwardBottom;
+            else if (delta.sqrMagnitude > 1e-8f)
+            {
+                if (left.HasValue && right.HasValue) anchor = (left.Value + right.Value) * 0.5f;
+                var velocity = delta.normalized * new Vector2(pose.Speed, pose.VerticalVelocity).magnitude;
+                _swingPhase = SwingAnimMath.Phase(pose.Position - anchor, velocity, _gravity, pose.GravityFlipped ? -1 : 1,
+                    pose.FacingRight ^ pose.GravityFlipped ? 1 : -1, _swingPhase);
+            }
+            _animator.SetFloat(SwingPhaseHash, _swingPhase);
         }
     }
 }

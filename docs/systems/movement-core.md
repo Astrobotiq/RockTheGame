@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2: gövde animasyon durumları). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -135,6 +135,27 @@ Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçe
 | Hızlı düşüş | (MaxFall+FastMaxFall)/2'den FastMaxFall'a `1 → (0.5, 1.5)` | `NormalState.ApplyCustomGravity` |
 
 Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda geçişi esnemez.
+
+## Gövde animasyonları (BA2)
+
+`Candy.controller` elle düzenlenmez: `Rock The Game/Barda Controller'ını Kur` (`Editor/BardaControllerBuilder.cs`) baştan kurar; eski hali `Candy-Eski.controller`. Klipler `Barda Kliplerini Üret` ile (`BardaClipBuilder`; `SubClips` şerit parçalarından alt klip kurar). Bütün geçişler 0 sn (göz eğrisi basamaklı). Yalnız görünüm: girdi ve hareket hiçbir klibi beklemez.
+
+| Durum | Klip | Ne zaman |
+|---|---|---|
+| Idle / Run | `durma` / `kosu-2` (`RunClip` sabiti) | yatay hız 0,5 b/sn altı / üstü |
+| Jump | `ziplama` | `JumpTrigger`: her zıplamada baştan (havada da); bitince son karede bekler |
+| Rise | `yukselis` (zıplamanın son karesi) | zıplamadan havalanıp yerçekimine karşı hız > 0,5 (launch pad, kanca bırakışı) |
+| Fall | `dusme` | havada, yerçekimine karşı hız < 0,1 |
+| Land | `inis` | yere değince ve yatay hız < 0,5; koşu varsa doğrudan Run |
+| Dash / DashExit | `dash-surus` (kare 1–2) / `dash-cikis` (kare 3) | `DashState` boyunca / bitince bir kare |
+| Swing | `sallanma-dongu` (öne 0–6 + geri 1–5) | süre `SwingPhase`'den: `SwingAnimMath` (açı + teğet hız, bakış yönüne göre; 0..0,5 öne, 0,5..1 geri) |
+| GravityFlip | `yercekimi-donusu` | takla sürdükçe; hız `GravityFlipVisualDuration`'a göre (kurucu hesaplar, değer değişirse yeniden kur) |
+
+**Zıplama sinyali:** `PlayerController.Jumped(JumpKind)` — Ground, Coyote, Wall, Climb, Hyper (super dahil), Wallbounce. Havaya girişten `JumpSignal.FromEntry` ile, coyote `HandleCoyoteJump`'tan. Kenardan düşme, climb hop, launch pad, kanca bırakışı ve oda geçişi zıplama değildir.
+
+**Hayalet:** mesajda zıplama alanı yok; `JumpPoseDetector` pozdan bulur (yerçekimine karşı hız zıplama hızına sıçrar; yükselirken duvardan duvara zıplamada yatay yön döner).
+
+Testler: `BardaAnimationLogicTests` (EditMode), `BardaAnimationRulesTests` (PlayMode).
 
 ## Çömelme (KH6)
 

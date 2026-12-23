@@ -1,0 +1,201 @@
+using System.Linq;
+using New_Scripts.Player;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+namespace New_Scripts.Editor
+{
+    /// <summary>
+    /// Candy.controller'ı Barda klipleriyle baştan kurar; tekrar çalıştırılabilir, asset (GUID) aynı kalır.
+    /// Yeni durumlar (BA3+) buraya eklenir, controller elle düzenlenmez. Eski hali Candy-Eski.controller.
+    /// </summary>
+    public static class BardaControllerBuilder
+    {
+        public const string ControllerPath = "Assets/Sprites/Candy/Candy.controller";
+        public const string BackupPath = "Assets/Sprites/Candy/Candy-Eski.controller";
+        private const string StatsPath = "Assets/Scripts/New-Scripts/Player/SO/PlayerStats.asset";
+
+        /// <summary>Koşu klibi: "kosu-2" ya da "kosu".</summary>
+        private const string RunClip = "kosu-2";
+
+        // Eşikler (b/sn). Koşu tek eşikte: basamaklı göz eğrisi karışımda ara değere düşerdi.
+        private const float RunSpeed = 0.5f;
+        /// <summary>Yerçekimine karşı hız bunun altındaysa düşüş pozu (ve yerdeyse iniş).</summary>
+        private const float FallBelow = 0.1f;
+        /// <summary>Zıplama olmadan bunun üstünde yükselme pozu.</summary>
+        private const float RiseAbove = 0.5f;
+
+        private const AnimatorConditionMode If = AnimatorConditionMode.If;
+        private const AnimatorConditionMode IfNot = AnimatorConditionMode.IfNot;
+        private const AnimatorConditionMode Greater = AnimatorConditionMode.Greater;
+        private const AnimatorConditionMode Less = AnimatorConditionMode.Less;
+
+        private readonly struct Condition
+        {
+            public readonly AnimatorConditionMode Mode;
+            public readonly string Parameter;
+            public readonly float Threshold;
+            public Condition(AnimatorConditionMode mode, string parameter, float threshold = 0f)
+            {
+                Mode = mode;
+                Parameter = parameter;
+                Threshold = threshold;
+            }
+        }
+
+        private static Condition Is(string parameter) => new Condition(If, parameter);
+        private static Condition Not(string parameter) => new Condition(IfNot, parameter);
+        private static Condition Above(string parameter, float value) => new Condition(Greater, parameter, value);
+        private static Condition Below(string parameter, float value) => new Condition(Less, parameter, value);
+
+        [MenuItem("Rock The Game/Barda Controller'ını Kur")]
+        public static void Build()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(BackupPath) == null)
+                AssetDatabase.CopyAsset(ControllerPath, BackupPath);
+            var stats = AssetDatabase.LoadAssetAtPath<PlayerStatsSO>(StatsPath);
+
+            var machine = Clear(controller);
+            Parameters(controller);
+
+            var idle = State(machine, "Idle", "durma");
+            var run = State(machine, "Run", RunClip);
+            var jump = State(machine, "Jump", "ziplama");
+            var rise = State(machine, "Rise", "yukselis");
+            var fall = State(machine, "Fall", "dusme");
+            var land = State(machine, "Land", "inis");
+            var dash = State(machine, "Dash", "dash-surus");
+            var dashExit = State(machine, "DashExit", "dash-cikis");
+            var swing = State(machine, "Swing", "sallanma-dongu");
+            var flip = State(machine, "GravityFlip", "yercekimi-donusu");
+            machine.defaultState = idle;
+
+            swing.timeParameterActive = true;
+            swing.timeParameter = "SwingPhase";
+            // Faz k/12, k. pozun ortasına denk gelsin: yarım kare kaydırma.
+            swing.cycleOffset = 0.5f / 12f;
+            var flipClip = (AnimationClip)flip.motion;
+            flip.speed = flipClip.length / stats.GravityFlipVisualDuration;
+
+            // AnyState sırası öncelik sırası. Tetikler kendine geçebilir (baştan başlar), bool koşullular geçemez.
+            Any(machine, flip, false, Is("IsGravityFlipping"));
+            Any(machine, dash, true, Is("DashTrigger"), Not("IsGravityFlipping"));
+            Any(machine, jump, true, Is("JumpTrigger"), Not("IsGravityFlipping"));
+            Any(machine, swing, false, Is("IsSwinging"), Not("IsGravityFlipping"));
+
+            var onGround = new[] { Is("IsGrounded"), Below("VerticalVelocity", FallBelow) };
+            var falling = new[] { Not("IsGrounded"), Below("VerticalVelocity", FallBelow) };
+            var rising = new[] { Not("IsGrounded"), Above("VerticalVelocity", RiseAbove) };
+            var moving = Above("Speed", RunSpeed);
+            var still = Below("Speed", RunSpeed);
+
+            foreach (var from in new[] { idle, run })
+            {
+                To(from, fall, falling);
+                To(from, rise, rising);
+            }
+            To(idle, run, moving);
+            To(run, idle, still);
+
+            foreach (var from in new[] { jump, rise, fall })
+            {
+                To(from, run, onGround.Append(moving).ToArray());
+                To(from, land, onGround.Append(still).ToArray());
+            }
+            To(jump, fall, falling);
+            To(rise, fall, falling);
+            To(fall, rise, rising);
+
+            // İniş girdiyi bekletmez: koşu, düşme ve (AnyState) zıplama, dash, kanca anında keser.
+            To(land, fall, falling);
+            To(land, rise, rising);
+            To(land, run, moving);
+            Then(land, idle);
+
+            To(dash, dashExit, Not("IsDashing"));
+
+            // Sallanma, taklanın ve dash çıkışının sonu: bulunduğu yere göre.
+            Route(swing, new[] { Not("IsSwinging") }, idle, run, rise, fall, falling, rising, moving);
+            Route(flip, new[] { Not("IsGravityFlipping"), Not("IsDashing") }, idle, run, rise, fall, falling, rising, moving);
+            To(flip, dash, Not("IsGravityFlipping"), Is("IsDashing"));
+            // Çıkış karesi tam oynar (exit time 1), sonra sırayla: düşme, yükselme, koşu, durma.
+            Then(dashExit, fall, falling);
+            Then(dashExit, rise, rising);
+            Then(dashExit, run, moving);
+            Then(dashExit, idle);
+
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssetIfDirty(controller); // SaveAssets kullanıcının başka değişikliklerini de yazardı
+            Debug.Log($"[BardaControllerBuilder] {ControllerPath} kuruldu.");
+        }
+
+        private static AnimatorStateMachine Clear(AnimatorController controller)
+        {
+            var machine = controller.layers[0].stateMachine;
+            foreach (var t in machine.anyStateTransitions) machine.RemoveAnyStateTransition(t);
+            foreach (var s in machine.states) machine.RemoveState(s.state);
+            foreach (var tree in AssetDatabase.LoadAllAssetsAtPath(ControllerPath).OfType<BlendTree>())
+                Object.DestroyImmediate(tree, true);
+            return machine;
+        }
+
+        private static void Parameters(AnimatorController controller)
+        {
+            while (controller.parameters.Length > 0) controller.RemoveParameter(0);
+            foreach (var name in new[] { "Speed", "VerticalVelocity", "SwingPhase" })
+                controller.AddParameter(name, AnimatorControllerParameterType.Float);
+            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsGravityFlipping" })
+                controller.AddParameter(name, AnimatorControllerParameterType.Bool);
+            foreach (var name in new[] { "DashTrigger", "JumpTrigger" })
+                controller.AddParameter(name, AnimatorControllerParameterType.Trigger);
+        }
+
+        private static AnimatorState State(AnimatorStateMachine machine, string name, string clip)
+        {
+            var state = machine.AddState(name);
+            state.motion = AssetDatabase.LoadAssetAtPath<AnimationClip>(BardaClipBuilder.ClipPath(clip));
+            if (state.motion == null) throw new System.InvalidOperationException($"Klip yok: {clip}");
+            state.writeDefaultValues = true;
+            return state;
+        }
+
+        // Bütün geçişler 0 süreli: göz eğrisi basamaklı.
+        private static void Setup(AnimatorStateTransition t, Condition[] conditions)
+        {
+            t.hasExitTime = false;
+            t.hasFixedDuration = true;
+            t.duration = 0f;
+            foreach (var c in conditions) t.AddCondition(c.Mode, c.Threshold, c.Parameter);
+        }
+
+        private static void Any(AnimatorStateMachine machine, AnimatorState to, bool toSelf, params Condition[] conditions)
+        {
+            var t = machine.AddAnyStateTransition(to);
+            Setup(t, conditions);
+            t.canTransitionToSelf = toSelf;
+        }
+
+        private static void To(AnimatorState from, AnimatorState to, params Condition[] conditions) =>
+            Setup(from.AddTransition(to), conditions);
+
+        // Klip bitince (exit time 1), koşullar da sağlanıyorsa.
+        private static void Then(AnimatorState from, AnimatorState to, params Condition[] conditions)
+        {
+            var t = from.AddTransition(to);
+            Setup(t, conditions);
+            t.hasExitTime = true;
+            t.exitTime = 1f;
+        }
+
+        private static void Route(AnimatorState from, Condition[] done, AnimatorState idle, AnimatorState run,
+            AnimatorState rise, AnimatorState fall, Condition[] falling, Condition[] rising, Condition moving)
+        {
+            To(from, fall, done.Concat(falling).ToArray());
+            To(from, rise, done.Concat(rising).ToArray());
+            To(from, run, done.Append(moving).ToArray());
+            To(from, idle, done);
+        }
+    }
+}

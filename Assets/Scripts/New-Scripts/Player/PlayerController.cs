@@ -682,6 +682,12 @@ namespace New_Scripts.Player
             ResetWallSlideTime();
         }
 
+        /// <summary>Oyuncunun her zıplaması (yer, coyote, duvar, tırmanma, hyper/super, wallbounce), havadan havaya da.
+        /// Görsel taraf dinler.</summary>
+        public event Action<JumpKind> Jumped;
+
+        public void RaiseJumped(JumpKind kind) => Jumped?.Invoke(kind);
+
         /// <summary>Yerden zıplamanın sesi, tozu ve titreşimi (normal zıplama ve hyper).</summary>
         public void PlayJumpFeedback()
         {

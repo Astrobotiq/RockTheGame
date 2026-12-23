@@ -49,9 +49,11 @@ namespace New_Scripts.Player
         private void Update()
         {
             HandleTrailEffect();
-            HandleGhostEffect();
             HandleRunDust();
         }
+
+        // LateUpdate: Animator bu karenin sprite'ını yazdıktan sonra; dash izi bir önceki pozu kopyalamasın.
+        private void LateUpdate() => HandleGhostEffect();
 
         private void HandleRunDust()
         {

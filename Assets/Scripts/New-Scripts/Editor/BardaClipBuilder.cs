@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -40,6 +41,36 @@ namespace New_Scripts.Editor
             return JsonUtility.FromJson<Data>(File.ReadAllText(path)).strips;
         }
 
+        /// <summary>Bir şeridin kare aralığı.</summary>
+        public readonly struct Cut
+        {
+            public readonly string Strip;
+            public readonly int From, Count;
+            public Cut(string strip, int from, int count) { Strip = strip; From = from; Count = count; }
+        }
+
+        /// <summary>Şeritlerin parçalarından kurulan klip (dash sürüşü, sallanma döngüsü). Hız ilk parçanın şeridinden gelir.</summary>
+        public sealed class SubClip
+        {
+            public readonly string Name;
+            public readonly bool Loop;
+            public readonly Cut[] Cuts;
+            public SubClip(string name, bool loop, params Cut[] cuts) { Name = name; Loop = loop; Cuts = cuts; }
+        }
+
+        public static readonly SubClip[] SubClips =
+        {
+            // Dash sürdükçe yatık poz (son karede bekler), bitince toparlanma karesi.
+            new SubClip("dash-surus", false, new Cut("dash", 1, 2)),
+            new SubClip("dash-cikis", false, new Cut("dash", 3, 1)),
+            // Zıplama olmadan yükselme: zıplamanın son karesi.
+            new SubClip("yukselis", true, new Cut("ziplama", 4, 1)),
+            // İki şeridin uç pozları aynı; tekrar eden uçlar atlanır: 12 kare, 0..0.5 öne, 0.5..1 geri.
+            new SubClip("sallanma-dongu", true, new Cut("sallanma-one", 0, 7), new Cut("sallanma-geri", 1, 5)),
+        };
+
+        public static string ClipPath(string name) => $"{ClipFolder}/barda-{name}.anim";
+
         public static string ClipPath(Strip strip) => $"{ClipFolder}/barda-{strip.name}.anim";
 
         /// <summary>Şeridin kareleri, ad sonundaki sayıya göre sıralı.</summary>
@@ -65,13 +96,30 @@ namespace New_Scripts.Editor
                         $"barda-{strips[i].name}: {frames[i].Length} sprite, preset {strips[i].frames} kare.");
 
             if (!AssetDatabase.IsValidFolder(ClipFolder)) AssetDatabase.CreateFolder(StripFolder, "Klipler");
-            for (int i = 0; i < strips.Length; i++) BuildClip(strips[i], frames[i]);
-            Debug.Log($"[BardaClipBuilder] {strips.Length} klip güncellendi: {ClipFolder}");
+            for (int i = 0; i < strips.Length; i++)
+                BuildClip(ClipPath(strips[i]), strips[i].fps, strips[i].loop, frames[i], strips[i].eyeX, strips[i].eyeY);
+            foreach (var sub in SubClips) BuildSubClip(sub, strips, frames);
+            Debug.Log($"[BardaClipBuilder] {strips.Length} klip + {SubClips.Length} alt klip güncellendi: {ClipFolder}");
         }
 
-        private static void BuildClip(Strip strip, Sprite[] sprites)
+        private static void BuildSubClip(SubClip sub, Strip[] strips, Sprite[][] frames)
         {
-            var path = ClipPath(strip);
+            var sprites = new List<Sprite>();
+            var eyeX = new List<int>();
+            var eyeY = new List<int>();
+            foreach (var cut in sub.Cuts)
+            {
+                int i = Array.FindIndex(strips, s => s.name == cut.Strip);
+                sprites.AddRange(frames[i].Skip(cut.From).Take(cut.Count));
+                eyeX.AddRange(strips[i].eyeX.Skip(cut.From).Take(cut.Count));
+                eyeY.AddRange(strips[i].eyeY.Skip(cut.From).Take(cut.Count));
+            }
+            var fps = strips.First(s => s.name == sub.Cuts[0].Strip).fps;
+            BuildClip(ClipPath(sub.Name), fps, sub.Loop, sprites.ToArray(), eyeX.ToArray(), eyeY.ToArray());
+        }
+
+        private static void BuildClip(string path, int fps, bool loop, Sprite[] sprites, int[] eyeX, int[] eyeY)
+        {
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             if (clip == null)
             {
@@ -81,22 +129,22 @@ namespace New_Scripts.Editor
 
             clip.ClearCurves();
             // Klip uzunluğu son sprite anahtarı + 1/frameRate olduğundan son kare de tam bir kare süresi görünür.
-            clip.frameRate = strip.fps;
+            clip.frameRate = fps;
 
             var keys = sprites
-                .Select((sprite, i) => new ObjectReferenceKeyframe { time = i / (float)strip.fps, value = sprite })
+                .Select((sprite, i) => new ObjectReferenceKeyframe { time = i / (float)fps, value = sprite })
                 .ToArray();
             AnimationUtility.SetObjectReferenceCurve(clip,
                 EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite"), keys);
 
-            SetStepped(clip, "m_LocalPosition.x", strip.eyeX, strip.fps);
-            SetStepped(clip, "m_LocalPosition.y", strip.eyeY, strip.fps);
-            SetStepped(clip, "m_LocalPosition.z", new int[strip.frames], strip.fps);
+            SetStepped(clip, "m_LocalPosition.x", eyeX, fps);
+            SetStepped(clip, "m_LocalPosition.y", eyeY, fps);
+            SetStepped(clip, "m_LocalPosition.z", new int[sprites.Length], fps);
 
             var settings = AnimationUtility.GetAnimationClipSettings(clip);
-            settings.loopTime = strip.loop;
+            settings.loopTime = loop;
             settings.startTime = 0f;
-            settings.stopTime = strip.frames / (float)strip.fps;
+            settings.stopTime = sprites.Length / (float)fps;
             AnimationUtility.SetAnimationClipSettings(clip, settings);
 
             EditorUtility.SetDirty(clip);

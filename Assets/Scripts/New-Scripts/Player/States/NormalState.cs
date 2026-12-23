@@ -106,6 +106,7 @@ namespace New_Scripts.Player.States
         {
             if (_pendingSquash is not { } kind) return;
             _pendingSquash = null;
+            if (JumpSignal.FromEntry(kind) is { } jump) _context.RaiseJumped(jump);
             // Yalnızca yerden zıplama çömelik kalabilir (Celeste); diğer girişlerde yer varsa kalkılır.
             if (kind != AirEntryKind.Jump) _context.TryUnduck();
             var squash = _context.Squash;
@@ -611,6 +612,7 @@ namespace New_Scripts.Player.States
                 _currentVelocity = jumpVelocityVector;
                 _tetherReelIn = false;
                 BeginJumpHold();
+                _context.RaiseJumped(JumpKind.Coyote);
                 if (_context.Squash != null) _context.Squash.Squash(_context.Squash.Settings.Jump);
             }
         }

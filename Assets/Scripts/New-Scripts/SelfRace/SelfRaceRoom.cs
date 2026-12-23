@@ -204,7 +204,7 @@ namespace New_Scripts.SelfRace
             _ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
                 GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player),
                 GhostEyeSourceFactory.DashFrom(_player), GhostRole.Recording, GhostObjectName, _player.Stats.GravityFlipVisualDuration,
-                withMarker: true);
+                withMarker: true, jumpSpeed: _player.Stats.JumpSpeed, gravity: _player.Stats.CoreGravity);
         }
 
         private void SaveRun(RecordedFrame frame)

@@ -8,6 +8,7 @@ namespace New_Scripts.Player.Visual
     /// özel state durumlarını (dash, swinging, wall climbing) Animator bileşenine aktaran, 
     /// aynı zamanda yönelimine göre sprite görselini çeviren animasyon kontrolcüsü.
     /// </summary>
+    [DefaultExecutionOrder(50)] // PlayerController'ın Update'inden sonra: dash ve zıplama aynı karede Animator'a ulaşır.
     public class PlayerAnimationController : MonoBehaviour
     {
         [Header("Dependencies")]
@@ -29,8 +30,13 @@ namespace New_Scripts.Player.Visual
         private static readonly int DashTriggerHash = Animator.StringToHash("DashTrigger");
         private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
 
+        private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
+        private static readonly int SwingPhaseHash = Animator.StringToHash("SwingPhase");
+
         private PlayerGravityVisual _gravityVisual;
         private bool _wasDashing;
+        private float _jumpFixedTime = -1f;
+        private float _swingPhase = SwingAnimMath.ForwardBottom;
 
         private void Awake()
         {
@@ -53,12 +59,31 @@ namespace New_Scripts.Player.Visual
             }
 
             // Awake/OnDestroy: ölüyken (obje kapalı) yön dönse de bakış yönü kaymasın.
-            if (playerController != null) playerController.GravityChanged += OnGravityChanged;
+            if (playerController != null)
+            {
+                playerController.GravityChanged += OnGravityChanged;
+                playerController.Jumped += OnJumped;
+            }
         }
 
         private void OnDestroy()
         {
-            if (playerController != null) playerController.GravityChanged -= OnGravityChanged;
+            if (playerController == null) return;
+            playerController.GravityChanged -= OnGravityChanged;
+            playerController.Jumped -= OnJumped;
+        }
+
+        private void OnJumped(JumpKind kind)
+        {
+            if (animator == null) return;
+            animator.SetTrigger(JumpTriggerHash);
+            _jumpFixedTime = Time.fixedTime;
+        }
+
+        // Animator Update ile LateUpdate arasında çalışır: o karede alınmayan tetik sonradan oynamasın.
+        private void LateUpdate()
+        {
+            if (animator != null) animator.ResetTrigger(JumpTriggerHash);
         }
 
         // Görsel kök 180° dönünce X aynalanır; aynı karede flipX çevrilir ki bakış yönü (dash yönü) korunsun.
@@ -71,8 +96,8 @@ namespace New_Scripts.Player.Visual
         {
             if (playerController == null || animator == null) return;
 
+            HandleSpriteFlipping(); // sallanma fazı güncel bakış yönünü okur
             UpdateAnimatorParameters();
-            HandleSpriteFlipping();
         }
 
         /// <summary>
@@ -83,9 +108,13 @@ namespace New_Scripts.Player.Visual
             // Temel Hareket Parametreleri
             float horizontalSpeed = Mathf.Abs(playerController.Velocity.x);
             animator.SetFloat(SpeedHash, horizontalSpeed);
-            animator.SetBool(IsGroundedHash, playerController.IsGrounded);
+            // Zıplamadan sonraki ilk fizik adımına kadar zemin sensörü (coyote'da hız da) henüz eski.
+            bool justJumped = Time.fixedTime == _jumpFixedTime;
+            animator.SetBool(IsGroundedHash, !justJumped && playerController.IsGrounded);
             // Yerçekimine göre dikey hız: + = yerçekimine karşı (yükseliyor).
-            animator.SetFloat(VerticalVelocityHash, playerController.Velocity.y * playerController.GravitySign);
+            animator.SetFloat(VerticalVelocityHash, justJumped
+                ? playerController.Stats.JumpSpeed
+                : playerController.Velocity.y * playerController.GravitySign);
 
             // Gelişmiş State/Yetenek Parametreleri (Gelecekteki animasyon genişletmeleri için)
             var currentState = playerController.CurrentState;
@@ -103,11 +132,31 @@ namespace New_Scripts.Player.Visual
             }
             _wasDashing = isDashing;
 
-            animator.SetBool(IsSwingingHash, currentState is SwingingState || currentState is DualSwingingState);
+            bool isSwinging = currentState is SwingingState || currentState is DualSwingingState;
+            animator.SetBool(IsSwingingHash, isSwinging);
+            UpdateSwingPhase(isSwinging);
             animator.SetBool(IsDashingHash, isDashing);
             animator.SetBool(IsWallClimbingHash, currentState is ClimbState);
             animator.SetBool(IsWallSlidingHash, currentState is NormalState { IsWallSliding: true });
             animator.SetBool(IsGravityFlippingHash, _gravityVisual != null && _gravityVisual.IsFlipping);
+        }
+
+        private void UpdateSwingPhase(bool isSwinging)
+        {
+            Vector2? left = playerController.LeftAnchor, right = playerController.RightAnchor;
+            if (!isSwinging || (left ?? right) is not { } anchor)
+            {
+                _swingPhase = SwingAnimMath.ForwardBottom;
+            }
+            else
+            {
+                if (left.HasValue && right.HasValue) anchor = (left.Value + right.Value) * 0.5f;
+                bool facingLeft = spriteRenderer != null && (spriteRenderer.flipX ^ (playerController.GravitySign < 0));
+                _swingPhase = SwingAnimMath.Phase((Vector2)playerController.PlayerRigidbody.position - anchor,
+                    playerController.Velocity, playerController.Stats.CoreGravity, playerController.GravitySign,
+                    facingLeft ? -1 : 1, _swingPhase);
+            }
+            animator.SetFloat(SwingPhaseHash, _swingPhase);
         }
 
         /// <summary>

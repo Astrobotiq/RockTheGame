@@ -79,6 +79,8 @@ namespace New_Scripts.Editor
             var duck = State(machine, "Duck", "comelik");
             var duckUp = State(machine, "DuckUp", "comelme-kalkis");
             var skid = State(machine, "Skid", "donus-kaymasi");
+            var ledge = State(machine, "Ledge", "ucurum-kenari");
+            var push = State(machine, "Push", "duvari-itme");
             duckUp.speed = 1.5f;
             duck.timeParameterActive = true;
             duck.timeParameter = "DuckPhase";
@@ -117,6 +119,8 @@ namespace New_Scripts.Editor
             Any(machine, duck, false, Is("IsDucking"), Not("IsDashing"), Not("IsSwinging"), Not("IsWallClimbing"),
                 Not("IsWallSliding"), Not("IsSlingGathering"), Not("IsSlinging"), Not("IsGravityFlipping"));
             Any(machine, skid, false, Is("IsSkidding"), Not("IsDucking"), Not("IsDashing"), Not("IsSwinging"), Not("IsGravityFlipping"));
+            Any(machine, push, false, Is("IsPushing"), Not("IsSkidding"), Not("IsDucking"), Not("IsDashing"), Not("IsSwinging"),
+                Not("IsWallClimbing"), Not("IsWallSliding"), Not("IsSlingGathering"), Not("IsSlinging"), Not("IsGravityFlipping"));
 
             var onGround = new[] { Is("IsGrounded"), Below("VerticalVelocity", FallBelow) };
             var falling = new[] { Not("IsGrounded"), Below("VerticalVelocity", FallBelow) };
@@ -131,6 +135,8 @@ namespace New_Scripts.Editor
             }
             To(idle, run, moving);
             To(run, idle, still);
+            // Uçurum kenarı durmanın bir biçimi: durmadan girilir, iniş klibi de bitince buraya geçer.
+            To(idle, ledge, Is("IsOnLedge"));
 
             foreach (var from in new[] { jump, rise, fall })
             {
@@ -145,6 +151,7 @@ namespace New_Scripts.Editor
             To(land, fall, falling);
             To(land, rise, rising);
             To(land, run, moving);
+            Then(land, ledge, Is("IsOnLedge"));
             Then(land, idle);
 
             To(dash, dashExit, Not("IsDashing"));
@@ -188,6 +195,8 @@ namespace New_Scripts.Editor
             To(duckUp, run, moving);
             Then(duckUp, idle);
             Route(skid, new[] { Not("IsSkidding") }, idle, run, rise, fall, falling, rising, moving);
+            Route(ledge, new[] { Not("IsOnLedge") }, idle, run, rise, fall, falling, rising, moving);
+            Route(push, new[] { Not("IsPushing") }, idle, run, rise, fall, falling, rising, moving);
 
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssetIfDirty(controller); // SaveAssets kullanıcının başka değişikliklerini de yazardı
@@ -209,7 +218,7 @@ namespace New_Scripts.Editor
             while (controller.parameters.Length > 0) controller.RemoveParameter(0);
             foreach (var name in new[] { "Speed", "VerticalVelocity", "SwingPhase", "ClimbPhase", "SlingPhase", "DuckPhase" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Float);
-            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping", "IsSlingGathering", "IsSlinging", "IsDucking", "IsSkidding" })
+            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping", "IsSlingGathering", "IsSlinging", "IsDucking", "IsSkidding", "IsOnLedge", "IsPushing" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Bool);
             foreach (var name in new[] { "DashTrigger", "JumpTrigger", "SlingReleaseTrigger" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Trigger);

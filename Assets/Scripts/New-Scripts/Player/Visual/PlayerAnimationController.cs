@@ -44,6 +44,8 @@ namespace New_Scripts.Player.Visual
         private static readonly int IsDuckingHash = Animator.StringToHash("IsDucking");
         private static readonly int DuckPhaseHash = Animator.StringToHash("DuckPhase");
         private static readonly int IsSkiddingHash = Animator.StringToHash("IsSkidding");
+        private static readonly int IsOnLedgeHash = Animator.StringToHash("IsOnLedge");
+        private static readonly int IsPushingHash = Animator.StringToHash("IsPushing");
 
         private PlayerGravityVisual _gravityVisual;
         private Transform _squash;
@@ -66,6 +68,9 @@ namespace New_Scripts.Player.Visual
         private float _climbPhase;
         private float _duckTime;
         private SkidDetector _skid;
+        // Yerde duvarı itme yönü (0 = itmiyor) ve uçurum kenarında bakılan yön (0 = kenarda değil), BA6.
+        private int _pushDirection;
+        private int _ledgeDirection;
         private bool _wasDashing;
         private float _jumpFixedTime = -1f;
         private float _swingPhase = SwingAnimMath.ForwardBottom;
@@ -140,6 +145,8 @@ namespace New_Scripts.Player.Visual
             ShoulderLean = default;
             _duckTime = 0f;
             _skid = default;
+            _pushDirection = 0;
+            _ledgeDirection = 0;
             if (_squash == null) return;
             _squash.localRotation = Quaternion.identity;
             _squash.localPosition = new Vector3(_squashBase.x, _squashBase.y, _squash.localPosition.z);
@@ -159,6 +166,7 @@ namespace New_Scripts.Player.Visual
 
             UpdateWallPose();
             UpdateSling();
+            UpdatePush();
             HandleSpriteFlipping(); // sallanma fazı güncel bakış yönünü okur
             UpdateAnimatorParameters();
         }
@@ -201,6 +209,8 @@ namespace New_Scripts.Player.Visual
             animator.SetBool(IsDashingHash, isDashing);
             UpdateWallParameters();
             UpdateDuckAndSkid(justJumped);
+            animator.SetBool(IsPushingHash, _pushDirection != 0);
+            UpdateLedge(justJumped);
             animator.SetBool(IsGravityFlippingHash, _gravityVisual != null && _gravityVisual.IsFlipping);
         }
 
@@ -213,11 +223,38 @@ namespace New_Scripts.Player.Visual
 
             // Velocity zemine göre: hareketli platformun taşıması içinde değil.
             var stats = playerController.Stats;
-            int stick = playerController.Input == null
-                ? 0
-                : RunMath.MoveX(playerController.Input.LeftStick.x, stats.MoveXThreshold);
+            int stick = StickX;
             animator.SetBool(IsSkiddingHash, _skid.Step(playerController.IsInNormalGround && !ducking && !justJumped,
                 stick, playerController.Velocity.x, stats.MaxRun, Time.deltaTime));
+        }
+
+        private int StickX => playerController.Input == null
+            ? 0
+            : RunMath.MoveX(playerController.Input.LeftStick.x, playerController.Stats.MoveXThreshold);
+
+        private bool OnGroundNow => Time.fixedTime != _jumpFixedTime && playerController.IsInNormalGround;
+
+        private void UpdatePush()
+        {
+            var physics = playerController.PhysicsHandler;
+            _pushDirection = LedgeAnimMath.PushDirection(OnGroundNow && !playerController.IsDucking, StickX,
+                physics.IsTouchingLeftWall, physics.IsTouchingRightWall, playerController.Velocity.x);
+        }
+
+        // Sorgu yalnız hareketsizken; yön bakıştan (sırtı dönükken arka nokta boşta kalır, oynamaz).
+        private void UpdateLedge(bool justJumped)
+        {
+            int direction = 0;
+            if (!justJumped && LedgeAnimMath.IsStill(playerController.IsInNormalGround, playerController.IsDucking,
+                    StickX, playerController.Velocity.x))
+            {
+                int facing = playerController.FacingDirection.x < 0f ? -1 : 1;
+                if (LedgeAnimMath.Probe(playerController.PhysicsHandler, playerController.PlayerRigidbody.position,
+                        facing, playerController.GravitySign, _ledgeDirection == facing))
+                    direction = facing;
+            }
+            _ledgeDirection = direction;
+            animator.SetBool(IsOnLedgeHash, direction != 0);
         }
 
         private void UpdateWallPose()
@@ -340,13 +377,14 @@ namespace New_Scripts.Player.Visual
 
             playerController.GameplayFlipX = onWall || _slingFlip.HasValue ? flip : (bool?)null;
             if (onWall) flip = FlipFor(_wallDirection < 0);
+            else if (_pushDirection != 0) flip = FlipFor(_pushDirection < 0);
             else if (_slingFlip is { } slingFlip) flip = slingFlip;
             spriteRenderer.flipX = flip;
 
-            PlaceSquash(onWall, flip);
+            PlaceSquash(onWall || _pushDirection != 0, flip);
         }
 
-        // Squash'ın konumunu yalnız burası yazar: duvar kaydırması (BA3) ve sapan eğimi (BA4).
+        // Squash'ın konumunu yalnız burası yazar: duvar kaydırması (BA3, itmede BA6) ve sapan eğimi (BA4).
         private void PlaceSquash(bool onWall, bool flip)
         {
             if (_squash == null) return;

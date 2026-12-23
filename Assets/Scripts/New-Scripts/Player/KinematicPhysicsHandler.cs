@@ -154,6 +154,28 @@ namespace New_Scripts.Player
             return false;
         }
 
+        /// <summary>
+        /// Görünüm sorgusu (BA6, uçurum kenarı): noktanın altında (yerçekimi yönünde) <paramref name="depth"/> içinde
+        /// basılabilir yüzey var mı. Zemin sensörüyle aynı katmanlar ve tek yönlü platform kuralı; trigger (diken) sayılmaz.
+        /// Filtre burada kurulur: hayalet, Awake'i çalışmamış oyuncuyla da sorabilsin.
+        /// </summary>
+        public bool HasFooting(Vector2 point, int gravitySign, float depth)
+        {
+            var filter = CreateQueryFilter(groundLayerMask | oneWayPlatformLayerMask);
+            int count = Physics2D.Raycast(point, new Vector2(0f, -gravitySign), filter, _hitBuffer, depth);
+            for (int i = 0; i < count; i++)
+            {
+                Collider2D hit = _hitBuffer[i].collider;
+                if (hit.isTrigger || hit == _boxCollider) continue;
+                if (((1 << hit.gameObject.layer) & oneWayPlatformLayerMask) != 0
+                    && (_hitBuffer[i].distance == 0 || gravitySign < 0 && hit.TryGetComponent<WorldFixedOneWay>(out _)))
+                    continue;
+                return true;
+            }
+
+            return false;
+        }
+
         private void ResolvePenetrations(ref Vector2 position)
         {
             int overlapCount = Physics2D.OverlapBox(position + _boxCollider.offset, _boxCollider.bounds.size,

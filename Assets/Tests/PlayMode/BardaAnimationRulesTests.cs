@@ -22,7 +22,7 @@ namespace RockTheGame.Tests.PlayMode
 
         private string Name()
         {
-            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid" })
+            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid", "Ledge", "Push" })
                 if (Info.IsName(n)) return n;
             return "?";
         }
@@ -963,6 +963,307 @@ namespace RockTheGame.Tests.PlayMode
 
             StringAssert.EndsWith("SlingGather>SlingFlight>SlingRelease>Fall", string.Join(">", seen));
             Assert.AreEqual(0f, leans[leans.Count - 1], 0.01f);
+        }
+
+        // ---- BA6: uçurum kenarı ve duvarı itme ----
+
+        private const float FloorGap = 0.02f;
+
+        /// <summary>Kenarı oyuncunun merkezinden <paramref name="side"/> yönünde <paramref name="edge"/> kadar ileride olan zemin.</summary>
+        private GameObject SpawnLedge(int side, float edge = 0f, int layer = GroundLayer, int down = 1)
+        {
+            var center = Player.PlayerRigidbody.position;
+            var floor = SpawnBox("Ledge", center + new Vector2(side * (edge - 5f), -down * (1f + FloorGap)),
+                new Vector2(10f, 1f), 0f);
+            floor.layer = layer;
+            Physics2D.SyncTransforms();
+            return floor;
+        }
+
+        /// <summary>Kenarın ötesinde, ana zeminden <paramref name="drop"/> kadar alçak zemin.</summary>
+        private void SpawnLower(int side, float drop) => SpawnBox("Lower",
+            Player.PlayerRigidbody.position + new Vector2(side * 5f, -(1f + FloorGap) - drop), new Vector2(10f, 1f), 0f);
+
+        /// <summary>Yüzü oyuncu merkezinden 0,52 birim ötedeki duvar (hareketin bıraktığı cilt payı kadar).</summary>
+        private GameObject SpawnSideWall(int side, float distance = 0.52f, int layer = GroundLayer)
+        {
+            var wall = SpawnBox("Wall", Player.PlayerRigidbody.position + new Vector2(side * (distance + 0.5f), 2f),
+                new Vector2(1f, 8f), 0f);
+            wall.layer = layer;
+            Physics2D.SyncTransforms();
+            return wall;
+        }
+
+        private IEnumerator Stays(string state, int frames = 12)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                yield return null;
+                Assert.IsTrue(Info.IsName(state), $"{state} kalmalıydı ({i}. kare); {Seen}");
+            }
+        }
+
+        private IEnumerator StandFacing(int side)
+        {
+            Body.flipX = (side < 0) ^ (Player.GravitySign < 0);
+            yield return WaitForGround();
+        }
+
+        [UnityTest]
+        public IEnumerator LedgeAheadPlaysTheBalanceLoop([Values(1, -1)] int side)
+        {
+            SpawnLedge(side);
+            yield return StandFacing(side);
+            yield return Expect("Ledge", "ucurum-kenari");
+            yield return Stays("Ledge", 60);
+        }
+
+        [UnityTest]
+        public IEnumerator LedgeBehindDoesNothingUntilTurned([Values(1, -1)] int side)
+        {
+            SpawnLedge(side);
+            yield return StandFacing(-side);
+            yield return Expect("Idle", "durma");
+            yield return Stays("Idle");
+
+            Body.flipX = side < 0;
+            yield return null;
+            yield return Expect("Ledge", "ucurum-kenari");
+        }
+
+        [UnityTest]
+        public IEnumerator SmallStepAndOneTilePitDoNotTeeter([Values(0.3f, 1f)] float drop)
+        {
+            SpawnLedge(1);
+            SpawnLower(1, drop);
+            yield return StandFacing(1);
+            yield return Expect("Idle", "durma");
+            yield return Stays("Idle");
+        }
+
+        [UnityTest]
+        public IEnumerator TwoTileDropTeeters()
+        {
+            SpawnLedge(1);
+            SpawnLower(1, 2f);
+            yield return StandFacing(1);
+            yield return Expect("Ledge", "ucurum-kenari");
+        }
+
+        [UnityTest]
+        public IEnumerator TheMiddleOfAPlatformDoesNotTeeter([Values(1, -1)] int side)
+        {
+            yield return LandOnFloor();
+            yield return StandFacing(side);
+            yield return Expect("Idle", "durma");
+            yield return Stays("Idle");
+        }
+
+        [UnityTest]
+        public IEnumerator OneWayLedgeTeetersAndSpikesAreNotGround()
+        {
+            SpawnLedge(1, 0f, 10); // OneWay
+            var spike = SpawnBox("Spike", Player.PlayerRigidbody.position + new Vector2(1f, -1f), new Vector2(2f, 1f), 0f);
+            spike.layer = 8; // Death
+            spike.GetComponent<BoxCollider2D>().isTrigger = true;
+            yield return StandFacing(1);
+            yield return Expect("Ledge", "ucurum-kenari");
+        }
+
+        [UnityTest]
+        public IEnumerator WalkingInputLeavesTheLedgeAndJumpCutsIt()
+        {
+            SpawnLedge(1);
+            yield return StandFacing(1);
+            yield return Expect("Ledge", "ucurum-kenari");
+            yield return PressJump();
+            yield return Expect("Jump", "ziplama");
+
+            yield return ResetPlayerAt(Origin);
+            yield return StandFacing(1);
+            yield return Expect("Ledge", "ucurum-kenari");
+            Input.LeftStick = Vector2.left;
+            yield return Expect("Run", "kosu-2");
+        }
+
+        [UnityTest]
+        public IEnumerator DuckingAtTheLedgeShowsTheDuck()
+        {
+            SpawnLedge(1);
+            yield return StandFacing(1);
+            yield return Expect("Ledge", "ucurum-kenari");
+            Input.LeftStick = Vector2.down;
+            yield return Expect("Duck", "comelme");
+        }
+
+        [UnityTest]
+        public IEnumerator LedgeOnAMovingPlatformStaysSteady([Values(1, -1)] int drift)
+        {
+            var floor = SpawnLedge(1);
+            var platform = floor.AddComponent<DriftingPlatform>();
+            platform.Velocity = new Vector2(drift * 3f, 0f);
+            yield return StandFacing(1);
+            yield return WaitFixedSteps(5);
+            yield return Expect("Ledge", "ucurum-kenari");
+            float start = Player.PlayerRigidbody.position.x;
+            yield return Stays("Ledge", 60);
+            Assert.Greater((Player.PlayerRigidbody.position.x - start) * drift, 0.5f, "platform taşımadı");
+        }
+
+        [UnityTest]
+        public IEnumerator PushingAWallTouchesItWithTheBody([Values(1, -1)] int side)
+        {
+            yield return LandOnFloor();
+            var wall = SpawnSideWall(side, 1.5f);
+            Input.LeftStick = new Vector2(side, 0f);
+            yield return Expect("Push", "duvari-itme");
+            yield return WaitFixedSteps(10);
+            yield return null;
+            float face = wall.transform.position.x - side * 0.5f;
+            // Şeritte duvar pikseli x = 46: merkezden 14 piksel.
+            float edge = Body.transform.position.x + side * WallAnimMath.SpriteWallDistance;
+            float inside = (edge - face) * side;
+            TestContext.WriteLine($"yön {side}: duvar yüzeyi {face:F4}, sprite kenarı {edge:F4}, içeri {inside:F4}, " +
+                                  $"gövde-duvar boşluğu {(face - Player.PlayerRigidbody.position.x) * side:F4}");
+            Assert.AreEqual(0f, inside, 0.025f, "sprite duvar yüzeyinde değil");
+            Assert.AreEqual(side < 0, Body.flipX, Seen);
+            yield return Stays("Push", 40);
+
+            Input.LeftStick = Vector2.zero;
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Info.IsName("Push"), "stick bırakılınca anında biter; " + Seen);
+            yield return Expect("Idle", "durma");
+            Assert.AreEqual(-0.03f, Body.transform.position.x - Player.PlayerRigidbody.position.x, 0.05f, "kaydırma kalktı");
+        }
+
+        [UnityTest]
+        public IEnumerator JumpDashAndDuckCutThePush()
+        {
+            yield return LandOnFloor();
+            SpawnSideWall(1);
+            Input.LeftStick = Vector2.right;
+            yield return Expect("Push", "duvari-itme");
+            yield return PressJump();
+            yield return Expect("Jump", "ziplama");
+
+            yield return Expect("Push", "duvari-itme");
+            Input.LeftStick = Vector2.down;
+            yield return Expect("Duck", "comelme");
+
+            Input.LeftStick = Vector2.right;
+            yield return Expect("Push", "duvari-itme");
+            Input.LeftStick = Vector2.up;
+            yield return PressDash();
+            yield return Expect("Dash", "dash");
+        }
+
+        [UnityTest]
+        public IEnumerator GrabbingTheWallWinsOverPushing()
+        {
+            yield return LandOnFloor();
+            SpawnSideWall(1);
+            Input.LeftStick = Vector2.right;
+            yield return Expect("Push", "duvari-itme");
+            Input.IsRightBumperHeld = true;
+            yield return Expect("Climb", "tirmanma");
+        }
+
+        [UnityTest]
+        public IEnumerator OneWaySidesAreNotPushed()
+        {
+            yield return LandOnFloor();
+            SpawnSideWall(1, 0.52f, 10);
+            Input.LeftStick = Vector2.right;
+            for (int i = 0; i < 20; i++)
+            {
+                yield return null;
+                Assert.IsFalse(Info.IsName("Push"), Seen);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FlippedGravityTeetersAndPushes([Values(1, -1)] int side)
+        {
+            FlipGravityZone();
+            float deadline = Time.unscaledTime + Timeout;
+            while ((Player.GravitySign > 0 || Body.transform.up.y > -0.999f) && Time.unscaledTime < deadline) yield return null;
+            Player.OnStartRespawn();
+            Teleport(Origin);
+            Player.OnEndRespawn();
+            Assert.Less(Player.GravitySign, 0);
+
+            var floor = SpawnLedge(side, 0f, GroundLayer, -1);
+            yield return StandFacing(side);
+            yield return Expect("Ledge", "ucurum-kenari");
+            Assert.AreEqual(side, Mathf.Sign(Player.FacingDirection.x), Seen);
+            Object.Destroy(floor);
+
+            SpawnLedge(side, 4f, GroundLayer, -1);
+            var wall = SpawnBox("Wall", Player.PlayerRigidbody.position + new Vector2(side * 1.02f, -2f), new Vector2(1f, 8f), 0f);
+            Input.LeftStick = new Vector2(side, 0f);
+            yield return Expect("Push", "duvari-itme");
+            yield return WaitFixedSteps(10);
+            yield return null;
+            float face = wall.transform.position.x - side * 0.5f;
+            Vector3 nose = Body.transform.TransformDirection(Body.flipX ? Vector3.left : Vector3.right);
+            Assert.AreEqual(side, Mathf.Sign(nose.x), "gövde duvara bakmıyor; " + Seen);
+            float edge = Body.transform.position.x + side * WallAnimMath.SpriteWallDistance;
+            TestContext.WriteLine($"ters, yön {side}: içeri {(edge - face) * side:F4}");
+            Assert.AreEqual(0f, (edge - face) * side, 0.025f, "sprite duvar yüzeyinde değil");
+        }
+
+        [UnityTest]
+        public IEnumerator GhostTeetersAtTheSameLedge()
+        {
+            SpawnLedge(1);
+            var ghost = GhostView.CreateFrom(Body, Animator, jumpSpeed: Player.Stats.JumpSpeed,
+                gravity: Player.Stats.CoreGravity, stats: Player.Stats);
+            Track(ghost.gameObject);
+            ghost.SetVisible(true);
+            var animator = ghost.GetComponentInChildren<Animator>();
+            var pose = new GhostPose { Position = Origin, FacingRight = true, IsGrounded = true, BodyScale = Vector2.one };
+
+            IEnumerator Play(string state)
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    ghost.Apply(pose);
+                    yield return null;
+                }
+                Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName(state), $"hayalet {state}, poz {pose.Position}");
+            }
+
+            yield return Play("Ledge");
+            pose.FacingRight = false;
+            yield return Play("Idle");
+            pose.FacingRight = true;
+            pose.Position += new Vector2(-2f, 0f);
+            yield return Play("Idle");
+            pose.Position = Origin + new Vector2(0f, 20f); // zemin yok (uyuyan oda gibi)
+            yield return Play("Idle");
+        }
+
+        [DefaultExecutionOrder(-100)]
+        private sealed class DriftingPlatform : MonoBehaviour, New_Scripts.Platform.IMovingSurface
+        {
+            public Vector2 Velocity;
+            private Rigidbody2D _body;
+            public Vector2 DeltaPosition { get; private set; }
+            public Vector2 SurfaceVelocity => Velocity;
+            public float JumpBoostMultiplier => 0f;
+
+            private void Awake()
+            {
+                _body = gameObject.AddComponent<Rigidbody2D>();
+                _body.bodyType = RigidbodyType2D.Kinematic;
+            }
+
+            private void FixedUpdate()
+            {
+                DeltaPosition = Velocity * Time.fixedDeltaTime;
+                _body.MovePosition(_body.position + DeltaPosition);
+            }
         }
 
         // Ağ mesajında zıplama alanı yok: hayalet onu pozdan bulur.

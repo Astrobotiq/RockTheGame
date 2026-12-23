@@ -369,6 +369,36 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void LedgeNeedsAStillCharacterOnTheGround()
+        {
+            Assert.IsTrue(LedgeAnimMath.IsStill(true, false, 0, 0f));
+            Assert.IsFalse(LedgeAnimMath.IsStill(false, false, 0, 0f), "havada");
+            Assert.IsFalse(LedgeAnimMath.IsStill(true, true, 0, 0f), "çömelik");
+            Assert.IsFalse(LedgeAnimMath.IsStill(true, false, 1, 0f), "stick basılı");
+            Assert.IsFalse(LedgeAnimMath.IsStill(true, false, 0, -1f), "kayıyor");
+        }
+
+        [Test]
+        public void LedgeNeedsAVoidAheadAndGroundBehind()
+        {
+            Assert.IsTrue(LedgeAnimMath.IsLedge(false, true));
+            Assert.IsFalse(LedgeAnimMath.IsLedge(true, true), "platformun ortası ya da sırtı uçuruma dönük");
+            Assert.IsFalse(LedgeAnimMath.IsLedge(false, false), "iki yan da boş (dar direk, uyuyan oda)");
+        }
+
+        [Test]
+        public void PushNeedsTheStickTowardATouchedWall()
+        {
+            Assert.AreEqual(1, LedgeAnimMath.PushDirection(true, 1, false, true, 0f));
+            Assert.AreEqual(-1, LedgeAnimMath.PushDirection(true, -1, true, false, 0f));
+            Assert.AreEqual(1, LedgeAnimMath.PushDirection(true, 1, false, true, 9f), "çarptığı kare");
+            Assert.AreEqual(0, LedgeAnimMath.PushDirection(true, 0, true, true, 0f), "stick boşta");
+            Assert.AreEqual(0, LedgeAnimMath.PushDirection(true, -1, false, true, 0f), "duvardan öteye basıyor");
+            Assert.AreEqual(0, LedgeAnimMath.PushDirection(false, 1, false, true, 0f), "havada ya da çömelik");
+            Assert.AreEqual(0, LedgeAnimMath.PushDirection(true, 1, false, true, -5f), "duvardan uzaklaşırken");
+        }
+
+        [Test]
         public void ControllerHasNoRestartingBoolTransitionAndNoBlending()
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(BardaControllerBuilder.ControllerPath);

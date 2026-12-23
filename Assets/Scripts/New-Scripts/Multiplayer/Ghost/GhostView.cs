@@ -40,6 +40,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int IsDuckingHash = Animator.StringToHash("IsDucking");
         private static readonly int DuckPhaseHash = Animator.StringToHash("DuckPhase");
         private static readonly int IsSkiddingHash = Animator.StringToHash("IsSkidding");
+        private static readonly int IsOnLedgeHash = Animator.StringToHash("IsOnLedge");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
         private static readonly int ExhaustedId = Shader.PropertyToID("_Exhausted");
@@ -80,6 +81,9 @@ namespace New_Scripts.Multiplayer.Ghost
         private float _duckTime;
         private SkidDetector _skid;
         private int _moveSign;
+        // Uçurum kenarı (BA6): yerel oyuncunun zemin sorgusu hayaletin konumunda. Ekran hayaletinde yok.
+        private KinematicPhysicsHandler _footing;
+        private bool _onLedge;
         private GhostMarker _marker;
         private GhostEyes _eyes;
         private GhostArms _arms;
@@ -147,6 +151,8 @@ namespace New_Scripts.Multiplayer.Ghost
                 dashSource = null;
                 withMarker = false;
             }
+
+            if (!materials.IsScreen) view._footing = bodySource.GetComponentInParent<KinematicPhysicsHandler>();
 
             view._visual = new GameObject(VisualName).transform;
             view._visual.SetParent(root.transform, false);
@@ -239,6 +245,7 @@ namespace New_Scripts.Multiplayer.Ghost
             _duckTime = 0f;
             _skid = default;
             _moveSign = 0;
+            _onLedge = false;
             _exhausted = -1f;
         }
 
@@ -254,6 +261,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 _duckTime = 0f;
                 _skid = default;
                 _moveSign = 0;
+                _onLedge = false;
             }
             else TrackMoveSign(pose);
             ApplyGravity(pose, teleported);
@@ -400,6 +408,7 @@ namespace New_Scripts.Multiplayer.Ghost
             TickClimb(deltaTime);
             TickSling(deltaTime);
             TickDuckAndSkid(deltaTime);
+            TickLedge();
             _arms?.Tick(_pose, ShouldShow, deltaTime, _shoulderLean);
             _dust?.Tick(_pose, ShouldShow);
             TickCrown(deltaTime);
@@ -436,6 +445,20 @@ namespace New_Scripts.Multiplayer.Ghost
             int facing = _pose.FacingRight ^ _pose.GravityFlipped ? 1 : -1;
             _animator.SetBool(IsSkiddingHash,
                 _skid.Step(canSkid, facing, _moveSign * _pose.Speed, _stats.MaxRun, deltaTime));
+        }
+
+        // Duvarı itme hayalette yok: stick mesajda taşınmıyor, duvarın dibinde boşta durmakla itmek aynı poz.
+        // Oda uyurken collider'lar kapalı: arkada zemin bulunmaz, kenar pozu oynamaz.
+        private void TickLedge()
+        {
+            if (_footing == null || !_hasPose || _animator.runtimeAnimatorController == null
+                || !_animator.isActiveAndEnabled) return;
+            bool still = ShouldShow && !_pose.IsDashing && !_pose.IsSwinging && !_pose.IsWallClimbing
+                         && !_pose.IsWallSliding && !_pose.InBubble
+                         && LedgeAnimMath.IsStill(_pose.IsGrounded, _ducking, 0, _pose.Speed);
+            _onLedge = still && LedgeAnimMath.Probe(_footing, _pose.Position,
+                _pose.FacingRight ^ _pose.GravityFlipped ? 1 : -1, _pose.GravityFlipped ? -1 : 1, _onLedge);
+            _animator.SetBool(IsOnLedgeHash, _onLedge);
         }
 
         private void TickSling(float deltaTime)

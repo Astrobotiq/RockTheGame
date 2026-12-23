@@ -27,6 +27,48 @@ namespace RockTheGame.Tests
                 Assert.IsNull(JumpSignal.FromEntry(kind), kind.ToString());
         }
 
+        [TestCase(JumpKind.Ground, false, 0, 0f, JumpClip.Hop)]
+        [TestCase(JumpKind.Coyote, false, 0, -0.49f, JumpClip.Hop)]
+        [TestCase(JumpKind.Ground, false, 0, 0.5f, JumpClip.Normal, TestName = "BarelyRunningJumpIsNormal")]
+        [TestCase(JumpKind.Ground, false, 0, -8f, JumpClip.Normal, TestName = "SlidingToAStopJumpIsNormal")]
+        [TestCase(JumpKind.Ground, false, 1, 0f, JumpClip.Normal, TestName = "JumpPushingAWallIsNormal")]
+        [TestCase(JumpKind.Ground, true, 0, 0f, JumpClip.Normal, TestName = "DuckJumpIsNormal")]
+        [TestCase(JumpKind.Wall, false, 0, 0f, JumpClip.Normal)]
+        [TestCase(JumpKind.Climb, false, 0, 0f, JumpClip.Normal)]
+        [TestCase(JumpKind.Hyper, false, 0, 0f, JumpClip.Normal)]
+        [TestCase(JumpKind.Wallbounce, false, 0, 0f, JumpClip.Normal)]
+        public void OnlyAStandingGroundJumpHops(JumpKind kind, bool ducking, int stick, float velocityX, JumpClip expected) =>
+            Assert.AreEqual(expected, JumpClipMath.Pick(kind, ducking, stick, velocityX));
+
+        [Test]
+        public void HopEndsOnlyWhenTheStickMakesRealHorizontalSpeed()
+        {
+            Assert.IsTrue(JumpClipMath.KeepsHop(0, 0f));
+            Assert.IsTrue(JumpClipMath.KeepsHop(0, 6f), "stick boşken sürüklenme");
+            Assert.IsTrue(JumpClipMath.KeepsHop(1, 0f), "duvara basıyor");
+            Assert.IsFalse(JumpClipMath.KeepsHop(1, 1.8f));
+            Assert.IsFalse(JumpClipMath.KeepsHop(-1, -1.8f));
+        }
+
+        [Test]
+        public void HopFrameFollowsVerticalSpeed()
+        {
+            int Frame(float up) => Mathf.RoundToInt(JumpClipMath.HopPhase(up, J) * JumpClipMath.HopFrames);
+            Assert.AreEqual(0, Frame(J), "fırlama");
+            Assert.AreEqual(1, Frame(J * 0.6f));
+            Assert.AreEqual(2, Frame(J * 0.3f));
+            Assert.AreEqual(3, Frame(0f), "tepe");
+            Assert.AreEqual(4, Frame(-J * 0.3f));
+            Assert.AreEqual(5, Frame(-J), "düşme");
+            Assert.AreEqual(5, Frame(-J * 3f));
+            int last = 0;
+            for (float up = J; up > -J; up -= 0.25f)
+            {
+                Assert.That(Frame(up) - last, Is.InRange(0, 1), $"kare atlanıyor, hız {up}");
+                last = Frame(up);
+            }
+        }
+
         // Sarkaç: açı (dikeyden, sağa +) ve açısal hız.
         private static float Phase(float degrees, float omega, int facing, int gravitySign = 1, float previous = 0.25f)
         {
@@ -405,7 +447,7 @@ namespace RockTheGame.Tests
             var machine = controller.layers[0].stateMachine;
             foreach (var t in machine.anyStateTransitions)
             {
-                bool trigger = t.destinationState.name is "Jump" or "Dash" or "SlingRelease";
+                bool trigger = t.destinationState.name is "Jump" or "Hop" or "Dash" or "SlingRelease";
                 Assert.AreEqual(trigger, t.canTransitionToSelf, t.destinationState.name);
                 Assert.AreEqual(0f, t.duration, t.destinationState.name);
             }

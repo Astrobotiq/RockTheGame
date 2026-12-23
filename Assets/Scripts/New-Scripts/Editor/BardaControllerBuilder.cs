@@ -1,5 +1,6 @@
 using System.Linq;
 using New_Scripts.Player;
+using New_Scripts.Player.Visual;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -63,6 +64,7 @@ namespace New_Scripts.Editor
             var idle = State(machine, "Idle", "durma");
             var run = State(machine, "Run", RunClip);
             var jump = State(machine, "Jump", "ziplama");
+            var hop = State(machine, "Hop", "yerinde-hava");
             var rise = State(machine, "Rise", "yukselis");
             var fall = State(machine, "Fall", "dusme");
             var land = State(machine, "Land", "inis");
@@ -92,6 +94,11 @@ namespace New_Scripts.Editor
             duck.timeParameter = "DuckPhase";
             machine.defaultState = idle;
 
+            // Kareyi dikey hız sürer; faz k/n, k. karenin ortasına denk gelsin.
+            hop.timeParameterActive = true;
+            hop.timeParameter = "HopPhase";
+            hop.cycleOffset = 0.5f / JumpClipMath.HopFrames;
+
             // Kareyi SlingshotState'in sayacı sürer.
             foreach (var state in new[] { gather, fly })
             {
@@ -114,7 +121,8 @@ namespace New_Scripts.Editor
             Any(machine, flip, false, Is("IsGravityFlipping"));
             Any(machine, dash, true, Is("DashTrigger"), Not("IsGravityFlipping"));
             // Çömelik zıplamada (küçük kutu) gövde çömelik kalır.
-            Any(machine, jump, true, Is("JumpTrigger"), Not("IsDucking"), Not("IsGravityFlipping"));
+            Any(machine, hop, true, Is("JumpTrigger"), Is("IsHop"), Not("IsDucking"), Not("IsGravityFlipping"));
+            Any(machine, jump, true, Is("JumpTrigger"), Not("IsHop"), Not("IsDucking"), Not("IsGravityFlipping"));
             Any(machine, swing, false, Is("IsSwinging"), Not("IsGravityFlipping"));
             Any(machine, tired, false, Is("IsWallClimbing"), Is("IsWallTired"), Not("IsGravityFlipping"));
             Any(machine, climb, false, Is("IsWallClimbing"), Not("IsWallTired"), Not("IsGravityFlipping"));
@@ -147,7 +155,12 @@ namespace New_Scripts.Editor
             for (int i = 0; i < fidgets.Length; i++)
                 To(idle, fidgets[i], new Condition(AnimatorConditionMode.Equals, "IdleFidget", i + 1));
 
-            foreach (var from in new[] { jump, rise, fall })
+            // Yerinde zıplama havada kendi karelerinde kalır; yatay hız oluşunca (IsHop düşer) normal poza.
+            var hopEnded = Not("IsHop");
+            To(hop, fall, falling.Prepend(hopEnded).ToArray());
+            To(hop, rise, rising.Prepend(hopEnded).ToArray());
+
+            foreach (var from in new[] { jump, hop, rise, fall })
             {
                 To(from, run, onGround.Append(moving).ToArray());
                 To(from, land, onGround.Append(still).ToArray());
@@ -230,9 +243,9 @@ namespace New_Scripts.Editor
         private static void Parameters(AnimatorController controller)
         {
             while (controller.parameters.Length > 0) controller.RemoveParameter(0);
-            foreach (var name in new[] { "Speed", "VerticalVelocity", "SwingPhase", "ClimbPhase", "SlingPhase", "DuckPhase" })
+            foreach (var name in new[] { "Speed", "VerticalVelocity", "HopPhase", "SwingPhase", "ClimbPhase", "SlingPhase", "DuckPhase" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Float);
-            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping", "IsSlingGathering", "IsSlinging", "IsDucking", "IsSkidding", "IsOnLedge", "IsPushing" })
+            foreach (var name in new[] { "IsGrounded", "IsHop", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping", "IsSlingGathering", "IsSlinging", "IsDucking", "IsSkidding", "IsOnLedge", "IsPushing" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Bool);
             controller.AddParameter("IdleFidget", AnimatorControllerParameterType.Int);
             foreach (var name in new[] { "DashTrigger", "JumpTrigger", "SlingReleaseTrigger" })

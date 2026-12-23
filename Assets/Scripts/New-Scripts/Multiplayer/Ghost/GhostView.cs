@@ -31,6 +31,8 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int DashTriggerHash = Animator.StringToHash("DashTrigger");
         private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
         private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
+        private static readonly int IsHopHash = Animator.StringToHash("IsHop");
+        private static readonly int HopPhaseHash = Animator.StringToHash("HopPhase");
         private static readonly int SwingPhaseHash = Animator.StringToHash("SwingPhase");
         private static readonly int ClimbPhaseHash = Animator.StringToHash("ClimbPhase");
         private static readonly int IsSlingGatheringHash = Animator.StringToHash("IsSlingGathering");
@@ -70,6 +72,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private bool _visible;
         private byte? _lastDashCount;
         private JumpPoseDetector _jumpDetector;
+        private bool _hop, _fromGround;
         private bool _jumpedThisPose;
         private float _jumpSpeed;
         private float _gravity;
@@ -240,6 +243,7 @@ namespace New_Scripts.Multiplayer.Ghost
             _hasPose = false;
             _lastDashCount = null;
             _jumpDetector = default;
+            _hop = _fromGround = false;
             _slingDetector = default;
             _slingElevation = 0f;
             _duckTime = 0f;
@@ -256,6 +260,7 @@ namespace New_Scripts.Multiplayer.Ghost
             if (teleported)
             {
                 _jumpDetector = default;
+                _hop = _fromGround = false;
                 _slingDetector = default;
                 _slingElevation = 0f;
                 _duckTime = 0f;
@@ -567,14 +572,37 @@ namespace New_Scripts.Multiplayer.Ghost
 
             // Zıplama mesajda yok: elindeki pozdan bulunur. Önceki uygulamada alınmayan tetik düşer.
             _animator.ResetTrigger(JumpTriggerHash);
-            _jumpedThisPose = _jumpDetector.Step(pose.Position, pose.Speed, VisualPose(pose).VerticalVelocity,
+            float upSpeed = VisualPose(pose).VerticalVelocity;
+            _jumpedThisPose = _jumpDetector.Step(pose.Position, pose.Speed, upSpeed,
                 pose.IsDashing || pose.IsSwinging, _jumpSpeed);
+            ApplyHop(pose, upSpeed);
             if (_jumpedThisPose) _animator.SetTrigger(JumpTriggerHash);
             ApplySwingPhase(pose);
 
             // Dash sayacı değiştiyse dash başladı (kayıp paket olsa da sayaç farkı görülür).
             if (_lastDashCount.HasValue && pose.DashCount != _lastDashCount.Value) _animator.SetTrigger(DashTriggerHash);
             _lastDashCount = pose.DashCount;
+        }
+
+        // Stick pozda yok: yerden kalkan (arada düşmemiş, duvara değmemiş) ve yatay hızı olmayan zıplama yerinde sayılır.
+        private void ApplyHop(GhostPose pose, float upSpeed)
+        {
+            bool offGroundOnly = !pose.IsDashing && !pose.IsSwinging && !pose.IsWallClimbing && !pose.IsWallSliding && !IsFlipping;
+            if (pose.IsGrounded) _fromGround = true;
+            else if (upSpeed <= 0f || !offGroundOnly) _fromGround = false;
+
+            if (_jumpedThisPose)
+            {
+                _hop = _fromGround && offGroundOnly && JumpClipMath.Pick(JumpKind.Ground, _ducking, 0, pose.Speed) == JumpClip.Hop;
+                _fromGround = false;
+            }
+            // Zıplama pozunda zemin bayrağı hâlâ açık olabilir. Üst sınır: launch pad.
+            else if (_hop && (!offGroundOnly || pose.Speed >= JumpClipMath.StillSpeed || upSpeed > _jumpSpeed * 1.2f
+                              || (pose.IsGrounded && upSpeed <= 0.1f)))
+                _hop = false;
+
+            _animator.SetBool(IsHopHash, _hop);
+            _animator.SetFloat(HopPhaseHash, JumpClipMath.HopPhase(upSpeed, _jumpSpeed));
         }
 
         // Pozda hızın yalnız büyüklükleri var; yönleri konum farkından.

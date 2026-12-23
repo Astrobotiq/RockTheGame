@@ -24,7 +24,7 @@ namespace RockTheGame.Tests.PlayMode
 
         private string Name()
         {
-            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid", "Ledge", "Push", "IdleLook", "IdleCrown", "IdleYawn" })
+            foreach (var n in new[] { "Idle", "Run", "Jump", "Hop", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid", "Ledge", "Push", "IdleLook", "IdleCrown", "IdleYawn" })
                 if (Info.IsName(n)) return n;
             return "?";
         }
@@ -57,9 +57,8 @@ namespace RockTheGame.Tests.PlayMode
             yield return LandOnFloor();
             yield return Expect("Idle", "durma");
             yield return PressJump();
-            yield return Expect("Jump", "ziplama");
-            Assert.AreEqual(0, Frame, "zıplama ilk kareden başlamalı");
-            yield return Expect("Fall", "dusme");
+            yield return Expect("Hop", "yerinde-ziplama");
+            Assert.AreEqual(2, Frame, "hazırlık karesi atlanmalı");
             yield return Expect("Land", "inis");
             yield return Expect("Idle", "durma");
         }
@@ -89,7 +88,7 @@ namespace RockTheGame.Tests.PlayMode
         {
             yield return LandOnFloor();
             yield return PressJump();
-            yield return Expect("Jump", "ziplama");
+            yield return Expect("Hop", "yerinde-ziplama");
             int jumps = 0;
             System.Action<JumpKind> count = _ => jumps++;
             Player.Jumped += count;
@@ -108,9 +107,8 @@ namespace RockTheGame.Tests.PlayMode
                 }
                 Assert.AreEqual(1, jumps, "tampon zıplaması olmadı");
                 yield return null;
-                Assert.IsTrue(Info.IsName("Jump"), Seen);
-                Assert.Less(Info.normalizedTime, 0.3f, "klip baştan başlamalı");
-                Assert.LessOrEqual(Frame, 1, Seen);
+                Assert.IsTrue(Info.IsName("Hop"), Seen);
+                Assert.AreEqual(2, Frame, "fırlama karesinden başlamalı; " + Seen);
             }
             finally { Player.Jumped -= count; }
         }
@@ -123,9 +121,9 @@ namespace RockTheGame.Tests.PlayMode
             Object.Destroy(floor);
             yield return WaitForAir();
             yield return PressJump();
-            yield return Expect("Jump", "ziplama");
+            yield return Expect("Hop", "yerinde-ziplama");
             yield return WaitFixedSteps(3);
-            Assert.IsTrue(Info.IsName("Jump"), Seen);
+            Assert.IsTrue(Info.IsName("Hop"), Seen);
         }
 
         [UnityTest]
@@ -1079,7 +1077,7 @@ namespace RockTheGame.Tests.PlayMode
             yield return StandFacing(1);
             yield return Expect("Ledge", "ucurum-kenari");
             yield return PressJump();
-            yield return Expect("Jump", "ziplama");
+            yield return Expect("Hop", "yerinde-ziplama");
 
             yield return ResetPlayerAt(Origin);
             yield return StandFacing(1);
@@ -1507,7 +1505,8 @@ namespace RockTheGame.Tests.PlayMode
             private Rigidbody2D _body;
             public Vector2 DeltaPosition { get; private set; }
             public Vector2 SurfaceVelocity => Velocity;
-            public float JumpBoostMultiplier => 0f;
+            public float Boost;
+            public float JumpBoostMultiplier => Boost;
 
             private void Awake()
             {
@@ -1543,6 +1542,203 @@ namespace RockTheGame.Tests.PlayMode
             for (int i = 0; i < 3; i++)
             {
                 pose.Position += new Vector2(0f, 0.2f);
+                ghost.Apply(pose);
+                yield return null;
+            }
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("Hop"));
+        }
+
+        // ---- Yerinde zıplama (BA8) ----
+
+        /// <summary>Zıplamadan inişe kadar her kare sonunda durum, sprite karesi ve yerçekimine karşı hız.</summary>
+        private IEnumerator RecordJump(bool hold, List<(string state, int frame, float up)> samples)
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            try
+            {
+                // Test tabanı kısa zıplamayı kapatır; oyundaki asset'te açık (TearDown geri yükler).
+                Player.Stats.ShortHopEnabled = true;
+                Input.IsJumpHeld = hold;
+                Input.IsJumpPressed = true;
+                for (int i = 0; i < 90; i++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    samples.Add((Name(), Frame, Player.Velocity.y * Player.GravitySign));
+                    yield return null;
+                    Input.IsJumpPressed = false;
+                    if (i > 5 && Player.IsInNormalGround) Input.IsJumpHeld = false;
+                }
+            }
+            finally
+            {
+                Time.captureDeltaTime = 0f;
+                Input.IsJumpHeld = false;
+            }
+        }
+
+        private static string Text(List<(string state, int frame, float up)> samples) =>
+            string.Join(" ", samples.Select(s => $"{s.state}:{s.frame}@{s.up:0.#}"));
+
+        private void AssertHopFollowsTheJump(List<(string state, int frame, float up)> samples)
+        {
+            var hop = samples.Where(s => s.state == "Hop").ToList();
+            // İlk örnek tuş henüz işlenmeden alınır.
+            Assert.AreEqual("Hop", samples[1].state, "girdi gecikmiş: " + Text(samples));
+            Assert.IsTrue(hop.All(s => s.frame >= 2 && s.frame <= 7), "hazırlık ya da iniş karesi havada: " + Text(samples));
+            for (int i = 1; i < hop.Count; i++)
+                Assert.GreaterOrEqual(hop[i].frame, hop[i - 1].frame, "kare geri gitti: " + Text(samples));
+            Assert.IsTrue(hop.Where(s => s.frame <= 4).All(s => s.up > 0f), "yükselme karesi düşerken: " + Text(samples));
+            Assert.IsTrue(hop.Where(s => s.frame >= 6).All(s => s.up < 0f), "düşme karesi yükselirken: " + Text(samples));
+            Assert.IsTrue(hop.Any(s => s.frame <= 3) && hop.Any(s => s.frame >= 6), Text(samples));
+            Assert.IsFalse(samples.Any(s => s.state == "Jump" || s.state == "Fall" || s.state == "Rise"), Text(samples));
+            Assert.AreEqual(1, Entries(samples.Select(s => (s.state, s.frame)).ToList(), "Land"), Text(samples));
+            Assert.AreEqual("Idle", samples[samples.Count - 1].state, Text(samples));
+        }
+
+        [UnityTest]
+        public IEnumerator HopFramesFollowTheShortAndLongJump([Values] bool hold)
+        {
+            yield return LandOnFloor();
+            yield return Expect("Idle", "durma");
+            var samples = new List<(string state, int frame, float up)>();
+            yield return RecordJump(hold, samples);
+            AssertHopFollowsTheJump(samples);
+        }
+
+        [UnityTest]
+        public IEnumerator HopWorksUpsideDown([Values] bool hold)
+        {
+            yield return LandOnCeiling();
+            var samples = new List<(string state, int frame, float up)>();
+            yield return RecordJump(hold, samples);
+            AssertHopFollowsTheJump(samples);
+        }
+
+        [UnityTest]
+        public IEnumerator JumpPushingIntoAWallIsNormal()
+        {
+            yield return LandOnFloor();
+            SpawnSideWall(1);
+            Input.LeftStick = Vector2.right;
+            yield return Expect("Push", "duvari-itme");
+            yield return PressJump();
+            yield return null;
+            Assert.IsTrue(Info.IsName("Jump"), Seen);
+        }
+
+        private IEnumerator StartHop()
+        {
+            yield return LandOnFloor();
+            yield return Expect("Idle", "durma");
+            Input.IsJumpHeld = true;
+            yield return PressJump();
+            yield return Expect("Hop", "yerinde-ziplama");
+        }
+
+        [UnityTest]
+        public IEnumerator SteeringInTheAirLeavesTheHopForGood([Values(1, -1)] int side)
+        {
+            yield return StartHop();
+            Input.LeftStick = new Vector2(side, 0f);
+            yield return Expect("Rise", "ziplama");
+            Assert.AreEqual(side < 0, Body.flipX, Seen);
+            Input.LeftStick = Vector2.zero;
+            var samples = new List<(string state, int frame)>();
+            yield return Record(0.25f, samples);
+            Assert.IsFalse(samples.Any(s => s.state == "Hop" || s.state == "Jump"), Text(samples));
+            yield return Expect("Fall", "dusme");
+        }
+
+        [UnityTest]
+        public IEnumerator DashCutsTheHopAtOnce()
+        {
+            yield return StartHop();
+            Input.LeftStick = Vector2.up;
+            yield return PressDash();
+            yield return Expect("Dash", "dash");
+            var samples = new List<(string state, int frame)>();
+            yield return Record(0.6f, samples);
+            Assert.IsFalse(samples.Any(s => s.state == "Hop"), Text(samples));
+        }
+
+        [UnityTest]
+        public IEnumerator GrappleCutsTheHop()
+        {
+            yield return StartHop();
+            StartSwingFrom(Player.PlayerRigidbody.position + new Vector2(0f, 3f));
+            yield return Expect("Swing", "sallanma-");
+        }
+
+        [UnityTest]
+        public IEnumerator LaunchPadCutsTheHop()
+        {
+            yield return StartHop();
+            EnterAir(new Vector2(0f, 30f), AirEntry.LaunchPad());
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Info.IsName("Rise"), Seen);
+        }
+
+        [UnityTest]
+        public IEnumerator CeilingBonkDuringAHopShowsTheFallFrames()
+        {
+            yield return LandOnFloor();
+            yield return Expect("Idle", "durma");
+            SpawnCeiling(Player.PlayerCollider.bounds.max.y + 0.8f);
+            var samples = new List<(string state, int frame, float up)>();
+            yield return RecordJump(true, samples);
+            Assert.IsTrue(samples.All(s => s.state != "Hop" || s.up > 0f || s.frame >= 5), Text(samples));
+            Assert.AreEqual("Idle", samples[samples.Count - 1].state, Text(samples));
+        }
+
+        [UnityTest]
+        public IEnumerator GravityTurningMidHopEndsIt()
+        {
+            yield return StartHop();
+            FlipGravityZone();
+            yield return Expect("GravityFlip", "yercekimi-donusu");
+            var samples = new List<(string state, int frame)>();
+            yield return Record(0.6f, samples);
+            Assert.IsFalse(samples.Any(s => s.state == "Hop"), Text(samples));
+        }
+
+        // Zemine göre duran oyuncu platformun zıplama hızını alsa da yerinde zıplamıştır.
+        [UnityTest]
+        public IEnumerator HopOnAMovingPlatform([Values(0f, 1f)] float boost, [Values(1, -1)] int drift)
+        {
+            var platform = SpawnFloor(Player.PlayerRigidbody.position.y - 1f).AddComponent<DriftingPlatform>();
+            platform.Velocity = new Vector2(4f * drift, 0f);
+            platform.Boost = boost;
+            yield return WaitForGround();
+            yield return Expect("Idle", "durma");
+            yield return PressJump();
+            yield return Expect("Hop", "yerinde-ziplama");
+            // Platformun hızı eklendiyse havada sürtünmeyle sönmeye başlamıştır, yine de 0 değildir.
+            Assert.AreEqual(boost > 0f, Mathf.Abs(Player.Velocity.x) > JumpClipMath.StillSpeed, Seen);
+            yield return WaitFixedSteps(8);
+            Assert.IsTrue(Info.IsName("Hop"), Seen);
+        }
+
+        [UnityTest]
+        public IEnumerator GhostRunningJumpStaysNormal()
+        {
+            var ghost = GhostView.CreateFrom(Body, Animator, jumpSpeed: Player.Stats.JumpSpeed,
+                gravity: Player.Stats.CoreGravity);
+            Track(ghost.gameObject);
+            ghost.SetVisible(true);
+            var animator = ghost.GetComponentInChildren<Animator>();
+            var pose = new GhostPose { Position = Origin, FacingRight = true, IsGrounded = true, BodyScale = Vector2.one, Speed = 10f };
+            for (int i = 0; i < 5; i++)
+            {
+                pose.Position += new Vector2(0.2f, 0f);
+                ghost.Apply(pose);
+                yield return null;
+            }
+            pose.IsGrounded = false;
+            pose.VerticalVelocity = Player.Stats.JumpSpeed;
+            for (int i = 0; i < 3; i++)
+            {
+                pose.Position += new Vector2(0.2f, 0.2f);
                 ghost.Apply(pose);
                 yield return null;
             }

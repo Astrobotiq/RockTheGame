@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2–BA7: gövde animasyon durumları ve bekleme hareketleri). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA8: yerinde zıplama). Önceki: 2026-12-23 (BA2–BA7: gövde animasyon durumları ve bekleme hareketleri). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -136,14 +136,15 @@ Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçe
 
 Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda geçişi esnemez.
 
-## Gövde animasyonları (BA2–BA7)
+## Gövde animasyonları (BA2–BA8)
 
 `Candy.controller` elle düzenlenmez: `Rock The Game/Barda Controller'ını Kur` (`Editor/BardaControllerBuilder.cs`) baştan kurar; eski hali `Candy-Eski.controller`. Klipler `Barda Kliplerini Üret` ile (`BardaClipBuilder`; `SubClips` şerit parçalarından alt klip kurar). Bütün geçişler 0 sn (göz eğrisi basamaklı). Yalnız görünüm: girdi ve hareket hiçbir klibi beklemez.
 
 | Durum | Klip | Ne zaman |
 |---|---|---|
 | Idle / Run | `durma` / `kosu-2` (`RunClip` sabiti) | yatay hız 0,5 b/sn altı / üstü |
-| Jump | `ziplama` | `JumpTrigger`: her zıplamada baştan (havada da); bitince son karede bekler |
+| Jump | `ziplama` | `JumpTrigger`: her zıplamada baştan (havada da); bitince son karede bekler. Yerinde zıplama hariç |
+| Hop | `yerinde-hava` (`yerinde-ziplama` kare 2–7) | yerinde zıplama (aşağıda); kare `HopPhase`'den, yani dikey hızdan |
 | Rise | `yukselis` (zıplamanın son karesi) | zıplamadan havalanıp yerçekimine karşı hız > 0,5 (launch pad, kanca bırakışı) |
 | Fall | `dusme` | havada, yerçekimine karşı hız < 0,1 |
 | Land | `inis` | yere değince ve yatay hız < 0,5; koşu varsa doğrudan Run |
@@ -162,6 +163,8 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 | IdleLook / IdleCrown / IdleYawn | `bekleme-bakinma` / `bekleme-tac` / `bekleme-esneme` | uzun süre girdi yokken biri bir kez oynar (aşağıda) |
 | GravityFlip | `yercekimi-donusu` | takla sürdükçe; hız `GravityFlipVisualDuration`'a göre (kurucu hesaplar, değer değişirse yeniden kur) |
 
+**Yerinde zıplama (BA8):** seçim `JumpClipMath.Pick` (saf; yeni zıplama klibi buraya eklenir): yerden ya da coyote zıplaması, çömelik değil, stick yatayda boş (`MoveXThreshold`), zemine göre yatay hız < 0,5 b/sn. Koşarken ve duvara basarken normal zıplama. Platformun zıplama boost'u sayılmaz: platforma göre yerinde zıplanmıştır (boost stick boşken havada sönerek sürer, poz değişmez). Kare yerçekimine karşı hız / `JumpSpeed` sınırlarından (0,8 · 0,45 · 0,15 · −0,15 · −0,5): hazırlık karesi (1) atlanır, iniş kareleri (8–9) kullanılmaz, iniş var olan `Land`. Havada stick'le yatay hız ≥ 0,5 olunca `ziplama` son karesi / `dusme`'ye geçer ve geri dönmez. Dash, kanca, duvar, sapan, launch pad ve yerçekimi dönüşü anında keser. Bilinen: fırlama karesi zıplama esnemesiyle (0.6, 1.4) üst üste binince gövde çok incelir (normal zıplamadaki kadar).
+
 **Sapan eğilmesi:** uçuşta `Squash` (gövde, gözler) uçuş yönüne döner: yataydan açı, en çok `SlingLeanMaxDegrees` (35), sağ/sol aynalı, tam dikte yön bakıştan. Serbest kalınca `SlingLeanReturnSeconds` (0,1 sn) içinde dikleşir; yer, duvar, zıplama, dash, kanca, respawn ve oda geçişinde hemen sıfır. Dönme merkezi `SlingLeanPivot` (gövde topu). Hepsi `PlayerSquashSettings`'te. `Squash`'ın konumunu tek yer yazar (`PlayerAnimationController.PlaceSquash`: duvar kaydırması + eğim). Kolların yalnız çizilen omzu gövdeyle döner ve `SlingLeanShoulderPull` (0.5) kadar eksene çekilir (`ShoulderLean`; `ArmController` ve kanca yerinde kalır). Toz ve çarpışma kutusu dönmez. Sapan boyunca gövde fırlatış yönüne bakar; oynanışın yönü stick'i izler (`GameplayFlipX`).
 
 **Uçurum kenarı ve duvarı itme (BA6):** yalnız görünüm; hareket, çarpışma ve sensörler değişmez. Kenar sorgusu `KinematicPhysicsHandler.HasFooting` (en çok iki raycast, bellek ayırmaz, yalnız hareketsizken): zemin ve tek yönlü platform sayılır, trigger (diken, asit) sayılmaz. 1,5 birim derinlik: tek karelik basamak ve çukur tetiklemez. Sallanırken ön nokta 0,1 daha ileri alınır (titreme payı). Sırtı uçuruma dönükken oynamaz. İtmede gövde duvar kaydırmasıyla (`WallAnimMath.SquashOffsetX`) duvar yüzeyine oturur; tek yönlü platformun yanı itilmez (duvar sensörü yalnız zemin katmanı). Bilinen: oyuncu uca çok taşarsa (merkez kenarın ~0,2 ötesinde) sprite'ın iki ayağı da boşta görünür; sağa bakarken itmede öndeki göz ~0,07 birim duvara taşar; kollar henüz bu pozlara uymaz (KL2, KL5).
@@ -175,6 +178,8 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 **Zıplama sinyali:** `PlayerController.Jumped(JumpKind)` — Ground, Coyote, Wall, Climb, Hyper (super dahil), Wallbounce. Havaya girişten `JumpSignal.FromEntry` ile, coyote `HandleCoyoteJump`'tan. Kenardan düşme, climb hop, launch pad, kanca bırakışı ve oda geçişi zıplama değildir.
 
 **Hayalet:** mesajda zıplama alanı yok; `JumpPoseDetector` pozdan bulur (yerçekimine karşı hız zıplama hızına sıçrar; yükselirken duvardan duvara zıplamada yatay yön döner). Mesajda sapan alanı da yok; `SlingPoseDetector` bulur (gerilme: iki anchor aynı node'da ve sapan hakkı harcanmış; uçuş: anchor yok, hız `SlingDashSpeed` ±%5; çıkış: uçuş süresinin %80'i dolmuş). Yaklaşık: hit-stop'u ayrı bilmez, uçuş kareleri hit-stop süresi kadar ileri gider.
+
+**Hayalette yerinde zıplama:** stick bilinmiyor; zıplama yerden kalkmışsa (arada düşüş, duvar, dash yok), çömelik değilse ve pozdaki yatay hız < 0,5 ise `Hop`. Farkları: duvara basarak zıplayan rakip de yerinde zıplar görünür; boost'lu yatay platformda pozdaki hız boost'u içerdiği için normal zıplama görünür. Ağ mesajı ve kayıt biçimi değişmedi.
 
 **Hayalette çömelme ve kayma:** mesajda ve kayıtta çömelme alanı yok. Gönderen (`LocalPlayerBroadcaster`, `PlayerFrameReader`) çömelikken gövde ölçeği yerine `GhostBodyScale.DuckMarker` (1.15, 0.6) yazar; `GhostView` bunu çömelme pozuna çevirip ölçeği 1, 1 yapar. Eski kayıtlardaki sabit çömelik ölçek aynı değer olduğu için onlar da iki kez ezilmez (eski giriş/kalkış esnemesinin ~0,2 sn'lik kareleri kayıtta olduğu gibi kalır). Hayalette çömelik zıplamanın esnemesi yoktur. Kayma konum farkı ve bakış yönünden bulunur (yaklaşık: bakış gönderenin stick'ini 0,3 eşiği olmadan izler).
 

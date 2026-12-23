@@ -65,6 +65,8 @@ namespace New_Scripts.Editor
             // Dash sürdükçe yatık poz (son karede bekler), bitince toparlanma karesi.
             new SubClip("dash-surus", false, new Cut("dash", 1, 2)),
             new SubClip("dash-cikis", false, new Cut("dash", 3, 1)),
+            // Yerinde zıplamanın havadaki kareleri (hazırlık ve iniş yok); kareyi JumpClipMath.HopPhase sürer.
+            new SubClip("yerinde-hava", false, new Cut("yerinde-ziplama", 2, 6)),
             // Zıplama olmadan yükselme: zıplamanın son karesi.
             new SubClip("yukselis", true, new Cut("ziplama", 4, 1)),
             // Sapan şeridinin üç parçası: gerilme, etek geride uçuş, toparlanma.

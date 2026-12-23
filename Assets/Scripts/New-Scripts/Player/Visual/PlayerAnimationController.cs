@@ -32,6 +32,8 @@ namespace New_Scripts.Player.Visual
         private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
 
         private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
+        private static readonly int IsHopHash = Animator.StringToHash("IsHop");
+        private static readonly int HopPhaseHash = Animator.StringToHash("HopPhase");
         private static readonly int SwingPhaseHash = Animator.StringToHash("SwingPhase");
 
         private static readonly int IsWallTiredHash = Animator.StringToHash("IsWallTired");
@@ -79,6 +81,9 @@ namespace New_Scripts.Player.Visual
         private readonly IdleFidgetTimer _fidgets = new IdleFidgetTimer();
         private bool _wasDashing;
         private float _jumpFixedTime = -1f;
+        // Yerinde zıplama (BA8): sürdüğü havadaki durum (null = yok) ve kalkış platformunun verdiği yatay hız.
+        private NormalState _hop;
+        private float _hopBoostX;
         private float _swingPhase = SwingAnimMath.ForwardBottom;
 
         /// <summary>Bekleme zamanlaması (süreleri testler kısaltır).</summary>
@@ -152,9 +157,35 @@ namespace New_Scripts.Player.Visual
         private void OnJumped(JumpKind kind)
         {
             if (animator == null) return;
+            StartHop(kind);
             animator.SetTrigger(JumpTriggerHash);
             _jumpFixedTime = Time.fixedTime;
             _leanElevation = 0f;
+        }
+
+        // Yerden zıplamada yüzey hızı olaydan önce Velocity'ye eklidir, coyote'ta henüz değil (NormalState).
+        private void StartHop(JumpKind kind)
+        {
+            var physics = playerController.PhysicsHandler;
+            var surface = kind == JumpKind.Coyote ? physics.LastMovingSurface : physics.CurrentMovingSurface;
+            _hopBoostX = surface is { JumpBoostMultiplier: > 0f }
+                ? surface.SurfaceVelocity.x * surface.JumpBoostMultiplier
+                : 0f;
+            float groundVelocityX = playerController.Velocity.x - (kind == JumpKind.Ground ? _hopBoostX : 0f);
+            _hop = JumpClipMath.Pick(kind, playerController.IsDucking, StickX, groundVelocityX) == JumpClip.Hop
+                ? playerController.CurrentState as NormalState
+                : null;
+            animator.SetBool(IsHopHash, _hop != null);
+        }
+
+        // İniş, dash, kanca, duvar, sapan ve launch pad (yeni NormalState) durumu değiştirerek bitirir.
+        private void UpdateHop(float upSpeed)
+        {
+            if (_hop != null && (playerController.CurrentState != _hop || _hop.IsOnGround
+                                 || !JumpClipMath.KeepsHop(StickX, playerController.Velocity.x - _hopBoostX)))
+                _hop = null;
+            animator.SetBool(IsHopHash, _hop != null);
+            animator.SetFloat(HopPhaseHash, JumpClipMath.HopPhase(upSpeed, playerController.Stats.JumpSpeed));
         }
 
         // Animator Update ile LateUpdate arasında çalışır: o karede alınmayan tetik sonradan oynamasın.
@@ -173,6 +204,7 @@ namespace New_Scripts.Player.Visual
             _leanElevation = 0f;
             ShoulderLean = default;
             _duckTime = 0f;
+            _hop = null;
             _skid = default;
             _pushDirection = 0;
             _ledgeDirection = 0;
@@ -188,6 +220,7 @@ namespace New_Scripts.Player.Visual
             if (spriteRenderer != null) spriteRenderer.flipX = !spriteRenderer.flipX;
             if (playerController.GameplayFlipX is { } flip) playerController.GameplayFlipX = !flip;
             if (_slingFlip is { } slingFlip) _slingFlip = !slingFlip;
+            _hop = null;
         }
 
         private void Update()
@@ -213,9 +246,11 @@ namespace New_Scripts.Player.Visual
             bool justJumped = Time.fixedTime == _jumpFixedTime;
             animator.SetBool(IsGroundedHash, !justJumped && playerController.IsGrounded);
             // Yerçekimine göre dikey hız: + = yerçekimine karşı (yükseliyor).
-            animator.SetFloat(VerticalVelocityHash, justJumped
+            float upSpeed = justJumped
                 ? playerController.Stats.JumpSpeed
-                : playerController.Velocity.y * playerController.GravitySign);
+                : playerController.Velocity.y * playerController.GravitySign;
+            animator.SetFloat(VerticalVelocityHash, upSpeed);
+            UpdateHop(upSpeed);
 
             // Gelişmiş State/Yetenek Parametreleri (Gelecekteki animasyon genişletmeleri için)
             var currentState = playerController.CurrentState;

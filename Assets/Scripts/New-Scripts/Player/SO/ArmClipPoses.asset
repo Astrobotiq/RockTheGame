@@ -329,3 +329,61 @@ MonoBehaviour:
       Back:
         Position: {x: 3, y: 34}
         Shape: 1
+  - Name: duvarda-yorulma
+    Frames:
+    - Sprite: {fileID: 8667780888231421773, guid: 71a9c8c870152344f890dbc048d57293, type: 3}
+      Front:
+        Position: {x: 48, y: 36}
+        Shape: 3
+      Back:
+        Position: {x: 48, y: 9}
+        Shape: 3
+    - Sprite: {fileID: 457431322330296737, guid: 71a9c8c870152344f890dbc048d57293, type: 3}
+      Front:
+        Position: {x: 48, y: 35}
+        Shape: 3
+      Back:
+        Position: {x: 48, y: 10}
+        Shape: 3
+    - Sprite: {fileID: 1323685537896432456, guid: 71a9c8c870152344f890dbc048d57293, type: 3}
+      Front:
+        Position: {x: 48, y: 36}
+        Shape: 3
+      Back:
+        Position: {x: 48, y: 9}
+        Shape: 3
+    - Sprite: {fileID: -5502132758599418023, guid: 71a9c8c870152344f890dbc048d57293, type: 3}
+      Front:
+        Position: {x: 48, y: 35}
+        Shape: 3
+      Back:
+        Position: {x: 48, y: 8}
+        Shape: 3
+    - Sprite: {fileID: -6830995283006644274, guid: 71a9c8c870152344f890dbc048d57293, type: 3}
+      Front:
+        Position: {x: 48, y: 33}
+        Shape: 3
+      Back:
+        Position: {x: 8, y: 29}
+        Shape: 1
+    - Sprite: {fileID: -5594868090897154455, guid: 71a9c8c870152344f890dbc048d57293, type: 3}
+      Front:
+        Position: {x: 48, y: 32}
+        Shape: 3
+      Back:
+        Position: {x: 4, y: 18}
+        Shape: 1
+    - Sprite: {fileID: -9067061163157747006, guid: 71a9c8c870152344f890dbc048d57293, type: 3}
+      Front:
+        Position: {x: 49, y: 34}
+        Shape: 3
+      Back:
+        Position: {x: 45, y: 4}
+        Shape: 3
+    - Sprite: {fileID: -9097044650596906862, guid: 71a9c8c870152344f890dbc048d57293, type: 3}
+      Front:
+        Position: {x: 48, y: 36}
+        Shape: 3
+      Back:
+        Position: {x: 48, y: 8}
+        Shape: 3

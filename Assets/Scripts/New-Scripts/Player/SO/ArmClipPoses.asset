@@ -12,4 +12,62 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 01864b3857fa22349b8938309ff6717e, type: 3}
   m_Name: ArmClipPoses
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Visual.ArmClipPosesSO
-  clips: []
+  clips:
+  - Name: duvari-itme
+    Frames:
+    - Sprite: {fileID: -3261757039068676350, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 35, y: 6}
+        Shape: 2
+      Back:
+        Position: {x: 35, y: 40}
+        Shape: 2
+    - Sprite: {fileID: -4894813972687390191, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 35, y: 6}
+        Shape: 2
+      Back:
+        Position: {x: 35, y: 40}
+        Shape: 2
+    - Sprite: {fileID: -3482188630564187352, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 35, y: 5}
+        Shape: 2
+      Back:
+        Position: {x: 35, y: 41}
+        Shape: 2
+    - Sprite: {fileID: 1001424257993065123, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 35, y: 6}
+        Shape: 2
+      Back:
+        Position: {x: 35, y: 40}
+        Shape: 2
+    - Sprite: {fileID: -7926950723012242174, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 35, y: 6}
+        Shape: 2
+      Back:
+        Position: {x: 35, y: 40}
+        Shape: 2
+    - Sprite: {fileID: 91038538842701582, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 35, y: 6}
+        Shape: 2
+      Back:
+        Position: {x: 35, y: 40}
+        Shape: 2
+    - Sprite: {fileID: 845386604352848583, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 35, y: 5}
+        Shape: 2
+      Back:
+        Position: {x: 35, y: 41}
+        Shape: 2
+    - Sprite: {fileID: 8117384504134204751, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 35, y: 6}
+        Shape: 2
+      Back:
+        Position: {x: 35, y: 40}
+        Shape: 2

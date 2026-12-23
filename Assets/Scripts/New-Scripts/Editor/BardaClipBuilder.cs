@@ -17,6 +17,8 @@ namespace New_Scripts.Editor
         public const string StripFolder = "Assets/Sprites/Candy/PozStudyosu";
         public const string ClipFolder = StripFolder + "/Klipler";
         public const string EyeAnchorPath = "EyePosition";
+        /// <summary>Bakış (x, y) ve göz kapağı (z) eğrisi; EyePosition gibi gövdenin boş çocuğu (BA7).</summary>
+        public const string EyePosePath = "EyePose";
         public const float PixelsPerUnit = 24f;
 
         [Serializable]
@@ -26,7 +28,7 @@ namespace New_Scripts.Editor
             public int fps, frames;
             public bool loop;
             public int[] eyeX, eyeY;
-            public float[] look, gaze, lid; // BA7 okuyacak; kliplere yazılmıyor
+            public float[] look, gaze, lid; // stüdyo pikseli (sağa ve AŞAĞI artı), kapak 0 açık 1 kapalı
         }
 
         [Serializable]
@@ -104,7 +106,7 @@ namespace New_Scripts.Editor
 
             if (!AssetDatabase.IsValidFolder(ClipFolder)) AssetDatabase.CreateFolder(StripFolder, "Klipler");
             for (int i = 0; i < strips.Length; i++)
-                BuildClip(ClipPath(strips[i]), strips[i].fps, strips[i].loop, frames[i], strips[i].eyeX, strips[i].eyeY);
+                BuildClip(ClipPath(strips[i]), strips[i].fps, strips[i].loop, frames[i], strips[i]);
             foreach (var sub in SubClips) BuildSubClip(sub, strips, frames);
             Debug.Log($"[BardaClipBuilder] {strips.Length} klip + {SubClips.Length} alt klip güncellendi: {ClipFolder}");
         }
@@ -112,20 +114,25 @@ namespace New_Scripts.Editor
         private static void BuildSubClip(SubClip sub, Strip[] strips, Sprite[][] frames)
         {
             var sprites = new List<Sprite>();
-            var eyeX = new List<int>();
-            var eyeY = new List<int>();
+            var parts = new List<(Strip strip, Cut cut)>();
             foreach (var cut in sub.Cuts)
             {
                 int i = Array.FindIndex(strips, s => s.name == cut.Strip);
                 sprites.AddRange(frames[i].Skip(cut.From).Take(cut.Count));
-                eyeX.AddRange(strips[i].eyeX.Skip(cut.From).Take(cut.Count));
-                eyeY.AddRange(strips[i].eyeY.Skip(cut.From).Take(cut.Count));
+                parts.Add((strips[i], cut));
             }
+            T[] Join<T>(Func<Strip, T[]> of) =>
+                parts.SelectMany(p => of(p.strip).Skip(p.cut.From).Take(p.cut.Count)).ToArray();
+            var eyes = new Strip
+            {
+                eyeX = Join(s => s.eyeX), eyeY = Join(s => s.eyeY),
+                look = Join(s => s.look), gaze = Join(s => s.gaze), lid = Join(s => s.lid),
+            };
             var fps = strips.First(s => s.name == sub.Cuts[0].Strip).fps;
-            BuildClip(ClipPath(sub.Name), fps, sub.Loop, sprites.ToArray(), eyeX.ToArray(), eyeY.ToArray());
+            BuildClip(ClipPath(sub.Name), fps, sub.Loop, sprites.ToArray(), eyes);
         }
 
-        private static void BuildClip(string path, int fps, bool loop, Sprite[] sprites, int[] eyeX, int[] eyeY)
+        private static void BuildClip(string path, int fps, bool loop, Sprite[] sprites, Strip eyes)
         {
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
             if (clip == null)
@@ -144,9 +151,12 @@ namespace New_Scripts.Editor
             AnimationUtility.SetObjectReferenceCurve(clip,
                 EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite"), keys);
 
-            SetStepped(clip, "m_LocalPosition.x", eyeX, fps);
-            SetStepped(clip, "m_LocalPosition.y", eyeY, fps);
-            SetStepped(clip, "m_LocalPosition.z", new int[sprites.Length], fps);
+            SetStepped(clip, EyeAnchorPath, "x", eyes.eyeX.Select(v => v / PixelsPerUnit), fps);
+            SetStepped(clip, EyeAnchorPath, "y", eyes.eyeY.Select(v => v / PixelsPerUnit), fps);
+            SetStepped(clip, EyeAnchorPath, "z", new float[sprites.Length], fps);
+            SetStepped(clip, EyePosePath, "x", eyes.look.Select(v => v / PixelsPerUnit), fps);
+            SetStepped(clip, EyePosePath, "y", eyes.gaze.Select(v => -v / PixelsPerUnit), fps);
+            SetStepped(clip, EyePosePath, "z", eyes.lid, fps);
 
             var settings = AnimationUtility.GetAnimationClipSettings(clip);
             settings.loopTime = loop;
@@ -158,10 +168,10 @@ namespace New_Scripts.Editor
             AssetDatabase.SaveAssetIfDirty(clip); // SaveAssets kullanıcının başka değişikliklerini de yazardı
         }
 
-        private static void SetStepped(AnimationClip clip, string property, int[] pixels, int fps)
+        private static void SetStepped(AnimationClip clip, string path, string axis, IEnumerable<float> values, int fps)
         {
-            var curve = new AnimationCurve(pixels
-                .Select((value, i) => new Keyframe(i / (float)fps, value / PixelsPerUnit))
+            var curve = new AnimationCurve(values
+                .Select((value, i) => new Keyframe(i / (float)fps, value))
                 .ToArray());
             for (int i = 0; i < curve.length; i++)
             {
@@ -169,7 +179,7 @@ namespace New_Scripts.Editor
                 AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
             }
             AnimationUtility.SetEditorCurve(clip,
-                EditorCurveBinding.FloatCurve(EyeAnchorPath, typeof(Transform), property), curve);
+                EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition." + axis), curve);
         }
     }
 }

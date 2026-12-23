@@ -81,6 +81,12 @@ namespace New_Scripts.Editor
             var skid = State(machine, "Skid", "donus-kaymasi");
             var ledge = State(machine, "Ledge", "ucurum-kenari");
             var push = State(machine, "Push", "duvari-itme");
+            var fidgets = new[]
+            {
+                State(machine, "IdleLook", "bekleme-bakinma"), // IdleFidget sırasıyla
+                State(machine, "IdleCrown", "bekleme-tac"),
+                State(machine, "IdleYawn", "bekleme-esneme"),
+            };
             duckUp.speed = 1.5f;
             duck.timeParameterActive = true;
             duck.timeParameter = "DuckPhase";
@@ -137,6 +143,9 @@ namespace New_Scripts.Editor
             To(run, idle, still);
             // Uçurum kenarı durmanın bir biçimi: durmadan girilir, iniş klibi de bitince buraya geçer.
             To(idle, ledge, Is("IsOnLedge"));
+            // Bekleme hareketi: seçen ve bitiren IdleFidgetTimer (klip bitince ya da girdide parametre 0 olur).
+            for (int i = 0; i < fidgets.Length; i++)
+                To(idle, fidgets[i], new Condition(AnimatorConditionMode.Equals, "IdleFidget", i + 1));
 
             foreach (var from in new[] { jump, rise, fall })
             {
@@ -197,6 +206,11 @@ namespace New_Scripts.Editor
             Route(skid, new[] { Not("IsSkidding") }, idle, run, rise, fall, falling, rising, moving);
             Route(ledge, new[] { Not("IsOnLedge") }, idle, run, rise, fall, falling, rising, moving);
             Route(push, new[] { Not("IsPushing") }, idle, run, rise, fall, falling, rising, moving);
+            for (int i = 0; i < fidgets.Length; i++)
+            {
+                var done = new Condition(AnimatorConditionMode.NotEqual, "IdleFidget", i + 1);
+                Route(fidgets[i], new[] { done }, idle, run, rise, fall, falling, rising, moving);
+            }
 
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssetIfDirty(controller); // SaveAssets kullanıcının başka değişikliklerini de yazardı
@@ -220,6 +234,7 @@ namespace New_Scripts.Editor
                 controller.AddParameter(name, AnimatorControllerParameterType.Float);
             foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping", "IsSlingGathering", "IsSlinging", "IsDucking", "IsSkidding", "IsOnLedge", "IsPushing" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Bool);
+            controller.AddParameter("IdleFidget", AnimatorControllerParameterType.Int);
             foreach (var name in new[] { "DashTrigger", "JumpTrigger", "SlingReleaseTrigger" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Trigger);
         }

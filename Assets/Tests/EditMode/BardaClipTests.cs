@@ -40,6 +40,10 @@ namespace RockTheGame.Tests
                 var x = Curve(clip, "m_LocalPosition.x");
                 var y = Curve(clip, "m_LocalPosition.y");
 
+                var look = PoseCurve(clip, "m_LocalPosition.x");
+                var gaze = PoseCurve(clip, "m_LocalPosition.y");
+                var lid = PoseCurve(clip, "m_LocalPosition.z");
+
                 for (int i = 0; i < strip.frames; i++)
                 {
                     Assert.AreEqual(i / (float)strip.fps, keys[i].time, 1e-4f, strip.name);
@@ -50,10 +54,18 @@ namespace RockTheGame.Tests
                     {
                         Assert.AreEqual(strip.eyeX[i] / 24f, x.Evaluate(t), 1e-5f, $"{strip.name} kare {i} x");
                         Assert.AreEqual(strip.eyeY[i] / 24f, y.Evaluate(t), 1e-5f, $"{strip.name} kare {i} y");
+                        // BA7: bakış (stüdyoda aşağı artı) ve göz kapağı.
+                        Assert.AreEqual(strip.look[i] / 24f, look.Evaluate(t), 1e-5f, $"{strip.name} kare {i} look");
+                        Assert.AreEqual(-strip.gaze[i] / 24f, gaze.Evaluate(t), 1e-5f, $"{strip.name} kare {i} gaze");
+                        Assert.AreEqual(strip.lid[i], lid.Evaluate(t), 1e-5f, $"{strip.name} kare {i} lid");
                     }
                 }
             }
         }
+
+        private static AnimationCurve PoseCurve(AnimationClip clip, string property) =>
+            AnimationUtility.GetEditorCurve(clip,
+                EditorCurveBinding.FloatCurve(BardaClipBuilder.EyePosePath, typeof(Transform), property));
 
         private static AnimationCurve Curve(AnimationClip clip, string property) =>
             AnimationUtility.GetEditorCurve(clip,

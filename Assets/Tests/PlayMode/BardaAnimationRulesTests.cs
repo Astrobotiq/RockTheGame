@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using New_Scripts.Gravity;
+using New_Scripts.LevelChange;
+using New_Scripts.Pause;
 using New_Scripts.Multiplayer.Ghost;
 using New_Scripts.Player.States;
 using New_Scripts.Player.Visual;
@@ -22,7 +24,7 @@ namespace RockTheGame.Tests.PlayMode
 
         private string Name()
         {
-            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid", "Ledge", "Push" })
+            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid", "Ledge", "Push", "IdleLook", "IdleCrown", "IdleYawn" })
                 if (Info.IsName(n)) return n;
             return "?";
         }
@@ -1128,12 +1130,18 @@ namespace RockTheGame.Tests.PlayMode
             Assert.AreEqual(0f, inside, 0.025f, "sprite duvar yüzeyinde değil");
             Assert.AreEqual(side < 0, Body.flipX, Seen);
             yield return Stays("Push", 40);
+            // Efor bakışı şeritten: gözler kısık ve ileride (BA7'nin göz verisi yolu).
+            yield return new WaitForEndOfFrame();
+            AssertEyesFollowThePose();
+            Assert.IsTrue(Eyes.Eyes[0].blinkRenderer.enabled, Seen);
 
             Input.LeftStick = Vector2.zero;
             yield return null;
             yield return null;
             Assert.IsFalse(Info.IsName("Push"), "stick bırakılınca anında biter; " + Seen);
             yield return Expect("Idle", "durma");
+            yield return new WaitForEndOfFrame();
+            AssertEyesNormal();
             Assert.AreEqual(-0.03f, Body.transform.position.x - Player.PlayerRigidbody.position.x, 0.05f, "kaydırma kalktı");
         }
 
@@ -1242,6 +1250,254 @@ namespace RockTheGame.Tests.PlayMode
             yield return Play("Idle");
             pose.Position = Origin + new Vector2(0f, 20f); // zemin yok (uyuyan oda gibi)
             yield return Play("Idle");
+        }
+
+        // ---- Bekleme hareketleri (BA7) ----
+
+        private const float ShortWait = 0.15f;
+
+        private PlayerAnimationController Controller => Player.GetComponentInChildren<PlayerAnimationController>();
+        private PlayerEyesController Eyes => Player.GetComponentInChildren<PlayerEyesController>();
+        private Vector3 EyePose => Animator.transform.Find("EyePose").localPosition;
+        private (float first, float min, float max, System.Func<float> random)? _fidgetSettings;
+
+        [TearDown]
+        public void RestoreFidgets()
+        {
+            if (_fidgetSettings is not { } saved) return;
+            var timer = Controller.IdleFidgets;
+            (timer.FirstDelay, timer.MinGap, timer.MaxGap, Controller.FidgetRandom) = saved;
+            _fidgetSettings = null;
+        }
+
+        private void ShortenFidgets()
+        {
+            var timer = Controller.IdleFidgets;
+            _fidgetSettings ??= (timer.FirstDelay, timer.MinGap, timer.MaxGap, Controller.FidgetRandom);
+            timer.FirstDelay = timer.MinGap = timer.MaxGap = ShortWait;
+        }
+
+        private IEnumerator IdleOnFloor()
+        {
+            ShortenFidgets();
+            yield return LandOnFloor();
+            yield return Expect("Idle", "durma");
+        }
+
+        /// <summary>İstenen hareket başlayana kadar bekler (0.99: taç ve esneme sırayla, 0: bakınma ve taç).</summary>
+        private IEnumerator Fidget(IdleFidget wanted)
+        {
+            Controller.FidgetRandom = () => wanted == IdleFidget.LookAround ? 0f : 0.99f;
+            float deadline = Time.unscaledTime + 4f * Timeout;
+            while (Controller.CurrentFidget != wanted && Time.unscaledTime < deadline) yield return null;
+            Assert.AreEqual(wanted, Controller.CurrentFidget, Seen);
+            yield return new WaitForEndOfFrame();
+        }
+
+        private static string StripOf(IdleFidget fidget) =>
+            fidget == IdleFidget.LookAround ? "bakinma" : fidget == IdleFidget.Crown ? "tac" : "esneme";
+
+        private void AssertEyesNormal()
+        {
+            foreach (var eye in Eyes.Eyes)
+            {
+                Assert.IsFalse(eye.blinkRenderer.enabled, "kapak açık olmalı; " + Seen);
+                var offset = eye.pupilRenderer.transform.localPosition - eye.defaultPupilLocalPosition;
+                Assert.Less(offset.magnitude, 1e-4f, "bakış normal olmalı; " + Seen);
+            }
+        }
+
+        // Gözler klibin o karedeki bakışını ve kapağını gösterir.
+        private void AssertEyesFollowThePose()
+        {
+            Vector3 pose = EyePose;
+            int lid = EyeFollowMath.LidFrame(pose.z, Eyes.BlinkFrames.Count);
+            Vector2 look = EyeFollowMath.PupilPose(pose, Eyes.MaxPupilOffset);
+            foreach (var eye in Eyes.Eyes)
+            {
+                Assert.AreEqual(lid > 0, eye.blinkRenderer.enabled, $"kare {Frame} kapak {pose.z}");
+                if (lid > 0) Assert.AreEqual(Eyes.BlinkFrames[lid], eye.blinkRenderer.sprite, $"kare {Frame}");
+                Vector2 offset = eye.pupilRenderer.transform.localPosition - eye.defaultPupilLocalPosition;
+                Assert.Less(Vector2.Distance(look, offset), 1e-4f, $"kare {Frame} bakış {pose}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FidgetStartsAfterTheWait_PlaysOnce_ReturnsToIdle()
+        {
+            yield return IdleOnFloor();
+            Controller.FidgetRandom = () => 0f;
+            var played = new List<IdleFidget>();
+            for (int n = 0; n < 2; n++)
+            {
+                float deadline = Time.unscaledTime + Timeout;
+                while (Controller.CurrentFidget == IdleFidget.None && Time.unscaledTime < deadline) yield return null;
+                var fidget = Controller.CurrentFidget;
+                played.Add(fidget);
+                var frames = new HashSet<int>();
+                float progress = 0f;
+                deadline = Time.unscaledTime + 2f * Timeout;
+                while (Controller.CurrentFidget == fidget && Time.unscaledTime < deadline)
+                {
+                    yield return new WaitForEndOfFrame();
+                    if (Controller.CurrentFidget != fidget) break;
+                    StringAssert.StartsWith($"barda-bekleme-{StripOf(fidget)}_", Body.sprite.name, Seen);
+                    Assert.GreaterOrEqual(Controller.FidgetProgress, progress);
+                    progress = Controller.FidgetProgress;
+                    frames.Add(Frame);
+                    AssertEyesFollowThePose();
+                    yield return null;
+                }
+                Assert.Greater(frames.Count, 10, "klip oynamalı: " + string.Join(",", frames));
+                Assert.Greater(progress, 0.9f);
+                yield return Expect("Idle", "durma");
+                AssertEyesNormal();
+            }
+            // Bir önceki testin son hareketi de sayılır: hangisiyle başladığı sabit değil.
+            CollectionAssert.AreEquivalent(new[] { IdleFidget.LookAround, IdleFidget.Crown }, played);
+        }
+
+        public enum FidgetInput
+        {
+            LeftStick, LightLeftStick, RightStick, JumpPressed, JumpHeld, Dash,
+            LeftTrigger, RightTrigger, LeftBumper, RightBumper
+        }
+
+        private void Press(FidgetInput input)
+        {
+            switch (input)
+            {
+                case FidgetInput.LeftStick: Input.LeftStick = Vector2.right; break;
+                case FidgetInput.LightLeftStick: Input.LeftStick = new Vector2(0f, 0.2f); break;
+                case FidgetInput.RightStick: Input.RightStick = new Vector2(-0.2f, 0f); break;
+                case FidgetInput.JumpPressed: Input.IsJumpPressed = true; break;
+                case FidgetInput.JumpHeld: Input.IsJumpHeld = true; break;
+                case FidgetInput.Dash: Input.IsDashPressed = true; break;
+                case FidgetInput.LeftTrigger: Input.IsLeftTriggerHeld = true; break;
+                case FidgetInput.RightTrigger: Input.IsRightTriggerHeld = true; break;
+                case FidgetInput.LeftBumper: Input.IsLeftBumperHeld = true; break;
+                case FidgetInput.RightBumper: Input.IsRightBumperHeld = true; break;
+            }
+        }
+
+        private void AssertCut()
+        {
+            Assert.AreEqual(IdleFidget.None, Controller.CurrentFidget, Seen);
+            Assert.IsFalse(Name().StartsWith("Idle") && Name() != "Idle", Seen);
+            StringAssert.DoesNotStartWith("barda-bekleme", Body.sprite.name, Seen);
+            foreach (var eye in Eyes.Eyes) Assert.IsFalse(eye.blinkRenderer.enabled, "kapak açık olmalı; " + Seen);
+        }
+
+        // Esnemenin gözleri kapalı karesinde basılır: kesilen hareketin kapağı takılı kalmamalı.
+        [UnityTest]
+        public IEnumerator AnyInputCutsInTheSameFrame([Values] FidgetInput input)
+        {
+            yield return IdleOnFloor();
+            yield return Fidget(IdleFidget.Yawn);
+            float deadline = Time.unscaledTime + Timeout;
+            while (EyePose.z < 0.95f && Time.unscaledTime < deadline) yield return new WaitForEndOfFrame();
+            Assert.IsTrue(Eyes.Eyes[0].blinkRenderer.enabled, Seen);
+
+            yield return null;
+            Press(input);
+            yield return null; // girdiyi işleyen kare
+            yield return new WaitForEndOfFrame();
+            AssertCut();
+        }
+
+        [UnityTest]
+        public IEnumerator StickDriftDoesNotCut()
+        {
+            yield return IdleOnFloor();
+            yield return Fidget(IdleFidget.LookAround);
+            Input.RightStick = new Vector2(0.1f, 0.05f);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.AreEqual(IdleFidget.LookAround, Controller.CurrentFidget, Seen);
+        }
+
+        public enum FidgetCut { Pause, Respawn, RoomTransition }
+
+        [UnityTest]
+        public IEnumerator PauseRespawnAndTransitionCutAndRestartTheWait([Values] FidgetCut cut)
+        {
+            yield return IdleOnFloor();
+            yield return Fidget(IdleFidget.LookAround);
+            try
+            {
+                yield return null;
+                if (cut == FidgetCut.Pause) PauseManager.Instance.Pause();
+                else if (cut == FidgetCut.Respawn) Player.OnStartRespawn();
+                else Player.FreezeForTransition();
+                if (cut == FidgetCut.Pause) Assert.IsTrue(PauseManager.IsPaused);
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                AssertCut();
+                AssertEyesNormal();
+                Controller.IdleFidgets.FirstDelay = 0.6f;
+                float until = Time.unscaledTime + 0.8f;
+                while (Time.unscaledTime < until)
+                {
+                    Assert.AreEqual(IdleFidget.None, Controller.CurrentFidget, "kesiliyken oynamaz; " + Seen);
+                    yield return null;
+                }
+            }
+            finally
+            {
+                if (PauseManager.IsPaused) PauseManager.Instance.Resume();
+                if (cut == FidgetCut.Respawn) Player.OnEndRespawn();
+            }
+            if (cut == FidgetCut.RoomTransition) Player.UnfreezeFromTransition(TransitionDirection.Down);
+            float resumed = Time.time;
+            yield return WaitForGround();
+            float deadline = Time.unscaledTime + Timeout;
+            while (Controller.CurrentFidget == IdleFidget.None && Time.unscaledTime < deadline) yield return null;
+            Assert.GreaterOrEqual(Time.time - resumed, 0.5f, "süre baştan sayılmalı");
+        }
+
+        private IEnumerator NeverFidgets()
+        {
+            float until = Time.time + 4f * ShortWait;
+            while (Time.time < until)
+            {
+                Assert.AreEqual(IdleFidget.None, Controller.CurrentFidget, Seen);
+                yield return null;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NoFidgetWhileCrouchedUnderACeiling()
+        {
+            ShortenFidgets();
+            yield return DuckOnFloor();
+            SpawnCeiling(Player.PlayerCollider.bounds.min.y + 0.75f);
+            Input.LeftStick = Vector2.zero;
+            yield return WaitFixedSteps(3);
+            Assert.IsTrue(Player.IsDucking);
+            yield return NeverFidgets();
+        }
+
+        [UnityTest]
+        public IEnumerator NoFidgetAtALedge()
+        {
+            ShortenFidgets();
+            SpawnLedge(1);
+            yield return StandFacing(1);
+            yield return Expect("Ledge", "ucurum-kenari");
+            yield return NeverFidgets();
+        }
+
+        [UnityTest]
+        public IEnumerator FidgetsWhileAPlatformCarries()
+        {
+            ShortenFidgets();
+            SpawnFloor(Player.PlayerRigidbody.position.y - 1f).AddComponent<DriftingPlatform>().Velocity = new Vector2(2f, 0f);
+            yield return WaitForGround();
+            float start = Player.PlayerRigidbody.position.x;
+            yield return Fidget(IdleFidget.LookAround);
+            yield return WaitFixedSteps(20);
+            Assert.AreEqual(IdleFidget.LookAround, Controller.CurrentFidget, Seen);
+            Assert.Greater(Player.PlayerRigidbody.position.x - start, 0.5f, "platform taşımadı");
         }
 
         [DefaultExecutionOrder(-100)]

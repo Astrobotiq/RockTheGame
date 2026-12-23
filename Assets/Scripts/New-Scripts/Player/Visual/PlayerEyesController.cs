@@ -75,6 +75,11 @@ namespace New_Scripts.Player.Visual
         [Tooltip("Animator altındaki, animasyon karelerine göre göz offsetini taşıyan boş GameObject.")]
         [SerializeField] private Transform animatedAnchor;
 
+        [Tooltip("Animator altında, klibin bakışını (x, y) ve göz kapağını (z) oynattığı boş nokta.")]
+        [SerializeField] private Transform poseAnchor;
+
+        private PlayerAnimationController animationController;
+        private bool posed;
         private PlayerGravityVisual gravityVisual;
         private EyeInsideShape currentShape = EyeInsideShape.Normal;
         private float shapeTimer = 0f;
@@ -113,6 +118,8 @@ namespace New_Scripts.Player.Visual
             }
 
             gravityVisual = GetComponentInParent<PlayerGravityVisual>();
+            if (playerController != null)
+                animationController = playerController.GetComponentInChildren<PlayerAnimationController>(true);
 
             // Gözlerin varsayılan pozisyonlarını önbelleğe al
             defaultParentLocalPos = transform.localPosition;
@@ -143,17 +150,26 @@ namespace New_Scripts.Player.Visual
 
         private void OnEnable()
         {
-            // UniTask göz kırpma döngüsünü başlat
-            if (blinkCts == null)
-            {
-                blinkCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
-                StartRandomBlinkAsync(blinkCts.Token).Forget();
-            }
+            posed = false;
+            StartBlinking();
         }
 
         private void OnDisable()
         {
             // Oynayan UniTask'ı durdur ve gözleri açık duruma sıfırla (Karakter öldüğünde kapalı kalmasını önler)
+            StopBlinking();
+        }
+
+        // UniTask göz kırpma döngüsünü başlat
+        private void StartBlinking()
+        {
+            if (blinkCts != null) return;
+            blinkCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
+            StartRandomBlinkAsync(blinkCts.Token).Forget();
+        }
+
+        private void StopBlinking()
+        {
             if (blinkCts != null)
             {
                 blinkCts.Cancel();
@@ -187,7 +203,40 @@ namespace New_Scripts.Player.Visual
         private void LateUpdate()
         {
             HandleFlipping();
+            ApplyPose();
             SetEyesHidden(gravityVisual != null && gravityVisual.IsFlipping);
+        }
+
+        // Klibin bakışı ve kapağı (BA7 bekleme, BA6 itme): Animator'dan sonra okunur. Bu sırada kendi kendine kırpma ve
+        // hıza göre bakış susar; poz bitince gözler aynı karede normale döner. Ters yerçekiminde ve sola bakarken
+        // aynalama göz kökünün ve görsel kökün dönüşünden gelir.
+        private void ApplyPose()
+        {
+            Vector3 pose = poseAnchor != null ? poseAnchor.localPosition : Vector3.zero;
+            bool now = pose != Vector3.zero
+                       || (animationController != null && animationController.CurrentFidget != IdleFidget.None);
+            if (now != posed)
+            {
+                posed = now;
+                if (now) StopBlinking();
+                else
+                {
+                    ResetBlinkState(); // kapak aynı karede açılır
+                    StartBlinking();
+                    currentPupilOffset = VelocityPupilOffset();
+                    MovePupils(currentPupilOffset);
+                }
+            }
+            if (!now) return;
+
+            MovePupils(EyeFollowMath.PupilPose(pose, maxPupilOffset));
+            int frame = blinkFrames == null ? 0 : EyeFollowMath.LidFrame(pose.z, blinkFrames.Length);
+            foreach (var eye in eyes)
+            {
+                if (eye == null || eye.blinkRenderer == null) continue;
+                eye.blinkRenderer.sprite = frame > 0 ? blinkFrames[frame] : null;
+                eye.blinkRenderer.enabled = frame > 0;
+            }
         }
 
         // Takla sprite'ı arkadan görünüm, yüz yok. forceRenderingOff: göz kırpmanın yönettiği enabled'a dokunmaz.
@@ -243,7 +292,15 @@ namespace New_Scripts.Player.Visual
 
         private void UpdatePupilPositions()
         {
-            if (playerController == null) return;
+            if (playerController == null || posed) return;
+
+            currentPupilOffset = Vector2.Lerp(currentPupilOffset, VelocityPupilOffset(), Time.deltaTime * pupilSmoothSpeed);
+            MovePupils(currentPupilOffset);
+        }
+
+        private Vector2 VelocityPupilOffset()
+        {
+            if (playerController == null) return Vector2.zero;
 
             // Karakterin hareket hızına göre hedef kaymayı belirle
             Vector2 movementDir = playerController.Velocity;
@@ -263,13 +320,16 @@ namespace New_Scripts.Player.Visual
                 targetOffset.x *= -1f;
             }
 
-            currentPupilOffset = Vector2.Lerp(currentPupilOffset, targetOffset, Time.deltaTime * pupilSmoothSpeed);
+            return targetOffset;
+        }
 
+        private void MovePupils(Vector2 offset)
+        {
             foreach (var eye in eyes)
             {
                 if (eye != null && eye.pupilRenderer != null)
                 {
-                    eye.pupilRenderer.transform.localPosition = eye.defaultPupilLocalPosition + (Vector3)currentPupilOffset;
+                    eye.pupilRenderer.transform.localPosition = eye.defaultPupilLocalPosition + (Vector3)offset;
                 }
             }
         }

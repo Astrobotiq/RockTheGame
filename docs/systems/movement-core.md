@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2–BA5: gövde animasyon durumları, çömelme ve dönüş kayması). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2–BA7: gövde animasyon durumları ve bekleme hareketleri). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -136,7 +136,7 @@ Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçe
 
 Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda geçişi esnemez.
 
-## Gövde animasyonları (BA2–BA6)
+## Gövde animasyonları (BA2–BA7)
 
 `Candy.controller` elle düzenlenmez: `Rock The Game/Barda Controller'ını Kur` (`Editor/BardaControllerBuilder.cs`) baştan kurar; eski hali `Candy-Eski.controller`. Klipler `Barda Kliplerini Üret` ile (`BardaClipBuilder`; `SubClips` şerit parçalarından alt klip kurar). Bütün geçişler 0 sn (göz eğrisi basamaklı). Yalnız görünüm: girdi ve hareket hiçbir klibi beklemez.
 
@@ -159,11 +159,18 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 | Skid | `donus-kaymasi` | yerde, çömelik değilken, stick yatay hıza ters ve eski yöndeki hız ≥ 0,5 × `MaxRun` (`SkidDetector`). Yüz yeni yöne bakar. Yeni yönde koşu hızına varınca (~0,18 sn) ya da klip bitince (0,25 sn) koşuya döner; stick geri dönerse, zıplama, dash, kanca, düşme ve çömelme keser; en erken 0,25 sn sonra yeniden. Hız zemine göre (platform taşıması `Velocity`'de yok) |
 | Ledge | `ucurum-kenari` | yerde hareketsiz (stick boşta, zemine göre yatay hız < 0,1), çömelik değil, bakılan tarafta merkezden 0,15 ileride 1,5 birim içinde zemin yok, 0,45 geride zemin var (`LedgeAnimMath`). İniş klibi bitince de buraya geçer |
 | Push | `duvari-itme` | yerde, çömelik değil, stick duvara doğru ve o yandaki duvar sensörü dolu; çarpınca hemen, bırakınca anında biter. Tırmanma ve dönüş kayması önceliklidir |
+| IdleLook / IdleCrown / IdleYawn | `bekleme-bakinma` / `bekleme-tac` / `bekleme-esneme` | uzun süre girdi yokken biri bir kez oynar (aşağıda) |
 | GravityFlip | `yercekimi-donusu` | takla sürdükçe; hız `GravityFlipVisualDuration`'a göre (kurucu hesaplar, değer değişirse yeniden kur) |
 
 **Sapan eğilmesi:** uçuşta `Squash` (gövde, gözler) uçuş yönüne döner: yataydan açı, en çok `SlingLeanMaxDegrees` (35), sağ/sol aynalı, tam dikte yön bakıştan. Serbest kalınca `SlingLeanReturnSeconds` (0,1 sn) içinde dikleşir; yer, duvar, zıplama, dash, kanca, respawn ve oda geçişinde hemen sıfır. Dönme merkezi `SlingLeanPivot` (gövde topu). Hepsi `PlayerSquashSettings`'te. `Squash`'ın konumunu tek yer yazar (`PlayerAnimationController.PlaceSquash`: duvar kaydırması + eğim). Kolların yalnız çizilen omzu gövdeyle döner ve `SlingLeanShoulderPull` (0.5) kadar eksene çekilir (`ShoulderLean`; `ArmController` ve kanca yerinde kalır). Toz ve çarpışma kutusu dönmez. Sapan boyunca gövde fırlatış yönüne bakar; oynanışın yönü stick'i izler (`GameplayFlipX`).
 
 **Uçurum kenarı ve duvarı itme (BA6):** yalnız görünüm; hareket, çarpışma ve sensörler değişmez. Kenar sorgusu `KinematicPhysicsHandler.HasFooting` (en çok iki raycast, bellek ayırmaz, yalnız hareketsizken): zemin ve tek yönlü platform sayılır, trigger (diken, asit) sayılmaz. 1,5 birim derinlik: tek karelik basamak ve çukur tetiklemez. Sallanırken ön nokta 0,1 daha ileri alınır (titreme payı). Sırtı uçuruma dönükken oynamaz. İtmede gövde duvar kaydırmasıyla (`WallAnimMath.SquashOffsetX`) duvar yüzeyine oturur; tek yönlü platformun yanı itilmez (duvar sensörü yalnız zemin katmanı). Bilinen: oyuncu uca çok taşarsa (merkez kenarın ~0,2 ötesinde) sprite'ın iki ayağı da boşta görünür; sağa bakarken itmede öndeki göz ~0,07 birim duvara taşar; kollar henüz bu pozlara uymaz (KL2, KL5).
+
+**Bekleme hareketleri (BA7):** yerde, `NormalState`, hareketsiz, çömelik ve uçurum kenarında değil, itmiyor, girdi yokken `IdleFidgetTimer` (saf, rastgelelik dışarıdan) sayar: ilki 6 sn sonra, sonrakiler bir öncekinin bitiminden 5–9 sn sonra. Aynısı art arda gelmez; esneme ilk sırada gelmez ve ağırlığı 0,4 (ötekiler 1). Süre klipten okunur. Herhangi bir girdi (stick'ler 0,15 üstü, zıplama, dash, tetikler, bumper'lar) aynı karede keser; pause, hit-stop, respawn/dondurma (yarış sayacı dahil), oda geçişi ve ölüm de sayacı sıfırlar; `timeScale` 0'da ilerlemez. Hareketli platformda taşınırken oynar. Kollar için: `PlayerAnimationController.CurrentFidget`, `FidgetProgress`.
+
+**Klibin gözleri:** her klip `EyePose` noktasına (Animator altında boş çocuk) stüdyonun `look` / `gaze` (x, y; piksel/24, gaze ters çevrilir) ve `lid` (z) verisini basamaklı eğri olarak yazar. `PlayerEyesController` sıfırdan farklıysa ya da bekleme hareketi oynuyorsa bunu uygular: göz bebeği `maxPupilOffset` içinde kalır, kapak kırpma şeridinin en yakın karesidir (açık, ince, yarım, kapalı), rastgele kırpma ve hıza göre bakış susar. Bitince gözler aynı karede normale döner. Sola bakış ve ters yerçekimi ek hesap istemez (göz kökü aynalanır). Bekleme dışında yalnız `duvari-itme` verisi var (1 px ileri, kapak 0,35–0,5).
+
+**Hayalette bekleme yok:** mesaj ve kayıt stick ya da tetik taşımıyor; yerinde durup nişan alan rakip esniyor görünürdü, rastgele seçim de eşitlenemez. Hayaletin `IdleFidget` parametresi hep 0, `EyePose`'u yok (itmede göz kısılmaz).
 
 **Zıplama sinyali:** `PlayerController.Jumped(JumpKind)` — Ground, Coyote, Wall, Climb, Hyper (super dahil), Wallbounce. Havaya girişten `JumpSignal.FromEntry` ile, coyote `HandleCoyoteJump`'tan. Kenardan düşme, climb hop, launch pad, kanca bırakışı ve oda geçişi zıplama değildir.
 

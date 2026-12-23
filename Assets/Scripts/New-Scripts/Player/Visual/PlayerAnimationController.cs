@@ -1,4 +1,5 @@
 using UnityEngine;
+using New_Scripts.Pause;
 using New_Scripts.Player.States;
 
 namespace New_Scripts.Player.Visual
@@ -46,6 +47,10 @@ namespace New_Scripts.Player.Visual
         private static readonly int IsSkiddingHash = Animator.StringToHash("IsSkidding");
         private static readonly int IsOnLedgeHash = Animator.StringToHash("IsOnLedge");
         private static readonly int IsPushingHash = Animator.StringToHash("IsPushing");
+        private static readonly int IdleFidgetHash = Animator.StringToHash("IdleFidget");
+
+        /// <summary>Stick bu büyüklüğü aşınca bekleme kesilir: drift sayılmaz, hafif bilinçli itme sayılır.</summary>
+        public const float FidgetStickDeadzone = 0.15f;
 
         private PlayerGravityVisual _gravityVisual;
         private Transform _squash;
@@ -71,9 +76,20 @@ namespace New_Scripts.Player.Visual
         // Yerde duvarı itme yönü (0 = itmiyor) ve uçurum kenarında bakılan yön (0 = kenarda değil), BA6.
         private int _pushDirection;
         private int _ledgeDirection;
+        private readonly IdleFidgetTimer _fidgets = new IdleFidgetTimer();
         private bool _wasDashing;
         private float _jumpFixedTime = -1f;
         private float _swingPhase = SwingAnimMath.ForwardBottom;
+
+        /// <summary>Bekleme zamanlaması (süreleri testler kısaltır).</summary>
+        public IdleFidgetTimer IdleFidgets => _fidgets;
+        /// <summary>Bekleme seçimi ve aralığı için 0..1 sayı (testler sabitler).</summary>
+        public System.Func<float> FidgetRandom = () => Random.value;
+        /// <summary>Oynayan bekleme hareketi ve 0..1 ilerlemesi; kollar (KL3, KL4, KL7) buradan okur.</summary>
+        public IdleFidget CurrentFidget => _fidgets.Current;
+        public float FidgetProgress => _fidgets.Current == IdleFidget.None || _fidgets.Duration <= 0f
+            ? 0f
+            : Mathf.Clamp01(_fidgets.Elapsed / _fidgets.Duration);
 
         private void Awake()
         {
@@ -96,6 +112,7 @@ namespace New_Scripts.Player.Visual
             }
 
             OutlineMaskFix.Apply(spriteRenderer);
+            ReadFidgetDurations();
 
             var squash = GetComponentInParent<PlayerSquash>();
             if (squash != null)
@@ -110,6 +127,18 @@ namespace New_Scripts.Player.Visual
             {
                 playerController.GravityChanged += OnGravityChanged;
                 playerController.Jumped += OnJumped;
+            }
+        }
+
+        // Süre klipten: klip yeniden üretilince zamanlayıcı da uyar.
+        private void ReadFidgetDurations()
+        {
+            if (animator == null || animator.runtimeAnimatorController == null) return;
+            foreach (var clip in animator.runtimeAnimatorController.animationClips)
+            {
+                if (clip.name == "barda-bekleme-bakinma") _fidgets.SetDuration(IdleFidget.LookAround, clip.length);
+                else if (clip.name == "barda-bekleme-tac") _fidgets.SetDuration(IdleFidget.Crown, clip.length);
+                else if (clip.name == "barda-bekleme-esneme") _fidgets.SetDuration(IdleFidget.Yawn, clip.length);
             }
         }
 
@@ -147,6 +176,7 @@ namespace New_Scripts.Player.Visual
             _skid = default;
             _pushDirection = 0;
             _ledgeDirection = 0;
+            _fidgets.Reset();
             if (_squash == null) return;
             _squash.localRotation = Quaternion.identity;
             _squash.localPosition = new Vector3(_squashBase.x, _squashBase.y, _squash.localPosition.z);
@@ -212,6 +242,32 @@ namespace New_Scripts.Player.Visual
             animator.SetBool(IsPushingHash, _pushDirection != 0);
             UpdateLedge(justJumped);
             animator.SetBool(IsGravityFlippingHash, _gravityVisual != null && _gravityVisual.IsFlipping);
+            UpdateIdleFidget(justJumped);
+        }
+
+        // Girdi PlayerController'ın okuduğu aynı kaynaktan: bu kare (order 50) parametre 0 olur, Animator aynı karede keser.
+        private void UpdateIdleFidget(bool justJumped)
+        {
+            bool blocked = justJumped
+                           || playerController.IsPaused // respawn, ölüm ve ceza donması, yarış sayacı, hit-stop
+                           || PauseManager.BlocksGameplay
+                           || !LedgeAnimMath.IsStill(playerController.IsInNormalGround, playerController.IsDucking,
+                               StickX, playerController.Velocity.x) // oda geçişi de NormalState değildir
+                           || _ledgeDirection != 0 || _pushDirection != 0
+                           || (_gravityVisual != null && _gravityVisual.IsFlipping)
+                           || HasInput();
+            animator.SetInteger(IdleFidgetHash, (int)_fidgets.Step(blocked, Time.deltaTime, FidgetRandom));
+        }
+
+        private bool HasInput()
+        {
+            var input = playerController.Input;
+            if (input == null) return false;
+            const float deadzone = FidgetStickDeadzone * FidgetStickDeadzone;
+            return input.LeftStick.sqrMagnitude > deadzone || input.RightStick.sqrMagnitude > deadzone
+                   || input.IsJumpPressed || input.IsJumpHeld || input.IsDashPressed
+                   || input.IsLeftTriggerHeld || input.IsRightTriggerHeld
+                   || input.IsLeftBumperHeld || input.IsRightBumperHeld;
         }
 
         private void UpdateDuckAndSkid(bool justJumped)

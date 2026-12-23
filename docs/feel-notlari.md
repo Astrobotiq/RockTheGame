@@ -60,6 +60,7 @@ Hissi hiçbir test ölçmez; yalnızca gamepad'le oynayan kişi değerlendirebil
 | 2026-12-23 | Çömelme esnemesi (BA5): `PlayerSquashSettings` `DuckPose` / `DuckEnter` / `DuckExit` | 1.15×0.6 / 1.4×0.6 / 0.8×1.2 → 1×1 / 1×1 / 1×1 | Çömelme artık sprite'ta çizili; kod esnemesi pozu ikinci kez eziyordu (giriş karesinde gövde yassı bir disk oluyordu) | *denenmedi* |
 | 2026-12-23 | Dönüş kayması (BA5, yeni; kodda sabit, `SkidDetector`): başlama hızı / bitiş hızı / klip süresi | yok → 0.5 × `MaxRun` / 0.99 × `MaxRun` / 0.25 sn | Yalnız görünüm. `RunAccel` ile hız 0.09 sn'de işaret değiştiriyor; yeni yönde tam hıza kadar sürünce ~0.18 sn | *denenmedi* |
 | 2026-12-23 | Uçurum kenarı (BA6, yeni; kodda sabit, `LedgeAnimMath`): `FrontProbe` / `BackProbe` / `ProbeHysteresis` / `DropDepth` / `StillSpeed` | yok → 0.15 / 0.45 / 0.1 / 1.5 birim / 0.1 b/sn | Yalnız görünüm. Ön nokta sprite'ta çizili uçuruma (0.17) yakın; arka nokta zemin sensörü kadar geride (uçta da sallanır, ayaklar boşta görünebilir; rahatsız ederse `BackProbe` 0.25); tek karelik basamak sayılmasın diye derinlik 1.5 | *denenmedi* |
+| 2026-12-23 | Bekleme hareketleri (BA7, yeni; kodda sabit, `IdleFidgetTimer` ve `PlayerAnimationController`): `FirstDelay` / `MinGap`–`MaxGap` / `YawnWeight` / `FidgetStickDeadzone` | yok → 6 sn / 5–9 sn / 0.4 / 0.15 | Yalnız görünüm. Kısa duraklarda oynamasın, uzun beklemede karakter canlı kalsın; esneme seyrek; stick drift'i kesmesin, hafif itme kessin | *denenmedi* |
 
 ## Notlar
 

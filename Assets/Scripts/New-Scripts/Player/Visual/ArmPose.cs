@@ -42,5 +42,10 @@ namespace New_Scripts.Player.Visual
         public float RopeLength;
         /// <summary>Çift kancada yayın sertliği.</summary>
         public float SpringStiffness;
+        /// <summary>Gövdede oynayan karenin bu koldan istediği el yeri (dünya); poz yoksa null.</summary>
+        public Vector2? ClipTarget;
+        public ArmClipHand ClipHand;
+        /// <summary>Pozlu karede sprite'ın dünyada baktığı yön (±1); duvar elleri buna göre döner.</summary>
+        public float ClipFacing;
     }
 }

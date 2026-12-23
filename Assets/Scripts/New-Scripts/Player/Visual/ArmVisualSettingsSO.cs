@@ -27,6 +27,10 @@ namespace New_Scripts.Player.Visual
         [field: SerializeField] public float WallHandHigh { get; private set; } = 1.1f;
         /// <summary>Duvarda kayarken (tırmanmıyorken) elin gövdeye göre yüksekliği.</summary>
         [field: SerializeField] public float WallSlideHandY { get; private set; } = 0.5f;
+        [Header("Animasyon pozu")]
+        [field: SerializeField] public ArmClipPosesSO ClipPoses { get; private set; }
+        /// <summary>El bulunduğu yerden kare pozuna bu sürede gider, sonra kareye kilitlenir.</summary>
+        [field: SerializeField] public float ClipBlendSeconds { get; private set; } = 0.08f;
         [Header("Genel")]
         [field: SerializeField] public float IdleBow { get; private set; } = 0.25f;
         [field: SerializeField] public float HandStiffness { get; private set; } = 220f;

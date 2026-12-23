@@ -50,10 +50,13 @@ namespace New_Scripts.Multiplayer.Ghost
         private GhostArmSource _source;
         private Arm _left;
         private Arm _right;
+        /// <summary>Hayaletin gövde sprite'ı: el pozu (klip karesi) buradan okunur, mesaj ve kayıt değişmez.</summary>
+        private SpriteRenderer _body;
 
-        public static GhostArms Create(GhostArmSource source, Transform ghostRoot, GhostInkMaterials materials, int sortingOrderOffset)
+        public static GhostArms Create(GhostArmSource source, Transform ghostRoot, SpriteRenderer body,
+            GhostInkMaterials materials, int sortingOrderOffset)
         {
-            var arms = new GhostArms { _source = source };
+            var arms = new GhostArms { _source = source, _body = body };
             arms._left = CreateArm(source.Left, true, ghostRoot, materials, sortingOrderOffset);
             arms._right = CreateArm(source.Right, false, ghostRoot, materials, sortingOrderOffset);
             return arms;
@@ -106,7 +109,10 @@ namespace New_Scripts.Multiplayer.Ghost
         {
             if (arm == null) return;
             Transform node = NodeKey(arm, arm.Left ? pose.LeftNode : pose.RightNode);
-            arm.View.DrawPose(GhostArmPose.Build(pose, arm.Left, lean.Apply(Vector2.Scale(arm.Source.ShoulderOffset, new Vector2(bodyWidth, 1f))), node, _source), deltaTime);
+            var shoulder = lean.Apply(Vector2.Scale(arm.Source.ShoulderOffset, new Vector2(bodyWidth, 1f)));
+            var armPose = GhostArmPose.Build(pose, arm.Left, shoulder, node, _source);
+            arm.View.AddClipPose(ref armPose, _body);
+            arm.View.DrawPose(armPose, deltaTime);
         }
 
         private static Transform NodeKey(Arm arm, SurfacePose? node)

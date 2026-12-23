@@ -207,7 +207,7 @@ namespace New_Scripts.Multiplayer.Ghost
 
             if (armsSource != null)
             {
-                view._arms = GhostArms.Create(armsSource, root.transform, materials, SortingOrderOffset);
+                view._arms = GhostArms.Create(armsSource, root.transform, view._body, materials, SortingOrderOffset);
                 view._colorSeconds = armsSource.ColorTransitionSeconds;
             }
             if (dashSource != null)

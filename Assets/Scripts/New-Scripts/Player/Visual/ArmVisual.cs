@@ -90,6 +90,9 @@ namespace New_Scripts.Player.Visual
         /// <summary>Bir kareyi verilen pozla çizer (hayalet kolu).</summary>
         public void DrawPose(in ArmPose pose, float dt) => Draw(pose, dt);
 
+        /// <summary>Gövdenin o anki sprite'ının el pozunu poza yazar (oyuncu, hayalet ve önizleme aynı yolu kullanır).</summary>
+        public void AddClipPose(ref ArmPose pose, SpriteRenderer body) => ArmClipPosesSO.Apply(ref pose, settings, body, arm);
+
         /// <summary>Işınlanmada el omuza oturur, dalgalar silinir.</summary>
         public void Snap(Vector2 shoulder)
         {
@@ -124,6 +127,10 @@ namespace New_Scripts.Player.Visual
         private bool _bulging;
         private SpriteRenderer _handRenderer;
         private PlayerAnimationController _animation;
+        private SpriteRenderer _body;
+        private bool _inClip;
+        private float _clipElapsed;
+        private Vector2 _clipStart;
         private Collider2D _playerCollider;
         private Vector2 _handPos;
         private Vector2 _extendStart;
@@ -201,6 +208,7 @@ namespace New_Scripts.Player.Visual
             _handRenderer = hand.GetComponent<SpriteRenderer>();
             OutlineMaskFix.Apply(_handRenderer);
             if (player != null) _animation = player.GetComponentInChildren<PlayerAnimationController>(true);
+            if (_animation != null) _body = _animation.GetComponent<SpriteRenderer>();
             if (player != null)
             {
                 _playerCollider = player.GetComponent<Collider2D>();
@@ -228,6 +236,7 @@ namespace New_Scripts.Player.Visual
         private void SnapTo(Vector2 p)
         {
             _handPos = p;
+            _inClip = false;
             _handX.Value = _handX.Target = p.x; _handX.Velocity = 0f;
             _handY.Value = _handY.Target = p.y; _handY.Velocity = 0f;
             _midX.Value = _midX.Target = p.x; _midX.Velocity = 0f;
@@ -428,7 +437,7 @@ namespace New_Scripts.Player.Visual
             float gravity = player.GravitySign;
             float bodyY = player.transform.position.y;
             Bounds bounds = _playerCollider.bounds;
-            return new ArmPose
+            var pose = new ArmPose
             {
                 Shoulder = VisualShoulder(),
                 BodyPosition = player.transform.position,
@@ -449,6 +458,8 @@ namespace New_Scripts.Player.Visual
                 RopeLength = player.ArmRopeLength(arm) ?? 0f,
                 SpringStiffness = player.Stats.DualSpringStiffness,
             };
+            AddClipPose(ref pose, _body);
+            return pose;
         }
 
         // Gövde esneyince (zıplama, çömelme) omuz yatayda, sapanda eğilince eğimle birlikte gider; yalnız çizim,
@@ -482,6 +493,9 @@ namespace New_Scripts.Player.Visual
             bool dragging = false;
             bool onWall = false;
             bool wallGrip = false;
+            bool clip = false;
+            bool drawOnWall = false;
+            float wallSide = pose.WallDirection;
             AgeWaves(dt);
 
             if (anchor.HasValue)
@@ -503,6 +517,7 @@ namespace New_Scripts.Player.Visual
                 // Bırakınca el buradan yayla geri döner.
                 _handX.Value = _handPos.x; _handX.Velocity = 0f;
                 _handY.Value = _handPos.y; _handY.Velocity = 0f;
+                _inClip = false;
             }
             else
             {
@@ -555,14 +570,38 @@ namespace New_Scripts.Player.Visual
                     target.y = Mathf.Max(target.y, shoulder.y - settings.IdleDrop);
                 }
                 if (gravity < 0f) target.y = 2f * bodyY - target.y;
-                if (pose.HintTarget.HasValue && !onWall)
+                // Klip pozu nişandan sonra gelir. Duvarda nişan yok sayılır (duvar eli de saymıyor); yerde sol kolun
+                // nişanı hareket stick'idir, itme ve çömelmede zaten basılıdır: pozu bozmaz.
+                clip = pose.ClipTarget.HasValue && (wallDir != 0 || pose.AimDirection.sqrMagnitude < 0.01f
+                                                    || (arm == ActiveArm.Left && pose.IsGrounded));
+                drawOnWall = onWall;
+                if (clip)
                 {
-                    Vector2 toward = (pose.HintTarget.Value - shoulder).normalized;
-                    target = Vector2.Lerp(target, shoulder + toward * settings.IdleReach, settings.AutoAimHintAmount);
+                    if (!_inClip) { _clipStart = _handPos; _clipElapsed = 0f; }
+                    _clipElapsed += dt;
+                    _handPos = Vector2.Lerp(_clipStart, pose.ClipTarget.Value,
+                        ArmShapeMath.ExtendProgress(_clipElapsed, settings.ClipBlendSeconds));
+                    // Poz bitince yay eldeki yerden, hızsız devam etsin.
+                    _handX.Value = _handX.Target = _handPos.x; _handX.Velocity = 0f;
+                    _handY.Value = _handY.Target = _handPos.y; _handY.Velocity = 0f;
+
+                    drawOnWall = pose.ClipHand == ArmClipHand.WallFlat || pose.ClipHand == ArmClipHand.WallGrip;
+                    wallGrip = pose.ClipHand == ArmClipHand.WallGrip;
+                    dragging = pose.ClipHand == ArmClipHand.Ground;
+                    wallSide = pose.ClipFacing;
                 }
-                _handX.Target = target.x; _handY.Target = target.y;
-                _handX.Step(dt); _handY.Step(dt);
-                _handPos = new Vector2(_handX.Value, _handY.Value);
+                else
+                {
+                    if (pose.HintTarget.HasValue && !onWall)
+                    {
+                        Vector2 toward = (pose.HintTarget.Value - shoulder).normalized;
+                        target = Vector2.Lerp(target, shoulder + toward * settings.IdleReach, settings.AutoAimHintAmount);
+                    }
+                    _handX.Target = target.x; _handY.Target = target.y;
+                    _handX.Step(dt); _handY.Step(dt);
+                    _handPos = new Vector2(_handX.Value, _handY.Value);
+                }
+                _inClip = clip;
             }
 
             _wasOnWall = onWall;
@@ -621,22 +660,24 @@ namespace New_Scripts.Player.Visual
             // Yerde sürünen el düz yatar ve gövdeden dışarı bakar.
             Vector2 handDir = dragging ? new Vector2(Mathf.Sign(_handPos.x - shoulder.x), 0f) : dir;
             // Duvardaki el parmakları yukarı bakar; flipY ile avuç duvara döner.
-            if (onWall) handDir = new Vector2(pose.WallDirection * 0.001f, gravity);
+            if (drawOnWall) handDir = new Vector2(wallSide * 0.001f, gravity);
             // Tutunan elde yön kolun son parçasından; avuç/ayna kararı kirişten (dalga eldiveni çevirmesin).
             Vector2 look = anchor.HasValue ? (Vector2)(_points[n - 1] - _points[n - 2]) : handDir;
             if (look.sqrMagnitude > 1e-8f) hand.right = look;
             // El yukarı mı aşağı mı bakıyor (yerçekimine göre, yatay civarında önceki hâl kalır).
             // Havadaki açık el yukarıdayken avuç içi, aşağıdayken dışı; duvarda ve yerde dışı.
             _handUp = ArmShapeMath.ShowPalm(_handUp, handDir.normalized.y * gravity);
-            bool palm = !onWall && !dragging && _handUp;
+            bool palm = !drawOnWall && !dragging && _handUp;
             Sprite open = palm && settings.OpenHandPalm != null ? settings.OpenHandPalm : settings.OpenHand;
-            _handRenderer.sprite = anchor.HasValue ? settings.ClosedHand
+            bool fist = clip && pose.ClipHand == ArmClipHand.Fist;
+            _handRenderer.sprite = anchor.HasValue || fist ? settings.ClosedHand
                 : wallGrip ? settings.WallGripHand : open;
             // Başparmak hep gövdeye (içeri) bakar: sol kol yukarıdayken aynalı, aşağıdayken değil; sağ kol tersi.
             // Değişim yatayda, avuç içi/dışı değişimiyle aynı anda olur; el tepeden/dipten geçerken sıçramaz.
             // Yerde el düz yatar, başparmak yukarıda. Duvarda iki el aynı duvarda olduğundan flip duvar yönünden gelir (avuç duvara döner).
             bool left = arm == ActiveArm.Left;
-            bool flip = onWall ? handDir.x < 0f : dragging ? left : left ^ !_handUp;
+            // Poz eli omzun iki yanına da gidebilir: yerde yatan elde flip yönden gelir, başparmak yukarıda kalır.
+            bool flip = drawOnWall || (clip && dragging) ? handDir.x < 0f : dragging ? left : left ^ !_handUp;
             _handRenderer.flipY = flip ^ gravity < 0f;
         }
     }

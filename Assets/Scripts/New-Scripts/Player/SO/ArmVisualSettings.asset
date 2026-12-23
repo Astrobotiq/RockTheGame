@@ -17,10 +17,13 @@ MonoBehaviour:
   <GroundHandHeight>k__BackingField: 0.2
   <GroundTrail>k__BackingField: 0.18
   <IdleDrop>k__BackingField: 0.3
+  <AutoAimHintAmount>k__BackingField: 0.3
   <WallHandX>k__BackingField: 0.6
   <WallHandLow>k__BackingField: -0.4
   <WallHandHigh>k__BackingField: 1.1
   <WallSlideHandY>k__BackingField: 0.5
+  <ClipPoses>k__BackingField: {fileID: 11400000, guid: 9dab33fa41981354398fe5d7102cec56, type: 2}
+  <ClipBlendSeconds>k__BackingField: 0.08
   <IdleBow>k__BackingField: 0.25
   <HandStiffness>k__BackingField: 220
   <HandDamping>k__BackingField: 12

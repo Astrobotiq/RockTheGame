@@ -1,0 +1,29 @@
+{
+  "strips": [
+    {"name":"kosu-2","preset":"run2","fps":12,"loop":true,"frames":8,"eyeX":[1,1,1,1,1,1,1,1],"eyeY":[1,-1,2,6,1,-1,2,6],"look":[0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0]},
+    {"name":"kosu","preset":"run","fps":12,"loop":true,"frames":8,"eyeX":[1,1,1,1,1,1,1,1],"eyeY":[0,-1,0,2,0,-1,0,2],"look":[0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0]},
+    {"name":"yuruyus","preset":"walk","fps":9,"loop":true,"frames":8,"eyeX":[0,0,0,0,0,0,0,0],"eyeY":[0,-1,1,2,0,-1,1,2],"look":[0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0]},
+    {"name":"durma","preset":"idle","fps":8,"loop":true,"frames":5,"eyeX":[0,0,0,0,0],"eyeY":[0,-1,-1,-1,0],"look":[0,0,0,0,0],"gaze":[0,0,0,0,0],"lid":[0,0,0,0,0]},
+    {"name":"ziplama","preset":"jump","fps":9,"loop":false,"frames":5,"eyeX":[0,0,0,0,0],"eyeY":[-5,4,4,3,2],"look":[0,0,0,0,0],"gaze":[0,0,0,0,0],"lid":[0,0,0,0,0]},
+    {"name":"yerinde-ziplama","preset":"hop","fps":11,"loop":true,"frames":10,"eyeX":[0,0,0,0,0,0,0,0,0,0],"eyeY":[0,-6,4,4,4,3,3,3,-7,2],"look":[0,0,0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0,0,0]},
+    {"name":"seri-ziplama","preset":"chain","fps":14,"loop":false,"frames":4,"eyeX":[0,0,0,0],"eyeY":[-2,4,4,2],"look":[0,0,0,0],"gaze":[0,0,0,0],"lid":[0,0,0,0]},
+    {"name":"seri-ziplama-obur-ayak","preset":"chainB","fps":14,"loop":false,"frames":4,"eyeX":[0,0,0,0],"eyeY":[-2,4,4,2],"look":[0,0,0,0],"gaze":[0,0,0,0],"lid":[0,0,0,0]},
+    {"name":"dusme","preset":"fall","fps":9,"loop":true,"frames":4,"eyeX":[0,0,0,0],"eyeY":[4,4,4,4],"look":[0,0,0,0],"gaze":[0,0,0,0],"lid":[0,0,0,0]},
+    {"name":"inis","preset":"land","fps":11,"loop":false,"frames":5,"eyeX":[0,0,0,0,0],"eyeY":[1,-6,-4,1,0],"look":[0,0,0,0,0],"gaze":[0,0,0,0,0],"lid":[0,0,0,0,0]},
+    {"name":"dash","preset":"dash","fps":14,"loop":false,"frames":4,"eyeX":[1,3,3,0],"eyeY":[-2,-1,-1,0],"look":[0,0,0,0],"gaze":[0,0,0,0],"lid":[0,0,0,0]},
+    {"name":"comelme","preset":"crouch","fps":11,"loop":false,"frames":8,"eyeX":[0,0,0,0,0,0,0,0],"eyeY":[0,-3,-8,-6,-7,-4,3,0],"look":[0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0]},
+    {"name":"tirmanma","preset":"climb","fps":10,"loop":true,"frames":8,"eyeX":[-1,-1,0,-1,-1,-1,0,-1],"eyeY":[-1,1,4,1,-1,1,4,1],"look":[0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0]},
+    {"name":"sallanma-one","preset":"swingF","fps":10,"loop":false,"frames":7,"eyeX":[1,1,2,1,0,-1,-1],"eyeY":[2,1,1,1,1,2,2],"look":[0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0]},
+    {"name":"sallanma-geri","preset":"swingB","fps":10,"loop":false,"frames":7,"eyeX":[-1,-1,-1,-1,0,1,1],"eyeY":[2,1,1,1,1,2,2],"look":[0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0]},
+    {"name":"bekleme-bakinma","preset":"look","fps":8,"loop":false,"frames":14,"eyeX":[0,0,3,4,4,4,0,-3,-4,-4,-4,0,0,0],"eyeY":[0,-1,1,1,1,1,-2,1,1,1,1,-1,1,0],"look":[0,0,2,2.5,2.75,2.5,0,-3,-3,-3.25,-3,0,0,0],"gaze":[0,0,-1.5,-1.5,-1.33,-1,0,-0.5,0,0.63,1,0,0,0],"lid":[0,0.5,0,0,0,0,0.7,0,0,0,0,0.7,0,0]},
+    {"name":"bekleme-tac","preset":"hat","fps":10,"loop":false,"frames":14,"eyeX":[0,0,0,0,-2,3,0,0,0,0,0,0,0,0],"eyeY":[0,0,-1,-1,0,0,-5,3,-1,-2,-3,1,-1,0],"look":[0,1,1.5,1.5,0,0,0,0,0,0,0,0,0,0],"gaze":[0,-1.5,-2.5,-2.5,0,0,0,-2.5,-3,-2.5,0,0,0,0],"lid":[0,0,0,0,0.8,0.8,0.6,0,0,0,0.9,0.3,0,0]},
+    {"name":"bekleme-esneme","preset":"yawn","fps":8,"loop":false,"frames":14,"eyeX":[0,0,1,-1,-2,-2,-2,-2,1,1,1,0,0,0],"eyeY":[0,-1,-3,2,3,4,4,3,-2,-4,-3,-1,1,0],"look":[0,0,0,0,0,0,0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0,0,0,0,0,0,0],"lid":[0,0.4,0.6,0.8,1,1,1,1,0.8,0.6,0.7,0.3,0,0]},
+    {"name":"duvari-itme","preset":"push","fps":9,"loop":true,"frames":8,"eyeX":[1,1,1,1,1,1,1,1],"eyeY":[-2,-1,0,-1,-2,-1,0,-1],"look":[1,1,1,1,1,1,1,1],"gaze":[0,0,0,0,0,0,0,0],"lid":[0.35,0.35,0.45,0.5,0.35,0.35,0.45,0.5]},
+    {"name":"donus-kaymasi","preset":"skid","fps":20,"loop":false,"frames":5,"eyeX":[0,4,5,4,2],"eyeY":[-2,-4,-4,-1,2],"look":[0,0,0,0,0],"gaze":[0,0,0,0,0],"lid":[0,0,0,0,0]},
+    {"name":"duvarda-yorulma","preset":"tired","fps":12,"loop":true,"frames":8,"eyeX":[-3,-2,-4,-2,-6,-6,-4,-2],"eyeY":[0,0,0,-1,-3,-3,-1,1],"look":[0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0]},
+    {"name":"duvardan-kayma","preset":"slide","fps":10,"loop":true,"frames":4,"eyeX":[-3,-3,-3,-2],"eyeY":[2,2,1,2],"look":[0,0,0,0],"gaze":[0,0,0,0],"lid":[0,0,0,0]},
+    {"name":"sapan","preset":"sling","fps":14,"loop":false,"frames":9,"eyeX":[0,-4,-7,4,7,7,7,3,0],"eyeY":[1,-1,-3,0,0,0,0,2,2],"look":[0,0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0,0]},
+    {"name":"ucurum-kenari","preset":"edge","fps":9,"loop":true,"frames":8,"eyeX":[1,4,7,4,-2,-6,-3,-1],"eyeY":[0,0,2,1,0,-1,-2,-1],"look":[0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0]},
+    {"name":"yercekimi-donusu","preset":"flip","fps":14,"loop":false,"frames":8,"eyeX":[0,0,0,0,0,0,0,0],"eyeY":[0,0,0,0,0,0,0,0],"look":[0,0,0,0,0,0,0,0],"gaze":[0,0,0,0,0,0,0,0],"lid":[0,0,0,0,0,0,0,0]}
+  ]
+}

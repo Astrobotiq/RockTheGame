@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using New_Scripts.Player.Visual;
 using UnityEngine;
 
 namespace New_Scripts.Multiplayer.Ghost
@@ -54,7 +55,7 @@ namespace New_Scripts.Multiplayer.Ghost
     }
 
     /// <summary>
-    /// Hayaletin gözleri: PlayerEyesController'ın yön çevirme, EyePosition'a göre dikey kayma ve hıza göre göz bebeği
+    /// Hayaletin gözleri: PlayerEyesController'ın yön çevirme, EyePosition'a göre kayma ve hıza göre göz bebeği
     /// kaydırma davranışının aynısını rakibin pozuyla yapar; kendi rastgele aralığıyla kırpar (oyuncuyla eş zamanlı değil).
     /// </summary>
     internal sealed class GhostEyes
@@ -77,7 +78,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private Transform _root;
         private Vector3 _defaultRootPosition;
         private Transform _anchor;
-        private float _defaultAnchorY;
+        private Vector3 _defaultAnchorPosition;
         private float _sensitivity;
         private float _maxPupilOffset;
         private float _smoothSpeed;
@@ -143,7 +144,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 eyes._anchor.SetParent(ghostBody, false);
                 var defaultAnchor = source.DefaultAnchorLocalPosition ?? source.AnimatedAnchor.localPosition;
                 eyes._anchor.localPosition = defaultAnchor;
-                eyes._defaultAnchorY = defaultAnchor.y;
+                eyes._defaultAnchorPosition = defaultAnchor;
             }
 
             return eyes;
@@ -196,24 +197,20 @@ namespace New_Scripts.Multiplayer.Ghost
         {
             TickBlink(deltaTime);
             bool flipped = !pose.FacingRight;
-            float offsetY = _anchor != null ? _anchor.localPosition.y - _defaultAnchorY : 0f;
+            Vector2 offset = _anchor != null
+                ? (Vector2)(_anchor.localPosition - _defaultAnchorPosition)
+                : Vector2.zero;
 
             if (_flipParent)
             {
-                var position = _defaultRootPosition;
-                position.y += offsetY;
-                if (flipped) position.x = -_defaultRootPosition.x;
-                _root.localPosition = position;
+                _root.localPosition = EyeFollowMath.LocalPosition(_defaultRootPosition, offset, flipped);
                 _root.localScale = new Vector3(flipped ? -1f : 1f, 1f, 1f);
             }
             else
             {
                 foreach (var eye in _eyes)
                 {
-                    var position = eye.DefaultContainerPosition;
-                    position.y += offsetY;
-                    if (flipped) position.x = -eye.DefaultContainerPosition.x;
-                    eye.Container.localPosition = position;
+                    eye.Container.localPosition = EyeFollowMath.LocalPosition(eye.DefaultContainerPosition, offset, flipped);
                     var scale = eye.Container.localScale;
                     eye.Container.localScale = new Vector3(flipped ? -Mathf.Abs(scale.x) : Mathf.Abs(scale.x), scale.y, scale.z);
                 }

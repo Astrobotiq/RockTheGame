@@ -276,31 +276,17 @@ namespace New_Scripts.Player.Visual
 
             bool isFlipped = mainSpriteRenderer.flipX;
 
-            // Animasyonlu anchor'dan Y offsetini hesapla
-            float offsetY = 0f;
-            if (animatedAnchor != null)
-            {
-                offsetY = animatedAnchor.localPosition.y - defaultAnchorLocalPos.y;
-            }
+            // Gövde klibinin oynattığı anchor: kafa yana ve dikey kayınca gözler de gider.
+            Vector2 offset = animatedAnchor != null
+                ? (Vector2)(animatedAnchor.localPosition - defaultAnchorLocalPos)
+                : Vector2.zero;
+            var scale = new Vector3(isFlipped ? -1f : 1f, 1f, 1f);
 
             if (flipParentTransform)
             {
-                // 1. Parent (bu objeyi) flip et: Varsayılan yerel X pozisyonunu tersine çevir, Y'ye animasyon offsetini ekle
-                Vector3 targetPos = defaultParentLocalPos;
-                targetPos.y += offsetY;
-                if (isFlipped)
-                {
-                    targetPos.x = -defaultParentLocalPos.x;
-                }
-                transform.localPosition = targetPos;
-
-                // 2. Ölçeği flip et: x bileşenini yönelime göre aynala
-                Vector3 targetScale = Vector3.one;
-                if (isFlipped)
-                {
-                    targetScale.x = -1f;
-                }
-                transform.localScale = targetScale;
+                // Parent'ı (bu objeyi) flip et
+                transform.localPosition = EyeFollowMath.LocalPosition(defaultParentLocalPos, offset, isFlipped);
+                transform.localScale = scale;
             }
             else
             {
@@ -309,20 +295,9 @@ namespace New_Scripts.Player.Visual
                 {
                     if (eye == null || eye.eyeContainer == null) continue;
 
-                    Vector3 targetPos = eye.defaultContainerLocalPos;
-                    targetPos.y += offsetY;
-                    if (isFlipped)
-                    {
-                        targetPos.x = -eye.defaultContainerLocalPos.x;
-                    }
-                    eye.eyeContainer.localPosition = targetPos;
-
-                    Vector3 targetScale = Vector3.one;
-                    if (isFlipped)
-                    {
-                        targetScale.x = -1f;
-                    }
-                    eye.eyeContainer.localScale = targetScale;
+                    eye.eyeContainer.localPosition =
+                        EyeFollowMath.LocalPosition(eye.defaultContainerLocalPos, offset, isFlipped);
+                    eye.eyeContainer.localScale = scale;
                 }
             }
         }

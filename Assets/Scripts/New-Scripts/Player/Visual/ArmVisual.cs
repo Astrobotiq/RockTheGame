@@ -130,6 +130,7 @@ namespace New_Scripts.Player.Visual
         private SpriteRenderer _body;
         private bool _inClip;
         private float _clipElapsed;
+        /// <summary>Poza girişte elin gövdeye göre yeri: hızlı giderken karışım geride kalmasın.</summary>
         private Vector2 _clipStart;
         private Collider2D _playerCollider;
         private Vector2 _handPos;
@@ -139,7 +140,9 @@ namespace New_Scripts.Player.Visual
         private bool _wasOnWall;
         private bool _handUp;
         private float _wallPhase;
-        private float _prevBodyY;
+        private Vector2 _prevBody;
+        /// <summary>Son çizimden beri el omuza ışınlandı: <see cref="_prevBody"/> eski yere ait.</summary>
+        private bool _snapped;
         private Transform _prevNode;
         private Vector2? _prevAnchor;
         private Vector3[] _points;
@@ -236,6 +239,7 @@ namespace New_Scripts.Player.Visual
         private void SnapTo(Vector2 p)
         {
             _handPos = p;
+            _snapped = true;
             _inClip = false;
             _handX.Value = _handX.Target = p.x; _handX.Velocity = 0f;
             _handY.Value = _handY.Target = p.y; _handY.Velocity = 0f;
@@ -547,7 +551,7 @@ namespace New_Scripts.Player.Visual
                     bool climbing = pose.IsClimbing;
                     if (!_wasOnWall) _wallPhase = arm == ActiveArm.Right ? 0.5f : 0f;
                     if (climbing)
-                        _wallPhase = ArmShapeMath.WallPhaseStep(_wallPhase, (bodyY - _prevBodyY) * gravity,
+                        _wallPhase = ArmShapeMath.WallPhaseStep(_wallPhase, (bodyY - _prevBody.y) * gravity,
                             settings.WallHandLow, settings.WallHandHigh);
                     float rel = climbing
                         ? ArmShapeMath.WallHandOffsetY(_wallPhase, settings.WallHandLow, settings.WallHandHigh)
@@ -577,9 +581,10 @@ namespace New_Scripts.Player.Visual
                 drawOnWall = onWall;
                 if (clip)
                 {
-                    if (!_inClip) { _clipStart = _handPos; _clipElapsed = 0f; }
+                    // _handPos önceki çizimden: o karenin gövdesine göre alınır.
+                    if (!_inClip) { _clipStart = _handPos - (_snapped ? pose.BodyPosition : _prevBody); _clipElapsed = 0f; }
                     _clipElapsed += dt;
-                    _handPos = Vector2.Lerp(_clipStart, pose.ClipTarget.Value,
+                    _handPos = Vector2.Lerp(pose.BodyPosition + _clipStart, pose.ClipTarget.Value,
                         ArmShapeMath.ExtendProgress(_clipElapsed, settings.ClipBlendSeconds));
                     // Poz bitince yay eldeki yerden, hızsız devam etsin.
                     _handX.Value = _handX.Target = _handPos.x; _handX.Velocity = 0f;
@@ -605,7 +610,8 @@ namespace New_Scripts.Player.Visual
             }
 
             _wasOnWall = onWall;
-            _prevBodyY = pose.BodyPosition.y;
+            _prevBody = pose.BodyPosition;
+            _snapped = false;
             _wasActive = anchor.HasValue;
             _prevNode = node;
             _prevAnchor = anchor;

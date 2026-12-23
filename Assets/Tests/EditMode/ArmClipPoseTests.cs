@@ -205,6 +205,31 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void Entry_MovingBody_BlendStartTravelsWithBody()
+        {
+            _body.sprite = _sprites[5];
+            Draw(_right, Pose(_right), 60);
+            var startOffset = Hand(_right); // gövde başta orijinde
+
+            _body.sprite = _sprites[0];
+            var targetOffset = World(FrontPixel);
+            var segment = targetOffset - startOffset;
+            for (int i = 1; i <= 3; i++)
+            {
+                var moved = new Vector2(0.2f * i, 0f);
+                _root.position = moved;
+                var pose = Pose(_right);
+                pose.Shoulder += moved;
+                pose.BodyPosition = moved;
+                Draw(_right, pose);
+
+                var offset = Hand(_right) - moved;
+                float t = Mathf.Clamp01(Vector2.Dot(offset - startOffset, segment) / segment.sqrMagnitude);
+                AreClose(startOffset + segment * t, offset, $"kare {i}: el geride kalmadı");
+            }
+        }
+
+        [Test]
         public void Exit_SpringContinuesFromHand_NoJump()
         {
             Draw(_right, Pose(_right), 10);

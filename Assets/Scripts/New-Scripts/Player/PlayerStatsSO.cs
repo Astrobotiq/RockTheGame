@@ -243,8 +243,8 @@ namespace New_Scripts.Player
         public float WallClimbContactTolerance = 0.15f;
         
         [Header("Wall Sliding")]
-        [Tooltip("Havadayken duvar bu mesafe (birim) icindeyse ziplama duvar ziplamasi olur; temas ve stick sart degil, yukselirken de. Celeste 3 px = 0.375. 0 = kapali.")]
-        public float WallJumpCheckDistance = 0.375f;
+        [Tooltip("Havadayken duvar bu mesafe (birim) icindeyse ziplama duvar ziplamasi olur; temas ve stick sart degil, yukselirken de. Celeste 3 px = 0.43. 0 = kapali.")]
+        public float WallJumpCheckDistance = 0.43f;
         
         [Header("Core Systems")]
         public float HitStopDuration = 0.15f;

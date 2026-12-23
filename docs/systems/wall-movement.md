@@ -1,6 +1,6 @@
 # Duvar: tırmanma, kayma, duvar zıplaması, climb hop
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-14 (girişte duvara oturma toleransla sınırlandı). Önceki: 2026-12-10 (CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-22 (`WallJumpCheckDistance` 0.43). Önceki: 2026-12-14 (girişte duvara oturma toleransla sınırlandı). Önceki: 2026-12-10 (CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -60,7 +60,7 @@ Kayarken bumper'a basılırsa tırmanmaya geçilir (`CanWallClimb` ise). Tırman
 
 - `NormalState.PerformWallJump`: yatay duvardan dışarı `WallJumpHSpeed` (18.6), dikey `JumpSpeed` (tutma ve kısa zıplama normal zıplamadaki gibi).
 - Stick duvara doğru ya da duvardan uzaksa `WallJumpForceTime` (0.16 sn) boyunca yatay girdi dışarı kilitli. **Stick boşken kilit yok** (neutral jump, `ClimbMath.WallJumpForceTime`): oyuncu aynı duvara dönebilir. Kısa zıplama açıkken neutral jump ancak tuş basılı tutulup stick hemen duvara çevrilirse yükseltir; yoksa biraz alçalır (Celeste'te de böyle, geliştirici kararı 2026-12-10).
-- **Nerelerden:** kayarken, tırmanırken stick duvardan uzaksa (`ClimbMath.IsWallJump`) ve havadan: zıplama buffer'ı doluyken duvar `WallJumpCheckDistance` (0.375) içindeyse temas, stick ve düşüş şart değil, yükselirken de çalışır (Celeste `WallJumpCheck`; duvar tüm oyuncu kutusuyla taranır, `IsWallWithin`). Coyote açıksa önce normal zıplama. İki yanda duvar varsa önce sağdaki.
+- **Nerelerden:** kayarken, tırmanırken stick duvardan uzaksa (`ClimbMath.IsWallJump`) ve havadan: zıplama buffer'ı doluyken duvar `WallJumpCheckDistance` (0.43) içindeyse temas, stick ve düşüş şart değil, yükselirken de çalışır (Celeste `WallJumpCheck`; duvar tüm oyuncu kutusuyla taranır, `IsWallWithin`). Coyote açıksa önce normal zıplama. İki yanda duvar varsa önce sağdaki.
 - Zıplama buffer'ını kullanır: duvara değmeden 0.1 sn önce basılan zıplama da çalışır.
 - Duvardan ayrılınca coyote açılmaz (W9).
 - Kayma süresine bağlı değildir (W4): iki duvar arasında zincir serbest.
@@ -96,7 +96,7 @@ Kayarken bumper'a basılırsa tırmanmaya geçilir (`CanWallClimb` ise). Tırman
 | `ClimbHopX` / `ClimbHopY` / `ClimbHopForceTime` | 14.3 / 17.1 / 0.2 | 100 / 120 px / 0.2 sn |
 | `WallSlideStartMax` / `WallSlideTime` | 2.86 / 1.2 | 20 px / 1.2 sn |
 | `WallJumpHSpeed` / `WallJumpForceTime` | 18.6 / 0.16 | 130 px / 0.16 sn |
-| `WallJumpCheckDistance` | 0.375 | 3 px; 0 havadan duvar zıplamasını kapatır |
+| `WallJumpCheckDistance` | 0.43 | 3 px; 0 havadan duvar zıplamasını kapatır |
 | `WallClimbContactTolerance` | 0.15 | |
 | `WallSnapRaycastDistance` / `WallSnapSafetyOffset` | 2 / 0.02 | `WallSnapRaycastDistance` artık kullanılmıyor |
 | `StaminaFlashHzAtThreshold` / `StaminaFlashHzAtZero` / `StaminaFlashAmount` | 7 / 12 / 0.7 | başlangıç değerleri |

@@ -101,7 +101,7 @@ MonoBehaviour:
   WallSnapRaycastDistance: 2
   WallSnapSafetyOffset: 0.02
   WallClimbContactTolerance: 0.15
-  WallJumpCheckDistance: 0.125
+  WallJumpCheckDistance: 0.43
   HitStopDuration: 0.05
   NodeCoincidenceThreshold: 0.5
   AutoAimVelocityBias: 0.25

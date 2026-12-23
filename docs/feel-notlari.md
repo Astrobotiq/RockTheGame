@@ -56,6 +56,7 @@ Hissi hiçbir test ölçmez; yalnızca gamepad'le oynayan kişi değerlendirebil
 | 2026-12-01 | `HyperSpeedX` / `HyperRefillDelay` | 30 / 0.1 → 36 / 0.08 | Hyper dash'ten hızlı olsun (düz zeminde 21.8 → 26.9 b/sn, dash spamı 22.9); gecikme dash kısalınca daralan geç yenileme penceresini korumak için | "güzel olmuş" (ilk deneme, 2026-12-01); odaların yeni menzille tek tek denendiği belirtilmedi |
 | 2026-12-07 | Spiral kamerası (`CameraController`: `spiralMinZoomFactor` / `spiralScreenFill` / `spiralFrameMargin`) | yok → 1.1 / 0.7 / 1.5 | Spiralde kamera çapaya bakar, öne bakış kapanır, dönüş dairesi sığacak kadar (en az %10) zoom out, oda sınırını aşmaz (docs/spiral-kamera-plani.md). Genel öne bakış (A) değişmedi | "hissiyat güzel olmuş" (2026-12-07) |
 | 2026-12-11 | Sallanma vitesi (SV1–SV2): yeni `SwingGearScales` / `SwingGearDefault`; vites kolu (dash ile) | vites yok → 4 vites, k = 0.25 / 0.5 / 0.75 / 1 (yerçekimi × k, `MaxSwingSpeed` × √k, pompa × k), varsayılan 4 | arkadaş testinde sallanmanın farklı hızları; yay şekli aynı, yalnızca tempo | *denenmedi* (vitesler, kolun dash ile kullanımı, köşe yazısı, titreşim) |
+| 2026-12-22 | `WallJumpCheckDistance` | 0.125 → 0.43 | Celeste 3 px, şimdiki ölçekte (3 ÷ 7). Duvardan ayrılırken geç basma payı hesapla 2 → 5 kare; wallbounce mesafesi de uzar. Bak: duvar dibine inerken istemeden duvar zıplaması oluyor mu | *denenmedi* |
 
 ## Notlar
 

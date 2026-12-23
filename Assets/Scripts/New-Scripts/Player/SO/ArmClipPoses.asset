@@ -387,3 +387,198 @@ MonoBehaviour:
       Back:
         Position: {x: 48, y: 8}
         Shape: 3
+  - Name: bekleme-bakinma
+    Frames:
+    - Sprite: {fileID: 1524557672245024408, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 0, y: 0}
+        Shape: 0
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -3184016226997126389, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 55, y: 29}
+        Shape: 1
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -3091037201185036931, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 48, y: 42}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -2847553721883421134, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 49, y: 42}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: 4013623935549182556, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 49, y: 42}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -6136930686631445187, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 49, y: 42}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -5302075803685006793, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 45, y: 39}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -1443708385428254689, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 42, y: 42}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -2745738184365553050, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 41, y: 42}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: 2805392796486071573, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 41, y: 42}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -5008972130597361760, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 41, y: 42}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -2727196658543888835, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 45, y: 40}
+        Shape: 4
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -1511061891686859488, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 56, y: 28}
+        Shape: 1
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: 1737054223370903222, guid: fa102791ea7514f458bc64d5ac52c033, type: 3}
+      Front:
+        Position: {x: 0, y: 0}
+        Shape: 0
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+  - Name: donus-kaymasi
+    Frames:
+    - Sprite: {fileID: 7423388064148599174, guid: c8e4e2ab30c044849aa78f53243c92b6, type: 3}
+      Front:
+        Position: {x: 20, y: 36}
+        Shape: 1
+      Back:
+        Position: {x: 6, y: 21}
+        Shape: 1
+    - Sprite: {fileID: -4453789439687314563, guid: c8e4e2ab30c044849aa78f53243c92b6, type: 3}
+      Front:
+        Position: {x: 14, y: 38}
+        Shape: 1
+      Back:
+        Position: {x: 4, y: 18}
+        Shape: 1
+    - Sprite: {fileID: -4733350430906678137, guid: c8e4e2ab30c044849aa78f53243c92b6, type: 3}
+      Front:
+        Position: {x: 13, y: 36}
+        Shape: 1
+      Back:
+        Position: {x: 3, y: 17}
+        Shape: 1
+    - Sprite: {fileID: -8160331456239203111, guid: c8e4e2ab30c044849aa78f53243c92b6, type: 3}
+      Front:
+        Position: {x: 20, y: 35}
+        Shape: 1
+      Back:
+        Position: {x: 6, y: 18}
+        Shape: 1
+    - Sprite: {fileID: 5294418980009717025, guid: c8e4e2ab30c044849aa78f53243c92b6, type: 3}
+      Front:
+        Position: {x: 0, y: 0}
+        Shape: 0
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+  - Name: comelme
+    Frames:
+    - Sprite: {fileID: 7082923016315473120, guid: 5858faf8d41b3934c9f5cc06a7a1fccf, type: 3}
+      Front:
+        Position: {x: 0, y: 0}
+        Shape: 0
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: 8473688544016103248, guid: 5858faf8d41b3934c9f5cc06a7a1fccf, type: 3}
+      Front:
+        Position: {x: 54, y: 16}
+        Shape: 4
+      Back:
+        Position: {x: 10, y: 16}
+        Shape: 4
+    - Sprite: {fileID: 7938840060513106612, guid: 5858faf8d41b3934c9f5cc06a7a1fccf, type: 3}
+      Front:
+        Position: {x: 54, y: 16}
+        Shape: 4
+      Back:
+        Position: {x: 10, y: 16}
+        Shape: 4
+    - Sprite: {fileID: -6964867511723733158, guid: 5858faf8d41b3934c9f5cc06a7a1fccf, type: 3}
+      Front:
+        Position: {x: 54, y: 16}
+        Shape: 4
+      Back:
+        Position: {x: 10, y: 16}
+        Shape: 4
+    - Sprite: {fileID: -3489766533146560486, guid: 5858faf8d41b3934c9f5cc06a7a1fccf, type: 3}
+      Front:
+        Position: {x: 54, y: 16}
+        Shape: 4
+      Back:
+        Position: {x: 10, y: 16}
+        Shape: 4
+    - Sprite: {fileID: 8567341536066708325, guid: 5858faf8d41b3934c9f5cc06a7a1fccf, type: 3}
+      Front:
+        Position: {x: 0, y: 0}
+        Shape: 0
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: 8429607845655411155, guid: 5858faf8d41b3934c9f5cc06a7a1fccf, type: 3}
+      Front:
+        Position: {x: 0, y: 0}
+        Shape: 0
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: 3150726750163908943, guid: 5858faf8d41b3934c9f5cc06a7a1fccf, type: 3}
+      Front:
+        Position: {x: 0, y: 0}
+        Shape: 0
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0

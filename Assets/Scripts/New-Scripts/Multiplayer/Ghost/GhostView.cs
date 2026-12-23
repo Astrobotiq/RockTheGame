@@ -37,6 +37,9 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int IsSlingingHash = Animator.StringToHash("IsSlinging");
         private static readonly int SlingPhaseHash = Animator.StringToHash("SlingPhase");
         private static readonly int SlingReleaseTriggerHash = Animator.StringToHash("SlingReleaseTrigger");
+        private static readonly int IsDuckingHash = Animator.StringToHash("IsDucking");
+        private static readonly int DuckPhaseHash = Animator.StringToHash("DuckPhase");
+        private static readonly int IsSkiddingHash = Animator.StringToHash("IsSkidding");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
         private static readonly int ExhaustedId = Shader.PropertyToID("_Exhausted");
@@ -73,6 +76,10 @@ namespace New_Scripts.Multiplayer.Ghost
         private Vector2 _swingPosition;
         private float _climbPhase;
         private GhostPose _pose;
+        private bool _ducking;
+        private float _duckTime;
+        private SkidDetector _skid;
+        private int _moveSign;
         private GhostMarker _marker;
         private GhostEyes _eyes;
         private GhostArms _arms;
@@ -229,6 +236,9 @@ namespace New_Scripts.Multiplayer.Ghost
             _jumpDetector = default;
             _slingDetector = default;
             _slingElevation = 0f;
+            _duckTime = 0f;
+            _skid = default;
+            _moveSign = 0;
             _exhausted = -1f;
         }
 
@@ -241,7 +251,11 @@ namespace New_Scripts.Multiplayer.Ghost
                 _jumpDetector = default;
                 _slingDetector = default;
                 _slingElevation = 0f;
+                _duckTime = 0f;
+                _skid = default;
+                _moveSign = 0;
             }
+            else TrackMoveSign(pose);
             ApplyGravity(pose, teleported);
             _hasPose = true;
             _pose = pose;
@@ -253,15 +267,25 @@ namespace New_Scripts.Multiplayer.Ghost
             }
             // Gönderenin flipX'i ters yerçekiminde zaten aynalı (PlayerAnimationController); döndürülen kökte aynen doğru.
             _body.flipX = !pose.FacingRight;
+            Vector2 scale = GhostBodyScale.Resolve(pose.BodyScale);
+            _ducking = GhostBodyScale.TakeDuck(ref scale);
             if (_squash != null)
             {
-                Vector2 scale = GhostBodyScale.Resolve(pose.BodyScale);
                 _squash.localScale = new Vector3(scale.x, scale.y, 1f);
                 PlaceSquash();
             }
             ApplyAnimator(pose);
             UpdateRenderers();
             WriteWireOrigin();
+        }
+
+        // Pozda yatay hızın yalnız büyüklüğü var; yönü konum farkından, hareketli zeminin payı düşülerek.
+        private void TrackMoveSign(GhostPose pose)
+        {
+            float delta = pose.Position.x - _pose.Position.x;
+            if (pose.Carrier is { } carrier && _pose.Carrier is { } previous && carrier.Id == previous.Id)
+                delta -= carrier.Position.x - previous.Position.x;
+            if (Mathf.Abs(delta) > 1e-4f) _moveSign = delta > 0f ? 1 : -1;
         }
 
         // Oyuncudaki gibi: duvar pozunda ayaklar duvar yüzeyine değer (gönderen duvara bakar), sapanda gövde eğilir.
@@ -375,6 +399,7 @@ namespace New_Scripts.Multiplayer.Ghost
             }
             TickClimb(deltaTime);
             TickSling(deltaTime);
+            TickDuckAndSkid(deltaTime);
             _arms?.Tick(_pose, ShouldShow, deltaTime, _shoulderLean);
             _dust?.Tick(_pose, ShouldShow);
             TickCrown(deltaTime);
@@ -395,6 +420,22 @@ namespace New_Scripts.Multiplayer.Ghost
                 ? WallAnimMath.AdvanceClimbPhase(_climbPhase, VisualPose(_pose).VerticalVelocity, deltaTime)
                 : 0f;
             _animator.SetFloat(ClimbPhaseHash, _climbPhase);
+        }
+
+        // Çömelik karesi ve dönüş kayması (BA5). Kayma için stick yerine bakış yönü: gönderen bakışı stick'ten alır.
+        private void TickDuckAndSkid(float deltaTime)
+        {
+            if (!_hasPose || _animator.runtimeAnimatorController == null || !_animator.isActiveAndEnabled) return;
+            _animator.SetBool(IsDuckingHash, _ducking);
+            _animator.SetFloat(DuckPhaseHash, DuckAnimMath.Time(_duckTime));
+            _duckTime = _ducking ? _duckTime + deltaTime : 0f;
+
+            if (_stats == null) return;
+            bool canSkid = _pose.IsGrounded && !_ducking && !_pose.IsDashing && !_pose.IsSwinging
+                           && !_pose.IsWallClimbing && !_pose.IsWallSliding && !_pose.InBubble && !_jumpedThisPose;
+            int facing = _pose.FacingRight ^ _pose.GravityFlipped ? 1 : -1;
+            _animator.SetBool(IsSkiddingHash,
+                _skid.Step(canSkid, facing, _moveSign * _pose.Speed, _stats.MaxRun, deltaTime));
         }
 
         private void TickSling(float deltaTime)
@@ -499,6 +540,7 @@ namespace New_Scripts.Multiplayer.Ghost
             _animator.SetBool(IsWallClimbingHash, pose.IsWallClimbing);
             _animator.SetBool(IsWallSlidingHash, pose.IsWallSliding);
             _animator.SetBool(IsGravityFlippingHash, IsFlipping);
+            _animator.SetBool(IsDuckingHash, _ducking);
 
             // Zıplama mesajda yok: elindeki pozdan bulunur. Önceki uygulamada alınmayan tetik düşer.
             _animator.ResetTrigger(JumpTriggerHash);

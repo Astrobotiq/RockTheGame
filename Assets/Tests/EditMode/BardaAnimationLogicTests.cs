@@ -1,4 +1,5 @@
 using New_Scripts.Editor;
+using New_Scripts.Multiplayer.Ghost;
 using New_Scripts.Player;
 using New_Scripts.Player.States;
 using New_Scripts.Player.Visual;
@@ -263,6 +264,108 @@ namespace RockTheGame.Tests
             Assert.IsFalse(detector.Launching, "dash hızı");
             detector.Step(null, null, new Vector2(stats.SlingDashSpeed, 0f), true, true, stats, 0.02f);
             Assert.IsFalse(detector.Launching, "dash/balon");
+        }
+
+        // ---- Çömelme ve dönüş kayması (BA5) ----
+
+        [Test]
+        public void DuckEntersOnceThenBreathesBetweenTheTwoHoldFrames()
+        {
+            int Frame(float elapsed) => (int)(DuckAnimMath.Time(elapsed) * DuckAnimMath.Frames);
+            Assert.AreEqual(0, Frame(0f));
+            Assert.AreEqual(1, Frame(DuckAnimMath.EnterFrameSeconds + 0.001f));
+            float hold = 2f * DuckAnimMath.EnterFrameSeconds + 0.001f;
+            Assert.AreEqual(2, Frame(hold));
+            Assert.AreEqual(3, Frame(hold + DuckAnimMath.BreathFrameSeconds));
+            Assert.AreEqual(2, Frame(hold + 2f * DuckAnimMath.BreathFrameSeconds));
+        }
+
+        private const float Run = 12f, Dt = 1f / 60f;
+
+        [Test]
+        public void SkidStartsOnlyWhenTurningAgainstRealSpeedOnTheGround()
+        {
+            Assert.IsTrue(new SkidDetector().Step(true, -1, Run, Run, Dt), "sola dönüş");
+            Assert.IsTrue(new SkidDetector().Step(true, 1, -Run, Run, Dt), "sağa dönüş");
+            Assert.IsFalse(new SkidDetector().Step(false, -1, Run, Run, Dt), "havada / çömelik");
+            Assert.IsFalse(new SkidDetector().Step(true, 0, Run, Run, Dt), "stick boş");
+            Assert.IsFalse(new SkidDetector().Step(true, 1, Run, Run, Dt), "aynı yön");
+            Assert.IsFalse(new SkidDetector().Step(true, -1, Run * (SkidDetector.MinSpeedRatio - 0.05f), Run, Dt), "yavaş");
+            Assert.IsFalse(new SkidDetector().Step(true, -1, 0f, Run, Dt), "duruyor");
+        }
+
+        [Test]
+        public void SkidRunsOncePerTurn_EndsAtFullSpeedTheOtherWay()
+        {
+            var skid = new SkidDetector();
+            int started = 0, frames = 0;
+            float velocity = Run;
+            for (int i = 0; i < 60; i++)
+            {
+                bool before = skid.Active;
+                skid.Step(true, -1, velocity, Run, Dt);
+                if (!before && skid.Active) started++;
+                if (skid.Active) frames++;
+                velocity = Mathf.MoveTowards(velocity, -Run, 142.857f * Dt);
+            }
+            Assert.AreEqual(1, started);
+            Assert.AreEqual(0.18f, frames * Dt, 0.02f, "RunAccel ile iki yönde tam hız arası");
+        }
+
+        [Test]
+        public void SkidEndsWithTheClip_AndIsCutByStickOrMovement()
+        {
+            var skid = new SkidDetector();
+            int frames = 0;
+            while (skid.Step(true, -1, Run, Run, Dt)) frames++; // duvar/buz: hız hiç dönmüyor
+            Assert.AreEqual(SkidDetector.Seconds, frames * Dt, 0.02f);
+
+            skid = default;
+            skid.Step(true, -1, Run, Run, Dt);
+            Assert.IsFalse(skid.Step(true, 1, Run, Run, Dt), "stick geri döndü");
+            skid = default;
+            skid.Step(true, -1, Run, Run, Dt);
+            Assert.IsFalse(skid.Step(false, -1, Run, Run, Dt), "zıplama, dash, düşme");
+        }
+
+        [Test]
+        public void SkidDoesNotFlickerOnFastLeftRight()
+        {
+            var skid = new SkidDetector();
+            int started = 0;
+            for (int i = 0; i < 14; i++) // 0,23 sn boyunca stick her karede yön değiştirir
+            {
+                bool before = skid.Active;
+                skid.Step(true, i % 2 == 0 ? -1 : 1, Run, Run, Dt);
+                if (!before && skid.Active) started++;
+            }
+            Assert.AreEqual(1, started);
+        }
+
+        [Test]
+        public void GhostReadsDuckFromTheScaleMarker()
+        {
+            bool Take(Vector2 sent, out Vector2 scale)
+            {
+                scale = new Vector2(GhostBodyScale.Unpack(GhostBodyScale.Pack(sent.x)),
+                    GhostBodyScale.Unpack(GhostBodyScale.Pack(sent.y)));
+                return GhostBodyScale.TakeDuck(ref scale);
+            }
+
+            Assert.IsTrue(Take(GhostBodyScale.DuckMarker, out var shown));
+            Assert.AreEqual(Vector2.one, shown, "poz çizili: ikinci ezme yok");
+            Assert.IsTrue(Take(Vector2.Lerp(Vector2.one, GhostBodyScale.DuckMarker, 0.7f), out shown));
+            Assert.AreEqual(Vector2.one, shown);
+            Assert.IsFalse(Take(Vector2.Lerp(Vector2.one, GhostBodyScale.DuckMarker, 0.3f), out shown));
+            Assert.AreEqual(Vector2.one, shown);
+            // Zıplama, iniş, hızlı düşüş ve bırakış esnemeleri çömelme sayılmaz, aynen kalır.
+            foreach (var other in new[] { new Vector2(0.6f, 1.4f), new Vector2(1.6f, 0.4f), new Vector2(1.3f, 0.7f),
+                         new Vector2(0.5f, 1.5f), new Vector2(1.4f, 0.6f), Vector2.one })
+            {
+                Assert.IsFalse(Take(other, out shown), other.ToString());
+                Assert.AreEqual(other.x, shown.x, 0.006f, other.ToString());
+                Assert.AreEqual(other.y, shown.y, 0.006f, other.ToString());
+            }
         }
 
         [Test]

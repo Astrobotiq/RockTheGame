@@ -57,6 +57,8 @@ Hissi hiçbir test ölçmez; yalnızca gamepad'le oynayan kişi değerlendirebil
 | 2026-12-07 | Spiral kamerası (`CameraController`: `spiralMinZoomFactor` / `spiralScreenFill` / `spiralFrameMargin`) | yok → 1.1 / 0.7 / 1.5 | Spiralde kamera çapaya bakar, öne bakış kapanır, dönüş dairesi sığacak kadar (en az %10) zoom out, oda sınırını aşmaz (docs/spiral-kamera-plani.md). Genel öne bakış (A) değişmedi | "hissiyat güzel olmuş" (2026-12-07) |
 | 2026-12-11 | Sallanma vitesi (SV1–SV2): yeni `SwingGearScales` / `SwingGearDefault`; vites kolu (dash ile) | vites yok → 4 vites, k = 0.25 / 0.5 / 0.75 / 1 (yerçekimi × k, `MaxSwingSpeed` × √k, pompa × k), varsayılan 4 | arkadaş testinde sallanmanın farklı hızları; yay şekli aynı, yalnızca tempo | *denenmedi* (vitesler, kolun dash ile kullanımı, köşe yazısı, titreşim) |
 | 2026-12-22 | `WallJumpCheckDistance` | 0.125 → 0.43 | Celeste 3 px, şimdiki ölçekte (3 ÷ 7). Duvardan ayrılırken geç basma payı hesapla 2 → 5 kare; wallbounce mesafesi de uzar. Bak: duvar dibine inerken istemeden duvar zıplaması oluyor mu | *denenmedi* |
+| 2026-12-23 | Çömelme esnemesi (BA5): `PlayerSquashSettings` `DuckPose` / `DuckEnter` / `DuckExit` | 1.15×0.6 / 1.4×0.6 / 0.8×1.2 → 1×1 / 1×1 / 1×1 | Çömelme artık sprite'ta çizili; kod esnemesi pozu ikinci kez eziyordu (giriş karesinde gövde yassı bir disk oluyordu) | *denenmedi* |
+| 2026-12-23 | Dönüş kayması (BA5, yeni; kodda sabit, `SkidDetector`): başlama hızı / bitiş hızı / klip süresi | yok → 0.5 × `MaxRun` / 0.99 × `MaxRun` / 0.25 sn | Yalnız görünüm. `RunAccel` ile hız 0.09 sn'de işaret değiştiriyor; yeni yönde tam hıza kadar sürünce ~0.18 sn | *denenmedi* |
 
 ## Notlar
 

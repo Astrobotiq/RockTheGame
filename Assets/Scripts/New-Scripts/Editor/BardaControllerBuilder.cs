@@ -76,6 +76,12 @@ namespace New_Scripts.Editor
             var gather = State(machine, "SlingGather", "sapan-gerilme");
             var fly = State(machine, "SlingFlight", "sapan-ucus");
             var release = State(machine, "SlingRelease", "sapan-cikis");
+            var duck = State(machine, "Duck", "comelik");
+            var duckUp = State(machine, "DuckUp", "comelme-kalkis");
+            var skid = State(machine, "Skid", "donus-kaymasi");
+            duckUp.speed = 1.5f;
+            duck.timeParameterActive = true;
+            duck.timeParameter = "DuckPhase";
             machine.defaultState = idle;
 
             // Kareyi SlingshotState'in sayacı sürer.
@@ -99,14 +105,18 @@ namespace New_Scripts.Editor
             // AnyState sırası öncelik sırası. Tetikler kendine geçebilir (baştan başlar), bool koşullular geçemez.
             Any(machine, flip, false, Is("IsGravityFlipping"));
             Any(machine, dash, true, Is("DashTrigger"), Not("IsGravityFlipping"));
-            Any(machine, jump, true, Is("JumpTrigger"), Not("IsGravityFlipping"));
+            // Çömelik zıplamada (küçük kutu) gövde çömelik kalır.
+            Any(machine, jump, true, Is("JumpTrigger"), Not("IsDucking"), Not("IsGravityFlipping"));
             Any(machine, swing, false, Is("IsSwinging"), Not("IsGravityFlipping"));
             Any(machine, tired, false, Is("IsWallClimbing"), Is("IsWallTired"), Not("IsGravityFlipping"));
             Any(machine, climb, false, Is("IsWallClimbing"), Not("IsWallTired"), Not("IsGravityFlipping"));
             Any(machine, slide, false, Is("IsWallSliding"), Not("IsGravityFlipping"));
             Any(machine, gather, false, Is("IsSlingGathering"), Not("IsGravityFlipping"));
             Any(machine, fly, false, Is("IsSlinging"), Not("IsGravityFlipping"));
-            Any(machine, release, true, Is("SlingReleaseTrigger"), Not("IsGravityFlipping"));
+            Any(machine, release, true, Is("SlingReleaseTrigger"), Not("IsDucking"), Not("IsGravityFlipping"));
+            Any(machine, duck, false, Is("IsDucking"), Not("IsDashing"), Not("IsSwinging"), Not("IsWallClimbing"),
+                Not("IsWallSliding"), Not("IsSlingGathering"), Not("IsSlinging"), Not("IsGravityFlipping"));
+            Any(machine, skid, false, Is("IsSkidding"), Not("IsDucking"), Not("IsDashing"), Not("IsSwinging"), Not("IsGravityFlipping"));
 
             var onGround = new[] { Is("IsGrounded"), Below("VerticalVelocity", FallBelow) };
             var falling = new[] { Not("IsGrounded"), Below("VerticalVelocity", FallBelow) };
@@ -166,6 +176,19 @@ namespace New_Scripts.Editor
             Then(release, rise, rising);
             Then(release, idle);
 
+            // Kalkış yalnız yerde dururken; koşu, düşme ve (AnyState) zıplama, dash, kanca anında keser.
+            var standing = Not("IsDucking");
+            To(duck, fall, falling.Prepend(standing).ToArray());
+            To(duck, rise, rising.Prepend(standing).ToArray());
+            To(duck, run, standing, moving);
+            To(duck, duckUp, standing, Is("IsGrounded"));
+            To(duck, idle, standing);
+            To(duckUp, fall, falling);
+            To(duckUp, rise, rising);
+            To(duckUp, run, moving);
+            Then(duckUp, idle);
+            Route(skid, new[] { Not("IsSkidding") }, idle, run, rise, fall, falling, rising, moving);
+
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssetIfDirty(controller); // SaveAssets kullanıcının başka değişikliklerini de yazardı
             Debug.Log($"[BardaControllerBuilder] {ControllerPath} kuruldu.");
@@ -184,9 +207,9 @@ namespace New_Scripts.Editor
         private static void Parameters(AnimatorController controller)
         {
             while (controller.parameters.Length > 0) controller.RemoveParameter(0);
-            foreach (var name in new[] { "Speed", "VerticalVelocity", "SwingPhase", "ClimbPhase", "SlingPhase" })
+            foreach (var name in new[] { "Speed", "VerticalVelocity", "SwingPhase", "ClimbPhase", "SlingPhase", "DuckPhase" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Float);
-            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping", "IsSlingGathering", "IsSlinging" })
+            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping", "IsSlingGathering", "IsSlinging", "IsDucking", "IsSkidding" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Bool);
             foreach (var name in new[] { "DashTrigger", "JumpTrigger", "SlingReleaseTrigger" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Trigger);

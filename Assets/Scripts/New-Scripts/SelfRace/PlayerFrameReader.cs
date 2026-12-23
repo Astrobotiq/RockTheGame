@@ -1,3 +1,4 @@
+using New_Scripts.Multiplayer.Ghost;
 using New_Scripts.Player;
 using New_Scripts.Player.States;
 using UnityEngine;
@@ -40,7 +41,8 @@ namespace New_Scripts.SelfRace
                 GravityFlipped = player.GravitySign < 0,
                 DashExhausted = player.ColorController != null && player.ColorController.DashExhaustedShown,
                 SlingshotExhausted = player.ColorController != null && player.ColorController.SlingshotExhaustedShown,
-                BodyScale = player.Squash != null ? (Vector2)player.Squash.transform.localScale : Vector2.zero
+                BodyScale = player.IsDucking ? GhostBodyScale.DuckMarker
+                    : player.Squash != null ? (Vector2)player.Squash.transform.localScale : Vector2.zero
             };
         }
     }

@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2–BA4: gövde animasyon durumları). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2–BA5: gövde animasyon durumları, çömelme ve dönüş kayması). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -136,7 +136,7 @@ Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçe
 
 Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda geçişi esnemez.
 
-## Gövde animasyonları (BA2–BA4)
+## Gövde animasyonları (BA2–BA5)
 
 `Candy.controller` elle düzenlenmez: `Rock The Game/Barda Controller'ını Kur` (`Editor/BardaControllerBuilder.cs`) baştan kurar; eski hali `Candy-Eski.controller`. Klipler `Barda Kliplerini Üret` ile (`BardaClipBuilder`; `SubClips` şerit parçalarından alt klip kurar). Bütün geçişler 0 sn (göz eğrisi basamaklı). Yalnız görünüm: girdi ve hareket hiçbir klibi beklemez.
 
@@ -154,6 +154,9 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 | WallSlide | `duvardan-kayma` | `IsWallSliding` |
 | SlingGather / SlingFlight | `sapan-gerilme` (kare 0–2) / `sapan-ucus` (3–6) | `SlingshotState` gerilme / fırlatış; kareyi durumun sayacı sürer (`SlingPhase` ← `PhaseProgress`, `SlingAnimMath`), süre değişince uyar, hit-stop'ta durur |
 | SlingRelease | `sapan-cikis` (7–8) | fırlatış süresini doldurunca (`SlingshotState.Completed`); zıplama, dash, kanca, duvar ve iniş keser |
+| Duck | `comelik` (`comelme` kare 1–4) | `IsDucking` sürdükçe (çömelik zıplamada havada da; bu sırada `ziplama` oynamaz). Kare `DuckPhase`'den (`DuckAnimMath`): iniş kareleri 45'er ms, sonra iki bekleme karesi 0,5'er sn (nefes) |
+| DuckUp | `comelme-kalkis` (kare 5–6, hız 1,5×) | yerde dururken kalkınca (~0,12 sn); koşu, zıplama, dash, kanca, düşme anında keser |
+| Skid | `donus-kaymasi` | yerde, çömelik değilken, stick yatay hıza ters ve eski yöndeki hız ≥ 0,5 × `MaxRun` (`SkidDetector`). Yüz yeni yöne bakar. Yeni yönde koşu hızına varınca (~0,18 sn) ya da klip bitince (0,25 sn) koşuya döner; stick geri dönerse, zıplama, dash, kanca, düşme ve çömelme keser; en erken 0,25 sn sonra yeniden. Hız zemine göre (platform taşıması `Velocity`'de yok) |
 | GravityFlip | `yercekimi-donusu` | takla sürdükçe; hız `GravityFlipVisualDuration`'a göre (kurucu hesaplar, değer değişirse yeniden kur) |
 
 **Sapan eğilmesi:** uçuşta `Squash` (gövde, gözler) uçuş yönüne döner: yataydan açı, en çok `SlingLeanMaxDegrees` (35), sağ/sol aynalı, tam dikte yön bakıştan. Serbest kalınca `SlingLeanReturnSeconds` (0,1 sn) içinde dikleşir; yer, duvar, zıplama, dash, kanca, respawn ve oda geçişinde hemen sıfır. Dönme merkezi `SlingLeanPivot` (gövde topu). Hepsi `PlayerSquashSettings`'te. `Squash`'ın konumunu tek yer yazar (`PlayerAnimationController.PlaceSquash`: duvar kaydırması + eğim). Kolların yalnız çizilen omzu gövdeyle döner ve `SlingLeanShoulderPull` (0.5) kadar eksene çekilir (`ShoulderLean`; `ArmController` ve kanca yerinde kalır). Toz ve çarpışma kutusu dönmez. Sapan boyunca gövde fırlatış yönüne bakar; oynanışın yönü stick'i izler (`GameplayFlipX`).
@@ -161,6 +164,8 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 **Zıplama sinyali:** `PlayerController.Jumped(JumpKind)` — Ground, Coyote, Wall, Climb, Hyper (super dahil), Wallbounce. Havaya girişten `JumpSignal.FromEntry` ile, coyote `HandleCoyoteJump`'tan. Kenardan düşme, climb hop, launch pad, kanca bırakışı ve oda geçişi zıplama değildir.
 
 **Hayalet:** mesajda zıplama alanı yok; `JumpPoseDetector` pozdan bulur (yerçekimine karşı hız zıplama hızına sıçrar; yükselirken duvardan duvara zıplamada yatay yön döner). Mesajda sapan alanı da yok; `SlingPoseDetector` bulur (gerilme: iki anchor aynı node'da ve sapan hakkı harcanmış; uçuş: anchor yok, hız `SlingDashSpeed` ±%5; çıkış: uçuş süresinin %80'i dolmuş). Yaklaşık: hit-stop'u ayrı bilmez, uçuş kareleri hit-stop süresi kadar ileri gider.
+
+**Hayalette çömelme ve kayma:** mesajda ve kayıtta çömelme alanı yok. Gönderen (`LocalPlayerBroadcaster`, `PlayerFrameReader`) çömelikken gövde ölçeği yerine `GhostBodyScale.DuckMarker` (1.15, 0.6) yazar; `GhostView` bunu çömelme pozuna çevirip ölçeği 1, 1 yapar. Eski kayıtlardaki sabit çömelik ölçek aynı değer olduğu için onlar da iki kez ezilmez (eski giriş/kalkış esnemesinin ~0,2 sn'lik kareleri kayıtta olduğu gibi kalır). Hayalette çömelik zıplamanın esnemesi yoktur. Kayma konum farkı ve bakış yönünden bulunur (yaklaşık: bakış gönderenin stick'ini 0,3 eşiği olmadan izler).
 
 Testler: `BardaAnimationLogicTests` (EditMode), `BardaAnimationRulesTests` (PlayMode).
 
@@ -172,7 +177,8 @@ Yerde stick aşağıda (`MoveXThreshold`, 0.3) → `PlayerController.Duck()`: `B
 - Yerden zıplama aşağı basılıysa çömelik kalır (küçük kutuyla yükselir), düşerken kalkar. Zıplama hızı değişmez; çömelik super ayrı bir teknik değildir (hyper dash yönünden belirlenir, `DashState`).
 - Diğer havaya girişlerde ve `NormalState` dışındaki durumlarda (dash, kanca, tırmanma, geçiş) yer varsa kalkılır; yer yoksa küçük kutu korunur.
 - Çömelikken duvara tutunulmaz. Çapraz aşağı dash karakteri çömeltmez; demo dash yok (KH9, Someday).
-- Görsel: taban ölçek `DuckPose` (1.15, 0.6), girişte 1.4, 0.6, kalkışta 0.8, 1.2 (`PlayerSquashSettings`). Çömelme animasyonu gelince `DuckPose` 1, 1 yapılır.
+- Görsel: poz sprite'ta çizili (yukarıdaki `Duck` / `DuckUp`), kod ayrıca ezmez: `DuckPose`, `DuckEnter`, `DuckExit` 1, 1 (`PlayerSquashSettings`).
+- Sprite çarpışma kutusundan büyüktür: ayakta çizim kutunun ~1,1 birim üstüne taşar (kutu 1, çizim ~2,1); çömelik bekleme karesi de küçük kutunun (0,55) ~1,1 birim üstüne taşar (baş ~0,7, gerisi taç). Alçak tavanda taç ve başın üstü tavana girer.
 
 | Alan | Değer | Celeste |
 |---|---|---|

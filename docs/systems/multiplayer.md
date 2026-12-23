@@ -127,7 +127,7 @@ Rol elle seçilmez: Multiplayer Play Mode'un `CurrentPlayer.IsMainEditor` değer
 | `Death` | Hareketli bir tehlike öldürünce | Güvenilir | Öldüren tehlikenin kimliği + ölüm anındaki konum/dönüş (v4, MPG2). Sabit ya da bilinmeyen öldürende yollanmaz. `PlayerHealth.LastKiller` (`DeathZone` yazar) okunur |
 | (v9) | — | — | Mesaj değişmedi; hareket fiziği değiştiği için sürüm arttı (CM14) |
 | `Snapshot` v8 ekleri | Her snapshot | Güvenilmez | Kanca baytının boş bitlerinde ters yerçekimi, dash hakkı bitti, sapan hakkı bitti (HG4); paket büyümez |
-| `Snapshot` v11 eki | Ölçek 1, 1 değilken | Güvenilmez | Gövde ölçeği (`BodyScale`, eksen başına 1 bayt, 0.01 adım; `GhostBodyScale`). Yarış kaydında aynı alan (kayıt sürüm 3; 1 ve 2 de okunur). Hayalet ayak pivotlu `Squash` ara objesini kurup ölçeği uygular (KH8) |
+| `Snapshot` v11 eki | Ölçek 1, 1 değilken | Güvenilmez | Gövde ölçeği (`BodyScale`, eksen başına 1 bayt, 0.01 adım; `GhostBodyScale`). Yarış kaydında aynı alan (kayıt sürüm 3; 1 ve 2 de okunur). Hayalet ayak pivotlu `Squash` ara objesini kurup ölçeği uygular (KH8). Çömelikken ölçek yerine `DuckMarker` (1.15, 0.6) yazılır; hayalet bunu çömelme animasyonuna çevirir (BA5, biçim değişmedi) |
 | `DashTrap` | Tuzak hakkı varken dash bitince | Güvenilir | Tuzak kimliği (gönderende artan), oda ID, başlangıç, bitiş (protokol v7, DT2) |
 | `TrapSprung` | Tuzak alıcıyı öldürünce | Güvenilir | Tuzak kimliği (v7) |
 | `Ready` | Sahne yüklenince | Güvenilir | Yok (protokol v2, MP 7); iki taraf görünce 3 sn geri sayım |

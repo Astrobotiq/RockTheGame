@@ -151,7 +151,8 @@ namespace New_Scripts.Multiplayer.Ghost
                 GravityFlipped = _player.GravitySign < 0,
                 DashExhausted = _player.ColorController != null && _player.ColorController.DashExhaustedShown,
                 SlingshotExhausted = _player.ColorController != null && _player.ColorController.SlingshotExhaustedShown,
-                BodyScale = _player.Squash != null ? (Vector2)_player.Squash.transform.localScale : Vector2.zero
+                BodyScale = _player.IsDucking ? GhostBodyScale.DuckMarker
+                    : _player.Squash != null ? (Vector2)_player.Squash.transform.localScale : Vector2.zero
             };
         }
 

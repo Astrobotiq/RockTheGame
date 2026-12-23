@@ -41,6 +41,10 @@ namespace New_Scripts.Player.Visual
         private static readonly int SlingPhaseHash = Animator.StringToHash("SlingPhase");
         private static readonly int SlingReleaseTriggerHash = Animator.StringToHash("SlingReleaseTrigger");
 
+        private static readonly int IsDuckingHash = Animator.StringToHash("IsDucking");
+        private static readonly int DuckPhaseHash = Animator.StringToHash("DuckPhase");
+        private static readonly int IsSkiddingHash = Animator.StringToHash("IsSkidding");
+
         private PlayerGravityVisual _gravityVisual;
         private Transform _squash;
         private Vector2 _squashBase;
@@ -60,6 +64,8 @@ namespace New_Scripts.Player.Visual
         private bool _wallTired;
         private float _wallExitFixedTime = -1f;
         private float _climbPhase;
+        private float _duckTime;
+        private SkidDetector _skid;
         private bool _wasDashing;
         private float _jumpFixedTime = -1f;
         private float _swingPhase = SwingAnimMath.ForwardBottom;
@@ -132,6 +138,8 @@ namespace New_Scripts.Player.Visual
             _slingFlip = null;
             _leanElevation = 0f;
             ShoulderLean = default;
+            _duckTime = 0f;
+            _skid = default;
             if (_squash == null) return;
             _squash.localRotation = Quaternion.identity;
             _squash.localPosition = new Vector3(_squashBase.x, _squashBase.y, _squash.localPosition.z);
@@ -192,7 +200,24 @@ namespace New_Scripts.Player.Visual
             UpdateSwingPhase(isSwinging);
             animator.SetBool(IsDashingHash, isDashing);
             UpdateWallParameters();
+            UpdateDuckAndSkid(justJumped);
             animator.SetBool(IsGravityFlippingHash, _gravityVisual != null && _gravityVisual.IsFlipping);
+        }
+
+        private void UpdateDuckAndSkid(bool justJumped)
+        {
+            bool ducking = playerController.IsDucking;
+            animator.SetBool(IsDuckingHash, ducking);
+            animator.SetFloat(DuckPhaseHash, DuckAnimMath.Time(_duckTime));
+            _duckTime = ducking ? _duckTime + Time.deltaTime : 0f;
+
+            // Velocity zemine göre: hareketli platformun taşıması içinde değil.
+            var stats = playerController.Stats;
+            int stick = playerController.Input == null
+                ? 0
+                : RunMath.MoveX(playerController.Input.LeftStick.x, stats.MoveXThreshold);
+            animator.SetBool(IsSkiddingHash, _skid.Step(playerController.IsInNormalGround && !ducking && !justJumped,
+                stick, playerController.Velocity.x, stats.MaxRun, Time.deltaTime));
         }
 
         private void UpdateWallPose()

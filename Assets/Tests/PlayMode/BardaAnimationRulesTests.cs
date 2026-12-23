@@ -22,7 +22,7 @@ namespace RockTheGame.Tests.PlayMode
 
         private string Name()
         {
-            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease" })
+            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid" })
                 if (Info.IsName(n)) return n;
             return "?";
         }
@@ -226,6 +226,256 @@ namespace RockTheGame.Tests.PlayMode
             }
             Assert.Greater(seen.Count, 2, string.Join(",", seen));
             yield return Expect("Fall", "dusme");
+        }
+
+        // ---- Çömelme ve dönüş kayması (BA5) ----
+
+        /// <summary>Kare sonlarında durum ve sprite karesini toplar (adım 1/60 sn).</summary>
+        private IEnumerator Record(float seconds, List<(string state, int frame)> samples)
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            try
+            {
+                for (int i = 0; i < seconds * 60f; i++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    samples.Add((Name(), Frame));
+                    yield return null;
+                }
+            }
+            finally { Time.captureDeltaTime = 0f; }
+        }
+
+        private static string Text(List<(string state, int frame)> samples) =>
+            string.Join(" ", samples.Select(s => $"{s.state}:{s.frame}"));
+
+        private static int Entries(List<(string state, int frame)> samples, string state) =>
+            samples.Where((s, i) => s.state == state && (i == 0 || samples[i - 1].state != state)).Count();
+
+        private IEnumerator DuckOnFloor()
+        {
+            yield return LandOnFloor();
+            yield return Expect("Idle", "durma");
+            Input.LeftStick = Vector2.down;
+            yield return Expect("Duck", "comelme");
+        }
+
+        private IEnumerator RunOnFloor(float direction)
+        {
+            yield return LandOnFloor();
+            yield return Expect("Idle", "durma");
+            Input.LeftStick = new Vector2(direction, 0f);
+            yield return Expect("Run", "kosu-2");
+            yield return WaitFixedSteps(12);
+            Assert.AreEqual(Player.Stats.MaxRun, Mathf.Abs(Player.Velocity.x), 0.1f);
+        }
+
+        private void FlipGravityZone()
+        {
+            var area = new GameObject("GravityZone");
+            Track(area);
+            area.transform.position = Player.PlayerRigidbody.position;
+            area.AddComponent<BoxCollider2D>().size = new Vector2(60f, 30f);
+            SetField(area.AddComponent<GravityZone>(), "direction", GravityDirection.Up);
+            Physics2D.SyncTransforms();
+        }
+
+        private IEnumerator LandOnCeiling()
+        {
+            SpawnCeiling(Player.PlayerRigidbody.position.y + 1f);
+            FlipGravityZone();
+            float deadline = Time.unscaledTime + Timeout;
+            while ((Player.GravitySign > 0 || Body.transform.up.y > -0.999f) && Time.unscaledTime < deadline) yield return null;
+            yield return WaitForGround();
+            yield return Expect("Idle", "durma");
+        }
+
+        [UnityTest]
+        public IEnumerator DuckEntersHoldsAndRises()
+        {
+            yield return LandOnFloor();
+            yield return Expect("Idle", "durma");
+            Input.LeftStick = Vector2.down;
+            var samples = new List<(string state, int frame)>();
+            yield return Record(1.2f, samples);
+            var duck = samples.SkipWhile(s => s.state != "Duck").ToList();
+            Assert.LessOrEqual(samples.Count - duck.Count, 2, "girdi gecikmiş: " + Text(samples));
+            Assert.IsTrue(duck.All(s => s.state == "Duck"), Text(samples));
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4 }, duck.Select(s => s.frame).Distinct(), Text(samples));
+            Assert.IsTrue(duck.Skip(8).All(s => s.frame >= 3), "beklemede yalnız çömelik kareler: " + Text(samples));
+            Assert.AreEqual(1f, Body.transform.parent.localScale.y, 1e-3f, "kalıcı ezme kalmamalı");
+
+            Input.LeftStick = Vector2.zero;
+            samples.Clear();
+            yield return Record(0.4f, samples);
+            CollectionAssert.AreEqual(new[] { 5, 6 }, samples.Where(s => s.state == "DuckUp").Select(s => s.frame).Distinct(), Text(samples));
+            Assert.LessOrEqual(samples.Count(s => s.state == "DuckUp"), 10, "kalkış kısa: " + Text(samples));
+            Assert.AreEqual("Idle", samples[samples.Count - 1].state, Text(samples));
+        }
+
+        [UnityTest]
+        public IEnumerator RunCutsTheRise()
+        {
+            yield return DuckOnFloor();
+            Input.LeftStick = Vector2.right;
+            var samples = new List<(string state, int frame)>();
+            yield return Record(0.3f, samples);
+            Assert.LessOrEqual(samples.Count(s => s.state == "DuckUp"), 3, Text(samples));
+            Assert.AreEqual("Run", samples[samples.Count - 1].state, Text(samples));
+        }
+
+        [UnityTest]
+        public IEnumerator DuckJumpStaysCrouched_ThenFalls()
+        {
+            yield return DuckOnFloor();
+            yield return PressJump();
+            yield return WaitForAir();
+            var samples = new List<(string state, int frame)>();
+            yield return Record(0.1f, samples);
+            Assert.IsTrue(Player.IsDucking);
+            Assert.IsTrue(samples.All(s => s.state == "Duck"), Text(samples));
+            yield return Expect("Fall", "dusme");
+            Assert.IsFalse(Player.IsDucking);
+        }
+
+        [UnityTest]
+        public IEnumerator HyperInTheOpenStandsUp_UnderACeilingStaysCrouched()
+        {
+            bool enabled = Player.Stats.HyperEnabled;
+            Player.Stats.HyperEnabled = true;
+            try
+            {
+                yield return DuckOnFloor();
+                Input.LeftStick = new Vector2(1f, -1f).normalized;
+                yield return PressDash();
+                yield return Expect("Dash", "dash");
+                yield return PressJump();
+                yield return Expect("Jump", "ziplama");
+                Assert.IsTrue(Player.CurrentState is NormalState { IsHyperFlight: true }, Seen);
+
+                yield return ResetPlayerAt(Origin);
+                Input.LeftStick = Vector2.zero;
+                yield return DuckOnFloor();
+                SpawnCeiling(Player.PlayerCollider.bounds.min.y + 0.75f);
+                Input.LeftStick = Vector2.zero;
+                yield return WaitFixedSteps(5);
+                Assert.IsTrue(Player.IsDucking, "tavan altında kalkılmaz");
+                var samples = new List<(string state, int frame)>();
+                yield return Record(0.2f, samples);
+                Assert.IsTrue(samples.All(s => s.state == "Duck"), Text(samples));
+            }
+            finally { Player.Stats.HyperEnabled = enabled; }
+        }
+
+        [UnityTest]
+        public IEnumerator GravityFlippedDuckAndRise()
+        {
+            yield return LandOnCeiling();
+            Input.LeftStick = Vector2.up;
+            yield return Expect("Duck", "comelme");
+            Input.LeftStick = Vector2.zero;
+            yield return Expect("DuckUp", "comelme");
+            yield return Expect("Idle", "durma");
+        }
+
+        [UnityTest]
+        public IEnumerator TurningAtSpeedSkidsOnce_FacingTheNewWay([Values(1, -1)] int from, [Values] bool flipped)
+        {
+            if (flipped)
+            {
+                yield return LandOnCeiling();
+                Input.LeftStick = new Vector2(from, 0f);
+                yield return Expect("Run", "kosu-2");
+                yield return WaitFixedSteps(12);
+            }
+            else yield return RunOnFloor(from);
+
+            Input.LeftStick = new Vector2(-from, 0f);
+            var samples = new List<(string state, int frame)>();
+            yield return Record(0.6f, samples);
+            Assert.AreEqual(1, Entries(samples, "Skid"), Text(samples));
+            Assert.AreEqual(0.18f, samples.Count(s => s.state == "Skid") / 60f, 0.04f, Text(samples));
+            CollectionAssert.IsSubsetOf(new[] { 0, 1, 2 }, samples.Where(s => s.state == "Skid").Select(s => s.frame).ToList(), Text(samples));
+            Assert.AreEqual("Run", samples[samples.Count - 1].state, Text(samples));
+            Assert.IsFalse(samples.Any(s => s.state == "Idle"), Text(samples));
+            // Kök ters yerçekiminde 180° döner: flipX dünyadaki yönün tersi.
+            Assert.AreEqual((-from < 0) ^ flipped, Body.flipX, Seen);
+        }
+
+        [UnityTest]
+        public IEnumerator SlowTurnDoesNotSkid()
+        {
+            yield return LandOnFloor();
+            yield return Expect("Idle", "durma");
+            Input.LeftStick = Vector2.right;
+            yield return WaitFixedSteps(2);
+            Assert.Less(Player.Velocity.x, Player.Stats.MaxRun * SkidDetector.MinSpeedRatio);
+            Input.LeftStick = Vector2.left;
+            var samples = new List<(string state, int frame)>();
+            yield return Record(0.3f, samples);
+            Assert.AreEqual(0, Entries(samples, "Skid"), Text(samples));
+        }
+
+        [UnityTest]
+        public IEnumerator JumpCutsTheSkid()
+        {
+            yield return RunOnFloor(1f);
+            Input.LeftStick = Vector2.left;
+            yield return Expect("Skid", "donus-kaymasi");
+            yield return PressJump();
+            yield return Expect("Jump", "ziplama");
+            var samples = new List<(string state, int frame)>();
+            yield return Record(0.1f, samples);
+            Assert.AreEqual(0, Entries(samples, "Skid"), Text(samples));
+        }
+
+        // Hayalet aynı controller'ı: çömelme ölçek işaretinden, kayma konum farkı ve bakış yönünden.
+        [UnityTest]
+        public IEnumerator GhostDucksWithoutDoubleSquash_AndSkids()
+        {
+            var ghost = GhostView.CreateFrom(Body, Animator, jumpSpeed: Player.Stats.JumpSpeed,
+                gravity: Player.Stats.CoreGravity, stats: Player.Stats);
+            Track(ghost.gameObject);
+            ghost.SetVisible(true);
+            var animator = ghost.GetComponentInChildren<Animator>();
+            var body = animator.GetComponent<SpriteRenderer>();
+            var pose = new GhostPose { Position = Origin, FacingRight = true, IsGrounded = true, BodyScale = GhostBodyScale.DuckMarker };
+            float deadline = Time.time + 0.4f;
+            while (Time.time < deadline)
+            {
+                ghost.Apply(pose);
+                yield return null;
+            }
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("Duck"));
+            StringAssert.StartsWith("barda-comelme_", body.sprite.name);
+            Assert.AreEqual(Vector3.one, body.transform.parent.localScale);
+
+            pose.BodyScale = Vector2.one;
+            pose.Speed = Player.Stats.MaxRun;
+            int skids = 0;
+            bool was = false;
+            var x = Origin.x;
+            Time.captureDeltaTime = 1f / 60f;
+            try
+            {
+                // Önce sağa koşar, sonra bakış sola döner ama gövde bir süre daha sağa kayar.
+                for (int i = 0; i < 60; i++)
+                {
+                    bool turned = i >= 20;
+                    x += (i < 26 ? 1f : -1f) * pose.Speed / 60f;
+                    pose.Position = new Vector2(x, Origin.y);
+                    pose.FacingRight = !turned;
+                    ghost.Apply(pose);
+                    yield return new WaitForEndOfFrame();
+                    bool now = animator.GetCurrentAnimatorStateInfo(0).IsName("Skid");
+                    if (now && !was) skids++;
+                    was = now;
+                    yield return null;
+                }
+            }
+            finally { Time.captureDeltaTime = 0f; }
+            Assert.AreEqual(1, skids);
+            Assert.IsFalse(was, "koşuya dönmeli");
         }
 
         // ---- Duvar (BA3) ----

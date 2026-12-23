@@ -17,8 +17,15 @@ MonoBehaviour:
   ClimbHop: {x: 1, y: 1}
   LaunchPadVertical: {x: 0.5, y: 1.5}
   LaunchPadSide: {x: 1.5, y: 0.5}
+  DuckEnter: {x: 1, y: 1}
+  DuckExit: {x: 1, y: 1}
+  DuckPose: {x: 1, y: 1}
   ReleaseUp: {x: 0.6, y: 1.4}
   ReleaseSide: {x: 1.4, y: 0.6}
   ReleaseMinSpeed: 12.857143
+  SlingLeanMaxDegrees: 35
+  SlingLeanReturnSeconds: 0.1
+  SlingLeanPivot: {x: -0.03, y: 0.47}
+  SlingLeanShoulderPull: 0.5
   Land: {x: 1.6, y: 0.4}
   FastFall: {x: 0.5, y: 1.5}

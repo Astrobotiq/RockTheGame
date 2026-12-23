@@ -21,10 +21,11 @@ namespace New_Scripts.Player.Visual
         public Vector2 LaunchPadSide = new Vector2(1.5f, 0.5f);
 
         [Header("Çömelme (KH6)")]
-        public Vector2 DuckEnter = new Vector2(1.4f, 0.6f);
-        public Vector2 DuckExit = new Vector2(0.8f, 1.2f);
-        [Tooltip("Çömelik kaldıkça gövdenin taban ölçeği; esneme bunun üstüne çarpılır. Çömelme animasyonu gelince 1, 1.")]
-        public Vector2 DuckPose = new Vector2(1.15f, 0.6f);
+        [Tooltip("Çömelme ve kalkış anlık esnemesi. Sprite bunları çizdiği için 1, 1 (yoksa iki kez ezilir).")]
+        public Vector2 DuckEnter = Vector2.one;
+        public Vector2 DuckExit = Vector2.one;
+        [Tooltip("Çömelik kaldıkça gövdenin taban ölçeği; esneme bunun üstüne çarpılır. Çömelik poz sprite'ta çizili olduğu için 1, 1.")]
+        public Vector2 DuckPose = Vector2.one;
 
         [Header("Kanca bırakışı (salınım, spiral, sapan; Celeste'te yok)")]
         public Vector2 ReleaseUp = new Vector2(0.6f, 1.4f);

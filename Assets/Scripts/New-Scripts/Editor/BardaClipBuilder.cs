@@ -69,6 +69,9 @@ namespace New_Scripts.Editor
             new SubClip("sapan-gerilme", false, new Cut("sapan", 0, 3)),
             new SubClip("sapan-ucus", false, new Cut("sapan", 3, 4)),
             new SubClip("sapan-cikis", false, new Cut("sapan", 7, 2)),
+            // Çömelme: iniş (1–2) ve nefesli bekleme (3–4) tek klip, kareyi DuckAnimMath sürer; kalkış 5–6.
+            new SubClip("comelik", false, new Cut("comelme", 1, 4)),
+            new SubClip("comelme-kalkis", false, new Cut("comelme", 5, 2)),
             // İki şeridin uç pozları aynı; tekrar eden uçlar atlanır: 12 kare, 0..0.5 öne, 0.5..1 geri.
             new SubClip("sallanma-dongu", true, new Cut("sallanma-one", 0, 7), new Cut("sallanma-geri", 1, 5)),
         };

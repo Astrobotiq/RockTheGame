@@ -271,3 +271,61 @@ MonoBehaviour:
       Back:
         Position: {x: 48, y: 13}
         Shape: 2
+  - Name: ucurum-kenari
+    Frames:
+    - Sprite: {fileID: -5528395683853827542, guid: 6d2e1b42d0f8a9c4ca1791cd28fa4c81, type: 3}
+      Front:
+        Position: {x: 64, y: 29}
+        Shape: 1
+      Back:
+        Position: {x: 3, y: 29}
+        Shape: 1
+    - Sprite: {fileID: 6386132452657676806, guid: 6d2e1b42d0f8a9c4ca1791cd28fa4c81, type: 3}
+      Front:
+        Position: {x: 64, y: 35}
+        Shape: 1
+      Back:
+        Position: {x: 6, y: 23}
+        Shape: 1
+    - Sprite: {fileID: 4522334287993415475, guid: 6d2e1b42d0f8a9c4ca1791cd28fa4c81, type: 3}
+      Front:
+        Position: {x: 61, y: 40}
+        Shape: 1
+      Back:
+        Position: {x: 13, y: 22}
+        Shape: 1
+    - Sprite: {fileID: 7257795457450521880, guid: 6d2e1b42d0f8a9c4ca1791cd28fa4c81, type: 3}
+      Front:
+        Position: {x: 55, y: 36}
+        Shape: 1
+      Back:
+        Position: {x: 16, y: 24}
+        Shape: 1
+    - Sprite: {fileID: 7881453789333806030, guid: 6d2e1b42d0f8a9c4ca1791cd28fa4c81, type: 3}
+      Front:
+        Position: {x: 50, y: 29}
+        Shape: 1
+      Back:
+        Position: {x: 15, y: 29}
+        Shape: 1
+    - Sprite: {fileID: 3009766082410544197, guid: 6d2e1b42d0f8a9c4ca1791cd28fa4c81, type: 3}
+      Front:
+        Position: {x: 49, y: 22}
+        Shape: 1
+      Back:
+        Position: {x: 10, y: 34}
+        Shape: 1
+    - Sprite: {fileID: -2105035109138263341, guid: 6d2e1b42d0f8a9c4ca1791cd28fa4c81, type: 3}
+      Front:
+        Position: {x: 55, y: 18}
+        Shape: 1
+      Back:
+        Position: {x: 7, y: 36}
+        Shape: 1
+    - Sprite: {fileID: -2862505119021083662, guid: 6d2e1b42d0f8a9c4ca1791cd28fa4c81, type: 3}
+      Front:
+        Position: {x: 61, y: 22}
+        Shape: 1
+      Back:
+        Position: {x: 3, y: 34}
+        Shape: 1

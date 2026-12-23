@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2, BA3: gövde animasyon durumları). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2–BA4: gövde animasyon durumları). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -136,7 +136,7 @@ Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçe
 
 Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda geçişi esnemez.
 
-## Gövde animasyonları (BA2, BA3)
+## Gövde animasyonları (BA2–BA4)
 
 `Candy.controller` elle düzenlenmez: `Rock The Game/Barda Controller'ını Kur` (`Editor/BardaControllerBuilder.cs`) baştan kurar; eski hali `Candy-Eski.controller`. Klipler `Barda Kliplerini Üret` ile (`BardaClipBuilder`; `SubClips` şerit parçalarından alt klip kurar). Bütün geçişler 0 sn (göz eğrisi basamaklı). Yalnız görünüm: girdi ve hareket hiçbir klibi beklemez.
 
@@ -152,11 +152,15 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 | Climb | `tirmanma` | tırmanırken; kare `ClimbPhase`'den (duvarda gidilen yol), ayrıntı [`wall-movement.md`](wall-movement.md) |
 | WallTired | `duvarda-yorulma` | tutunurken duruyor ve dayanıklılık uyarısı açık |
 | WallSlide | `duvardan-kayma` | `IsWallSliding` |
+| SlingGather / SlingFlight | `sapan-gerilme` (kare 0–2) / `sapan-ucus` (3–6) | `SlingshotState` gerilme / fırlatış; kareyi durumun sayacı sürer (`SlingPhase` ← `PhaseProgress`, `SlingAnimMath`), süre değişince uyar, hit-stop'ta durur |
+| SlingRelease | `sapan-cikis` (7–8) | fırlatış süresini doldurunca (`SlingshotState.Completed`); zıplama, dash, kanca, duvar ve iniş keser |
 | GravityFlip | `yercekimi-donusu` | takla sürdükçe; hız `GravityFlipVisualDuration`'a göre (kurucu hesaplar, değer değişirse yeniden kur) |
+
+**Sapan eğilmesi:** uçuşta `Squash` (gövde, gözler) uçuş yönüne döner: yataydan açı, en çok `SlingLeanMaxDegrees` (35), sağ/sol aynalı, tam dikte yön bakıştan. Serbest kalınca `SlingLeanReturnSeconds` (0,1 sn) içinde dikleşir; yer, duvar, zıplama, dash, kanca, respawn ve oda geçişinde hemen sıfır. Dönme merkezi `SlingLeanPivot` (gövde topu). Hepsi `PlayerSquashSettings`'te. `Squash`'ın konumunu tek yer yazar (`PlayerAnimationController.PlaceSquash`: duvar kaydırması + eğim). Kollar, toz ve çarpışma kutusu dönmez. Sapan boyunca gövde fırlatış yönüne bakar; oynanışın yönü stick'i izler (`GameplayFlipX`).
 
 **Zıplama sinyali:** `PlayerController.Jumped(JumpKind)` — Ground, Coyote, Wall, Climb, Hyper (super dahil), Wallbounce. Havaya girişten `JumpSignal.FromEntry` ile, coyote `HandleCoyoteJump`'tan. Kenardan düşme, climb hop, launch pad, kanca bırakışı ve oda geçişi zıplama değildir.
 
-**Hayalet:** mesajda zıplama alanı yok; `JumpPoseDetector` pozdan bulur (yerçekimine karşı hız zıplama hızına sıçrar; yükselirken duvardan duvara zıplamada yatay yön döner).
+**Hayalet:** mesajda zıplama alanı yok; `JumpPoseDetector` pozdan bulur (yerçekimine karşı hız zıplama hızına sıçrar; yükselirken duvardan duvara zıplamada yatay yön döner). Mesajda sapan alanı da yok; `SlingPoseDetector` bulur (gerilme: iki anchor aynı node'da ve sapan hakkı harcanmış; uçuş: anchor yok, hız `SlingDashSpeed` ±%5; çıkış: uçuş süresinin %80'i dolmuş). Yaklaşık: hit-stop'u ayrı bilmez, uçuş kareleri hit-stop süresi kadar ileri gider.
 
 Testler: `BardaAnimationLogicTests` (EditMode), `BardaAnimationRulesTests` (PlayMode).
 

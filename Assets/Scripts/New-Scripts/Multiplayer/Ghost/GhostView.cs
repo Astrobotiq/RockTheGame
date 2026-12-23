@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using New_Scripts.Multiplayer.Penalty;
+using New_Scripts.Player;
 using New_Scripts.Player.Visual;
 using UnityEngine;
 
@@ -32,6 +33,10 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
         private static readonly int SwingPhaseHash = Animator.StringToHash("SwingPhase");
         private static readonly int ClimbPhaseHash = Animator.StringToHash("ClimbPhase");
+        private static readonly int IsSlingGatheringHash = Animator.StringToHash("IsSlingGathering");
+        private static readonly int IsSlingingHash = Animator.StringToHash("IsSlinging");
+        private static readonly int SlingPhaseHash = Animator.StringToHash("SlingPhase");
+        private static readonly int SlingReleaseTriggerHash = Animator.StringToHash("SlingReleaseTrigger");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
         private static readonly int ExhaustedId = Shader.PropertyToID("_Exhausted");
@@ -47,6 +52,11 @@ namespace New_Scripts.Multiplayer.Ghost
         private float _colorSeconds = 0.15f;
         private Transform _visual;
         private Transform _squash;
+        private Vector2 _squashBase;
+        private PlayerSquashSettingsSO _squashSettings;
+        private PlayerStatsSO _stats;
+        private SlingPoseDetector _slingDetector;
+        private float _slingElevation;
         private float _angle;
         private float _targetAngle;
         private int _flipDirection = 1;
@@ -55,6 +65,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private bool _visible;
         private byte? _lastDashCount;
         private JumpPoseDetector _jumpDetector;
+        private bool _jumpedThisPose;
         private float _jumpSpeed;
         private float _gravity;
         private float _swingPhase = SwingAnimMath.ForwardBottom;
@@ -113,13 +124,14 @@ namespace New_Scripts.Multiplayer.Ghost
         public static GhostView CreateFrom(SpriteRenderer bodySource, Animator animatorSource,
             GhostEyeSource eyesSource = null, GhostArmSource armsSource = null, GhostDashSource dashSource = null,
             GhostRole role = GhostRole.Rival, string objectName = null, float gravityFlipSeconds = 0.15f,
-            bool withMarker = false, float jumpSpeed = 0f, float gravity = 0f)
+            bool withMarker = false, float jumpSpeed = 0f, float gravity = 0f, PlayerStatsSO stats = null)
         {
             var root = new GameObject(objectName ?? ObjectName);
             var view = root.AddComponent<GhostView>();
             view._flipSeconds = gravityFlipSeconds;
             view._jumpSpeed = jumpSpeed;
             view._gravity = gravity;
+            view._stats = stats;
             var materials = view._materials = new GhostInkMaterials(GhostVisualSettingsSO.Load(), role);
             // Ekranda yalnız gövde, gözler ve kollar: iz, toz, işaret ve kâğıt kenar yok.
             if (materials.IsScreen)
@@ -139,6 +151,8 @@ namespace New_Scripts.Multiplayer.Ghost
                 view._squash = new GameObject(squashSource.name).transform;
                 view._squash.SetParent(view._visual, false);
                 view._squash.localPosition = squashSource.transform.localPosition;
+                view._squashBase = squashSource.transform.localPosition;
+                view._squashSettings = squashSource.Settings;
                 bodyRoot = view._squash;
             }
 
@@ -212,6 +226,8 @@ namespace New_Scripts.Multiplayer.Ghost
             _hasPose = false;
             _lastDashCount = null;
             _jumpDetector = default;
+            _slingDetector = default;
+            _slingElevation = 0f;
             _exhausted = -1f;
         }
 
@@ -219,7 +235,12 @@ namespace New_Scripts.Multiplayer.Ghost
         {
             bool teleported = !_hasPose || Vector2.Distance(_pose.Position, pose.Position) > TrailClearDistance;
             if (teleported && _hasPose) _dashFx?.ClearTrail();
-            if (teleported) _jumpDetector = default;
+            if (teleported)
+            {
+                _jumpDetector = default;
+                _slingDetector = default;
+                _slingElevation = 0f;
+            }
             ApplyGravity(pose, teleported);
             _hasPose = true;
             _pose = pose;
@@ -235,16 +256,24 @@ namespace New_Scripts.Multiplayer.Ghost
             {
                 Vector2 scale = GhostBodyScale.Resolve(pose.BodyScale);
                 _squash.localScale = new Vector3(scale.x, scale.y, 1f);
-                // Oyuncudaki gibi: duvar pozunda ayaklar duvar yüzeyine değer (gönderen duvara bakar).
-                var position = _squash.localPosition;
-                position.x = pose.IsWallClimbing || pose.IsWallSliding
-                    ? WallAnimMath.SquashOffsetX(_body.flipX ? -1 : 1, _body.transform.localPosition.x)
-                    : 0f;
-                _squash.localPosition = position;
+                PlaceSquash();
             }
             ApplyAnimator(pose);
             UpdateRenderers();
             WriteWireOrigin();
+        }
+
+        // Oyuncudaki gibi: duvar pozunda ayaklar duvar yüzeyine değer (gönderen duvara bakar), sapanda gövde eğilir.
+        private void PlaceSquash()
+        {
+            if (_squash == null) return;
+            var position = new Vector2(_pose.IsWallClimbing || _pose.IsWallSliding
+                ? WallAnimMath.SquashOffsetX(_body.flipX ? -1 : 1, _body.transform.localPosition.x)
+                : _squashBase.x, _squashBase.y);
+            float angle = SlingAnimMath.Angle(_slingElevation, _body.flipX ^ _pose.GravityFlipped);
+            if (angle != 0f) position = SlingAnimMath.RotateAround(position, _squashSettings.SlingLeanPivot, angle);
+            _squash.localRotation = Quaternion.Euler(0f, 0f, angle);
+            _squash.localPosition = new Vector3(position.x, position.y, _squash.localPosition.z);
         }
 
         // Oyuncudaki PlayerGravityVisual: yerçekimi dönünce kök hareket yönüne doğru takla atar; ışınlanmada anında.
@@ -341,6 +370,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 if (!IsFlipping) UpdateRenderers();
             }
             TickClimb(deltaTime);
+            TickSling(deltaTime);
             _arms?.Tick(_pose, ShouldShow, deltaTime);
             _dust?.Tick(_pose, ShouldShow);
             TickCrown(deltaTime);
@@ -361,6 +391,40 @@ namespace New_Scripts.Multiplayer.Ghost
                 ? WallAnimMath.AdvanceClimbPhase(_climbPhase, VisualPose(_pose).VerticalVelocity, deltaTime)
                 : 0f;
             _animator.SetFloat(ClimbPhaseHash, _climbPhase);
+        }
+
+        private void TickSling(float deltaTime)
+        {
+            if (_stats == null || !_hasPose) return;
+            // Hız büyüklükleri: |x| ve dünya y'si; eğim için yön bakıştan geldiğinden bu yeter.
+            var speed = new Vector2(_pose.Speed, _pose.VerticalVelocity);
+            _slingDetector.Step(_pose.LeftAnchor, _pose.RightAnchor, speed,
+                _pose.IsSwinging || _pose.IsDashing || _pose.InBubble, _pose.SlingshotExhausted, _stats, deltaTime);
+
+            if (_squashSettings != null)
+            {
+                float max = _squashSettings.SlingLeanMaxDegrees;
+                if (_slingDetector.Launching)
+                    _slingElevation = SlingAnimMath.Elevation(speed.x, speed.y, max);
+                else if (!_slingDetector.Gathering && !_pose.IsGrounded && !_pose.IsSwinging && !_pose.IsDashing
+                         && !_pose.IsWallClimbing && !_pose.IsWallSliding && !_jumpedThisPose)
+                    _slingElevation = SlingAnimMath.Return(_slingElevation, max, _squashSettings.SlingLeanReturnSeconds, deltaTime);
+                else
+                    _slingElevation = 0f;
+                PlaceSquash();
+            }
+
+            if (_animator.runtimeAnimatorController == null || !_animator.isActiveAndEnabled) return;
+            _animator.SetBool(IsSlingGatheringHash, _slingDetector.Gathering);
+            _animator.SetBool(IsSlingingHash, _slingDetector.Launching);
+            _animator.ResetTrigger(SlingReleaseTriggerHash);
+            if (_slingDetector.Released) _animator.SetTrigger(SlingReleaseTriggerHash);
+            if (_slingDetector.Gathering)
+                _animator.SetFloat(SlingPhaseHash,
+                    SlingAnimMath.GatherTime(_slingDetector.Elapsed / _stats.SlingshotAnticipationDuration));
+            else if (_slingDetector.Launching)
+                _animator.SetFloat(SlingPhaseHash,
+                    SlingAnimMath.FlightTime(_slingDetector.Elapsed / _stats.SlingDashDuration));
         }
 
         private void LateUpdate()
@@ -434,9 +498,9 @@ namespace New_Scripts.Multiplayer.Ghost
 
             // Zıplama mesajda yok: elindeki pozdan bulunur. Önceki uygulamada alınmayan tetik düşer.
             _animator.ResetTrigger(JumpTriggerHash);
-            if (_jumpDetector.Step(pose.Position, pose.Speed, VisualPose(pose).VerticalVelocity,
-                    pose.IsDashing || pose.IsSwinging, _jumpSpeed))
-                _animator.SetTrigger(JumpTriggerHash);
+            _jumpedThisPose = _jumpDetector.Step(pose.Position, pose.Speed, VisualPose(pose).VerticalVelocity,
+                pose.IsDashing || pose.IsSwinging, _jumpSpeed);
+            if (_jumpedThisPose) _animator.SetTrigger(JumpTriggerHash);
             ApplySwingPhase(pose);
 
             // Dash sayacı değiştiyse dash başladı (kayıp paket olsa da sayaç farkı görülür).

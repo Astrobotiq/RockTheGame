@@ -32,6 +32,14 @@ namespace New_Scripts.Player.Visual
         [Tooltip("Bu hızın (b/sn) altındaki bırakışta esneme yok. Başlangıç: MaxRun.")]
         public float ReleaseMinSpeed = CelesteReference.ToUnits(CelesteReference.MaxRun, CelesteReference.DefaultScale);
 
+        [Header("Sapan eğilmesi (BA4)")]
+        [Tooltip("Uçuşta gövdenin yataydan en çok dönüşü (derece).")]
+        public float SlingLeanMaxDegrees = 35f;
+        [Tooltip("Serbest kalınca en büyük açıdan dikleşme süresi (sn).")]
+        public float SlingLeanReturnSeconds = 0.1f;
+        [Tooltip("Dönme merkezi: gövdenin ortası, görsel kökün yerelinde.")]
+        public Vector2 SlingLeanPivot = new Vector2(-0.03f, 0.47f);
+
         [Header("Düşüş ve iniş")]
         [Tooltip("FastMaxFall hızında inişin ölçeği; yavaş inişte 1'e yaklaşır.")]
         public Vector2 Land = new Vector2(1.6f, 0.4f);

@@ -330,7 +330,7 @@ namespace New_Scripts.GhostScreens
             _ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
                 eyes, GhostEyeSourceFactory.ArmsFrom(_player), null, GhostRole.Screen,
                 GhostObjectName, _player.Stats.GravityFlipVisualDuration,
-                jumpSpeed: _player.Stats.JumpSpeed, gravity: _player.Stats.CoreGravity);
+                jumpSpeed: _player.Stats.JumpSpeed, gravity: _player.Stats.CoreGravity, stats: _player.Stats);
             _ghost.gameObject.hideFlags = TemporaryFlags;
             _ghost.enabled = false; // kendi LateUpdate'i ölçekli zamanla ilerler; TickGhost sürer
             _ghostAnimator = _ghost.GetComponentInChildren<Animator>(true);

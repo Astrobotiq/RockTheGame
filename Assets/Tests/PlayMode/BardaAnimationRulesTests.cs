@@ -22,7 +22,7 @@ namespace RockTheGame.Tests.PlayMode
 
         private string Name()
         {
-            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide" })
+            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease" })
                 if (Info.IsName(n)) return n;
             return "?";
         }
@@ -473,6 +473,207 @@ namespace RockTheGame.Tests.PlayMode
                 yield return null;
             }
             Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("WallSlide"));
+        }
+
+        // ---- Sapan (BA4) ----
+
+        private float Lean => Mathf.DeltaAngle(0f, Body.transform.parent.localEulerAngles.z);
+
+        private float MaxLean => Player.GetComponentInChildren<PlayerSquash>().Settings.SlingLeanMaxDegrees;
+
+        /// <summary>Oyuncudan <paramref name="direction"/> yönündeki node'da sapanı kurar (yön tam olsun diye anchor'lar elle).</summary>
+        private void StartSling(Vector2 direction)
+        {
+            var node = Player.PlayerRigidbody.position + direction.normalized * 4f;
+            Input.IsLeftTriggerHeld = Input.IsRightTriggerHeld = true;
+            Player.LeftAnchor = node;
+            Player.RightAnchor = node;
+            Player.TransitionToState(new SlingshotState(Player));
+        }
+
+        /// <summary>Kare sonlarında durum, sprite karesi ve eğimi toplar; sapan bitip eğim sıfırlanınca durur.</summary>
+        private IEnumerator RecordSling(List<(string state, int frame, float lean)> samples, float extraSeconds = 0.25f)
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            try
+            {
+                float left = extraSeconds;
+                for (int i = 0; i < 180 && left > 0f; i++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    samples.Add((Name(), Frame, Lean));
+                    if (Player.CurrentState is not SlingshotState) left -= 1f / 60f;
+                    yield return null;
+                }
+            }
+            finally { Time.captureDeltaTime = 0f; }
+        }
+
+        private static string Order(List<(string state, int frame, float lean)> samples) =>
+            string.Join(">", samples.Select(s => s.state).Where((s, i) => i == 0 || samples[i - 1].state != s));
+
+        private static string Dump(List<(string state, int frame, float lean)> samples) =>
+            string.Join(" ", samples.Select(s => $"{s.state}:{s.frame}:{s.lean:F0}"));
+
+        [UnityTest]
+        public IEnumerator SlingPlaysGatherFlightReleaseAndLeans(
+            [Values(0, 1, 2, 3, 4)] int shot)
+        {
+            // yatay, çapraz yukarı, dik yukarı (bakış sağ), sola yatay, sola çapraz yukarı
+            Vector2 direction = new[] { Vector2.right, new Vector2(1f, 1f), Vector2.up, Vector2.left, new Vector2(-1f, 1f) }[shot];
+            float expected = new[] { 0f, 1f, 1f, 0f, -1f }[shot] * MaxLean;
+            yield return null;
+            StartSling(direction);
+            var samples = new List<(string state, int frame, float lean)>();
+            yield return RecordSling(samples);
+
+            StringAssert.Contains("SlingGather>SlingFlight>SlingRelease>", Order(samples), Dump(samples));
+            var gather = samples.Where(s => s.state == "SlingGather").ToList();
+            var flight = samples.Where(s => s.state == "SlingFlight").ToList();
+            var release = samples.Where(s => s.state == "SlingRelease").ToList();
+            Assert.AreEqual(2, gather.Max(s => s.frame), "son gerilme pozu görünmeli: " + Dump(samples));
+            CollectionAssert.AreEqual(new[] { 3, 4, 5, 6 }, flight.Select(s => s.frame).Distinct(), Dump(samples));
+            CollectionAssert.AreEqual(new[] { 7, 8 }, release.Select(s => s.frame).Distinct(), Dump(samples));
+            Assert.IsTrue(gather.All(s => Mathf.Abs(s.lean) < 0.01f), "gerilmede dik: " + Dump(samples));
+            Assert.IsTrue(flight.All(s => Mathf.Abs(s.lean - expected) < 0.1f), $"uçuşta {expected}: " + Dump(samples));
+            Assert.AreEqual(0f, samples[samples.Count - 1].lean, 0.01f, Dump(samples));
+            if (direction.x != 0f) Assert.AreEqual(direction.x < 0f, Body.flipX, Seen);
+        }
+
+        [UnityTest]
+        public IEnumerator SlingKeepsItsFacingAgainstTheStick()
+        {
+            yield return null;
+            Input.LeftStick = Vector2.left;
+            StartSling(new Vector2(1f, 1f));
+            yield return WaitFixedSteps(10);
+            yield return null;
+            Assert.IsInstanceOf<SlingshotState>(Player.CurrentState);
+            Assert.IsFalse(Body.flipX, Seen);
+            Assert.AreEqual(Vector2.left, Player.FacingDirection, "oynanışın yönü stick'i izler");
+            Assert.AreEqual(MaxLean, Lean, 0.1f);
+        }
+
+        [UnityTest]
+        public IEnumerator CancelledSlingShowsNoRelease()
+        {
+            yield return null;
+            StartSling(new Vector2(1f, 1f));
+            yield return Expect("SlingGather", "sapan");
+            Input.IsLeftTriggerHeld = Input.IsRightTriggerHeld = false;
+            var samples = new List<(string state, int frame, float lean)>();
+            yield return RecordSling(samples);
+            StringAssert.DoesNotContain("SlingFlight", Order(samples), Dump(samples));
+            StringAssert.DoesNotContain("SlingRelease", Order(samples), Dump(samples));
+            yield return Expect("Fall", "dusme");
+            Assert.AreEqual(0f, Lean, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator SlingIntoACeilingShowsNoRelease()
+        {
+            SpawnCeiling(Player.PlayerRigidbody.position.y + 6f);
+            yield return null;
+            StartSling(Vector2.up);
+            var samples = new List<(string state, int frame, float lean)>();
+            yield return RecordSling(samples);
+            StringAssert.Contains("SlingFlight", Order(samples), Dump(samples));
+            StringAssert.DoesNotContain("SlingRelease", Order(samples), Dump(samples));
+            Assert.AreEqual(0f, Lean, 0.01f, Dump(samples));
+        }
+
+        [UnityTest]
+        public IEnumerator DashAndRespawnAfterSlingClearTheLeanAtOnce()
+        {
+            yield return null;
+            StartSling(new Vector2(1f, 1f));
+            yield return WaitWhileState<SlingshotState>();
+            yield return PressDash();
+            yield return WaitForState<DashState>();
+            yield return null;
+            Assert.AreEqual(0f, Lean, 0.01f, Seen);
+            yield return Expect("Dash", "dash");
+
+            yield return ResetPlayerAt(Origin);
+            StartSling(new Vector2(1f, 1f));
+            yield return WaitFixedSteps(10);
+            yield return null;
+            Assert.AreEqual(MaxLean, Lean, 0.1f, Seen);
+            yield return ResetPlayerAt(Origin);
+            yield return null;
+            Assert.AreEqual(0f, Lean, 0.01f, Seen);
+        }
+
+        [UnityTest]
+        public IEnumerator GravityFlippedSlingLeansTowardTheFlight([Values(1, -1)] int side)
+        {
+            var area = new GameObject("GravityZone");
+            Track(area);
+            area.transform.position = Player.PlayerRigidbody.position;
+            area.AddComponent<BoxCollider2D>().size = new Vector2(80f, 80f);
+            SetField(area.AddComponent<GravityZone>(), "direction", GravityDirection.Up);
+            Physics2D.SyncTransforms();
+            float deadline = Time.unscaledTime + Timeout;
+            while ((Player.GravitySign > 0 || Body.transform.up.y > -0.999f) && Time.unscaledTime < deadline) yield return null;
+
+            StartSling(new Vector2(side, 1f));
+            yield return WaitFixedSteps(10);
+            yield return null;
+            Assert.IsInstanceOf<SlingshotState>(Player.CurrentState);
+            yield return Expect("SlingFlight", "sapan");
+            // Dünyada burun uçuş yönüne: gövdenin sağ ekseni aynalanmış haliyle yukarı bakar.
+            Vector2 nose = (Vector2)Body.transform.TransformDirection(Body.flipX ? Vector3.left : Vector3.right);
+            Assert.AreEqual(side, Mathf.Sign(nose.x), $"yön {nose}; {Seen}");
+            Assert.AreEqual(Mathf.Sin(MaxLean * Mathf.Deg2Rad), nose.y, 0.01f, $"eğim {nose}; {Seen}");
+        }
+
+        [UnityTest]
+        public IEnumerator GhostPlaysSlingFromPosesAlone()
+        {
+            var ghost = GhostView.CreateFrom(Body, Animator, jumpSpeed: Player.Stats.JumpSpeed,
+                gravity: Player.Stats.CoreGravity, stats: Player.Stats);
+            Track(ghost.gameObject);
+            ghost.SetVisible(true);
+            var animator = ghost.GetComponentInChildren<Animator>();
+            var squash = animator.transform.parent;
+            var seen = new List<string>();
+            var leans = new List<float>();
+            var node = Origin + new Vector2(3f, 3f);
+            var pose = new GhostPose
+            {
+                Position = Origin, FacingRight = false, BodyScale = Vector2.one, SlingshotExhausted = true,
+                LeftAnchor = node, RightAnchor = node
+            };
+
+            IEnumerator Play(int frames)
+            {
+                for (int i = 0; i < frames; i++)
+                {
+                    ghost.Apply(pose);
+                    yield return null;
+                    var info = animator.GetCurrentAnimatorStateInfo(0);
+                    foreach (var n in new[] { "SlingGather", "SlingFlight", "SlingRelease", "Fall" })
+                        if (info.IsName(n) && (seen.Count == 0 || seen[seen.Count - 1] != n)) seen.Add(n);
+                    leans.Add(Mathf.DeltaAngle(0f, squash.localEulerAngles.z));
+                }
+            }
+
+            Time.captureDeltaTime = 1f / 60f;
+            try
+            {
+                yield return Play(6);
+                pose.LeftAnchor = pose.RightAnchor = null;
+                pose.Speed = pose.VerticalVelocity = Player.Stats.SlingDashSpeed * Mathf.Sqrt(0.5f);
+                yield return Play(20);
+                Assert.AreEqual(-MaxLean, leans[leans.Count - 1], 0.1f, "sola yukarı");
+                pose.Speed = Player.Stats.SlingEndSpeed;
+                pose.VerticalVelocity = -1f;
+                yield return Play(20);
+            }
+            finally { Time.captureDeltaTime = 0f; }
+
+            StringAssert.EndsWith("SlingGather>SlingFlight>SlingRelease>Fall", string.Join(">", seen));
+            Assert.AreEqual(0f, leans[leans.Count - 1], 0.01f);
         }
 
         // Ağ mesajında zıplama alanı yok: hayalet onu pozdan bulur.

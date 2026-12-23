@@ -65,6 +65,10 @@ namespace New_Scripts.Editor
             new SubClip("dash-cikis", false, new Cut("dash", 3, 1)),
             // Zıplama olmadan yükselme: zıplamanın son karesi.
             new SubClip("yukselis", true, new Cut("ziplama", 4, 1)),
+            // Sapan şeridinin üç parçası: gerilme, etek geride uçuş, toparlanma.
+            new SubClip("sapan-gerilme", false, new Cut("sapan", 0, 3)),
+            new SubClip("sapan-ucus", false, new Cut("sapan", 3, 4)),
+            new SubClip("sapan-cikis", false, new Cut("sapan", 7, 2)),
             // İki şeridin uç pozları aynı; tekrar eden uçlar atlanır: 12 kare, 0..0.5 öne, 0.5..1 geri.
             new SubClip("sallanma-dongu", true, new Cut("sallanma-one", 0, 7), new Cut("sallanma-geri", 1, 5)),
         };

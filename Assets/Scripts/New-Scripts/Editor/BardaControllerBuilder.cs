@@ -73,7 +73,17 @@ namespace New_Scripts.Editor
             var climb = State(machine, "Climb", "tirmanma");
             var tired = State(machine, "WallTired", "duvarda-yorulma");
             var slide = State(machine, "WallSlide", "duvardan-kayma");
+            var gather = State(machine, "SlingGather", "sapan-gerilme");
+            var fly = State(machine, "SlingFlight", "sapan-ucus");
+            var release = State(machine, "SlingRelease", "sapan-cikis");
             machine.defaultState = idle;
+
+            // Kareyi SlingshotState'in sayacı sürer.
+            foreach (var state in new[] { gather, fly })
+            {
+                state.timeParameterActive = true;
+                state.timeParameter = "SlingPhase";
+            }
 
             swing.timeParameterActive = true;
             swing.timeParameter = "SwingPhase";
@@ -94,6 +104,9 @@ namespace New_Scripts.Editor
             Any(machine, tired, false, Is("IsWallClimbing"), Is("IsWallTired"), Not("IsGravityFlipping"));
             Any(machine, climb, false, Is("IsWallClimbing"), Not("IsWallTired"), Not("IsGravityFlipping"));
             Any(machine, slide, false, Is("IsWallSliding"), Not("IsGravityFlipping"));
+            Any(machine, gather, false, Is("IsSlingGathering"), Not("IsGravityFlipping"));
+            Any(machine, fly, false, Is("IsSlinging"), Not("IsGravityFlipping"));
+            Any(machine, release, true, Is("SlingReleaseTrigger"), Not("IsGravityFlipping"));
 
             var onGround = new[] { Is("IsGrounded"), Below("VerticalVelocity", FallBelow) };
             var falling = new[] { Not("IsGrounded"), Below("VerticalVelocity", FallBelow) };
@@ -142,6 +155,17 @@ namespace New_Scripts.Editor
             To(slide, land, onGround.Append(still).Prepend(Not("IsWallSliding")).ToArray());
             Route(slide, new[] { Not("IsWallSliding") }, idle, run, rise, fall, falling, rising, moving);
 
+            // Sapan: vazgeçince ve çarpınca (çıkış tetiği yok) bulunduğu yere göre.
+            Route(gather, new[] { Not("IsSlingGathering"), Not("IsSlinging") }, idle, run, rise, fall, falling, rising, moving);
+            To(fly, land, onGround.Append(still).Prepend(Not("IsSlinging")).ToArray());
+            Route(fly, new[] { Not("IsSlinging") }, idle, run, rise, fall, falling, rising, moving);
+            // Kısa çıkış: iniş anında keser, havada klip bitince yükselme ya da düşme.
+            To(release, land, onGround.Append(still).ToArray());
+            To(release, run, onGround.Append(moving).ToArray());
+            Then(release, fall, falling);
+            Then(release, rise, rising);
+            Then(release, idle);
+
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssetIfDirty(controller); // SaveAssets kullanıcının başka değişikliklerini de yazardı
             Debug.Log($"[BardaControllerBuilder] {ControllerPath} kuruldu.");
@@ -160,11 +184,11 @@ namespace New_Scripts.Editor
         private static void Parameters(AnimatorController controller)
         {
             while (controller.parameters.Length > 0) controller.RemoveParameter(0);
-            foreach (var name in new[] { "Speed", "VerticalVelocity", "SwingPhase", "ClimbPhase" })
+            foreach (var name in new[] { "Speed", "VerticalVelocity", "SwingPhase", "ClimbPhase", "SlingPhase" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Float);
-            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping" })
+            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping", "IsSlingGathering", "IsSlinging" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Bool);
-            foreach (var name in new[] { "DashTrigger", "JumpTrigger" })
+            foreach (var name in new[] { "DashTrigger", "JumpTrigger", "SlingReleaseTrigger" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Trigger);
         }
 

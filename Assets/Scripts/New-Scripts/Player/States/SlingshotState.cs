@@ -30,6 +30,13 @@ namespace New_Scripts.Player.States
         /// <summary>Fırlatış yönü (gerilme bitince belirlenir; öncesinde girişten node'a).</summary>
         public Vector2 LaunchDirection => IsLaunching ? launchDirection : entryToNode;
 
+        /// <summary>Süren fazın (gerilme ya da fırlatış) ilerlemesi 0..1; görünüm buradan sürülür, hit-stop'ta durur.</summary>
+        public float PhaseProgress => Mathf.Clamp01(stateTimer /
+            Mathf.Max(1e-4f, IsLaunching ? stats.SlingDashDuration : stats.SlingshotAnticipationDuration));
+
+        /// <summary>Fırlatış süresini doldurup bitti (çarpmadı, vazgeçilmedi).</summary>
+        public bool Completed { get; private set; }
+
         public SlingshotState(PlayerController context)
         {
             this.context = context;
@@ -143,6 +150,7 @@ namespace New_Scripts.Player.States
 
             if (stateTimer >= stats.SlingDashDuration - 1e-4f)
             {
+                Completed = true;
                 ExitLaunch(SlingMath.EndVelocity(launchDirection, stats.SlingEndSpeed, stats.EndDashUpMult, context.GravitySign));
                 return;
             }

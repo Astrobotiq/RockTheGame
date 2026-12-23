@@ -493,7 +493,7 @@ namespace New_Scripts.Multiplayer
             _ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
                 GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player),
                 GhostEyeSourceFactory.DashFrom(_player), gravityFlipSeconds: _player.Stats.GravityFlipVisualDuration,
-                jumpSpeed: _player.Stats.JumpSpeed, gravity: _player.Stats.CoreGravity);
+                jumpSpeed: _player.Stats.JumpSpeed, gravity: _player.Stats.CoreGravity, stats: _player.Stats);
             DontDestroyOnLoad(_ghost.gameObject);
 
             _outline = GhostOutlineView.Create(_broadcaster.Surfaces, GhostOutlineSettingsSO.Load());

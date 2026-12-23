@@ -146,6 +146,107 @@ namespace RockTheGame.Tests
             Assert.AreEqual(0.5f + stats.WallSnapSafetyOffset, WallAnimMath.WallFaceDistance, 1e-4f);
         }
 
+        // Sağ/sol aynalı, yukarı/aşağı işaretli, sınırda kırpılır; tam dikte yön bakıştan gelir.
+        [TestCase(1f, 0f, false, 0f)]
+        [TestCase(-1f, 0f, true, 0f)]
+        [TestCase(1f, 1f, false, 35f)]
+        [TestCase(-1f, 1f, true, -35f)]
+        [TestCase(1f, -1f, false, -35f)]
+        [TestCase(-1f, -1f, true, 35f)]
+        [TestCase(1f, 0.2f, false, 11.31f)]
+        [TestCase(-1f, 0.2f, true, -11.31f)]
+        [TestCase(0f, 1f, false, 35f)]
+        [TestCase(0f, 1f, true, -35f)]
+        [TestCase(0f, -1f, false, -35f)]
+        public void SlingLeanPointsTheNoseAlongTheFlight(float x, float y, bool facesLeft, float expected)
+        {
+            // Yerçekimi girdisi yok: dünya açısı ters yerçekiminde de aynı (üstteki 180° açıyı değiştirmez).
+            float angle = SlingAnimMath.Angle(SlingAnimMath.Elevation(x, y, 35f), facesLeft);
+            Assert.AreEqual(expected, angle, 0.01f);
+            Vector2 nose = facesLeft ? Vector2.left : Vector2.right;
+            Vector2 turned = Quaternion.Euler(0f, 0f, angle) * nose;
+            Assert.AreEqual(Mathf.Sign(y), y == 0f ? Mathf.Sign(y) : Mathf.Sign(turned.y), "burun uçuşla aynı dikey yönde");
+        }
+
+        [Test]
+        public void SlingLeanReturnsInTheConfiguredTime()
+        {
+            float lean = -35f;
+            for (int i = 0; i < 5; i++) lean = SlingAnimMath.Return(lean, 35f, 0.1f, 0.02f);
+            Assert.AreEqual(0f, lean, 1e-3f);
+            Assert.AreEqual(17.5f, SlingAnimMath.Return(35f, 35f, 0.1f, 0.05f), 1e-3f);
+            Assert.AreEqual(0f, SlingAnimMath.Return(35f, 35f, 0f, 0.001f));
+        }
+
+        [Test]
+        public void SlingLeanTurnsAroundTheBodyCenter()
+        {
+            var pivot = new Vector2(0f, 0.5f);
+            var moved = SlingAnimMath.RotateAround(new Vector2(0f, -0.5f), pivot, 90f);
+            Assert.AreEqual(1f, moved.x, 1e-4f);
+            Assert.AreEqual(0.5f, moved.y, 1e-4f);
+        }
+
+        // Kareler süreden bağımsız (ilerlemeyle); gerilmenin son pozu sürenin yarısını alır.
+        [Test]
+        public void SlingFramesSpreadOverEachPhase()
+        {
+            int Gather(float p) => (int)(SlingAnimMath.GatherTime(p) * SlingAnimMath.GatherFrames);
+            int Flight(float p) => (int)(SlingAnimMath.FlightTime(p) * SlingAnimMath.FlightFrames);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 2, 2 }, new[] { Gather(0f), Gather(0.3f), Gather(0.5f), Gather(0.8f), Gather(1f) });
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 3 }, new[] { Flight(0f), Flight(0.3f), Flight(0.6f), Flight(0.8f), Flight(1f) });
+            foreach (var (name, frames) in new[] { ("sapan-gerilme", SlingAnimMath.GatherFrames), ("sapan-ucus", SlingAnimMath.FlightFrames) })
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(BardaClipBuilder.ClipPath(name));
+                Assert.AreEqual(frames, Mathf.RoundToInt(clip.length * clip.frameRate), name);
+            }
+        }
+
+        private static PlayerStatsSO Stats() =>
+            AssetDatabase.LoadAssetAtPath<PlayerStatsSO>("Assets/Scripts/New-Scripts/Player/SO/PlayerStats.asset");
+
+        // Hayalet: mesajda sapan alanı yok. Gerilme → uçuş → süresi dolunca tek adımlık serbest kalma.
+        [TestCase(1f, true)]
+        [TestCase(0.4f, false)]
+        public void GhostDetectsSlingFromPoses(float flownRatio, bool released)
+        {
+            var stats = Stats();
+            var detector = new SlingPoseDetector();
+            const float dt = 1f / 60f;
+            Vector2 node = Vector2.one;
+            detector.Step(node, node, Vector2.one, false, true, stats, dt);
+            Assert.IsTrue(detector.Gathering);
+            for (float t = 0f; t < stats.SlingDashDuration * flownRatio; t += dt)
+            {
+                detector.Step(null, null, new Vector2(stats.SlingDashSpeed, 0f), false, true, stats, dt);
+                Assert.IsTrue(detector.Launching);
+                Assert.IsFalse(detector.Released);
+            }
+            detector.Step(null, null, new Vector2(stats.SlingEndSpeed, 0f), false, true, stats, dt);
+            Assert.IsFalse(detector.Launching);
+            Assert.AreEqual(released, detector.Released);
+            detector.Step(null, null, new Vector2(stats.SlingEndSpeed, 0f), false, true, stats, dt);
+            Assert.IsFalse(detector.Released, "yalnız bir adım");
+        }
+
+        [Test]
+        public void GhostIgnoresRopesAndDashesAsSling()
+        {
+            var stats = Stats();
+            var detector = new SlingPoseDetector();
+            Vector2 node = Vector2.one;
+            detector.Step(node, node, Vector2.zero, true, true, stats, 0.02f);
+            Assert.IsFalse(detector.Gathering, "salınım");
+            detector.Step(node, node, Vector2.zero, false, false, stats, 0.02f);
+            Assert.IsFalse(detector.Gathering, "hak harcanmamış");
+            detector.Step(node, node + new Vector2(3f, 0f), Vector2.zero, false, true, stats, 0.02f);
+            Assert.IsFalse(detector.Gathering, "iki ayrı node");
+            detector.Step(null, null, new Vector2(stats.DashSpeed, 0f), false, true, stats, 0.02f);
+            Assert.IsFalse(detector.Launching, "dash hızı");
+            detector.Step(null, null, new Vector2(stats.SlingDashSpeed, 0f), true, true, stats, 0.02f);
+            Assert.IsFalse(detector.Launching, "dash/balon");
+        }
+
         [Test]
         public void ControllerHasNoRestartingBoolTransitionAndNoBlending()
         {
@@ -153,7 +254,7 @@ namespace RockTheGame.Tests
             var machine = controller.layers[0].stateMachine;
             foreach (var t in machine.anyStateTransitions)
             {
-                bool trigger = t.destinationState.name == "Jump" || t.destinationState.name == "Dash";
+                bool trigger = t.destinationState.name is "Jump" or "Dash" or "SlingRelease";
                 Assert.AreEqual(trigger, t.canTransitionToSelf, t.destinationState.name);
                 Assert.AreEqual(0f, t.duration, t.destinationState.name);
             }

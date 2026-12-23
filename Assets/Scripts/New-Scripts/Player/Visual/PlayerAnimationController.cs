@@ -36,9 +36,21 @@ namespace New_Scripts.Player.Visual
         private static readonly int IsWallTiredHash = Animator.StringToHash("IsWallTired");
         private static readonly int ClimbPhaseHash = Animator.StringToHash("ClimbPhase");
 
+        private static readonly int IsSlingGatheringHash = Animator.StringToHash("IsSlingGathering");
+        private static readonly int IsSlingingHash = Animator.StringToHash("IsSlinging");
+        private static readonly int SlingPhaseHash = Animator.StringToHash("SlingPhase");
+        private static readonly int SlingReleaseTriggerHash = Animator.StringToHash("SlingReleaseTrigger");
+
         private PlayerGravityVisual _gravityVisual;
         private Transform _squash;
-        private float _squashBaseX;
+        private Vector2 _squashBase;
+        private PlayerSquashSettingsSO _squashSettings;
+        // Sapan: izlenen durum, sapan boyunca kilitli bakış yönü (flipX) ve gövdenin eğimi.
+        private SlingshotState _sling;
+        private bool? _slingFlip;
+        private float _leanElevation;
+        // Sapandan çıkılan hava durumu: eğim yalnız onun içinde yumuşak döner, yerine başka durum gelince (respawn da) sıfır.
+        private IPlayerState _leanState;
         // Duvar pozu: yön (0 = duvarda değil), tırmanma mı kayma mı, yorgun mu ve duvardan çıkılan fizik adımı.
         private int _wallDirection;
         private bool _wallClimbing;
@@ -73,7 +85,8 @@ namespace New_Scripts.Player.Visual
             if (squash != null)
             {
                 _squash = squash.transform;
-                _squashBaseX = _squash.localPosition.x;
+                _squashBase = _squash.localPosition;
+                _squashSettings = squash.Settings;
             }
 
             // Awake/OnDestroy: ölüyken (obje kapalı) yön dönse de bakış yönü kaymasın.
@@ -96,12 +109,26 @@ namespace New_Scripts.Player.Visual
             if (animator == null) return;
             animator.SetTrigger(JumpTriggerHash);
             _jumpFixedTime = Time.fixedTime;
+            _leanElevation = 0f;
         }
 
         // Animator Update ile LateUpdate arasında çalışır: o karede alınmayan tetik sonradan oynamasın.
         private void LateUpdate()
         {
-            if (animator != null) animator.ResetTrigger(JumpTriggerHash);
+            if (animator == null) return;
+            animator.ResetTrigger(JumpTriggerHash);
+            animator.ResetTrigger(SlingReleaseTriggerHash);
+        }
+
+        // Yeniden doğuşta (obje yeniden açılınca) eğim kalmaz.
+        private void OnEnable()
+        {
+            _sling = null;
+            _slingFlip = null;
+            _leanElevation = 0f;
+            if (_squash == null) return;
+            _squash.localRotation = Quaternion.identity;
+            _squash.localPosition = new Vector3(_squashBase.x, _squashBase.y, _squash.localPosition.z);
         }
 
         // Görsel kök 180° dönünce X aynalanır; aynı karede flipX çevrilir ki bakış yönü (dash yönü) korunsun.
@@ -109,6 +136,7 @@ namespace New_Scripts.Player.Visual
         {
             if (spriteRenderer != null) spriteRenderer.flipX = !spriteRenderer.flipX;
             if (playerController.GameplayFlipX is { } flip) playerController.GameplayFlipX = !flip;
+            if (_slingFlip is { } slingFlip) _slingFlip = !slingFlip;
         }
 
         private void Update()
@@ -116,6 +144,7 @@ namespace New_Scripts.Player.Visual
             if (playerController == null || animator == null) return;
 
             UpdateWallPose();
+            UpdateSling();
             HandleSpriteFlipping(); // sallanma fazı güncel bakış yönünü okur
             UpdateAnimatorParameters();
         }
@@ -201,6 +230,46 @@ namespace New_Scripts.Player.Visual
             animator.SetFloat(ClimbPhaseHash, _climbPhase);
         }
 
+        // Gerilme ve uçuş karesini durumun kendi sayacı sürer (süre değişince animasyon uyar, hit-stop'ta durur).
+        private void UpdateSling()
+        {
+            var state = playerController.CurrentState;
+            var sling = state as SlingshotState;
+            animator.SetBool(IsSlingGatheringHash, sling is { IsLaunching: false });
+            animator.SetBool(IsSlingingHash, sling is { IsLaunching: true });
+            if (sling != null)
+            {
+                animator.SetFloat(SlingPhaseHash, sling.IsLaunching
+                    ? SlingAnimMath.FlightTime(sling.PhaseProgress)
+                    : SlingAnimMath.GatherTime(sling.PhaseProgress));
+            }
+            else if (_sling is { Completed: true } && state is NormalState { IsOnGround: false })
+            {
+                animator.SetTrigger(SlingReleaseTriggerHash);
+            }
+            if (sling == null && _sling != null) _leanState = state is NormalState { IsSlingshotFlight: true } ? state : null;
+            _sling = sling;
+
+            if (_squashSettings == null) return;
+            if (sling != null)
+            {
+                Vector2 direction = sling.LaunchDirection;
+                _leanElevation = sling.IsLaunching
+                    ? SlingAnimMath.Elevation(direction.x, direction.y, _squashSettings.SlingLeanMaxDegrees)
+                    : 0f;
+            }
+            // Yalnız havada dikleşir; yer, duvar, dash, kanca, respawn ve oda geçişinde hemen dik.
+            else if (state == _leanState && state is NormalState { IsOnGround: false, IsWallSliding: false } && _wallDirection == 0)
+            {
+                _leanElevation = SlingAnimMath.Return(_leanElevation, _squashSettings.SlingLeanMaxDegrees,
+                    _squashSettings.SlingLeanReturnSeconds, Time.deltaTime);
+            }
+            else
+            {
+                _leanElevation = 0f;
+            }
+        }
+
         private void UpdateSwingPhase(bool isSwinging)
         {
             Vector2? left = playerController.LeftAnchor, right = playerController.RightAnchor;
@@ -229,16 +298,34 @@ namespace New_Scripts.Player.Visual
 
             bool flip = ResolveFlip(playerController.GameplayFlipX ?? spriteRenderer.flipX);
             bool onWall = _wallDirection != 0;
-            playerController.GameplayFlipX = onWall ? flip : (bool?)null;
+            // Sapanda gövde fırlatış yönüne bakar ve sapan boyunca stick'le dönmez.
+            if (_sling != null)
+            {
+                float x = _sling.LaunchDirection.x;
+                if (Mathf.Abs(x) > SlingAnimMath.FacingDeadZone) _slingFlip = FlipFor(x < 0f);
+                else _slingFlip ??= spriteRenderer.flipX;
+            }
+            else _slingFlip = null;
+
+            playerController.GameplayFlipX = onWall || _slingFlip.HasValue ? flip : (bool?)null;
             if (onWall) flip = FlipFor(_wallDirection < 0);
+            else if (_slingFlip is { } slingFlip) flip = slingFlip;
             spriteRenderer.flipX = flip;
 
+            PlaceSquash(onWall, flip);
+        }
+
+        // Squash'ın konumunu yalnız burası yazar: duvar kaydırması (BA3) ve sapan eğimi (BA4).
+        private void PlaceSquash(bool onWall, bool flip)
+        {
             if (_squash == null) return;
-            var position = _squash.localPosition;
-            position.x = onWall
+            var position = new Vector2(onWall
                 ? WallAnimMath.SquashOffsetX(flip ? -1 : 1, spriteRenderer.transform.localPosition.x)
-                : _squashBaseX;
-            _squash.localPosition = position;
+                : _squashBase.x, _squashBase.y);
+            float angle = SlingAnimMath.Angle(_leanElevation, flip ^ (playerController.GravitySign < 0));
+            if (angle != 0f) position = SlingAnimMath.RotateAround(position, _squashSettings.SlingLeanPivot, angle);
+            _squash.localRotation = Quaternion.Euler(0f, 0f, angle);
+            _squash.localPosition = new Vector3(position.x, position.y, _squash.localPosition.z);
         }
 
         private bool ResolveFlip(bool current)

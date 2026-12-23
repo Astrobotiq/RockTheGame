@@ -171,3 +171,103 @@ MonoBehaviour:
       Back:
         Position: {x: 0, y: 0}
         Shape: 0
+  - Name: bekleme-esneme
+    Frames:
+    - Sprite: {fileID: 6286316477355469490, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 58, y: 16}
+        Shape: 1
+      Back:
+        Position: {x: 7, y: 16}
+        Shape: 1
+    - Sprite: {fileID: 8704519693688930838, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 56, y: 18}
+        Shape: 1
+      Back:
+        Position: {x: 9, y: 18}
+        Shape: 1
+    - Sprite: {fileID: 2193567219769853461, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 54, y: 17}
+        Shape: 1
+      Back:
+        Position: {x: 11, y: 17}
+        Shape: 1
+    - Sprite: {fileID: -2136789029661484361, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 57, y: 30}
+        Shape: 1
+      Back:
+        Position: {x: 8, y: 30}
+        Shape: 1
+    - Sprite: {fileID: -7603610211706765761, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 55, y: 45}
+        Shape: 1
+      Back:
+        Position: {x: 10, y: 45}
+        Shape: 1
+    - Sprite: {fileID: 6925338000585379955, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 56, y: 48}
+        Shape: 1
+      Back:
+        Position: {x: 9, y: 48}
+        Shape: 1
+    - Sprite: {fileID: -5156896804900193162, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 57, y: 51}
+        Shape: 1
+      Back:
+        Position: {x: 8, y: 51}
+        Shape: 1
+    - Sprite: {fileID: -9048144460037245054, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 58, y: 52}
+        Shape: 1
+      Back:
+        Position: {x: 7, y: 52}
+        Shape: 1
+    - Sprite: {fileID: 9055317025451550996, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 61, y: 36}
+        Shape: 1
+      Back:
+        Position: {x: 4, y: 36}
+        Shape: 1
+    - Sprite: {fileID: 7251781203555290635, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 62, y: 24}
+        Shape: 1
+      Back:
+        Position: {x: 3, y: 24}
+        Shape: 1
+    - Sprite: {fileID: -1815196302968528056, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 61, y: 16}
+        Shape: 1
+      Back:
+        Position: {x: 4, y: 16}
+        Shape: 1
+    - Sprite: {fileID: 6092697258618041440, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 60, y: 14}
+        Shape: 1
+      Back:
+        Position: {x: 5, y: 14}
+        Shape: 1
+    - Sprite: {fileID: -3677819896861588635, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 0, y: 0}
+        Shape: 0
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0
+    - Sprite: {fileID: -1591416439817442665, guid: 14fc52efc2ccb304088a6f8a977934d3, type: 3}
+      Front:
+        Position: {x: 0, y: 0}
+        Shape: 0
+      Back:
+        Position: {x: 0, y: 0}
+        Shape: 0

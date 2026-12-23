@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kafa Stüdyosu</title>
+<style>
+  :root { --ink:#1d1a24; --paper:#fff8e6; --pink:#ff51de; --yellow:#fff157; --cobalt:#2343c8; --line:#d9ceb2; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--paper); color:var(--ink); font:500 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  .app { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(300px,360px); gap:20px; max-width:1240px; margin:0 auto; padding:16px; align-items:start; }
+  h1 { font-size:28px; line-height:1; font-weight:900; letter-spacing:-.03em; margin-bottom:14px; }
+  h2 { font-size:15px; font-weight:800; margin-bottom:6px; display:flex; justify-content:space-between; gap:8px; } h2 span { font-weight:500; }
+  .stage { width:100%; max-width:calc((100vh - 130px) * 9 / 16); aspect-ratio:9/16; display:block; background:#0f1f66; object-fit:contain; }
+  .empty { display:grid; place-items:center; text-align:center; color:var(--paper); padding:24px; background:var(--ink); }
+  .view input[type=range] { max-width:calc((100vh - 130px) * 9 / 16); }
+  input[type=range] { width:100%; accent-color:var(--cobalt); display:block; margin:6px 0; }
+  fieldset { border:0; padding:0; margin-bottom:12px; } legend, label.s { font-size:14px; font-weight:700; display:flex; width:100%; justify-content:space-between; margin-bottom:4px; } label.s output { font-weight:500; font-variant-numeric:tabular-nums; }
+  .seg { display:flex; flex-wrap:wrap; gap:4px; }
+  button { font:inherit; font-weight:700; font-size:14px; color:var(--ink); background:transparent; border:2px solid var(--ink); padding:5px 10px; cursor:pointer; }
+  button:hover:not(:disabled) { background:#fff; } button[aria-pressed=true] { background:var(--ink); color:var(--paper); }
+  button:disabled { opacity:.4; cursor:default; } :is(button,input,a):focus-visible { outline:3px solid var(--pink); outline-offset:2px; }
+  .go { border-top:5px solid var(--ink); padding-top:14px; margin-top:6px; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .go button { padding:9px 10px; } .go .big { grid-column:1/-1; background:var(--pink); font-size:19px; font-weight:900; padding:13px; } .go .big:hover:not(:disabled) { background:var(--yellow); }
+  .go small { grid-column:1/-1; }
+  #job { margin-top:12px; } #barw { height:14px; border:2px solid var(--ink); margin:6px 0; } #barw i { display:block; height:100%; width:0; background:var(--cobalt); }
+  #job pre { white-space:pre-wrap; font-size:12px; max-height:160px; overflow:auto; background:#fff; padding:8px; margin-top:6px; }
+  #warn { background:var(--yellow); padding:8px 10px; margin-bottom:12px; } [hidden] { display:none !important; }
+  #files { list-style:none; padding:0; margin-top:8px; font-size:13px; } #files button { border:0; padding:3px 0; text-align:left; text-decoration:underline; font-weight:500; font-size:13px; overflow-wrap:anywhere; }
+  @media (max-width:900px) { .app { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .panel { grid-column:1/-1; } .stage, .view input[type=range] { max-width:100%; } }
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="view"><h2>2D önizleme <span id="tm"></span></h2><canvas id="cv" class="stage" aria-label="2D önizleme"></canvas>
+    <input type="range" id="scrub" min="0" max="0.999" step="0.001" value="0" aria-label="Zaman çizgisi">
+    <div class="seg"><button id="play" type="button">Durdur</button><button id="snd" type="button" aria-pressed="false">Sesi aç</button><button id="mark" type="button">Video buradan başlasın</button></div></section>
+  <section class="view"><h2>3D sonuç <span id="rname"></span></h2><div id="result"><div class="stage empty">Deneme karesi ya da hareket denemesi al, burada görünsün.</div></div></section>
+  <section class="panel"><h1>Kafa Stüdyosu</h1><p id="warn" hidden>Bu ayarda son karede ekranda kafa kalıyor, döngü sıçrar. Başka dağılım dene ya da kafa sayısını azalt.</p><div id="ctl"></div>
+    <div class="go"><button type="button" data-k="kare">Deneme karesi</button><button type="button" data-k="hareket">Hareket denemesi</button><button type="button" class="big" data-k="video">Render al</button><small id="est"></small></div>
+    <div id="job" hidden><div id="jt" role="status"></div><div id="barw"><i></i></div><button type="button" id="cancel">İptal et</button><pre id="err" hidden></pre></div>
+    <h2 style="margin-top:18px">Son çıktılar <button type="button" id="dir">Klasörü aç</button></h2><ul id="files"></ul></section>
+</main>
+<script src="sim.js"></script><script src="ses.js"></script><script src="kafa2d.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id), KEY = 'kafa-studyosu';
+const DEF = { mat: 'jole', face: 'canli', crown: true, bg: 'kobalt', soft: 1, size: 1, count: 34, seconds: 7, seed: 77, start: .1, fps: 60, v: 2 };
+let A = { ...DEF }; try { A = { ...DEF, ...JSON.parse(localStorage.getItem(KEY)) }; if (A.v !== 2) { A.v = 2; A.count = Math.min(90, Math.round(34 / A.size ** 2)); } } catch {} // v2: dolu yığına kafa eklenmiyor
+let sim, snd = null, t = A.start, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, ac = null, src = null, srcT0 = 0, busy = false;
+
+const SEG = [['Yüz', 'face', [['canli', 'Canlı'], ['saskin', 'Şaşkın'], ['olu', 'Ölü'], ['karisik', 'Karışık']]], ['Malzeme', 'mat', [['jole', 'Jöle'], ['hamur', 'Mat hamur'], ['vinil', 'Parlak vinil']]],
+  ['Fon', 'bg', [['kobalt', 'Kobalt'], ['krem', 'Krem'], ['sari', 'Sarı']]], ['Taç', 'crown', [[true, 'Var'], [false, 'Yok']]], ['Kare hızı', 'fps', [[60, '60 fps'], [30, '30 fps']]]];
+const SLD = [['Kafa boyu', 'size', .7, 1.4, .05, (v) => '×' + v.toFixed(2)], ['En çok kafa', 'count', 8, 90, 1, String], ['Yumuşaklık', 'soft', 0, 1.6, .05, (v) => Math.round(v * 100) + '%'], ['Döngü süresi', 'seconds', 5, 10, .5, (v) => v + ' sn']];
+const ctl = $('ctl');
+for (const [name, k, o] of SEG) { const f = document.createElement('fieldset'); f.innerHTML = `<legend>${name}</legend><div class="seg"></div>`; for (const [v, l] of o) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.dataset.set = k; b.onclick = () => { A[k] = v; change(); }; b._v = v; f.lastChild.append(b); } ctl.append(f); }
+for (const [name, k, a, b, st, fmt] of SLD) { const f = document.createElement('fieldset'); f.innerHTML = `<label class="s" for="r-${k}">${name}<output></output></label><input type="range" id="r-${k}" min="${a}" max="${b}" step="${st}">`; const i = f.querySelector('input'); i._f = fmt; i.oninput = () => { A[k] = +i.value; if (k === 'size') A.count = Math.min(90, Math.round(34 / A.size ** 2)); if (k === 'soft') return change(); $('r-' + k).previousElementSibling.querySelector('output').textContent = fmt(A[k]); clearTimeout(i._t); i._t = setTimeout(() => change(true), 120); }; ctl.append(f); }
+{ const f = document.createElement('fieldset'); f.className = 'seg'; f.innerHTML = '<button type="button" id="dice">Başka dağılım</button><button type="button" id="reset">Başa dön</button>'; ctl.append(f); }
+$('dice').onclick = () => { for (let i = 0; i < 30; i++) { A.seed = 1 + Math.floor(Math.random() * 99999); if (KafaSim.simulate(A).clean) break; } change(true); };
+$('reset').onclick = () => { A = { ...DEF }; change(true); };
+
+function change(resim) {
+  localStorage.setItem(KEY, JSON.stringify(A));
+  for (const b of ctl.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', A[b.dataset.set] === b._v);
+  for (const [, k] of SLD) { const i = $('r-' + k); i.value = A[k]; i.previousElementSibling.querySelector('output').textContent = i._f(A[k]); }
+  if (resim || !sim) { sim = KafaSim.simulate(A); snd = null; $('warn').hidden = sim.clean; if (src) sound(true); }
+  const n = A.seconds * A.fps; $('est').textContent = `Video: ${n} kare, bu bilgisayarda yaklaşık ${Math.round(n * 4.7 / 60)} dakika. Tek döngü ve üç kez üst üste hali kaydedilir.`; draw();
+}
+function draw() { const c = $('cv'), w = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)), h = Math.round(w * 16 / 9); if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'); g.setTransform(w / 1080, 0, 0, w / 1080, 0, 0); g.globalAlpha = 1; Kafa2D.draw(g, sim, Math.min(sim.frames.length - 1, Math.floor(t * sim.frames.length)), A); $('scrub').value = t; $('tm').textContent = (t * A.seconds).toFixed(1) + ' sn'; }
+function sound(on) {
+  if (src) { src.stop(); src = null; }
+  if (on && playing) { ac ??= new AudioContext(); ac.resume(); if (!snd) { const s = KafaSes.synth(sim); snd = ac.createBuffer(2, s.L.length, s.sr); snd.copyToChannel(s.L, 0); snd.copyToChannel(s.R, 1); } src = ac.createBufferSource(); src.buffer = snd; src.loop = true; src.connect(ac.destination); src.start(0, t * A.seconds); srcT0 = ac.currentTime - t * A.seconds; }
+  $('snd').dataset.on = on ? 1 : ''; $('snd').setAttribute('aria-pressed', !!on); $('snd').textContent = on ? 'Sesi kapat' : 'Sesi aç';
+}
+const setPlay = (p) => { playing = p; $('play').textContent = p ? 'Durdur' : 'Oynat'; if ($('snd').dataset.on) sound(true); };
+$('play').onclick = () => setPlay(!playing); $('snd').onclick = () => { const on = !$('snd').dataset.on; if (on && !playing) setPlay(true); sound(on); };
+$('scrub').oninput = (e) => { t = +e.target.value; if (playing) setPlay(false); draw(); };
+$('mark').onclick = () => { A.start = t; change(); $('mark').textContent = `Başlangıç: ${(t * A.seconds).toFixed(1)} sn`; };
+let last = performance.now();
+(function tick(now) { const dt = Math.min(.05, ((now || last) - last) / 1000); last = now || last; if (playing && sim) { t = src ? ((ac.currentTime - srcT0) / A.seconds) % 1 : (t + dt / A.seconds) % 1; draw(); } requestAnimationFrame(tick); })();
+addEventListener('resize', draw);
+
+const post = (u, b = {}) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json());
+const fmt = (s) => s >= 90 ? `${Math.round(s / 60)} dk` : `${s} sn`;
+function show(f) { const v = f.endsWith('.mp4'), e = document.createElement(v ? 'video' : 'img'); e.className = 'stage'; e.src = '/cikti/' + f; if (v) Object.assign(e, { loop: true, autoplay: true, muted: true, controls: true }); else e.alt = '3D deneme karesi'; $('result').replaceChildren(e); $('rname').textContent = v ? 'video' : 'kare'; }
+let shown = null, first = true;
+async function poll() {
+  let d; try { d = await (await fetch('/api/durum')).json(); } catch { $('job').hidden = false; $('jt').textContent = 'Stüdyo penceresi kapanmış. kafa-studyosu.cmd dosyasını yeniden aç.'; return; }
+  const j = d.job; busy = j.state === 'calisiyor'; for (const b of document.querySelectorAll('[data-k]')) b.disabled = busy;
+  $('job').hidden = j.state === 'bos'; $('cancel').hidden = !busy; $('barw').hidden = !busy; $('barw').firstChild.style.width = 100 * j.done / j.total + '%';
+  $('jt').textContent = busy ? `${j.step}: ${j.done}/${j.total}` + (j.eta != null ? `, kalan ${fmt(j.eta)}` : '') : j.state === 'bitti' ? `Bitti, ${fmt(j.sec)} sürdü.` : j.state === 'iptal' ? 'İptal edildi.' : 'Render hata verdi:';
+  $('err').hidden = j.state !== 'hata'; $('err').textContent = j.error || '';
+  if (j.state === 'bitti' && shown !== j.id) { shown = j.id; show(j.file); } else if (first && d.files[0]) show(d.files[0]); first = false;
+  $('files').replaceChildren(...d.files.map((f) => { const l = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = f; b.onclick = () => show(f); l.append(b); return l; }));
+}
+for (const b of document.querySelectorAll('[data-k]')) b.onclick = async () => { for (const x of document.querySelectorAll('[data-k]')) x.disabled = true; const r = await post('/api/is', { kind: b.dataset.k, ayar: { ...A, frame: t } }); await poll(); if (r.error) $('jt').textContent = r.error; };
+$('cancel').onclick = () => post('/api/iptal').then(poll); $('dir').onclick = () => post('/api/klasor');
+change(true); setPlay(playing); poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

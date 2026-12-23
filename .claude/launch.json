@@ -18,6 +18,24 @@
       "runtimeExecutable": "C:/Anaconda3/python.exe",
       "runtimeArgs": ["-m", "http.server", "8767", "--bind", "127.0.0.1", "--directory", "tools/capsule-studio"],
       "port": 8767
+    },
+    {
+      "name": "capsule-studio-v2",
+      "runtimeExecutable": "C:/Anaconda3/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8768", "--bind", "127.0.0.1", "--directory", "tools/capsule-studio-v2"],
+      "port": 8768
+    },
+    {
+      "name": "kafa-studyosu",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/kafa-studyosu/server.js"],
+      "port": 8790
+    },
+    {
+      "name": "poz-studyosu",
+      "runtimeExecutable": "C:/Anaconda3/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8769", "--bind", "127.0.0.1", "--directory", "tools/poz-studyosu"],
+      "port": 8769
     }
   ]
 }

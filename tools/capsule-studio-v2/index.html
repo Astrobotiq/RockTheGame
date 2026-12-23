@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kapsül Stüdyosu 2</title>
+<meta name="claude:search" content="Rock The Game için Steam kapsül görseli kurma aracı. Şeker kahramanı kemik tutamaçlarıyla pozlar, elbise ve taç noktalarını düzenler, oyunun node'larını ve Bauhaus şekillerini tuvale dizer, on sanat akımından (Bauhaus, konstrüktivizm, De Stijl, kâğıt kesik, brütalizm, pop art, op art, psikedelik afiş, Memphis) birini kendi sahnende denersin. Yedi Steam boyutu yan yana görünür ve tek ZIP olarak iner. Kâğıt ve mürekkep panelli bir kapak tasarım aracı.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studio.css">
+</head>
+<body>
+<header class="top">
+  <h1>Kapsül<span>Stüdyosu</span></h1>
+  <div class="acts">
+    <button type="button" id="undo" title="Geri al (Ctrl+Z)">Geri</button>
+    <button type="button" id="redo" title="Yinele (Ctrl+Y)">İleri</button>
+    <button type="button" id="shop">Mağazada gör</button>
+    <button type="button" id="png1">Bu boyut, PNG</button>
+    <button type="button" id="png2">PNG 2x</button>
+    <button type="button" id="pack" class="hot">Steam paketi (ZIP)</button>
+    <button type="button" id="saveJson">Sahneyi kaydet</button>
+    <label class="btn" for="openJson">Sahne aç</label><input type="file" id="openJson" accept=".json,application/json" hidden>
+    <button type="button" id="reset">Yeni sahne</button>
+  </div>
+</header>
+<main class="studio">
+  <aside class="left">
+    <div class="tabs" id="libtabs"><button type="button" data-lib-tab="styles" aria-pressed="true">Akımlar</button><button type="button" data-lib-tab="parts" aria-pressed="false">Parçalar</button></div>
+    <div id="styles" aria-label="Sanat akımları"></div>
+    <div class="lib" id="lib" aria-label="Kütüphane" hidden></div>
+  </aside>
+  <section class="stagewrap" id="stagewrap">
+    <div class="stagebox" id="stagebox"><svg id="stage" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kapsül tuvali"></svg></div>
+    <nav class="film" id="sizes" aria-label="Kapsül boyutu"></nav>
+    <div class="foot"><div class="status" id="status" role="status">Kahramanı seç, tutamaçları sürükle. Eli bir node'un üstüne bırakınca yumruk olup tutunur.</div><button type="button" class="small" id="relayout" hidden>Yerleşimi ana boyuttan yenile</button></div>
+  </section>
+  <aside class="side">
+    <section class="panel" id="props"></section>
+    <section class="panel">
+      <h2>Katmanlar</h2>
+      <ol class="layers" id="layers"></ol>
+    </section>
+    <section class="panel">
+      <h2>Kontrol</h2>
+      <ul class="checks" id="checks"><li><span>Ölçülüyor…</span></li></ul>
+      <h3>Mağaza listesindeki boyu</h3>
+      <div class="previews" id="previews"><figure><img id="p184" alt="184 piksel genişlikte önizleme"><figcaption>184 px</figcaption></figure><figure><img id="p120" alt="120 piksel genişlikte önizleme"><figcaption>120 px</figcaption></figure></div>
+      <button type="button" class="small" id="gray" aria-pressed="false">Gri tonda bak</button>
+    </section>
+    <section class="panel">
+      <h2>Taslaklar</h2>
+      <div class="drafts" id="drafts"></div>
+      <button type="button" class="small" id="draftAdd">Şu anki hali taslak yap</button>
+    </section>
+  </aside>
+</main>
+<dialog id="shopDlg" aria-labelledby="shopT">
+  <div class="shophead"><h2 id="shopT">Mağazada gör</h2><div class="two" id="looks"><button type="button" class="small" data-look="" aria-pressed="true">Normal</button><button type="button" class="small" data-look="gray" aria-pressed="false">Gri ton</button><button type="button" class="small" data-look="blur" aria-pressed="false">Kısık göz</button></div><button type="button" class="small hot" id="shopX">Kapat</button></div>
+  <div class="shop" id="shopBody"></div>
+</dialog>
+<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

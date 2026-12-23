@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steam kapsülleri: aynı oyun, farklı boyutlar</title>
+<!-- Görseller Steam'in CDN'inden canlı gelir, repoya kopyalanmaz. Telif hakları yayıncılarına aittir; yalnızca inceleme için. 2026-12-22 -->
+<style>
+:root{color-scheme:dark;--bg:#1b2838;--in:#16202d;--tx:#e6edf3;--so:#a3b5c4;--ye:#FCAE04;--pi:#ff51de}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:auto;padding:28px 20px 60px}h1{font-size:34px;line-height:1.1;margin:0 0 10px;text-wrap:balance}h2{font-size:24px;margin:52px 0 6px}h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 14px;max-width:72ch}.so{color:var(--so)}
+img{display:block;width:100%;height:auto;background:#0f1822}
+figure{margin:0}figcaption{font-size:13px;color:var(--so);margin-top:4px}
+.plan{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin:18px 0}.plan figure{flex:none}.plan svg{display:block}
+.game{background:var(--in);padding:16px;margin-top:16px}.big,.low{display:flex;gap:10px;align-items:flex-start}.low{margin-top:12px;align-items:flex-end;flex-wrap:wrap}
+.game p{margin:0 0 12px;max-width:85ch}
+.tiny{display:flex;flex-wrap:wrap;gap:12px;background:var(--in);padding:16px}.tiny img{width:120px;height:45px}
+li{margin-bottom:8px;max-width:75ch}ul{padding-left:20px}a{color:#8ec5f0}
+@media(max-width:640px){.big{flex-wrap:wrap}.big figure{flex:1 1 45%!important}}
+</style></head><body><main>
+<h1>Hiçbiri header'ı küçültüp geçmemiş</h1>
+<p>15 oyunun Steam'deki güncel görselleri. Çoğu aynı çizimi kullanıyor ama her boyutta başlığın yerini, kahramanın büyüklüğünü ve ne kadar şeyin göründüğünü değiştiriyor.</p>
+<h2 style="margin-top:28px">Senin için yerleşim planı</h2>
+<p class="so">Sarı kutu başlık, pembe daire kahraman. Oranlar gerçek Steam oranları.</p>
+<div class="plan" id="plan"></div>
+<ul>
+<li><b>Main:</b> header'ın aynısından başla. Kare biraz daha yüksek; fazladan yeri boş bırak ya da kahramanı büyüt. Yeni çizim gerekmiyor.</li>
+<li><b>Small:</b> başlık kutunun çoğunu kaplasın. Kahramanın tamamı sığmaz: yalnızca kafasını ve tacını kenardan göster ya da hiç koyma. Kolları ve node'ları çıkar.</li>
+<li><b>Vertical ve Library 2:3:</b> başlığı üste ya da alta al, kahramanı ortada büyüt. Uzun kollar burada işine yarar, çünkü node'lar yukarı doğru dizilebilir.</li>
+<li><b>Library hero:</b> yazı yok. Sol alta logo bineceği için orayı sakin bırak.</li>
+</ul>
+<h2>Small'ın gerçek boyu</h2>
+<p>Arama listesindeki en küçük hali, 120×45. Hangisinin adını okuyabildiğine bak: kazananlarda başlık kutuyu dolduruyor.</p>
+<div class="tiny" id="tiny"></div>
+<div id="groups"></div>
+<h2>Steam ne istiyor?</h2>
+<ul><li>Small için logonun en küçük boyda bile okunmasını istiyor ve bunun çoğunlukla logonun kapsülü neredeyse doldurması demek olduğunu yazıyor. Small'daki çizimin ötekilerle aynı olması gerekmiyor.</li>
+<li>Hiçbir kapsülde oyunun adı dışında yazı, alıntı ya da slogan istemiyor. Aşağıdaki bazı eski görsellerde bu kurala uymayan küçük yazılar var; onları örnek alma.</li>
+<li>Kaynak: <a href="https://partner.steamgames.com/doc/store/assets/standard">mağaza görselleri</a>, <a href="https://partner.steamgames.com/doc/store/assets/libraryassets">kütüphane görselleri</a></li></ul>
+</main><script>{
+const B='https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/';
+const H={367520:['3c3489495136b26b34f8a9543c7f5645b99d388c/','f30cc19e25cce7e46cd7dfe89f3ee7852e634232/','fba7289f4c7e90ae9c0caa87e4225f3f9111d7dd/','e6cd56dba0de70a88e249fcf8721362ba24a9f82/'],2379780:['7a85430784e4d613cdb0547414d8cf16ffa45747/','3969126b54880055996297d922a5ccc9c976a671/','554b5f66f60e80b43f910cba21d23af16ed897be/','81f00e9c04d3d2adaa7c668e54f0b8d7ba5820c0/']};
+const HERO={367520:'0daf3933d392d7bb7c5a890917e20c917fcc458e/library_hero.jpg'},LIB={367520:'1eebc7e077ee345f126df35cd99c124273c4e4e3/library_capsule.jpg'};
+const G=[
+['Small\'da kahramanı atanlar','Dört oyun küçük boyutta karakterden tümüyle vazgeçmiş. En güvenli çözüm bu.',[
+[1229490,'ULTRAKILL','Small\'da çizim yok: siyah zemin, kırmızı ad, ince çerçeve. Başlık header\'da altta, Main\'de sol üstte, dikeyde yine altta.'],
+[2231450,'Pizza Tower','Üç yatay görselin üçü de farklı: header\'da yemek yiyen şef, Main\'de çığlık atan şef ve kalabalık, Small\'da yalnızca başlık ve soluk taş duvar.'],
+[367520,'Hollow Knight','Header ve Main neredeyse aynı: başlık solda, şövalye sağda. Small\'da şövalye gitmiş, dikeyde başlık alta inmiş.'],
+[774361,'Blasphemous','Main\'de sahne genişliyor ve gökyüzü açılıyor. Small\'da kahramanı kesip yalnızca başlığı ve aynı gökyüzünü bırakmış.']]],
+['Small\'da yüze yaklaşanlar','Kahramanı tanıtmak istiyorsan yol bu. Bedenin tamamı değil, yüz ya da üst gövde. Seninki için pembe kafa ve taç buna çok uygun.',[
+[40800,'Super Meat Boy','Sana en yakın örnek: tek düz renk, kocaman bir yüz ve başlık. Small\'da yüzü başlığın yanına almış, dikeyde alt alta dizmiş.'],
+[1533420,'Neon White','Renkli grup çizimini Small\'da tamamen bırakmış: siyah beyaz tek yüz ve başlık.'],
+[588650,'Dead Cells','Aynı karakter, daha yakın kadraj. Başlık Small\'ın büyük kısmını kaplıyor.'],
+[253230,'A Hat in Time','Header\'daki kalabalık Small\'da yok; başka bir çizimden tek karakter ve başlık.']]],
+['Aynı parçaları yeniden dizenler','Yeni çizim yapmadan, eldeki başlık, kahraman ve zeminle bütün boyutları çıkarmışlar. Kapsül Stüdyosu\'nda en kolay yapacağın yol.',[
+[268910,'Cuphead','Düz sarı zemin, başlık, iki karakter. Boyuta göre yalnızca yerleri değişiyor. Small\'da alt satırdaki küçük yazıları atıp ikiliyi büyütmüş.'],
+[1817230,'Hi-Fi RUSH','Small\'da arkadaki kalabalık çizimi silip düz turkuaz ve sarı zemine geçmiş. Dikeyde başlık üste çıkmış.'],
+[504230,'Celeste','Header\'daki üç parça (dağlı başlık, çilek, Madeline) dikeyde yukarıdan aşağı diziliyor. Small\'da Madeline\'in yalnızca bir kısmı görünüyor.'],
+[2379780,'Balatro','Başlık her yatay boyutta baskın. Small\'da kart sayısı azalmış, dikeyde kartlar üste, başlık alta geçmiş.']]],
+['Başlığı taşıyanlar','Çizim aynı, başlık her oranda en rahat okunduğu yere gidiyor.',[
+[1562700,'SANABI','Zincir kollu bir kanca oyunu, yani en yakın akraban. Başlık header\'da sol altta, Main\'de sağ altta. Small\'da zincir yalnızca doku olarak kalmış.'],
+[813230,'ANIMAL WELL','Header\'da başlık hayvanın üstüne biniyor, Main\'de üste çekilip hayvanı açıyor, Small\'da yeniden büyüyor.'],
+[460950,'Katana ZERO','Dev neon başlık her boyutta çizimin önünde. Karakter arkada renk ve hareket olarak kalıyor.']]]];
+const u=(i,k,f)=>B+i+'/'+((H[i]||[])[k]||'')+f, small=i=>u(i,2,'capsule_231x87.jpg');
+const fig=(src,cap,flex,n)=>`<figure style="flex:${flex}"><img src="${src}" alt="${n}, ${cap}"><figcaption>${cap}</figcaption></figure>`;
+groups.innerHTML=G.map(([t,d,gs])=>`<h2>${t}</h2><p>${d}</p>`+gs.map(([i,n,x])=>`<article class="game"><h3>${n}</h3><p>${x}</p><div class="big">${fig(u(i,0,'header.jpg'),'Header','2.14 1 0',n)}${fig(u(i,1,'capsule_616x353.jpg'),'Main','1.745 1 0',n)}${i===40800?'':fig(u(i,3,'hero_capsule.jpg'),'Vertical','.835 1 0',n)}${fig(B+i+'/'+(LIB[i]||'library_600x900.jpg'),'Library 2:3','.667 1 0',n)}</div><div class="low">${fig(small(i),'Small','0 0 231px',n)}${fig(small(i),'Small, en küçük','0 0 120px',n)}${fig(B+i+'/'+(HERO[i]||'library_hero.jpg'),'Library hero','0 1 270px',n)}</div></article>`).join('')).join('');
+tiny.innerHTML=G.flatMap(g=>g[2]).map(([i,n])=>`<img src="${small(i)}" alt="${n}" title="${n}">`).join('');
+const P=[['Header',920,430,[.04,.16,.42,.68],[.73,.5,.3]],['Main',1232,706,[.04,.2,.42,.56],[.73,.52,.33]],['Small',462,174,[.03,.1,.68,.8],[.88,.62,.5]],['Vertical',748,896,[.08,.05,.84,.27],[.5,.65,.27]],['Library 2:3',600,900,[.08,.05,.84,.24],[.5,.64,.25]],['Library hero',1920,620,null,[.55,.5,.36]]];
+plan.innerHTML=P.map(([n,w,h,t,c])=>{const k=n==='Small'?.42:n.includes('hero')?.17:.2,W=w*k,Hh=h*k;return `<figure><svg width="${W}" height="${Hh}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${n} yerleşimi"><rect width="${w}" height="${h}" fill="#2343c8"/><circle cx="${c[0]*w}" cy="${c[1]*h}" r="${c[2]*h}" fill="#ff51de"/>${t?`<rect x="${t[0]*w}" y="${t[1]*h}" width="${t[2]*w}" height="${t[3]*h}" fill="#FCAE04"/>`:`<rect x="${.03*w}" y="${.6*h}" width="${.24*w}" height="${.32*h}" fill="none" stroke="#FCAE04" stroke-width="10" stroke-dasharray="26 18"/>`}</svg><figcaption>${n}</figcaption></figure>`}).join('');
+}</script></body></html>

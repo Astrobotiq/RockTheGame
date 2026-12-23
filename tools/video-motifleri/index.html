@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>Video motifleri</title>
+<style>@font-face{font-family:JostH;src:url(../capsule-studio-v2/fonts/Jost-800-Heavy.ttf)}body{margin:0;background:#444;display:grid;place-items:center;height:100vh}canvas{height:96vh}</style>
+<canvas width="1080" height="1920"></canvas>
+<script type="module">
+// ?sahne=dolgu canlı oynatır; &uret=1 kareleri uret.js'e gönderir (&kareler=1,20,40 yalnızca onları).
+import { SCENES, W, H, FPS, spriteSvgs, spriteSize, setGlyphs, TITLE_SIZE } from './sahneler.js';
+const q = new URLSearchParams(location.search), sc = SCENES[q.get('sahne') || 'dolgu'], cv = document.querySelector('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+const fail = (e) => fetch('/hata', { method: 'POST', body: String(e?.stack || e) }); addEventListener('error', (e) => fail(e.message)); addEventListener('unhandledrejection', (e) => fail(e.reason));
+const buf = await (await fetch('../capsule-studio-v2/fonts/Jost-800-Heavy.ttf')).blob();
+const font = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(buf); });
+await document.fonts.load('100px JostH');
+g.font = `${TITLE_SIZE}px JostH`; setGlyphs({ w: [...'rock'].map((c) => g.measureText(c).width), kUp: g.measureText('k').actualBoundingBoxAscent });
+async function img(inner, w = W, h = H) {
+  const css = inner.includes('JostH') ? `<style>@font-face{font-family:JostH;src:url(${font})}</style>` : '';
+  const i = new Image(); i.src = URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${css}${inner}</svg>`], { type: 'image/svg+xml' }));
+  await i.decode(); URL.revokeObjectURL(i.src); return i;
+}
+let sprites; if (sc.rain) sprites = await Promise.all(spriteSvgs().map((s) => img(s, ...spriteSize)));
+const tmp = Object.assign(document.createElement('canvas'), { width: W, height: H }), tg = tmp.getContext('2d', { willReadFrequently: true });
+async function frame(f) {
+  if (sc.rain) { // hareket bulanıklığı: ara karelerin ortalaması
+    const n = sc.blur, sum = new Float32Array(W * H * 4);
+    for (let i = 0; i < n; i++) {
+      tg.clearRect(0, 0, W, H); sc.rain(tg, f + (i / (n - 1) - .5) * .6, sprites); const d = tg.getImageData(0, 0, W, H).data;
+      for (let k = 0; k < d.length; k += 4) { const a = d[k + 3]; if (!a) continue; sum[k] += d[k] * a; sum[k + 1] += d[k + 1] * a; sum[k + 2] += d[k + 2] * a; sum[k + 3] += a; }
+    }
+    const o = g.createImageData(W, H), d = o.data;
+    for (let k = 0; k < d.length; k += 4) { const a = sum[k + 3]; if (!a) continue; d[k] = sum[k] / a; d[k + 1] = sum[k + 1] / a; d[k + 2] = sum[k + 2] / a; d[k + 3] = a / n; }
+    g.putImageData(o, 0, 0); return;
+  }
+  const L = await Promise.all(sc.layers(f).map((l) => (l.clear ? l : img(l))));
+  g.clearRect(0, 0, W, H); for (const l of L) l.clear ? g.clearRect(...l.clear) : g.drawImage(l, 0, 0);
+}
+if (q.get('uret')) {
+  const list = q.get('kareler') ? q.get('kareler').split(',').map(Number) : Array.from({ length: sc.frames }, (_, i) => i);
+  for (const f of list) { await frame(f); const b = await new Promise((r) => cv.toBlob(r, 'image/png')); await fetch('/kare', { method: 'POST', body: b }); }
+  await fetch('/bitti', { method: 'POST' });
+} else { const t0 = performance.now(); for (;;) { await frame(Math.floor((performance.now() - t0) / 1000 * FPS) % sc.frames); await new Promise(requestAnimationFrame); } }
+</script>

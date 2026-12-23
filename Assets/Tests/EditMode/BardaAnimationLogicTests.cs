@@ -440,6 +440,101 @@ namespace RockTheGame.Tests
             Assert.AreEqual(0, LedgeAnimMath.PushDirection(true, 1, false, true, -5f), "duvardan uzaklaşırken");
         }
 
+
+        private static void Stay(ref JumpChain chain, float seconds, bool grounded, bool holding = false)
+        {
+            for (int i = 0; i < Mathf.RoundToInt(seconds / Dt); i++) chain.Step(grounded, holding, Dt);
+        }
+
+        // Zıpla, havada kal, yerde "contact" kadar dur.
+        private static int Hop(ref JumpChain chain, float contact, JumpKind kind = JumpKind.Ground)
+        {
+            int foot = chain.Jump(kind, false);
+            Stay(ref chain, 0.4f, false);
+            Stay(ref chain, contact, true);
+            return foot;
+        }
+
+        [Test]
+        public void ChainFirstJumpIsNormalThenFeetAlternate()
+        {
+            var chain = new JumpChain();
+            Assert.AreEqual(0, Hop(ref chain, 0f), "ilk zıplama");
+            Assert.AreEqual(1, Hop(ref chain, 0f), "tamponlu");
+            Assert.AreEqual(2, Hop(ref chain, 0.1f), "kısa temas");
+            Assert.AreEqual(1, Hop(ref chain, 0f, JumpKind.Ground), "sıra döner");
+            Assert.AreEqual(2, Hop(ref chain, 0f, JumpKind.Coyote), "coyote de yerden");
+        }
+
+        [Test]
+        public void ChainEndsAfterALongerStayAndRestartsTheFeet()
+        {
+            var chain = new JumpChain();
+            Hop(ref chain, 0f);
+            Assert.AreEqual(1, Hop(ref chain, 0.15f));
+            Assert.AreEqual(0, Hop(ref chain, 0f), "geç zıplama");
+            Assert.AreEqual(1, Hop(ref chain, 0f), "sıra baştan");
+        }
+
+        [Test]
+        public void ChainNeedsAPreviousJump_FallingAndJumpingIsNormal()
+        {
+            var chain = new JumpChain();
+            Stay(ref chain, 1f, false);
+            Assert.AreEqual(0, chain.Jump(JumpKind.Ground, false));
+        }
+
+        [Test]
+        public void ChainWallToWall()
+        {
+            var chain = new JumpChain();
+            Assert.AreEqual(0, Hop(ref chain, 0f, JumpKind.Wall), "ilk duvar zıplaması");
+            Assert.AreEqual(1, Hop(ref chain, 0f, JumpKind.Wall));
+            Assert.AreEqual(2, Hop(ref chain, 0f, JumpKind.Wall));
+            Stay(ref chain, 0.08f, false, holding: true);
+            Assert.AreEqual(1, Hop(ref chain, 0f, JumpKind.Wall), "kısa tutunma seriyi bozmaz");
+            Stay(ref chain, 0.3f, false, holding: true);
+            Assert.AreEqual(0, Hop(ref chain, 0f, JumpKind.Wall), "duvarda beklemek bozar");
+        }
+
+        [Test]
+        public void ChainWallJumpNeedsAWallJumpBeforeItWithoutGround()
+        {
+            var chain = new JumpChain();
+            Hop(ref chain, 0f);
+            Assert.AreEqual(0, Hop(ref chain, 0f, JumpKind.Wall), "yerden sonra ilk duvar zıplaması");
+            Assert.AreEqual(1, Hop(ref chain, 0.05f, JumpKind.Wall));
+            Assert.AreEqual(0, Hop(ref chain, 0f, JumpKind.Wall), "araya yer girdi");
+        }
+
+        [TestCase(JumpKind.Climb)]
+        [TestCase(JumpKind.Hyper)]
+        [TestCase(JumpKind.Wallbounce)]
+        public void ChainIsBrokenByOtherJumps(JumpKind kind)
+        {
+            var chain = new JumpChain();
+            Hop(ref chain, 0f);
+            Assert.AreEqual(0, Hop(ref chain, 0f, kind));
+            Assert.AreEqual(0, Hop(ref chain, 0f));
+        }
+
+        [Test]
+        public void ChainIsBrokenByDuckingAndBreak()
+        {
+            var chain = new JumpChain();
+            Hop(ref chain, 0f);
+            Assert.AreEqual(0, chain.Jump(JumpKind.Ground, true), "çömelik");
+            Assert.AreEqual(0, Hop(ref chain, 0f));
+            chain.Break();
+            Assert.AreEqual(0, Hop(ref chain, 0f), "dash, kanca, launch pad");
+        }
+
+        [TestCase(true, 0f, JumpKind.Ground)]
+        [TestCase(false, 18f, JumpKind.Wall)]
+        [TestCase(false, 0f, JumpKind.Climb)]
+        public void GhostReadsTheJumpKindFromThePose(bool fromGround, float speed, JumpKind expected) =>
+            Assert.AreEqual(expected, JumpClipMath.PoseKind(fromGround, speed, 15f));
+
         [Test]
         public void ControllerHasNoRestartingBoolTransitionAndNoBlending()
         {
@@ -447,7 +542,7 @@ namespace RockTheGame.Tests
             var machine = controller.layers[0].stateMachine;
             foreach (var t in machine.anyStateTransitions)
             {
-                bool trigger = t.destinationState.name is "Jump" or "Hop" or "Dash" or "SlingRelease";
+                bool trigger = t.destinationState.name is "Jump" or "Hop" or "Chain" or "ChainOther" or "Dash" or "SlingRelease";
                 Assert.AreEqual(trigger, t.canTransitionToSelf, t.destinationState.name);
                 Assert.AreEqual(0f, t.duration, t.destinationState.name);
             }

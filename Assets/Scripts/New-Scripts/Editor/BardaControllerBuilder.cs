@@ -65,6 +65,8 @@ namespace New_Scripts.Editor
             var run = State(machine, "Run", RunClip);
             var jump = State(machine, "Jump", "ziplama");
             var hop = State(machine, "Hop", "yerinde-hava");
+            var chain = State(machine, "Chain", "seri-ziplama");
+            var chainOther = State(machine, "ChainOther", "seri-ziplama-obur-ayak");
             var rise = State(machine, "Rise", "yukselis");
             var fall = State(machine, "Fall", "dusme");
             var land = State(machine, "Land", "inis");
@@ -120,7 +122,11 @@ namespace New_Scripts.Editor
             // AnyState sırası öncelik sırası. Tetikler kendine geçebilir (baştan başlar), bool koşullular geçemez.
             Any(machine, flip, false, Is("IsGravityFlipping"));
             Any(machine, dash, true, Is("DashTrigger"), Not("IsGravityFlipping"));
-            // Çömelik zıplamada (küçük kutu) gövde çömelik kalır.
+            // Seri zıplama (BA11): ayağı JumpChain seçer. Çömelik zıplamada (küçük kutu) gövde çömelik kalır.
+            var feet = new[] { chain, chainOther };
+            for (int i = 0; i < feet.Length; i++)
+                Any(machine, feet[i], true, Is("JumpTrigger"), new Condition(AnimatorConditionMode.Equals, "JumpChain", i + 1),
+                    Not("IsDucking"), Not("IsGravityFlipping"));
             Any(machine, hop, true, Is("JumpTrigger"), Is("IsHop"), Not("IsDucking"), Not("IsGravityFlipping"));
             Any(machine, jump, true, Is("JumpTrigger"), Not("IsHop"), Not("IsDucking"), Not("IsGravityFlipping"));
             Any(machine, swing, false, Is("IsSwinging"), Not("IsGravityFlipping"));
@@ -160,12 +166,18 @@ namespace New_Scripts.Editor
             To(hop, fall, falling.Prepend(hopEnded).ToArray());
             To(hop, rise, rising.Prepend(hopEnded).ToArray());
 
-            foreach (var from in new[] { jump, hop, rise, fall })
+            foreach (var from in new[] { jump, hop, chain, chainOther, rise, fall })
             {
                 To(from, run, onGround.Append(moving).ToArray());
                 To(from, land, onGround.Append(still).ToArray());
             }
             To(jump, fall, falling);
+            // Seri klibi düşmeye başlayınca hemen, yükselirken bitince bırakır.
+            foreach (var from in feet)
+            {
+                To(from, fall, falling);
+                Then(from, rise, rising);
+            }
             To(rise, fall, falling);
             To(fall, rise, rising);
 
@@ -248,6 +260,7 @@ namespace New_Scripts.Editor
             foreach (var name in new[] { "IsGrounded", "IsHop", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping", "IsSlingGathering", "IsSlinging", "IsDucking", "IsSkidding", "IsOnLedge", "IsPushing" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Bool);
             controller.AddParameter("IdleFidget", AnimatorControllerParameterType.Int);
+            controller.AddParameter("JumpChain", AnimatorControllerParameterType.Int);
             foreach (var name in new[] { "DashTrigger", "JumpTrigger", "SlingReleaseTrigger" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Trigger);
         }

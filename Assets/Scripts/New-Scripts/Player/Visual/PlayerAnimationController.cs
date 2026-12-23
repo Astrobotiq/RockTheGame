@@ -34,6 +34,7 @@ namespace New_Scripts.Player.Visual
         private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
         private static readonly int IsHopHash = Animator.StringToHash("IsHop");
         private static readonly int HopPhaseHash = Animator.StringToHash("HopPhase");
+        private static readonly int JumpChainHash = Animator.StringToHash("JumpChain");
         private static readonly int SwingPhaseHash = Animator.StringToHash("SwingPhase");
 
         private static readonly int IsWallTiredHash = Animator.StringToHash("IsWallTired");
@@ -56,6 +57,8 @@ namespace New_Scripts.Player.Visual
 
         private PlayerGravityVisual _gravityVisual;
         private Transform _squash;
+        private PlayerSquash _squashComponent;
+        private JumpChain _chain;
         private Vector2 _squashBase;
         private PlayerSquashSettingsSO _squashSettings;
         // Sapan: izlenen durum, sapan boyunca kilitli bakış yönü (flipX) ve gövdenin eğimi.
@@ -122,6 +125,7 @@ namespace New_Scripts.Player.Visual
             var squash = GetComponentInParent<PlayerSquash>();
             if (squash != null)
             {
+                _squashComponent = squash;
                 _squash = squash.transform;
                 _squashBase = _squash.localPosition;
                 _squashSettings = squash.Settings;
@@ -132,6 +136,7 @@ namespace New_Scripts.Player.Visual
             {
                 playerController.GravityChanged += OnGravityChanged;
                 playerController.Jumped += OnJumped;
+                playerController.Respawned += OnRespawned;
             }
         }
 
@@ -152,12 +157,26 @@ namespace New_Scripts.Player.Visual
             if (playerController == null) return;
             playerController.GravityChanged -= OnGravityChanged;
             playerController.Jumped -= OnJumped;
+            playerController.Respawned -= OnRespawned;
         }
+
+        // Doğuş tek karede de bitebilir: Update'ten izlenmez.
+        private void OnRespawned() => _chain.Break();
 
         private void OnJumped(JumpKind kind)
         {
             if (animator == null) return;
-            StartHop(kind);
+            int foot = _chain.Jump(kind, playerController.IsDucking);
+            animator.SetInteger(JumpChainHash, foot);
+            // Seri klibi yerinde zıplamadan önce gelir.
+            if (foot == 0) StartHop(kind);
+            else
+            {
+                _hop = null;
+                animator.SetBool(IsHopHash, false);
+                // İniş ezmesinin üstüne yazar ve kendi yumuşak esnemesini verir.
+                if (_squashComponent != null) _squashComponent.Squash(_squashSettings.SeriesJump);
+            }
             animator.SetTrigger(JumpTriggerHash);
             _jumpFixedTime = Time.fixedTime;
             _leanElevation = 0f;
@@ -205,6 +224,7 @@ namespace New_Scripts.Player.Visual
             ShoulderLean = default;
             _duckTime = 0f;
             _hop = null;
+            _chain.Break();
             _skid = default;
             _pushDirection = 0;
             _ledgeDirection = 0;
@@ -221,12 +241,14 @@ namespace New_Scripts.Player.Visual
             if (playerController.GameplayFlipX is { } flip) playerController.GameplayFlipX = !flip;
             if (_slingFlip is { } slingFlip) _slingFlip = !slingFlip;
             _hop = null;
+            _chain.Break();
         }
 
         private void Update()
         {
             if (playerController == null || animator == null) return;
 
+            UpdateChain();
             UpdateWallPose();
             UpdateSling();
             UpdatePush();
@@ -324,6 +346,17 @@ namespace New_Scripts.Player.Visual
             : RunMath.MoveX(playerController.Input.LeftStick.x, playerController.Stats.MoveXThreshold);
 
         private bool OnGroundNow => Time.fixedTime != _jumpFixedTime && playerController.IsInNormalGround;
+
+        // Zıplama bu karede olduysa (tamponlu dahil) OnJumped çoktan çalıştı ve yer teması sayılmaz.
+        private void UpdateChain()
+        {
+            var state = playerController.CurrentState;
+            if (state is DashState or SwingingState or DualSwingingState or SlingshotState
+                    or PlayerTransitionState or NormalState { LastEntry: AirEntryKind.LaunchPad })
+                _chain.Break();
+            else if (!playerController.IsPaused)
+                _chain.Step(OnGroundNow, state is ClimbState, Time.deltaTime);
+        }
 
         private void UpdatePush()
         {

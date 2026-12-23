@@ -251,6 +251,8 @@ namespace New_Scripts.Player
         private bool _isRespawning;
         /// <summary>Respawn ya da hitstop sırasında true; oyuncu girdi ve fizik işlemez.</summary>
         public bool IsPaused => _isPaused;
+        /// <summary>Ölüm ya da ceza doğuşu bitti (<see cref="OnEndRespawn"/>).</summary>
+        public event Action Respawned;
         private Vector2 _velocityCache;
 
         // --- Events ---
@@ -785,6 +787,7 @@ namespace New_Scripts.Player
             TransitionToState(new NormalState(this, Vector2.zero, AirEntry.Fall()));
             _isPaused = false;
             _isRespawning = false;
+            Respawned?.Invoke();
         }
 
         public void ConsumeJumpBuffer()

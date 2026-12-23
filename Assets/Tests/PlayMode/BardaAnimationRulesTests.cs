@@ -24,7 +24,7 @@ namespace RockTheGame.Tests.PlayMode
 
         private string Name()
         {
-            foreach (var n in new[] { "Idle", "Run", "Jump", "Hop", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid", "Ledge", "Push", "IdleLook", "IdleCrown", "IdleYawn" })
+            foreach (var n in new[] { "Idle", "Run", "Jump", "Hop", "Chain", "ChainOther", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid", "Ledge", "Push", "IdleLook", "IdleCrown", "IdleYawn" })
                 if (Info.IsName(n)) return n;
             return "?";
         }
@@ -83,34 +83,215 @@ namespace RockTheGame.Tests.PlayMode
             Assert.IsFalse(landed, "koşarken iniş pozu oynamamalı");
         }
 
-        [UnityTest]
-        public IEnumerator BufferedJumpRestartsTheClip()
+        // ---- Seri zıplama (BA11) ----
+
+        /// <summary>Düşerken zemine çok yakınken basar (tampon zıplaması iner inmez olur) ve zıplamayı bekler.</summary>
+        private IEnumerator BufferJump()
         {
-            yield return LandOnFloor();
-            yield return PressJump();
-            yield return Expect("Hop", "yerinde-ziplama");
             int jumps = 0;
             System.Action<JumpKind> count = _ => jumps++;
             Player.Jumped += count;
             try
             {
-                // Düşerken zemine çok yakınken bas: tampon zıplaması iner inmez olur.
+                int gravity = Player.GravitySign;
                 float deadline = Time.unscaledTime + Timeout;
                 float startY = Player.PlayerRigidbody.position.y;
                 bool rose = false;
                 while (jumps == 0 && Time.unscaledTime < deadline)
                 {
-                    rose |= Player.PlayerRigidbody.position.y > startY + 1f;
-                    float height = Player.PlayerRigidbody.position.y - startY;
-                    if (rose && Player.Velocity.y < 0f && height < -Player.Velocity.y * 0.06f) yield return PressJump();
+                    float height = (Player.PlayerRigidbody.position.y - startY) * gravity;
+                    float up = Player.Velocity.y * gravity;
+                    rose |= height > 0.5f; // kısa basışta tepe ~0,9
+                    if (rose && up < 0f && height < -up * 0.06f) yield return PressJump();
                     else yield return null;
                 }
-                Assert.AreEqual(1, jumps, "tampon zıplaması olmadı");
+                Assert.AreEqual(1, jumps, "tampon zıplaması olmadı; " + Seen);
                 yield return null;
-                Assert.IsTrue(Info.IsName("Hop"), Seen);
-                Assert.AreEqual(2, Frame, "fırlama karesinden başlamalı; " + Seen);
             }
             finally { Player.Jumped -= count; }
+        }
+
+        private void AssertJump(string state, string strip)
+        {
+            Assert.IsTrue(Info.IsName(state), $"{state} beklendi; {Seen}");
+            StringAssert.StartsWith($"barda-{strip}_", Body.sprite.name, Seen);
+        }
+
+        private Vector3 SquashScale => Body.transform.parent.localScale;
+
+        private IEnumerator JumpThreeTimesOnTheSpot()
+        {
+            yield return PressJump();
+            yield return Expect("Hop", "yerinde-ziplama");
+            yield return BufferJump();
+            AssertJump("Chain", "seri-ziplama");
+            Assert.AreEqual(0, Frame, "seri klibi baştan başlamalı; " + Seen);
+            Assert.Greater(SquashScale.x, 0.84f, "seri zıplamada yumuşak esneme (SeriesJump 0,85)");
+            Assert.Less(SquashScale.y, 1.16f);
+            yield return BufferJump();
+            AssertJump("ChainOther", "seri-ziplama-obur-ayak");
+        }
+
+        [UnityTest]
+        public IEnumerator ChainJumpsAlternateFeetOnTheGround()
+        {
+            yield return LandOnFloor();
+            yield return JumpThreeTimesOnTheSpot();
+            yield return BufferJump();
+            AssertJump("Chain", "seri-ziplama");
+            yield return Expect("Fall", "dusme");
+            yield return Expect("Land", "inis");
+        }
+
+        [UnityTest]
+        public IEnumerator ChainJumpWhileRunning_ShortStayCounts_LongStayResets()
+        {
+            // Koşarak üç zıplama LandOnFloor'un 60 birimlik zeminine sığmaz.
+            SpawnBox("LongFloor", Player.PlayerRigidbody.position + new Vector2(0f, -1.5f), new Vector2(300f, 1f), 0f);
+            yield return WaitForGround();
+            yield return Expect("Idle", "durma");
+            Input.LeftStick = Vector2.right;
+            yield return PressJump();
+            yield return Expect("Jump", "ziplama");
+            Assert.Less(SquashScale.x, 0.8f, "ilk zıplamanın esnemesi değişmedi");
+            yield return WaitForAir();
+            yield return WaitForGround();
+            yield return WaitFixedSteps(2);
+            yield return PressJump();
+            yield return Expect("Chain", "seri-ziplama");
+            yield return WaitForAir();
+            yield return WaitForGround();
+            yield return new WaitForSeconds(0.3f);
+            yield return PressJump();
+            yield return Expect("Jump", "ziplama");
+            // Sıra baştan.
+            yield return BufferJump();
+            AssertJump("Chain", "seri-ziplama");
+        }
+
+        [UnityTest]
+        public IEnumerator ShortTapChainJumpFallsWithoutRisePose()
+        {
+            Player.Stats.ShortHopEnabled = true;
+            yield return LandOnFloor();
+            yield return PressJump();
+            yield return BufferJump();
+            AssertJump("Chain", "seri-ziplama");
+            var seen = new List<string>();
+            float deadline = Time.unscaledTime + Timeout;
+            while (!Info.IsName("Land") && Time.unscaledTime < deadline)
+            {
+                seen.Add(Name());
+                yield return null;
+            }
+            CollectionAssert.IsSubsetOf(seen.Distinct(), new[] { "Chain", "Fall" }, string.Join(" ", seen));
+            CollectionAssert.Contains(seen, "Fall");
+        }
+
+        [UnityTest]
+        public IEnumerator ChainJumpsAlternateFeetBetweenWalls()
+        {
+            float x = Player.PlayerRigidbody.position.x;
+            SpawnWall(x + WallTouchOffset);
+            SpawnWall(x - 4.5f);
+            yield return Expect("Fall", "dusme");
+            yield return PressJump();
+            yield return Expect("Jump", "ziplama");
+            foreach (var (side, state, strip) in new[] { (-1, "Chain", "seri-ziplama"), (1, "ChainOther", "seri-ziplama-obur-ayak") })
+            {
+                float deadline = Time.unscaledTime + Timeout;
+                while (!(Player.Velocity.x * side > 0f && Player.IsWallWithin(side, 0.3f)) && Time.unscaledTime < deadline)
+                    yield return null;
+                yield return PressJump();
+                yield return null;
+                AssertJump(state, strip);
+                Assert.AreEqual(side > 0, Body.flipX, "duvardan uzağa bakar; " + Seen);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DuckJumpIsNotAChainJump()
+        {
+            yield return LandOnFloor();
+            yield return PressJump();
+            yield return WaitForAir();
+            yield return WaitForGround();
+            Input.LeftStick = Vector2.down;
+            yield return PressJump();
+            yield return null;
+            Assert.IsTrue(Info.IsName("Duck"), Seen);
+        }
+
+        [UnityTest]
+        public IEnumerator DashAndSwingCutTheChain()
+        {
+            yield return LandOnFloor();
+            yield return PressJump();
+            yield return BufferJump();
+            AssertJump("Chain", "seri-ziplama");
+            Input.LeftStick = Vector2.up;
+            yield return PressDash();
+            yield return Expect("Dash", "dash");
+            Input.LeftStick = Vector2.zero;
+            yield return WaitForGround();
+            yield return PressJump();
+            yield return Expect("Hop", "yerinde-ziplama");
+
+            yield return BufferJump();
+            AssertJump("Chain", "seri-ziplama");
+            StartSwingFrom(Player.PlayerRigidbody.position + new Vector2(0f, 3f));
+            yield return Expect("Swing", "sallanma-");
+            Input.IsRightTriggerHeld = false;
+            yield return WaitForGround();
+            yield return PressJump();
+            yield return Expect("Hop", "yerinde-ziplama");
+        }
+
+        [UnityTest]
+        public IEnumerator ChainJumpsUnderReversedGravity()
+        {
+            yield return LandOnCeiling();
+            yield return JumpThreeTimesOnTheSpot();
+            Assert.AreEqual(-1, Player.GravitySign);
+        }
+
+        [UnityTest]
+        public IEnumerator GhostPlaysTheChainFromPosesAlone()
+        {
+            var ghost = GhostView.CreateFrom(Body, Animator, jumpSpeed: Player.Stats.JumpSpeed,
+                gravity: Player.Stats.CoreGravity);
+            Track(ghost.gameObject);
+            ghost.SetVisible(true);
+            var animator = ghost.GetComponentInChildren<Animator>();
+            float jump = Player.Stats.JumpSpeed;
+            var pose = new GhostPose { Position = Origin, FacingRight = true, IsGrounded = true, BodyScale = Vector2.one };
+
+            IEnumerator Send(bool grounded, float up, int frames = 1)
+            {
+                pose.IsGrounded = grounded;
+                pose.VerticalVelocity = up;
+                for (int i = 0; i < frames; i++)
+                {
+                    ghost.Apply(pose);
+                    yield return null;
+                }
+            }
+
+            yield return Send(true, 0f, 3);
+            foreach (var state in new[] { "Hop", "Chain", "ChainOther" })
+            {
+                yield return Send(true, jump);
+                yield return null;
+                Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName(state), state);
+                yield return Send(false, jump * 0.5f, 3);
+                yield return Send(false, -jump, 3);
+                yield return Send(true, 0f);
+            }
+
+            yield return new WaitForSeconds(0.3f);
+            yield return Send(true, jump);
+            yield return null;
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("Hop"), "bekleyince seri biter");
         }
 
         [UnityTest]

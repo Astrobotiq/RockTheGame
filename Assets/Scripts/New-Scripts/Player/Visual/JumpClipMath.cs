@@ -25,6 +25,11 @@ namespace New_Scripts.Player.Visual
                 ? JumpClip.Hop
                 : JumpClip.Normal;
 
+        /// <summary>Hayalette zıplama türü pozdan (mesajda yok): yerden kalkmadıysa yatay hızlı olan duvar zıplaması,
+        /// dik olan tırmanma zıplaması.</summary>
+        public static JumpKind PoseKind(bool fromGround, float speed, float jumpSpeed) =>
+            fromGround ? JumpKind.Ground : speed > jumpSpeed * 0.4f ? JumpKind.Wall : JumpKind.Climb;
+
         /// <summary>Havada stick'le belirgin yatay hız oluşunca yerinde zıplama biter.</summary>
         /// <param name="velocityX">Kalkış platformunun verdiği hız düşülmüş yatay hız.</param>
         public static bool KeepsHop(int stickDirection, float velocityX) =>

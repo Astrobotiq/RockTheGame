@@ -13,6 +13,8 @@ namespace New_Scripts.Player.Visual
         [Header("Havaya giriş")]
         [Tooltip("Zıplama, super/hyper, duvar ve tırmanma zıplaması, wallbounce.")]
         public Vector2 Jump = new Vector2(0.6f, 1.4f);
+        [Tooltip("Seri zıplamada Jump yerine: çömelme ve uzama sprite'ta çizili, tam esneme gövdeyi iplik gibi yapıyor.")]
+        public Vector2 SeriesJump = new Vector2(0.85f, 1.15f);
         [Tooltip("Climb hop. 1, 1 = esneme yok (Celeste).")]
         public Vector2 ClimbHop = Vector2.one;
         [Tooltip("Dikey launch pad (Celeste güçlü yay).")]

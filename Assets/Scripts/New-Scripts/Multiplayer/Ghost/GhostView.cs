@@ -24,6 +24,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
         private static readonly int VerticalVelocityHash = Animator.StringToHash("VerticalVelocity");
+        private static readonly int JumpChainHash = Animator.StringToHash("JumpChain");
         private static readonly int IsSwingingHash = Animator.StringToHash("IsSwinging");
         private static readonly int IsDashingHash = Animator.StringToHash("IsDashing");
         private static readonly int IsWallClimbingHash = Animator.StringToHash("IsWallClimbing");
@@ -74,6 +75,9 @@ namespace New_Scripts.Multiplayer.Ghost
         private JumpPoseDetector _jumpDetector;
         private bool _hop, _fromGround;
         private bool _jumpedThisPose;
+        // Seri zıplama (BA11): yerden ayrılalı geçen süre pozun yerden mi havadan mı kalktığını söyler.
+        private JumpChain _chain;
+        private float _airSeconds;
         private float _jumpSpeed;
         private float _gravity;
         private float _swingPhase = SwingAnimMath.ForwardBottom;
@@ -243,6 +247,7 @@ namespace New_Scripts.Multiplayer.Ghost
             _hasPose = false;
             _lastDashCount = null;
             _jumpDetector = default;
+            _chain = default;
             _hop = _fromGround = false;
             _slingDetector = default;
             _slingElevation = 0f;
@@ -260,6 +265,7 @@ namespace New_Scripts.Multiplayer.Ghost
             if (teleported)
             {
                 _jumpDetector = default;
+                _chain = default;
                 _hop = _fromGround = false;
                 _slingDetector = default;
                 _slingElevation = 0f;
@@ -418,6 +424,7 @@ namespace New_Scripts.Multiplayer.Ghost
             _dust?.Tick(_pose, ShouldShow);
             TickCrown(deltaTime);
             TickExhausted(deltaTime);
+            TickChain(deltaTime);
             _dashFx?.Tick(_pose, ShouldShow, _body, deltaTime);
             _bubbleSeconds += deltaTime;
             RefreshBubble();
@@ -576,12 +583,38 @@ namespace New_Scripts.Multiplayer.Ghost
             _jumpedThisPose = _jumpDetector.Step(pose.Position, pose.Speed, upSpeed,
                 pose.IsDashing || pose.IsSwinging, _jumpSpeed);
             ApplyHop(pose, upSpeed);
+            if (_jumpedThisPose) ApplyChain(pose);
             if (_jumpedThisPose) _animator.SetTrigger(JumpTriggerHash);
             ApplySwingPhase(pose);
 
             // Dash sayacı değiştiyse dash başladı (kayıp paket olsa da sayaç farkı görülür).
             if (_lastDashCount.HasValue && pose.DashCount != _lastDashCount.Value) _animator.SetTrigger(DashTriggerHash);
             _lastDashCount = pose.DashCount;
+        }
+
+        // Zıplama pozunda zemin bayrağı hâlâ açık olabilir; tamponlu zıplamada yerde poz hiç gelmeyebilir.
+        private void ApplyChain(GhostPose pose)
+        {
+            bool fromGround = pose.IsGrounded || _airSeconds <= JumpChain.MaxContactSeconds;
+            int foot = _chain.Jump(JumpClipMath.PoseKind(fromGround, pose.Speed, _jumpSpeed), _ducking);
+            _animator.SetInteger(JumpChainHash, foot);
+            if (foot == 0) return;
+            _hop = false;
+            _animator.SetBool(IsHopHash, false);
+        }
+
+        private void TickChain(float deltaTime)
+        {
+            if (!_hasPose) return;
+            var visual = VisualPose(_pose);
+            bool grounded = _pose.IsGrounded && !_jumpedThisPose && visual.VerticalVelocity <= 0.1f;
+            _airSeconds = grounded ? 0f : _airSeconds + deltaTime;
+            // Hızlı yükseliş: launch pad.
+            if (_pose.IsDashing || _pose.IsSwinging || _pose.InBubble || IsFlipping || _slingDetector.Gathering
+                || _slingDetector.Launching || visual.VerticalVelocity > _jumpSpeed * 1.2f)
+                _chain.Break();
+            else
+                _chain.Step(grounded, _pose.IsWallClimbing, deltaTime);
         }
 
         // Stick pozda yok: yerden kalkan (arada düşmemiş, duvara değmemiş) ve yatay hızı olmayan zıplama yerinde sayılır.

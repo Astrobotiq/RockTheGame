@@ -16,6 +16,9 @@ namespace New_Scripts.Player.States
 
         public bool IsOnGround { get; private set; }
 
+        /// <summary>Son havaya girişin türü (inişten sonra da kalır); seri zıplama launch pad'i buradan görür.</summary>
+        public AirEntryKind LastEntry { get; private set; }
+
         /// <summary>Spiral çıkışının fren tutma süresi sürüyor mu (SP8); iz efekti bunu okur.</summary>
         public bool IsInAirBrakeHold => !IsOnGround && _airBrakeHoldTimer > 0f;
 
@@ -106,12 +109,13 @@ namespace New_Scripts.Player.States
         {
             if (_pendingSquash is not { } kind) return;
             _pendingSquash = null;
-            if (JumpSignal.FromEntry(kind) is { } jump) _context.RaiseJumped(jump);
             // Yalnızca yerden zıplama çömelik kalabilir (Celeste); diğer girişlerde yer varsa kalkılır.
             if (kind != AirEntryKind.Jump) _context.TryUnduck();
             var squash = _context.Squash;
             if (squash != null && squash.Settings.TryGetEntryScale(kind, _context.Velocity, _context.GravitySign, out Vector2 scale))
                 squash.Squash(scale);
+            // Esnemeden sonra: dinleyen (seri zıplama) ölçeği değiştirebilir.
+            if (JumpSignal.FromEntry(kind) is { } jump) _context.RaiseJumped(jump);
         }
 
         public void UpdateState()
@@ -221,6 +225,7 @@ namespace New_Scripts.Player.States
             _airBrakeHoldTimer = entry.AirBrakeHoldTime;
             _autoJump = entry.AutoJump;
             _pendingSquash = entry.Kind;
+            LastEntry = entry.Kind;
             _varJumpTimer = 0f;
             _varJumpSpeed = 0f;
 
@@ -612,8 +617,8 @@ namespace New_Scripts.Player.States
                 _currentVelocity = jumpVelocityVector;
                 _tetherReelIn = false;
                 BeginJumpHold();
-                _context.RaiseJumped(JumpKind.Coyote);
                 if (_context.Squash != null) _context.Squash.Squash(_context.Squash.Settings.Jump);
+                _context.RaiseJumped(JumpKind.Coyote);
             }
         }
 

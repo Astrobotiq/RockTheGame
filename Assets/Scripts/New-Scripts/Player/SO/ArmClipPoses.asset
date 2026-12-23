@@ -13,64 +13,6 @@ MonoBehaviour:
   m_Name: ArmClipPoses
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Visual.ArmClipPosesSO
   clips:
-  - Name: duvari-itme
-    Frames:
-    - Sprite: {fileID: -3261757039068676350, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
-      Front:
-        Position: {x: 35, y: 6}
-        Shape: 2
-      Back:
-        Position: {x: 35, y: 40}
-        Shape: 2
-    - Sprite: {fileID: -4894813972687390191, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
-      Front:
-        Position: {x: 35, y: 6}
-        Shape: 2
-      Back:
-        Position: {x: 35, y: 40}
-        Shape: 2
-    - Sprite: {fileID: -3482188630564187352, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
-      Front:
-        Position: {x: 35, y: 5}
-        Shape: 2
-      Back:
-        Position: {x: 35, y: 41}
-        Shape: 2
-    - Sprite: {fileID: 1001424257993065123, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
-      Front:
-        Position: {x: 35, y: 6}
-        Shape: 2
-      Back:
-        Position: {x: 35, y: 40}
-        Shape: 2
-    - Sprite: {fileID: -7926950723012242174, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
-      Front:
-        Position: {x: 35, y: 6}
-        Shape: 2
-      Back:
-        Position: {x: 35, y: 40}
-        Shape: 2
-    - Sprite: {fileID: 91038538842701582, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
-      Front:
-        Position: {x: 35, y: 6}
-        Shape: 2
-      Back:
-        Position: {x: 35, y: 40}
-        Shape: 2
-    - Sprite: {fileID: 845386604352848583, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
-      Front:
-        Position: {x: 35, y: 5}
-        Shape: 2
-      Back:
-        Position: {x: 35, y: 41}
-        Shape: 2
-    - Sprite: {fileID: 8117384504134204751, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
-      Front:
-        Position: {x: 35, y: 6}
-        Shape: 2
-      Back:
-        Position: {x: 35, y: 40}
-        Shape: 2
   - Name: bekleme-tac
     Frames:
     - Sprite: {fileID: 6304732463686608311, guid: c98b271faf659a449a976d72273198ec, type: 3}
@@ -271,3 +213,61 @@ MonoBehaviour:
       Back:
         Position: {x: 0, y: 0}
         Shape: 0
+  - Name: duvari-itme
+    Frames:
+    - Sprite: {fileID: -3261757039068676350, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 48, y: 34}
+        Shape: 2
+      Back:
+        Position: {x: 48, y: 13}
+        Shape: 2
+    - Sprite: {fileID: -4894813972687390191, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 48, y: 34}
+        Shape: 2
+      Back:
+        Position: {x: 48, y: 13}
+        Shape: 2
+    - Sprite: {fileID: -3482188630564187352, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 48, y: 35}
+        Shape: 2
+      Back:
+        Position: {x: 48, y: 13}
+        Shape: 2
+    - Sprite: {fileID: 1001424257993065123, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 48, y: 34}
+        Shape: 2
+      Back:
+        Position: {x: 48, y: 13}
+        Shape: 2
+    - Sprite: {fileID: -7926950723012242174, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 48, y: 34}
+        Shape: 2
+      Back:
+        Position: {x: 48, y: 13}
+        Shape: 2
+    - Sprite: {fileID: 91038538842701582, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 48, y: 34}
+        Shape: 2
+      Back:
+        Position: {x: 48, y: 13}
+        Shape: 2
+    - Sprite: {fileID: 845386604352848583, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 48, y: 35}
+        Shape: 2
+      Back:
+        Position: {x: 48, y: 13}
+        Shape: 2
+    - Sprite: {fileID: 8117384504134204751, guid: 5a5a4f636554201479993f30a42fb409, type: 3}
+      Front:
+        Position: {x: 48, y: 34}
+        Shape: 2
+      Back:
+        Position: {x: 48, y: 13}
+        Shape: 2

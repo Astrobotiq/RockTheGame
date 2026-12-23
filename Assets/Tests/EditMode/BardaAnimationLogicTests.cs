@@ -1,4 +1,5 @@
 using New_Scripts.Editor;
+using New_Scripts.Player;
 using New_Scripts.Player.States;
 using New_Scripts.Player.Visual;
 using NUnit.Framework;
@@ -100,6 +101,40 @@ namespace RockTheGame.Tests
         {
             Assert.AreEqual(0, Jumps((0f, 0f, 0f, false), (0f, 0f, J, true), (0f, 0f, J, false)), "dash/sallanma");
             Assert.AreEqual(0, Jumps((0f, 0f, 0f, false), (0f, 0f, J * 2f, false)), "launch pad");
+        }
+
+        [Test]
+        public void ClimbPhaseFollowsTheDistanceClimbedBothWays()
+        {
+            float half = WallAnimMath.ClimbCycleDistance * 0.5f;
+            Assert.AreEqual(0.5f, WallAnimMath.AdvanceClimbPhase(0f, half, 1f), 1e-4f, "yukarı ileri");
+            Assert.AreEqual(0.75f, WallAnimMath.AdvanceClimbPhase(0.25f, -half, 1f), 1e-4f, "aşağı geri");
+            Assert.AreEqual(0.3f, WallAnimMath.AdvanceClimbPhase(0.3f, 0f, 1f), 1e-4f, "durunca kalır");
+            Assert.IsFalse(WallAnimMath.IsClimbMoving(0f));
+            Assert.IsTrue(WallAnimMath.IsClimbMoving(-1f));
+        }
+
+        [Test]
+        public void TiredConditionIsTheFlashCondition()
+        {
+            var state = new StaminaFlashState();
+            Assert.IsFalse(state.IsWarning(10f, 20f), "tırmanmıyor");
+            state.SetActive(true);
+            foreach (var (remaining, expected) in new[] { (20.1f, false), (20f, true), (0.1f, true), (0f, false) })
+            {
+                Assert.AreEqual(expected, state.IsWarning(remaining, 20f), remaining.ToString());
+                state.Stop();
+                state.SetActive(true);
+                Assert.AreEqual(expected, state.Step(0.001f, remaining, 20f, 7f, 12f), "yanıp sönme " + remaining);
+            }
+        }
+
+        // Ayaklar duvara değsin diye kullanılan uzaklık gerçek boşlukla aynı kalsın.
+        [Test]
+        public void WallFaceDistanceMatchesTheStatsGap()
+        {
+            var stats = AssetDatabase.LoadAssetAtPath<PlayerStatsSO>("Assets/Scripts/New-Scripts/Player/SO/PlayerStats.asset");
+            Assert.AreEqual(0.5f + stats.WallSnapSafetyOffset, WallAnimMath.WallFaceDistance, 1e-4f);
         }
 
         [Test]

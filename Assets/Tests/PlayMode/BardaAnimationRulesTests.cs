@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using New_Scripts.Gravity;
 using New_Scripts.Multiplayer.Ghost;
 using New_Scripts.Player.States;
@@ -21,7 +22,7 @@ namespace RockTheGame.Tests.PlayMode
 
         private string Name()
         {
-            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip" })
+            foreach (var n in new[] { "Idle", "Run", "Jump", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide" })
                 if (Info.IsName(n)) return n;
             return "?";
         }
@@ -225,6 +226,251 @@ namespace RockTheGame.Tests.PlayMode
             }
             Assert.Greater(seen.Count, 2, string.Join(",", seen));
             yield return Expect("Fall", "dusme");
+        }
+
+        // ---- Duvar (BA3) ----
+
+        private int WallTired => Animator.GetBool("IsWallTired") ? 1 : 0;
+
+        private float BodyRed
+        {
+            get
+            {
+                var block = new MaterialPropertyBlock();
+                Body.GetPropertyBlock(block);
+                return block.GetFloat("_FlashAmount");
+            }
+        }
+
+        // Sprite'taki duvar çizgisi (x = 46 px) duvar yüzeyinde.
+        private void AssertFeetOn(float wallFaceX, int side)
+        {
+            var sprite = Body.transform.position.x + side * WallAnimMath.SpriteWallDistance;
+            Assert.AreEqual(wallFaceX, sprite, 0.015f, Seen);
+        }
+
+        // Kare atlaması okunabilsin diye küçük, sabit adım. Ardışık kareler arası fark -4..3.
+        private IEnumerator Steps(float seconds, List<int> steps)
+        {
+            Time.captureDeltaTime = 1f / 120f;
+            try
+            {
+                yield return null;
+                yield return null;
+                int previous = Frame;
+                for (int i = 0; i < seconds * 120f; i++)
+                {
+                    yield return null;
+                    Assert.IsTrue(Info.IsName("Climb"), Seen);
+                    steps.Add((Frame - previous + 12) % 8 - 4);
+                    previous = Frame;
+                }
+            }
+            finally { Time.captureDeltaTime = 0f; }
+        }
+
+        [UnityTest]
+        public IEnumerator ClimbFramesFollowTheWall_ForwardUp_BackDown_HeldWhenStill()
+        {
+            yield return ClimbRightWall();
+            yield return Expect("Climb", "tirmanma");
+
+            Input.LeftStick = Vector2.up;
+            yield return WaitFixedSteps(2);
+            var steps = new List<int>();
+            float from = Player.PlayerRigidbody.position.y;
+            yield return Steps(0.3f, steps);
+            float cycles = (Player.PlayerRigidbody.position.y - from) / WallAnimMath.ClimbCycleDistance;
+            Assert.IsTrue(steps.All(s => s == 0 || s == 1), string.Join(",", steps));
+            Assert.AreEqual(cycles * 8f, steps.Sum(), 2.5f, "kare sayısı gidilen yolu izlemeli");
+
+            Input.LeftStick = Vector2.down;
+            yield return WaitFixedSteps(2);
+            steps.Clear();
+            yield return Steps(0.15f, steps);
+            Assert.IsTrue(steps.All(s => s >= -2 && s <= 0), string.Join(",", steps));
+            Assert.Less(steps.Sum(), -8, string.Join(",", steps));
+
+            Input.LeftStick = Vector2.zero;
+            yield return WaitFixedSteps(2);
+            steps.Clear();
+            yield return Steps(0.3f, steps);
+            CollectionAssert.AreEqual(Enumerable.Repeat(0, steps.Count), steps, string.Join(",", steps));
+        }
+
+        [UnityTest]
+        public IEnumerator TiredPoseStartsAndEndsWithTheRedFlash()
+        {
+            yield return ClimbRightWall();
+            yield return Expect("Climb", "tirmanma");
+            Player.ConsumeWallStamina(Player.CurrentWallStamina - (Player.Stats.ClimbTiredThreshold + 1.5f));
+
+            float deadline = Time.unscaledTime + Timeout;
+            while (WallTired == 0 && Time.unscaledTime < deadline)
+            {
+                Assert.AreEqual(0f, BodyRed, "yorgunluk pozundan önce kırmızı");
+                yield return null;
+            }
+            Assert.AreEqual(1, WallTired, Seen);
+            Assert.Greater(BodyRed, 0f, "pozla aynı karede kırmızı");
+            yield return Expect("WallTired", "duvarda-yorulma");
+
+            // Yorgunken tırmanmak tırmanma okunur, yanıp sönme sürer.
+            Input.LeftStick = Vector2.up;
+            yield return Expect("Climb", "tirmanma");
+            Assert.IsTrue(Player.UIController.IsStaminaWarning);
+            Input.LeftStick = Vector2.zero;
+            yield return Expect("WallTired", "duvarda-yorulma");
+
+            Player.ConsumeWallStamina(Player.CurrentWallStamina);
+            yield return WaitForAir();
+            yield return null;
+            Assert.IsFalse(Player.UIController.IsStaminaWarning);
+            Assert.AreEqual(0, WallTired);
+            Assert.AreEqual(0f, BodyRed);
+            yield return Expect("Fall", "dusme");
+        }
+
+        [UnityTest]
+        public IEnumerator SlideHoldsItsPoseFacingEachWall([Values(1, -1)] int side)
+        {
+            float face = Player.PlayerRigidbody.position.x + side * WallTouchOffset;
+            SpawnWall(side > 0 ? face : face - 2f);
+            Input.LeftStick = new Vector2(side, 0f);
+            yield return WaitForWallSlide();
+            yield return Expect("WallSlide", "duvardan-kayma");
+            var frames = new HashSet<string>();
+            float deadline = Time.time + 0.5f;
+            while (Time.time < deadline)
+            {
+                Assert.IsTrue(Info.IsName("WallSlide"), "titreme; " + Seen);
+                Assert.AreEqual(side < 0, Body.flipX, Seen);
+                AssertFeetOn(face, side);
+                frames.Add(Body.sprite.name);
+                yield return null;
+            }
+            Assert.Greater(frames.Count, 2, string.Join(",", frames));
+
+            Input.LeftStick = Vector2.zero;
+            yield return Expect("Fall", "dusme");
+            Assert.AreEqual(0f, Body.transform.parent.localPosition.x, 1e-4f, "kaydırma duvarda kalır");
+        }
+
+        [UnityTest]
+        public IEnumerator ClimbFacesTheWall_WhileStickAwayKeepsGameplayFacing([Values(1, -1)] int side)
+        {
+            float face = Player.PlayerRigidbody.position.x + side * WallTouchOffset;
+            SpawnWall(side > 0 ? face : face - 2f);
+            Input.IsRightBumperHeld = true;
+            yield return WaitForState<ClimbState>();
+            Input.LeftStick = new Vector2(-side, 0f);
+            yield return Expect("Climb", "tirmanma");
+            yield return WaitFixedSteps(2);
+            Assert.IsInstanceOf<ClimbState>(Player.CurrentState);
+            Assert.AreEqual(side < 0, Body.flipX, "gövde duvara bakmalı; " + Seen);
+            Assert.AreEqual(new Vector2(-side, 0f), Player.FacingDirection, "dash yönü stick'i izlemeye devam eder");
+            AssertFeetOn(face, side);
+        }
+
+        [UnityTest]
+        public IEnumerator ReleasingIntoASlideNeverShowsTheFallPose()
+        {
+            yield return ClimbRightWall();
+            Input.LeftStick = Vector2.right;
+            yield return Expect("Climb", "tirmanma");
+            Input.IsRightBumperHeld = false;
+            float deadline = Time.time + 0.3f;
+            while (Time.time < deadline)
+            {
+                yield return null;
+                Assert.IsTrue(Info.IsName("Climb") || Info.IsName("WallSlide"), "titreme; " + Seen);
+                Assert.IsFalse(Body.flipX, Seen);
+            }
+            Assert.IsTrue(Info.IsName("WallSlide"), Seen);
+        }
+
+        [UnityTest]
+        public IEnumerator ClimbJumpAndWallJumpPlayJump()
+        {
+            yield return ClimbRightWall();
+            yield return Expect("Climb", "tirmanma");
+            yield return PressJump();
+            yield return Expect("Jump", "ziplama");
+            Assert.Less(Info.normalizedTime, 0.3f, Seen);
+
+            yield return ResetPlayerAt(Origin);
+            yield return ClimbRightWall();
+            yield return Expect("Climb", "tirmanma");
+            Input.LeftStick = Vector2.left;
+            yield return PressJump();
+            yield return Expect("Jump", "ziplama");
+            Assert.IsTrue(Body.flipX, Seen);
+        }
+
+        [UnityTest]
+        public IEnumerator GravityFlippedClimbKeepsFeetOnTheWall([Values(1, -1)] int side)
+        {
+            var area = new GameObject("GravityZone");
+            Track(area);
+            area.transform.position = Player.PlayerRigidbody.position;
+            area.AddComponent<BoxCollider2D>().size = new Vector2(30f, 30f);
+            SetField(area.AddComponent<GravityZone>(), "direction", GravityDirection.Up);
+            float face = Player.PlayerRigidbody.position.x + side * WallTouchOffset;
+            SpawnWall(side > 0 ? face : face - 2f);
+            Physics2D.SyncTransforms();
+            float deadline = Time.unscaledTime + Timeout;
+            // Görsel takla gecikmeli: bitmesini bekle.
+            while ((Player.GravitySign > 0 || Body.transform.up.y > -0.999f) && Time.unscaledTime < deadline) yield return null;
+            Input.IsRightBumperHeld = true;
+            yield return WaitForState<ClimbState>();
+            yield return Expect("Climb", "tirmanma");
+            AssertFeetOn(face, side);
+            // Kök 180° döndü: flipX dünyadaki yönün tersi.
+            Assert.AreEqual(side > 0, Body.flipX, Seen);
+        }
+
+        // Hayalet aynı controller'ı mesajdaki alanlarla sürer.
+        [UnityTest]
+        public IEnumerator GhostClimbsAndSlides()
+        {
+            var ghost = GhostView.CreateFrom(Body, Animator, jumpSpeed: Player.Stats.JumpSpeed,
+                gravity: Player.Stats.CoreGravity);
+            Track(ghost.gameObject);
+            ghost.SetVisible(true);
+            var animator = ghost.GetComponentInChildren<Animator>();
+            var body = animator.GetComponent<SpriteRenderer>();
+            var pose = new GhostPose { Position = Origin, FacingRight = true, IsWallClimbing = true, BodyScale = Vector2.one };
+            for (int i = 0; i < 3; i++)
+            {
+                ghost.Apply(pose);
+                yield return null;
+            }
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("Climb"));
+            string still = body.sprite.name;
+            yield return null;
+            Assert.AreEqual(still, body.sprite.name);
+            Assert.AreEqual(Origin.x + WallAnimMath.WallFaceDistance,
+                body.transform.position.x + WallAnimMath.SpriteWallDistance, 0.015f);
+
+            pose.VerticalVelocity = Player.Stats.ClimbUpSpeed;
+            var frames = new HashSet<string>();
+            for (int i = 0; i < 20; i++)
+            {
+                ghost.Apply(pose);
+                yield return new WaitForSeconds(0.02f);
+                frames.Add(body.sprite.name);
+            }
+            Assert.Greater(frames.Count, 2, string.Join(",", frames));
+
+            pose.IsWallClimbing = false;
+            pose.IsWallSliding = true;
+            pose.VerticalVelocity = -3f;
+            for (int i = 0; i < 3; i++)
+            {
+                ghost.Apply(pose);
+                yield return null;
+            }
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("WallSlide"));
         }
 
         // Ağ mesajında zıplama alanı yok: hayalet onu pozdan bulur.

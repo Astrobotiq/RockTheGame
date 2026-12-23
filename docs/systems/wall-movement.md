@@ -1,6 +1,6 @@
 # Duvar: tırmanma, kayma, duvar zıplaması, climb hop
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-22 (`WallJumpCheckDistance` 0.43). Önceki: 2026-12-14 (girişte duvara oturma toleransla sınırlandı). Önceki: 2026-12-10 (CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA3: duvar gövde animasyonları). Önceki: 2026-12-22 (`WallJumpCheckDistance` 0.43), 2026-12-14 (girişte duvara oturma toleransla sınırlandı). Önceki: 2026-12-10 (CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -53,6 +53,19 @@ Kayarken bumper'a basılırsa tırmanmaya geçilir (`CanWallClimb` ise). Tırman
 - Kalan dayanıklılık `ClimbTiredThreshold` (20) altına inince **gövde** normal renk ile kırmızı (`UiThemeSO.Red`) arasında yanıp söner; hız eşikte `StaminaFlashHzAtThreshold` (7 Hz), sıfırda `StaminaFlashHzAtZero` (12 Hz); oran `StaminaFlashAmount` (0.7). Karakterin etrafında arayüz öğesi yok.
 - Mantık `StaminaFlashState` (saf, EditMode testli), her kareyi `StaminaWarningFlash` (`Time.unscaledDeltaTime`) sürer, `PlayerColorController.SetFlash` gövde renderer'ının property block'una `_FlashAmount`/`_FlashColor` yazar (hayalet, artçı görüntü ve ölüm silüetine sızmaz). Dash'in taç grileşmesi ayrı özellik; kollar yanıp sönmez.
 - Duvardan ayrılınca (`ClimbState.ExitState` → `StopStaminaWarning`) ve dayanıklılık dolunca durur. Uyarı yalnızca görsel.
+
+## Gövde animasyonları (BA3)
+
+Yalnız görünüm; `Player/Visual/PlayerAnimationController.cs`, saf hesaplar `WallAnimMath.cs`.
+
+- **Tırmanma** (`tirmanma`, 8 kare): kareyi zaman değil duvarda gidilen yol sürer. Bir döngü `ClimbCycleDistance` = 0.875 birim (stüdyodaki ayak yolu: 21 px). Yukarı ileri, aşağı geri, durunca aynı kare. Hız duvara göredir (hareketli duvar taşıması `Velocity`'de yok). Bugünkü hızlarla yukarı ~7 döngü/sn, aşağı ~13 döngü/sn.
+- **Yorulma** (`duvarda-yorulma`): koşulu yanıp sönmeyle ortak (`StaminaFlashState.IsWarning`, `PlayerUIController.IsStaminaWarning`). Yalnız dururken oynar; yorgunken tırmanırsa tırmanma okunur, yanıp sönme sürer.
+- **Kayma** (`duvardan-kayma`): `IsWallSliding`. Bumper bırakılıp stick duvara basılıyken kayma bir sonraki fizik adımında başlar; o arada duvar pozu kalır (düşüş pozu bir kare görünmez).
+- **Yön:** tırmanırken ve kayarken sprite duvara bakar. Oynanışın bakış yönü (dash yönü, duvar seçimi) stick'i izlemeye devam eder: `PlayerController.GameplayFlipX`.
+- **Temas:** şeritte duvar x = 46 px'de. Duvar pozunda `Squash` objesi yana kaydırılır (`WallAnimMath.SquashOffsetX`: sağ duvarda −0.033, sol duvarda +0.093 birim), ayaklar duvar yüzeyine değer.
+- **Hayalet:** tırmanma ve kayma aynı; yorulma yok (ağ mesajı ve kayıt dayanıklılık taşımıyor).
+
+Testler: `BardaAnimationRulesTests`, `BardaAnimationLogicTests`.
 
 ## Zıplamalar
 

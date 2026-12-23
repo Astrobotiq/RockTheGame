@@ -19,6 +19,10 @@ namespace New_Scripts.Player.Visual
             return Mathf.Lerp(hzAtZero, hzAtThreshold, Mathf.Clamp01(remaining / threshold));
         }
 
+        /// <summary>Uyarı şu an sürüyor (yanıp sönmenin ve yorgunluk pozunun ortak koşulu).</summary>
+        public bool IsWarning(float remaining, float threshold) =>
+            _active && threshold > 0f && remaining > 0f && remaining <= threshold;
+
         /// <summary>Tırmanma başladı/bitti. Bitince faz sıfırlanır.</summary>
         public void SetActive(bool active)
         {
@@ -32,7 +36,7 @@ namespace New_Scripts.Player.Visual
         /// <summary>Bu karede flash gösterilsin mi.</summary>
         public bool Step(float dt, float remaining, float threshold, float hzAtThreshold, float hzAtZero)
         {
-            if (!_active || threshold <= 0f || remaining <= 0f || remaining > threshold)
+            if (!IsWarning(remaining, threshold))
             {
                 _phase = 0f;
                 return false;

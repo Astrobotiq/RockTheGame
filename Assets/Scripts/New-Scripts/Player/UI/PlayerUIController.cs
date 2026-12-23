@@ -29,6 +29,9 @@ namespace New_Scripts.Player.UI
             if (player != null) _flash.Bind(player.ColorController, player.Stats);
         }
 
+        /// <summary>Gövde şu an dayanıklılık uyarısı veriyor.</summary>
+        public bool IsStaminaWarning => _flash != null && _flash.IsWarning;
+
         /// <summary>Tırmanma başladı: uyarı eşiğine inince yanıp sönme açılır.</summary>
         public void ShowStaminaBar() => _flash.SetActive(true);
 

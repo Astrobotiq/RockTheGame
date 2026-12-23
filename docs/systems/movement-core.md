@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2: gövde animasyon durumları). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-23 (BA2, BA3: gövde animasyon durumları). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -136,7 +136,7 @@ Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçe
 
 Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda geçişi esnemez.
 
-## Gövde animasyonları (BA2)
+## Gövde animasyonları (BA2, BA3)
 
 `Candy.controller` elle düzenlenmez: `Rock The Game/Barda Controller'ını Kur` (`Editor/BardaControllerBuilder.cs`) baştan kurar; eski hali `Candy-Eski.controller`. Klipler `Barda Kliplerini Üret` ile (`BardaClipBuilder`; `SubClips` şerit parçalarından alt klip kurar). Bütün geçişler 0 sn (göz eğrisi basamaklı). Yalnız görünüm: girdi ve hareket hiçbir klibi beklemez.
 
@@ -149,6 +149,9 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 | Land | `inis` | yere değince ve yatay hız < 0,5; koşu varsa doğrudan Run |
 | Dash / DashExit | `dash-surus` (kare 1–2) / `dash-cikis` (kare 3) | `DashState` boyunca / bitince bir kare |
 | Swing | `sallanma-dongu` (öne 0–6 + geri 1–5) | süre `SwingPhase`'den: `SwingAnimMath` (açı + teğet hız, bakış yönüne göre; 0..0,5 öne, 0,5..1 geri) |
+| Climb | `tirmanma` | tırmanırken; kare `ClimbPhase`'den (duvarda gidilen yol), ayrıntı [`wall-movement.md`](wall-movement.md) |
+| WallTired | `duvarda-yorulma` | tutunurken duruyor ve dayanıklılık uyarısı açık |
+| WallSlide | `duvardan-kayma` | `IsWallSliding` |
 | GravityFlip | `yercekimi-donusu` | takla sürdükçe; hız `GravityFlipVisualDuration`'a göre (kurucu hesaplar, değer değişirse yeniden kur) |
 
 **Zıplama sinyali:** `PlayerController.Jumped(JumpKind)` — Ground, Coyote, Wall, Climb, Hyper (super dahil), Wallbounce. Havaya girişten `JumpSignal.FromEntry` ile, coyote `HandleCoyoteJump`'tan. Kenardan düşme, climb hop, launch pad, kanca bırakışı ve oda geçişi zıplama değildir.

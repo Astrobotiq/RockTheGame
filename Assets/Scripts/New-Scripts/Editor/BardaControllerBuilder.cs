@@ -70,12 +70,19 @@ namespace New_Scripts.Editor
             var dashExit = State(machine, "DashExit", "dash-cikis");
             var swing = State(machine, "Swing", "sallanma-dongu");
             var flip = State(machine, "GravityFlip", "yercekimi-donusu");
+            var climb = State(machine, "Climb", "tirmanma");
+            var tired = State(machine, "WallTired", "duvarda-yorulma");
+            var slide = State(machine, "WallSlide", "duvardan-kayma");
             machine.defaultState = idle;
 
             swing.timeParameterActive = true;
             swing.timeParameter = "SwingPhase";
             // Faz k/12, k. pozun ortasına denk gelsin: yarım kare kaydırma.
             swing.cycleOffset = 0.5f / 12f;
+            // Kareyi zaman değil duvarda gidilen yol sürer: inerken geri oynar, durunca kalır.
+            climb.timeParameterActive = true;
+            climb.timeParameter = "ClimbPhase";
+            climb.cycleOffset = 0.5f / 8f;
             var flipClip = (AnimationClip)flip.motion;
             flip.speed = flipClip.length / stats.GravityFlipVisualDuration;
 
@@ -84,6 +91,9 @@ namespace New_Scripts.Editor
             Any(machine, dash, true, Is("DashTrigger"), Not("IsGravityFlipping"));
             Any(machine, jump, true, Is("JumpTrigger"), Not("IsGravityFlipping"));
             Any(machine, swing, false, Is("IsSwinging"), Not("IsGravityFlipping"));
+            Any(machine, tired, false, Is("IsWallClimbing"), Is("IsWallTired"), Not("IsGravityFlipping"));
+            Any(machine, climb, false, Is("IsWallClimbing"), Not("IsWallTired"), Not("IsGravityFlipping"));
+            Any(machine, slide, false, Is("IsWallSliding"), Not("IsGravityFlipping"));
 
             var onGround = new[] { Is("IsGrounded"), Below("VerticalVelocity", FallBelow) };
             var falling = new[] { Not("IsGrounded"), Below("VerticalVelocity", FallBelow) };
@@ -126,6 +136,12 @@ namespace New_Scripts.Editor
             Then(dashExit, run, moving);
             Then(dashExit, idle);
 
+            // Duvardan ayrılış; duvar durumları arasındaki geçişler AnyState'ten.
+            Route(climb, new[] { Not("IsWallClimbing") }, idle, run, rise, fall, falling, rising, moving);
+            Route(tired, new[] { Not("IsWallClimbing") }, idle, run, rise, fall, falling, rising, moving);
+            To(slide, land, onGround.Append(still).Prepend(Not("IsWallSliding")).ToArray());
+            Route(slide, new[] { Not("IsWallSliding") }, idle, run, rise, fall, falling, rising, moving);
+
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssetIfDirty(controller); // SaveAssets kullanıcının başka değişikliklerini de yazardı
             Debug.Log($"[BardaControllerBuilder] {ControllerPath} kuruldu.");
@@ -144,9 +160,9 @@ namespace New_Scripts.Editor
         private static void Parameters(AnimatorController controller)
         {
             while (controller.parameters.Length > 0) controller.RemoveParameter(0);
-            foreach (var name in new[] { "Speed", "VerticalVelocity", "SwingPhase" })
+            foreach (var name in new[] { "Speed", "VerticalVelocity", "SwingPhase", "ClimbPhase" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Float);
-            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsGravityFlipping" })
+            foreach (var name in new[] { "IsGrounded", "IsSwinging", "IsDashing", "IsWallClimbing", "IsWallSliding", "IsWallTired", "IsGravityFlipping" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Bool);
             foreach (var name in new[] { "DashTrigger", "JumpTrigger" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Trigger);

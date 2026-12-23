@@ -31,6 +31,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
         private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
         private static readonly int SwingPhaseHash = Animator.StringToHash("SwingPhase");
+        private static readonly int ClimbPhaseHash = Animator.StringToHash("ClimbPhase");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
         private static readonly int ExhaustedId = Shader.PropertyToID("_Exhausted");
@@ -58,6 +59,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private float _gravity;
         private float _swingPhase = SwingAnimMath.ForwardBottom;
         private Vector2 _swingPosition;
+        private float _climbPhase;
         private GhostPose _pose;
         private GhostMarker _marker;
         private GhostEyes _eyes;
@@ -233,6 +235,12 @@ namespace New_Scripts.Multiplayer.Ghost
             {
                 Vector2 scale = GhostBodyScale.Resolve(pose.BodyScale);
                 _squash.localScale = new Vector3(scale.x, scale.y, 1f);
+                // Oyuncudaki gibi: duvar pozunda ayaklar duvar yüzeyine değer (gönderen duvara bakar).
+                var position = _squash.localPosition;
+                position.x = pose.IsWallClimbing || pose.IsWallSliding
+                    ? WallAnimMath.SquashOffsetX(_body.flipX ? -1 : 1, _body.transform.localPosition.x)
+                    : 0f;
+                _squash.localPosition = position;
             }
             ApplyAnimator(pose);
             UpdateRenderers();
@@ -332,6 +340,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 ApplyVisualRotation();
                 if (!IsFlipping) UpdateRenderers();
             }
+            TickClimb(deltaTime);
             _arms?.Tick(_pose, ShouldShow, deltaTime);
             _dust?.Tick(_pose, ShouldShow);
             TickCrown(deltaTime);
@@ -342,6 +351,16 @@ namespace New_Scripts.Multiplayer.Ghost
             TickLean(deltaTime);
             TickMarker(deltaTime);
             WriteWireOrigin();
+        }
+
+        // Tırmanma karesi duvarda gidilen yoldan. Yorgunluk pozu yok: mesajda dayanıklılık bilgisi taşınmıyor.
+        private void TickClimb(float deltaTime)
+        {
+            if (_animator.runtimeAnimatorController == null || !_animator.isActiveAndEnabled) return;
+            _climbPhase = _hasPose && _pose.IsWallClimbing
+                ? WallAnimMath.AdvanceClimbPhase(_climbPhase, VisualPose(_pose).VerticalVelocity, deltaTime)
+                : 0f;
+            _animator.SetFloat(ClimbPhaseHash, _climbPhase);
         }
 
         private void LateUpdate()

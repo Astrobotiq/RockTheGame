@@ -74,6 +74,12 @@ namespace New_Scripts.Player
         public LayerMask GroundLayerMask => groundLayerMask;
         public LayerMask DeathLayerMask => deathLayerMask;
 
+        /// <summary>
+        /// Duvar pozu sprite'ı duvara çevirirken oynanışın bakış yönü burada tutulur (flipX karşılığı); diğer zamanlarda
+        /// null ve bakış yönü flipX'ten okunur. PlayerAnimationController yazar.
+        /// </summary>
+        public bool? GameplayFlipX { get; set; }
+
         public Vector2 FacingDirection
         {
             get
@@ -81,7 +87,7 @@ namespace New_Scripts.Player
                 if (SpriteRenderer != null)
                 {
                     // Ters yerçekiminde görsel kök 180° döner (X de aynalanır), flipX bunu telafi eder.
-                    return SpriteRenderer.flipX ^ (GravitySign < 0) ? Vector2.left : Vector2.right;
+                    return (GameplayFlipX ?? SpriteRenderer.flipX) ^ (GravitySign < 0) ? Vector2.left : Vector2.right;
                 }
                 return Vector2.right;
             }

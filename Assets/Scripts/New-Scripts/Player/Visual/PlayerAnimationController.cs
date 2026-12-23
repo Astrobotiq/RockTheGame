@@ -33,7 +33,18 @@ namespace New_Scripts.Player.Visual
         private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
         private static readonly int SwingPhaseHash = Animator.StringToHash("SwingPhase");
 
+        private static readonly int IsWallTiredHash = Animator.StringToHash("IsWallTired");
+        private static readonly int ClimbPhaseHash = Animator.StringToHash("ClimbPhase");
+
         private PlayerGravityVisual _gravityVisual;
+        private Transform _squash;
+        private float _squashBaseX;
+        // Duvar pozu: yön (0 = duvarda değil), tırmanma mı kayma mı, yorgun mu ve duvardan çıkılan fizik adımı.
+        private int _wallDirection;
+        private bool _wallClimbing;
+        private bool _wallTired;
+        private float _wallExitFixedTime = -1f;
+        private float _climbPhase;
         private bool _wasDashing;
         private float _jumpFixedTime = -1f;
         private float _swingPhase = SwingAnimMath.ForwardBottom;
@@ -56,6 +67,13 @@ namespace New_Scripts.Player.Visual
             if (spriteRenderer == null)
             {
                 spriteRenderer = GetComponentInChildren<SpriteRenderer>() ?? GetComponent<SpriteRenderer>();
+            }
+
+            var squash = GetComponentInParent<PlayerSquash>();
+            if (squash != null)
+            {
+                _squash = squash.transform;
+                _squashBaseX = _squash.localPosition.x;
             }
 
             // Awake/OnDestroy: ölüyken (obje kapalı) yön dönse de bakış yönü kaymasın.
@@ -90,12 +108,14 @@ namespace New_Scripts.Player.Visual
         private void OnGravityChanged(int sign)
         {
             if (spriteRenderer != null) spriteRenderer.flipX = !spriteRenderer.flipX;
+            if (playerController.GameplayFlipX is { } flip) playerController.GameplayFlipX = !flip;
         }
 
         private void Update()
         {
             if (playerController == null || animator == null) return;
 
+            UpdateWallPose();
             HandleSpriteFlipping(); // sallanma fazı güncel bakış yönünü okur
             UpdateAnimatorParameters();
         }
@@ -136,9 +156,49 @@ namespace New_Scripts.Player.Visual
             animator.SetBool(IsSwingingHash, isSwinging);
             UpdateSwingPhase(isSwinging);
             animator.SetBool(IsDashingHash, isDashing);
-            animator.SetBool(IsWallClimbingHash, currentState is ClimbState);
-            animator.SetBool(IsWallSlidingHash, currentState is NormalState { IsWallSliding: true });
+            UpdateWallParameters();
             animator.SetBool(IsGravityFlippingHash, _gravityVisual != null && _gravityVisual.IsFlipping);
+        }
+
+        private void UpdateWallPose()
+        {
+            var state = playerController.CurrentState;
+            bool climbing = state is ClimbState;
+            if (climbing || state is NormalState { IsWallSliding: true })
+            {
+                _wallDirection = playerController.PhysicsHandler.ClingingWallDirection;
+                _wallClimbing = climbing;
+                _wallTired = climbing && playerController.UIController.IsStaminaWarning
+                             && !WallAnimMath.IsClimbMoving(AlongWall);
+                _wallExitFixedTime = -1f;
+                return;
+            }
+            if (_wallDirection == 0) return;
+
+            // Bumper bırakılınca kayma ancak sonraki fizik adımında başlar: o ana kadar duvar pozu kalır, düşüş pozu
+            // ve sırt dönme bir kare görünmez. Zıplama, climb hop ve diğer durumlar pozu anında bitirir.
+            if (_wallExitFixedTime < 0f) _wallExitFixedTime = Time.fixedTime;
+            bool pending = Time.fixedTime == _wallExitFixedTime && Time.fixedTime != _jumpFixedTime
+                           && state is NormalState { IsOnGround: false } && AlongWall <= WallAnimMath.StillSpeed
+                           && RunMath.MoveX(playerController.Input.LeftStick.x, playerController.Stats.MoveXThreshold)
+                           == _wallDirection; // stick duvara basmıyorsa kayma gelmeyecek
+            if (!pending) _wallDirection = 0;
+        }
+
+        // Duvara göre hız (hareketli duvarın taşıması Velocity'de yok), + = karakterin yukarısı.
+        private float AlongWall => playerController.Velocity.y * playerController.GravitySign;
+
+        private void UpdateWallParameters()
+        {
+            bool climbing = _wallDirection != 0 && _wallClimbing;
+            animator.SetBool(IsWallClimbingHash, climbing);
+            animator.SetBool(IsWallSlidingHash, _wallDirection != 0 && !_wallClimbing);
+            animator.SetBool(IsWallTiredHash, climbing && _wallTired);
+
+            _climbPhase = climbing
+                ? WallAnimMath.AdvanceClimbPhase(_climbPhase, AlongWall, Time.deltaTime)
+                : 0f;
+            animator.SetFloat(ClimbPhaseHash, _climbPhase);
         }
 
         private void UpdateSwingPhase(bool isSwinging)
@@ -160,17 +220,33 @@ namespace New_Scripts.Player.Visual
         }
 
         /// <summary>
-        /// Karakterin girdi veya hız yönüne göre sprite görselini sola/sağa çevirir.
+        /// Karakterin girdi veya hız yönüne göre sprite görselini sola/sağa çevirir. Duvar pozunda gövde duvara bakar;
+        /// oynanışın bakış yönü (dash yönü, duvar seçimi) stick'i izlemeye devam eder.
         /// </summary>
         private void HandleSpriteFlipping()
         {
             if (!flipSpriteBasedOnDirection || spriteRenderer == null) return;
 
+            bool flip = ResolveFlip(playerController.GameplayFlipX ?? spriteRenderer.flipX);
+            bool onWall = _wallDirection != 0;
+            playerController.GameplayFlipX = onWall ? flip : (bool?)null;
+            if (onWall) flip = FlipFor(_wallDirection < 0);
+            spriteRenderer.flipX = flip;
+
+            if (_squash == null) return;
+            var position = _squash.localPosition;
+            position.x = onWall
+                ? WallAnimMath.SquashOffsetX(flip ? -1 : 1, spriteRenderer.transform.localPosition.x)
+                : _squashBaseX;
+            _squash.localPosition = position;
+        }
+
+        private bool ResolveFlip(bool current)
+        {
             // Spiral motoru çalışırken yön spinden gelir (CCW sağ, CW sol); stick ve hız turda sürekli dönerdi.
             if (playerController.SpiralFacingSign != 0)
             {
-                SetFacing(playerController.SpiralFacingSign < 0);
-                return;
+                return FlipFor(playerController.SpiralFacingSign < 0);
             }
 
             float horizontalInput = 0f;
@@ -180,16 +256,11 @@ namespace New_Scripts.Player.Visual
             }
 
             // Girdi varsa girdiye göre, yoksa anlık hıza göre yön belirle
-            if (Mathf.Abs(horizontalInput) > 0.01f)
-            {
-                SetFacing(horizontalInput < 0f);
-            }
-            else if (Mathf.Abs(playerController.Velocity.x) > 0.01f)
-            {
-                SetFacing(playerController.Velocity.x < 0f);
-            }
+            if (Mathf.Abs(horizontalInput) > 0.01f) return FlipFor(horizontalInput < 0f);
+            if (Mathf.Abs(playerController.Velocity.x) > 0.01f) return FlipFor(playerController.Velocity.x < 0f);
+            return current;
         }
 
-        private void SetFacing(bool left) => spriteRenderer.flipX = left ^ (playerController.GravitySign < 0);
+        private bool FlipFor(bool left) => left ^ (playerController.GravitySign < 0);
     }
 }

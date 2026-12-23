@@ -21,6 +21,9 @@ namespace New_Scripts.Player.Visual
         private float _threshold;
         private bool _flashing;
 
+        /// <summary>Uyarı sürüyor (yanıp sönmenin sönük yarısı dahil).</summary>
+        public bool IsWarning => _state.IsWarning(_remaining, _threshold);
+
         public void Bind(PlayerColorController colors, PlayerStatsSO stats)
         {
             _colors = colors;

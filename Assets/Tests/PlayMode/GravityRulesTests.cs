@@ -785,7 +785,9 @@ namespace RockTheGame.Tests.PlayMode
             Player.SetGravitySign(-1);
             Assert.AreEqual(Vector2.right, Player.FacingDirection, "Yön dönünce aynı karede de korunmalı");
             yield return null;
-            yield return null;
+            Assert.AreEqual(Vector2.right, Player.FacingDirection);
+            Assert.IsFalse(Player.SpriteRenderer.flipX, "takla başlamadan sprite ters yöne bakmamalı");
+            yield return new WaitForSeconds(Player.Stats.GravityFlipSettleTime + 0.05f);
             Assert.AreEqual(Vector2.right, Player.FacingDirection);
             Assert.IsTrue(Player.SpriteRenderer.flipX, "180°'de X aynalandığı için flipX telafi etmeli");
 

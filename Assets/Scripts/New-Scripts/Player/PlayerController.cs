@@ -80,6 +80,10 @@ namespace New_Scripts.Player
         /// </summary>
         public bool? GameplayFlipX { get; set; }
 
+        /// <summary>Yerçekimi döndü ama görsel takla henüz başlamadı: sprite eski yönünde. PlayerAnimationController yazar;
+        /// hayalete ve kayda giden flipX bununla çevrilir.</summary>
+        public bool FlipPending { get; set; }
+
         public Vector2 FacingDirection
         {
             get

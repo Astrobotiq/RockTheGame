@@ -977,18 +977,52 @@ namespace RockTheGame.Tests.PlayMode
         private Vector2 ShoulderOffset(ArmVisual arm) =>
             (Vector2)arm.GetComponent<LineRenderer>().GetPosition(0) - (Vector2)Player.transform.position;
 
+        private float BodyWidth => Player.GetComponentInChildren<PlayerAnimationController>().BodyWidth;
+
+        // Esnemesiz omuz (rest) gövdenin o anki genişliğiyle.
+        private Vector2 Widened(Vector2 rest) => new Vector2(rest.x * BodyWidth, rest.y);
+
+        private Vector2 GameplayShoulder(ArmVisual arm) =>
+            (Vector2)(arm.Side == New_Scripts.Player.ActiveArm.Left ? Player.LeftArm : Player.RightArm).transform.position
+            - (Vector2)Player.transform.position;
+
+        // BA9: kalkışta gövde incelir (Jump squash), çizilen omuz onunla gelir; ölçek 1'de yer birebir aynıdır.
+        [UnityTest]
+        public IEnumerator ArmShouldersFollowTheBodyWidthAtTakeoff()
+        {
+            yield return LandOnFloor();
+            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForEndOfFrame();
+            foreach (var arm in Arms)
+                Assert.Less(Vector2.Distance(GameplayShoulder(arm), ShoulderOffset(arm)), 1e-3f, arm.name);
+            yield return PressJump();
+            float narrowest = 1f;
+            for (int i = 0; i < 12; i++)
+            {
+                yield return new WaitForEndOfFrame();
+                narrowest = Mathf.Min(narrowest, BodyWidth);
+                foreach (var arm in Arms)
+                    Assert.Less(Vector2.Distance(Widened(GameplayShoulder(arm)), ShoulderOffset(arm)), 1e-3f,
+                        $"{arm.name}, genişlik {BodyWidth:0.00}");
+                yield return null;
+            }
+            Assert.Less(narrowest, 0.8f, "zıplama esnemesi görülmeli");
+        }
+
         [UnityTest]
         public IEnumerator ArmShouldersFollowTheSlingLean_AndReturnExactly()
         {
             yield return null;
-            var rest = Arms.ToDictionary(a => a, ShoulderOffset);
+            // Çizgi LateUpdate'te çizilir: kare sonu dışında gövde fizikle kaymış olur.
+            yield return new WaitForEndOfFrame();
+            var rest = Arms.ToDictionary(a => a, a => new Vector2(ShoulderOffset(a).x / BodyWidth, ShoulderOffset(a).y));
             StartSling(Vector2.up);
             yield return WaitFixedSteps(10);
             yield return new WaitForEndOfFrame();
             var lean = Player.GetComponentInChildren<PlayerAnimationController>().ShoulderLean;
             foreach (var arm in Arms)
             {
-                Vector2 expected = lean.Apply(rest[arm]);
+                Vector2 expected = lean.Apply(Widened(rest[arm]));
                 Assert.Greater(Vector2.Distance(expected, rest[arm]), 0.1f, "eğimde omuz kaymalı");
                 Assert.Less(Vector2.Distance(expected, ShoulderOffset(arm)), 0.02f, arm.name);
             }
@@ -997,7 +1031,7 @@ namespace RockTheGame.Tests.PlayMode
 
             yield return ResetPlayerAt(Origin);
             yield return new WaitForEndOfFrame();
-            foreach (var arm in Arms) Assert.Less(Vector2.Distance(rest[arm], ShoulderOffset(arm)), 0.02f, arm.name);
+            foreach (var arm in Arms) Assert.Less(Vector2.Distance(Widened(rest[arm]), ShoulderOffset(arm)), 0.02f, arm.name);
         }
 
         // Property block'u olmayan konturlu sprite, maskede başka sprite'ın dokusuyla çizilir (OutlineMaskFix).

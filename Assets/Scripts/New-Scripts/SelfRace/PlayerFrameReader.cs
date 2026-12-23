@@ -26,7 +26,7 @@ namespace New_Scripts.SelfRace
             {
                 RoomId = roomId,
                 Position = player.transform.position,
-                FacingRight = body == null || !body.flipX,
+                FacingRight = body == null || !(body.flipX ^ player.FlipPending),
                 Speed = Mathf.Abs(player.Velocity.x),
                 IsGrounded = player.IsGrounded,
                 VerticalVelocity = player.Velocity.y,

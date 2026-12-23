@@ -451,13 +451,16 @@ namespace New_Scripts.Player.Visual
             };
         }
 
-        // Sapanda gövde eğilince omuz da eğilir; yalnız çizim, ArmController yerinde kalır.
+        // Gövde esneyince (zıplama, çömelme) omuz yatayda, sapanda eğilince eğimle birlikte gider; yalnız çizim,
+        // ArmController yerinde kalır.
         private Vector2 VisualShoulder()
         {
             Vector2 shoulder = armController.transform.position;
             if (_animation == null) return shoulder;
             Vector2 body = player.transform.position;
-            return body + _animation.ShoulderLean.Apply(shoulder - body);
+            Vector2 offset = shoulder - body;
+            offset.x *= _animation.BodyWidth;
+            return body + _animation.ShoulderLean.Apply(offset);
         }
 
         /// <summary>Bu kol şimdi atılsa assisted hedefe gidecekse o nokta (docs/otomatik-nisan-plani.md §4a).</summary>

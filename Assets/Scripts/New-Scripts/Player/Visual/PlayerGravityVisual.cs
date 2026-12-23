@@ -22,6 +22,9 @@ namespace New_Scripts.Player.Visual
         /// <summary>Takla sürüyor: arkadan görünüm sprite'ı gösterilir, gözler gizlenir.</summary>
         public bool IsFlipping => _angle != _target;
 
+        /// <summary>Görselin gösterdiği yerçekimi işareti; sabitlik süresi dolana dek oyuncununkinden farklı olabilir.</summary>
+        public int ShownSign => _shownSign;
+
         private void Awake()
         {
             _player = GetComponentInParent<PlayerController>();

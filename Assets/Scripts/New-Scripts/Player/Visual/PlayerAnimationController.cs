@@ -235,10 +235,23 @@ namespace New_Scripts.Player.Visual
         }
 
         // Görsel kök 180° dönünce X aynalanır; aynı karede flipX çevrilir ki bakış yönü (dash yönü) korunsun.
+        /// <summary>Gövdenin yatay ölçeği (esneme ve çömelme); çizilen omuz bunu izler.</summary>
+        public float BodyWidth => _squash != null ? _squash.localScale.x : 1f;
+
+        // Görsel kök sabitlik süresi dolmadan dönmez: o ana kadar sprite eski yönünde kalır, oyunun bakışı hemen döner.
+        private int ShownSign => _gravityVisual != null ? _gravityVisual.ShownSign : playerController.GravitySign;
+
         private void OnGravityChanged(int sign)
         {
-            if (spriteRenderer != null) spriteRenderer.flipX = !spriteRenderer.flipX;
-            if (playerController.GameplayFlipX is { } flip) playerController.GameplayFlipX = !flip;
+            bool pending = sign != ShownSign;
+            bool wasPending = playerController.FlipPending;
+            playerController.FlipPending = pending;
+            if (spriteRenderer != null)
+            {
+                bool gameplay = playerController.GameplayFlipX ?? spriteRenderer.flipX ^ wasPending;
+                if (!pending) spriteRenderer.flipX = !gameplay;
+                if (pending || playerController.GameplayFlipX.HasValue) playerController.GameplayFlipX = !gameplay;
+            }
             if (_slingFlip is { } slingFlip) _slingFlip = !slingFlip;
             _hop = null;
             _chain.Break();
@@ -488,7 +501,9 @@ namespace New_Scripts.Player.Visual
         {
             if (!flipSpriteBasedOnDirection || spriteRenderer == null) return;
 
-            bool flip = ResolveFlip(playerController.GameplayFlipX ?? spriteRenderer.flipX);
+            bool pending = ShownSign != playerController.GravitySign;
+            bool flip = ResolveFlip(playerController.GameplayFlipX ?? spriteRenderer.flipX ^ playerController.FlipPending);
+            playerController.FlipPending = pending;
             bool onWall = _wallDirection != 0;
             // Sapanda gövde fırlatış yönüne bakar ve sapan boyunca stick'le dönmez.
             if (_sling != null)
@@ -499,10 +514,11 @@ namespace New_Scripts.Player.Visual
             }
             else _slingFlip = null;
 
-            playerController.GameplayFlipX = onWall || _slingFlip.HasValue ? flip : (bool?)null;
+            playerController.GameplayFlipX = onWall || _slingFlip.HasValue || pending ? flip : (bool?)null;
             if (onWall) flip = FlipFor(_wallDirection < 0);
             else if (_pushDirection != 0) flip = FlipFor(_pushDirection < 0);
             else if (_slingFlip is { } slingFlip) flip = slingFlip;
+            flip ^= pending;
             spriteRenderer.flipX = flip;
 
             PlaceSquash(onWall || _pushDirection != 0, flip);
@@ -515,7 +531,7 @@ namespace New_Scripts.Player.Visual
             var position = new Vector2(onWall
                 ? WallAnimMath.SquashOffsetX(flip ? -1 : 1, spriteRenderer.transform.localPosition.x)
                 : _squashBase.x, _squashBase.y);
-            float angle = SlingAnimMath.Angle(_leanElevation, flip ^ (playerController.GravitySign < 0));
+            float angle = SlingAnimMath.Angle(_leanElevation, flip ^ (ShownSign < 0));
             if (angle != 0f) position = SlingAnimMath.RotateAround(position, _squashSettings.SlingLeanPivot, angle);
             ShoulderLean = angle == 0f ? default : new SlingAnimMath.ShoulderLean(
                 (_gravityVisual != null ? _gravityVisual.transform.localRotation : Quaternion.identity) * _squashSettings.SlingLeanPivot,

@@ -134,7 +134,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 RoomId = LocalRoomId,
                 Position = _player.transform.position,
                 Velocity = _player.Velocity,
-                FacingRight = _bodySprite == null || !_bodySprite.flipX,
+                FacingRight = _bodySprite == null || !(_bodySprite.flipX ^ _player.FlipPending),
                 IsGrounded = _player.IsGrounded,
                 IsSwinging = state is SwingingState || state is DualSwingingState,
                 IsDashing = state is DashState,

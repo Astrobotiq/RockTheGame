@@ -114,6 +114,15 @@ namespace RockTheGame.Tests
             Assert.IsTrue(WallAnimMath.IsClimbMoving(-1f));
         }
 
+        // 60 fps'te okunur kalsın: tırmanma hızı ya da döngü boyu değişirse burada görünür.
+        [Test]
+        public void ClimbCycleStaysReadableAtStatsSpeeds()
+        {
+            var stats = AssetDatabase.LoadAssetAtPath<PlayerStatsSO>("Assets/Scripts/New-Scripts/Player/SO/PlayerStats.asset");
+            foreach (float speed in new[] { stats.ClimbUpSpeed, stats.ClimbDownSpeed })
+                Assert.LessOrEqual(speed / WallAnimMath.ClimbCycleDistance * 8f, 32f, $"{speed} b/sn: kare/sn");
+        }
+
         [Test]
         public void TiredConditionIsTheFlashCondition()
         {

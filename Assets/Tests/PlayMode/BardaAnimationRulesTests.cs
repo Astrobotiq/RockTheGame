@@ -250,7 +250,7 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         // Kare atlaması okunabilsin diye küçük, sabit adım. Ardışık kareler arası fark -4..3.
-        private IEnumerator Steps(float seconds, List<int> steps)
+        private IEnumerator Steps(float seconds, List<int> steps, System.Action<float> climbed = null)
         {
             Time.captureDeltaTime = 1f / 120f;
             try
@@ -258,6 +258,7 @@ namespace RockTheGame.Tests.PlayMode
                 yield return null;
                 yield return null;
                 int previous = Frame;
+                float from = Player.PlayerRigidbody.position.y;
                 for (int i = 0; i < seconds * 120f; i++)
                 {
                     yield return null;
@@ -265,6 +266,7 @@ namespace RockTheGame.Tests.PlayMode
                     steps.Add((Frame - previous + 12) % 8 - 4);
                     previous = Frame;
                 }
+                climbed?.Invoke(Player.PlayerRigidbody.position.y - from);
             }
             finally { Time.captureDeltaTime = 0f; }
         }
@@ -278,18 +280,18 @@ namespace RockTheGame.Tests.PlayMode
             Input.LeftStick = Vector2.up;
             yield return WaitFixedSteps(2);
             var steps = new List<int>();
-            float from = Player.PlayerRigidbody.position.y;
-            yield return Steps(0.3f, steps);
-            float cycles = (Player.PlayerRigidbody.position.y - from) / WallAnimMath.ClimbCycleDistance;
+            float climbed = 0f;
+            yield return Steps(0.6f, steps, d => climbed = d);
             Assert.IsTrue(steps.All(s => s == 0 || s == 1), string.Join(",", steps));
-            Assert.AreEqual(cycles * 8f, steps.Sum(), 2.5f, "kare sayısı gidilen yolu izlemeli");
+            Assert.AreEqual(climbed / WallAnimMath.ClimbCycleDistance * 8f, steps.Sum(), 1.5f, "kare sayısı gidilen yolu izlemeli");
 
             Input.LeftStick = Vector2.down;
             yield return WaitFixedSteps(2);
             steps.Clear();
-            yield return Steps(0.15f, steps);
-            Assert.IsTrue(steps.All(s => s >= -2 && s <= 0), string.Join(",", steps));
-            Assert.Less(steps.Sum(), -8, string.Join(",", steps));
+            yield return Steps(0.4f, steps, d => climbed = d);
+            Assert.IsTrue(steps.All(s => s == 0 || s == -1), string.Join(",", steps));
+            Assert.Less(climbed, -3f, "aşağı inilmedi");
+            Assert.AreEqual(climbed / WallAnimMath.ClimbCycleDistance * 8f, steps.Sum(), 1.5f, "kare sayısı gidilen yolu izlemeli");
 
             Input.LeftStick = Vector2.zero;
             yield return WaitFixedSteps(2);

@@ -58,7 +58,7 @@ Kayarken bumper'a basılırsa tırmanmaya geçilir (`CanWallClimb` ise). Tırman
 
 Yalnız görünüm; `Player/Visual/PlayerAnimationController.cs`, saf hesaplar `WallAnimMath.cs`.
 
-- **Tırmanma** (`tirmanma`, 8 kare): kareyi zaman değil duvarda gidilen yol sürer. Bir döngü `ClimbCycleDistance` = 0.875 birim (stüdyodaki ayak yolu: 21 px). Yukarı ileri, aşağı geri, durunca aynı kare. Hız duvara göredir (hareketli duvar taşıması `Velocity`'de yok). Bugünkü hızlarla yukarı ~7 döngü/sn, aşağı ~13 döngü/sn.
+- **Tırmanma** (`tirmanma`, 8 kare): kareyi zaman değil duvarda gidilen yol sürer. Bir döngü `ClimbCycleDistance` = 3 birim (his değeri, gamepad ile denenmedi; stüdyodaki ayak yolu 0.875 birim kare atlatıyordu, bu yüzden ayaklar biraz kayar). Yukarı ileri, aşağı geri, durunca aynı kare. Hız duvara göredir (hareketli duvar taşıması `Velocity`'de yok). Bugünkü hızlarla yukarı ~17 kare/sn, aşağı ~30 kare/sn (`ClimbCycleStaysReadableAtStatsSpeeds` üst sınırı 32).
 - **Yorulma** (`duvarda-yorulma`): koşulu yanıp sönmeyle ortak (`StaminaFlashState.IsWarning`, `PlayerUIController.IsStaminaWarning`). Yalnız dururken oynar; yorgunken tırmanırsa tırmanma okunur, yanıp sönme sürer.
 - **Kayma** (`duvardan-kayma`): `IsWallSliding`. Bumper bırakılıp stick duvara basılıyken kayma bir sonraki fizik adımında başlar; o arada duvar pozu kalır (düşüş pozu bir kare görünmez).
 - **Yön:** tırmanırken ve kayarken sprite duvara bakar. Oynanışın bakış yönü (dash yönü, duvar seçimi) stick'i izlemeye devam eder: `PlayerController.GameplayFlipX`.

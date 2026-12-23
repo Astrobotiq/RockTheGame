@@ -6,10 +6,11 @@ namespace New_Scripts.Player.Visual
     public static class WallAnimMath
     {
         /// <summary>
-        /// Bir tırmanma döngüsünde (8 kare) gövdenin yükseldiği yol. Poz Stüdyosu <c>climbKeys</c>: basan ayak 4 karede
-        /// 46'dan 56.5 px'e iner (10.5 px), döngüde iki basış var: 21 px, 24 px = 1 birim.
+        /// Bir tırmanma döngüsünde (8 kare) gövdenin yükseldiği yol. His değeri, gamepad ile karar verilir. Stüdyodaki
+        /// ayak yolu 0.875 birim (21 px), ama oyundaki tırmanma hızlarında saniyede 59–104 kare eder: kareler atlanır,
+        /// ayaklar titrer. 3 birimde yukarı ~17, aşağı ~30 kare/sn; ayaklar duvarda biraz kayar.
         /// </summary>
-        public const float ClimbCycleDistance = 21f / 24f;
+        public const float ClimbCycleDistance = 3f;
         /// <summary>Duvar boyunca hız bunun altındaysa tırmanmıyor, duruyor.</summary>
         public const float StillSpeed = 0.1f;
         /// <summary>Şeritte duvar x = 46'da, kare merkezi 32'de.</summary>

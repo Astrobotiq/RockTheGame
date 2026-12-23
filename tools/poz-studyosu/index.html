@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poz Stüdyosu</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/studio.css">
+</head>
+<body>
+<header class="top">
+  <h1>Poz<span>Stüdyosu</span></h1>
+  <div class="acts">
+    <button type="button" id="undo" title="Geri al (Ctrl+Z)">Geri</button>
+    <button type="button" id="redo" title="Yinele (Ctrl+Y)">İleri</button>
+    <button type="button" id="save">Projeyi kaydet</button>
+    <label class="btn" for="open" tabindex="0">Proje aç</label><input type="file" id="open" accept=".json,application/json" hidden>
+    <button type="button" id="one">Bu kare, PNG</button>
+    <button type="button" id="all" class="hot">Tüm kareler, PNG</button>
+  </div>
+</header>
+<main class="studio">
+  <aside class="left"><h2>Hareketler</h2><div id="moves" class="moves"></div><button type="button" class="small" id="revert">Bu hareketi hazır haline döndür</button></aside>
+  <section class="mid">
+    <div class="stage" id="box"><canvas id="stage" aria-label="Poz tuvali"></canvas></div>
+    <div class="bar">
+      <button type="button" id="play" class="hot">Oynat</button>
+      <div class="film" id="film"></div>
+    </div>
+    <div class="bar foot"><p class="status" id="status" role="status"></p>
+      <button type="button" class="small" id="copy">Pozu kopyala</button><button type="button" class="small" id="paste">Yapıştır</button>
+      <button type="button" class="small" id="swap">Bacakları değiştir</button><button type="button" class="small" id="auto">Otomatiğe bırak</button></div>
+  </section>
+  <aside class="side">
+    <section class="panel"><h2>Yan yana</h2><div class="pair"><figure><canvas id="old" width="192" height="192"></canvas><figcaption>Oyundaki çizim</figcaption></figure><figure><canvas id="new" width="192" height="192"></canvas><figcaption>Bu hareket</figcaption></figure></div></section>
+    <section class="panel"><h2>Görünüm</h2><div class="two" id="look"></div></section>
+    <section class="panel"><h2>Elbise</h2><div id="cloth"></div></section>
+    <section class="panel"><h2>Bu kare</h2><div id="pose"></div></section>
+    <section class="panel"><h2>Oynatma</h2><div id="time"></div></section>
+  </aside>
+</main>
+<script src="js/core.js"></script><script src="js/sprites.js"></script><script src="js/presets.js"></script><script src="js/draw.js"></script><script src="js/app.js"></script>
+</body>
+</html>

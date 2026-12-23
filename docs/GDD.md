@@ -175,7 +175,7 @@ Teknik olarak diyalog satırları yazılıyor gibi görünür, sırayla ya da ra
 
 **Genel çizgi.** Basit pixel art. Sanat kaynağı kısıtlı olduğu için bilerek yalın tutuluyor; şu anki görsellerin hiçbiri final değil.
 
-**Ana karakter.** Bayram şekerinden esinlenmiştir. Şekerin iki ucundaki büzgülü poşetin biri **taç**, diğeri **pelerin** olmuştur. Sevimlidir, ama oyunun tamamı sevimli olmak zorunda değildir.
+**Ana karakter: Barda** (ad 21 Aralık 2026'da kondu). Bayram şekerinden esinlenmiştir. Şekerin iki ucundaki büzgülü poşetin biri **taç**, diğeri **pelerin** olmuştur. Sevimlidir, ama oyunun tamamı sevimli olmak zorunda değildir.
 
 **Dünyalar ve ton.** Şu ana kadar yapılan tüm odalar **yeşil, pis bir asit** ortamında geçiyor. İleride birbirinden çok farklı, kimi zaman birbiriyle uyumsuz temalı dünyalar gelecek. Uyumsuz tonların yan yana durması bilinçli bir tercih. Hedef, Mario'daki gibi sınırsız yaratıcı bir dünya.
 

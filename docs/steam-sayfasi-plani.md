@@ -1,8 +1,8 @@
 # Steam sayfası hazırlığı
 
-*2026-12-06. Amaç: wishlist toplamak. Sayfa açılmadan sosyal medyada paylaşım yapılmaz; açılış haftası asıl duyuru dalgasıdır (kullanıcı kararı, 2026-12-06).*
+*2026-12-06. Amaç: wishlist toplamak. Sayfa açılmadan da sosyal medyada paylaşım yapılabilir (kullanıcı kararı, 2026-12-22; 2026-12-06'daki "sayfa açılmadan paylaşım yok" kuralı kaldırıldı); açılış haftası asıl duyuru dalgasıdır.*
 
-Paylaşım hesabı: **Claustrophobic Astronaut** (geliştirici kimliği). Oyunun kendi adıyla hesaplar kapılır ama boş bekler.
+Paylaşım hesabı: **Claustrophobic Astronaut** (geliştirici kimliği). Oyunun kendi adıyla hesap açılmaz (kullanıcı kararı, 2026-12-22).
 
 ## Görevler ve ayrıntılar
 
@@ -13,8 +13,8 @@ Paylaşım hesabı: **Claustrophobic Astronaut** (geliştirici kimliği). Oyunun
 
 ### ST2 — Sosyal medya hesap adları
 - Instagram, X, Bluesky, TikTok, YouTube, Reddit (kişisel), Threads: aynı kullanıcı adı (uzun ad karakter sınırına takılabilir, ör. `@claustroastro`; her yerde aynı).
-- "Rock The Game" adıyla da kap, biyografiye ana hesabı yaz, boş bırak.
-- Profil fotoğrafı geçici olabilir; post atılmaz.
+- Oyun adıyla ("Rock The Game") ayrı hesap açılmaz; taklit olursa platforma şikâyet edilir (2026-12-22). ST2 tamam.
+- Profil fotoğrafı geçici olabilir.
 
 ### ST3–ST7 — Kapak görselleri
 - Promptlar: bu konuşmada verilen 6 konsept + dikey sürüm (bkz. aşağıdaki "Promptlar"). Referans olarak Play Mode'dan güncel bir ekran görüntüsü eklenir (karakter + kanca node'u + arka plan aynı karede). `docs/moodboard/` eski, kullanılmaz.

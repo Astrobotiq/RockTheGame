@@ -50,16 +50,12 @@
 
 - [ ] **KC1: OBS dikey kanvas ve ikinci Game view denemesi** #code - Aitum Vertical WebSocket'ten tetikleniyor mu, Display 2 + OBS ile kare hızı; `docs/klip-cekme-deneme.md` yazıp dur, A/B yolunu kullanıcıya sor; Play Mode öncesi sor
 - [ ] **KC2: OBS istemcisi, Select+Y/B kombinasyonu, titreşim** #code - `New-Scripts/Dev/Clip/`, `ObsAuth`+`ClipComboDetector` EditMode testli, şifre EditorPrefs'te, menü `Rock The Game/Klip/Klip tetiği`
-- [ ] **KC4: CRT'yi kameranın Volume yığınından oku** #code - `CrtRenderPass` global yığın yerine kamera yığını; oda 1 ve 8'de önce/sonra ekran görüntüsü farkı sıfır
-- [ ] **KC5: Oyuncuyu ortalayan 9:16 dikey kamera** #code - Display 2, ortho 16, `VerticalCrtMath` testli (aynı piksel boyu), arka plan + sarsıntı; ortho 14/16/18 ekran görüntüleri
-- [ ] **KC6: OBS kurulum rehberi ve dikey kanvas tetiği** #code - `docs/systems/klip-cekme.md` + README satırı; KC1'de seçilen yola göre
 - [ ] **KC3: Klip tetiği gamepad testi** #test - kombinasyon rahat mı, yanlışlıkla tetikleniyor mu, titreşimler ayırt ediliyor mu, klipte gösterge yok mu; `feel-notlari.md`
 - [ ] **KC7: Dikey kadraj seçimi ve uçtan uca klip testi** #test - ortho seç, rehberle OBS'i kur, bir anlık bir planlı klip: iki dosya aynı an mı, oyuncu kadrajda mı, kare hızı, ses
 
-### Steam sayfası hazırlığı (docs/steam-sayfasi-plani.md; amaç wishlist, sayfa açılana kadar paylaşım yok)
+### Steam sayfası hazırlığı (docs/steam-sayfasi-plani.md; amaç wishlist)
 
 - [ ] **ST1: Steamworks hesabı** #code - Steam Direct ücreti, vergi formu, banka bilgisi (kullanıcı girer), yayıncı adı Claustrophobic Astronaut; doğrulama günler sürebilir
-- [ ] **ST2: Sosyal medya hesap adlarını kap** #code - Instagram, X, Bluesky, TikTok, YouTube, Threads, Reddit; her yerde aynı kullanıcı adı, "Rock The Game" adları da boş beklesin, post yok
 - [ ] **ST3: Kapak görseli üretimi** #art - 6 konsept prompt (plan dosyasında) + güncel Play Mode ekran görüntüsü referansı; her konseptten birkaç tane, küçültüp bakarak 1–2 seç
 - [ ] **ST4: Kapak kompozisyon ve karakter düzeltmesi** #art - seçilen görselde karakteri oyundakine uydur, kompozisyon ve logo boşluğu
 - [ ] **ST5: Logo / oyun adı yazısı** #art - "Rock The Game" logosu, şeffaf PNG, küçük boyutta okunur
@@ -71,7 +67,6 @@
 - [ ] **ST11: Fragman klip seçimi ve kaba kurgu** #art - KC klip arşivinden, 30–60 sn, ilk 5 sn kanca
 - [ ] **ST12: Fragman son kurgu** #art - müzikle senkron, oyun sesi kısık/yok, ayrıca 9:16 kesim
 - [ ] **ST14: Sayfayı Steamworks'e gir, incelemeye gönder** #code - görseller, metin, fragman, etiketler, sistem gereksinimleri, içerik anketi (yapay zekâ bildirimi dahil), Coming Soon
-- [ ] **ST16: Paylaşım aracını seç ve hesapları bağla** #code - Buffer / Metricool / Postiz'den birini seç (Reddit desteği yalnız Postiz'de), Instagram, X, Bluesky, TikTok, YouTube, Threads'i bağla; Reddit elle kalır; fiyatları ve desteklenen platformları sitesinden doğrula
 - [ ] **GDD sanat bölümünü güncelle** #code - `docs/GDD.md` §8 hâlâ "basit pixel art", "yeşil asit dünyası" diyor ve §8.1 referansları eylülden; bugünkü görünüme (kırık beyaz şekilli arka plan, çivit dikenler, tente, telli kapı, halftone) göre yaz, `docs/moodboard/` görüntülerini Play Mode'dan yenile (Play Mode öncesi kullanıcıya sor)
 - [ ] **ST13: Küçük boyut ve okunabilirlik testi** #test - kapaklar Steam'in küçük gösterimlerinde okunuyor mu, fragman sessiz izlenince anlaşılıyor mu
 - [ ] **ST15: Sayfa yayın kontrolü** #test - inceleme sonrası mağaza ve mobil görünüm, wishlist düğmesi; açılış haftası paylaşım takvimini hazırla
@@ -147,6 +142,31 @@
 ### Diken yolu: duvara oturma (docs/spikepath-zemin-uyumu-plani.md, mockup `ui-research/spike-surface/preview.html` → K1 · U3 · G1; karo dış hattını izleyen yeni "Duvar" şekli, uçta/köşede durulabilen küçük alan kalmaz; SZ1 bitti 2026-12-17)
 
 - [ ] **SZ9: Duvar dikeni gamepad testi** #test - oda 24/25: köşe ve uçlarda durulabilen yer kaldı mı, U3 ucu adil mi, CRT'de okunurluk; `feel-notlari.md`; ayrıca (plan §10): oda 24/25 bant ~1 → ~0.4 sıkı geçit hissi, oda 4 girinti tavan/tabanı artık dikenli, oda 7 sol blok ve yay buluşması, oda 31 arena köşeleri, oda 23 `SpikePath (4)` artık tek yönlü; SZ6 tutamaç sürükleme ve "yeniden otur" elle denemesi
+
+### Gövde animasyonları: yeni sprite'ları oyuna bağlama (25 şerit `Assets/Sprites/Candy/PozStudyosu/`, tasarım docs/superpowers/specs/2026-12-23-poz-studyosu-design.md; Kol animasyonlarından (KL) önce; sıra BA1 → BA2, sonrası serbest)
+
+- [ ] **BA1: Klipler ve göz takibi** #code - 25 şeritten `.anim` klipleri (hız ve döngü stüdyodaki gibi); her klipte `EyePosition` eğrisi stüdyo pozundan üretilir; `PlayerEyesController` bugün yalnız dikey kaymayı okuyor, kafa yana da kaydığı için yatay da eklenir
+- [ ] **BA2: Var olan durumları değiştir** #code - durma, koşu, zıplama, düşme, iniş, dash, sallanma (öne/geri, hıza göre), yerçekimi dönüşü; iki koşudan hangisi kalacak kullanıcı seçer; eski klipler silinmez, geri dönülebilir; dönüşü kod yaptığı için dik kareler kullanılır; zıplama animasyonu "yerde" durumundan çıkışa değil zıplama anına bağlanır (tampon 0,1 sn'lik seri zıplamada ve duvardan duvara zıplamada baştan oynasın)
+- [ ] **BA3: Duvar hareketleri** #code - tırmanma (hıza göre ilerler, durunca durur), duvarda yorulma (kırmızı yanıp sönmeyle aynı eşik), duvardan kayma; `IsWallClimbing` ve `IsWallSliding` parametreleri hazır
+- [ ] **BA4: Sapan** #code - gerilme / uçuş / serbest kalma üç parça; süreler 0,08 ve 0,3 sn; çapraz ve dik fırlatışta sprite'ın eğilip eğilmeyeceğine kullanıcı karar verir
+- [ ] **BA5: Çömelme ve dönüş kayması** #code - çömelme sprite'ı gelince koddaki ezme (`DuckPose` 1.15 × 0.6) kapanır, yoksa iki kez ezilir; kayma yerde ters yöne basınca ~0,18 sn oynar
+- [ ] **BA6: Uçurum kenarı ve duvarı itme algılaması** #code - kenar: yerde hareketsizken bakılan taraftaki ayağın altı boşsa; itme: yerde duvara doğru basılıyken; yalnız görünüm, hareket kuralları değişmez; ters yerçekiminde ve hareketli platformda da doğru; algılama için EditMode testi
+- [ ] **BA7: Bekleme hareketleri** #code - uzun süre girdi yokken bakınma / taç düzeltme / esneme arasından rastgele, herhangi bir girdide anında kesilir; bakış ve göz kapağı kodla aynı anda oynar (sprite'ta göz yok)
+- [ ] **BA8: Yürüyüş ve yerinde zıplama nerede kullanılacak** #code - karar kullanıcıda: yürüyüş yavaş koşuda mı ara sahnede mi, yerinde zıplama yatay hızsız zıplamada mı; gerekmeyen bağlanmaz
+- [ ] **BA9: Hayalet ve efekt uyumu** #code - rakip, kayıt ve ekran hayaletleri ile dash izi yeni klipleri doğru gösteriyor mu; yeni Animator parametreleri hayalete de taşınır; ilgili PlayMode testleri
+- [ ] **BA11: Seri zıplama** #code - yere değdikten hemen sonra (tamponlanmış zıplama) ya da duvardan duvara zıplanınca `seri-ziplama` oynar, her zıplamada `seri-ziplama-obur-ayak` ile sırayla değişir; yerde durulunca sıra baştan başlar; ilk zıplama normal zıplama kalır; koddaki iniş ve zıplama ezmesi (`Land` / `Jump`) üst üste binip pozu bozmamalı; BA2'nin zıplama anı bağlantısını kullanır; hangi zıplamanın seri sayıldığı için EditMode testi
+- [ ] **BA10: Gövde animasyonları gözle ve gamepad testi** #test - geçişlerde sıçrama, gözlerin kafayla oynaması, hızlı girdide gecikme hissi, ters yerçekimi ve sola bakış, CRT'de okunurluk, ezme/uzama efektiyle üst üste binme; seri zıplamada ritim: ayaklar sırayla değişiyor mu, düşüş pozunda takılma var mı
+
+### Kol animasyonları: yeni gövde hareketlerine eller (sprite'lar `Assets/Sprites/Candy/PozStudyosu/`, tasarım docs/superpowers/specs/2026-12-23-poz-studyosu-design.md; kollar kodla çizilir → `ArmVisual`; tırmanma, duvardan kayma, sallanma ve sapanda eller zaten doğru yerde; her biri, gövde klibi Animator'a bağlandıktan sonra görülebilir)
+
+- [ ] **KL1: Kollara animasyon pozu desteği** #code - boştaki el, oynayan gövde animasyonunun karesine göre verilen hedefe gitsin (`ArmPose` + `ArmVisual`); kanca atılınca hemen bırakır; ters yerçekimi ve sola bakış aynalanır; hayalet kolları da aynı pozu alır; KL2–KL7'nin temeli
+- [ ] **KL2: Duvarı itme kolları** #code - iki avuç duvara dayalı, ayak kaydıkça hafif esner; elsiz hali kafasıyla itiyor gibi duruyor
+- [ ] **KL3: Taç düzeltme kolları** #code - bir el kayan taca uzanır, tacı havaya atar, iki el yerine oturtur (kare 8–11)
+- [ ] **KL4: Esneme kolları** #code - uzarken iki kol yukarı gerilir (kare 5–8), çökerken yana düşer; istenirse bir el ağza
+- [ ] **KL5: Uçurum kenarı kolları** #code - denge için iki yana açık, gövde öne kaydıkça ters yöne çark gibi döner
+- [ ] **KL6: Duvarda yorulma kolları** #code - eller titrer, ayak kayınca (kare 5–6) bir el duvardan kopar, sonra yeniden tutunur; bugün el normal tırmanma pozunda kalıyor
+- [ ] **KL7: Bakınma, dönüş kayması ve çömelme kolları** #code - önce bugünkü sürünen kolla bak, yeterliyse kapat; değilse bakınmada el gözün üstüne siper, kaymada eller eski yöne savrulur, çömelmede eller yere basar
+- [ ] **KL8: Kol animasyonları gözle ve gamepad testi** #test - eller gövdeyle aynı karede mi, animasyona giriş/çıkışta sıçrama var mı, hareket ortasında kanca atınca kol gecikiyor mu, ters yerçekimi ve sola bakış doğru mu
 
 ## Waiting On
 
@@ -238,6 +258,15 @@
 - [ ] **KH9: Demo dash** #code - çömelikken yatay dash, küçük kutu dash boyunca korunur (Celeste `DashBegin` köşe düzeltmesi); KH6'dan sonra (docs/karakter-hissi-plani.md §7)
 
 ## Done
+
+### Steam sayfası hazırlığı (docs/steam-sayfasi-plani.md; kalanlar Active'te)
+- [x] ~~**ST2: Sosyal medya hesap adlarını kap** #code~~ (2026-12-22) - geliştirici hesapları açıldı; "Rock The Game" adlı boş hesaplar atlandı (kullanıcı kararı), paylaşım yalnız geliştirici hesabından
+- [x] ~~**ST16: Paylaşım aracını seç ve hesapları bağla** #code~~ (2026-12-22) - Buffer ücretsiz plan; TikTok, Instagram ve YouTube bağlı, Buffer MCP oturumda çalışıyor; X, Bluesky, Threads ve Reddit elle atılır
+
+### Klip çekme düzeni (docs/superpowers/plans/2026-12-06-klip-cekme.md; branch `feature/klip-cekme`, merge `e44cef6`; KC3, KC7 Active'te)
+- [x] ~~**KC4: CRT'yi kameranın Volume yığınından oku** #code~~ (2026-12-17) - `CrtRenderPass` kameranın kendi yığınını okur, yoksa global yığına düşer (`6902806`)
+- [x] ~~**KC5: Oyuncuyu ortalayan 9:16 dikey kamera** #code~~ (2026-12-17) - `VerticalClipCamera`, Display 2, ortho 16, `VerticalCrtMath` testli; Edit Mode'da doğrulandı, Play Mode KC7'de (`cf385c8`)
+- [x] ~~**KC6: OBS kurulum rehberi ve dikey kanvas tetiği** #code~~ (2026-12-17) - `docs/systems/klip-cekme.md`, B yolu: tek kanvas yan yana, ek kod yok (`fc07f2f`)
 
 ### Mod ekranı: "Kumanda" düzeni ve diskte deneme (docs/mod-ekrani-kumanda-plani.md; branch `feature/sallanma-stick`; ME5 Active'te)
 

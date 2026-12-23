@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kısa video hattı</title>
+<meta name="claude:search" content="Bir indie platform oyunu için kısa dikey tanıtım videosu hattının özeti: araştırma bulguları, video formatları, platform kuralları, paylaşım araçları ve deneme videosunun kare kare kontrolü. Kâğıt zeminli, renkli halka ve Bauhaus esintili bir rapor sayfası; içinde örnek video ve temas sayfaları var.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6efe0,#141634);--ink:light-dark(#1b1d3a,#f3ecdc);--soft:light-dark(#5a5873,#b9b4c9);
+--card:light-dark(#fffaf0,#1d2046);--line:light-dark(#e4d9c2,#2d3160);
+--navy:#1b1f4b;--peach:#f2a66a;--pink:#e8458b;--teal:#19a3a0;--yellow:#f7c531;--red:#e8492b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Jost,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 14px}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.1;font-weight:800;margin:0 0 10px}
+h3{font-size:19px;margin:0 0 6px;font-weight:700}
+p{max-width:70ch;margin:0 0 12px}
+a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}
+code{font-size:.92em;background:light-dark(#efe4cc,#262a58);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.lead{font-size:19px;max-width:62ch}
+.muted{color:var(--soft)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+nav a{flex:none;color:#fff;text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px}
+nav a:hover,nav a:focus-visible{background:#ffffff22;outline:none}
+@media(max-width:900px){nav.scroll{position:static}}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+figure{margin:0}
+.trio img{width:100%;display:block;border-radius:14px;border:3px solid var(--navy)}
+figcaption{font-size:14px;line-height:1.35;margin-top:8px}
+.tag{display:inline-block;font-weight:700;font-size:13px;padding:2px 9px;border-radius:999px;color:#fff;margin-bottom:4px}
+.bad{background:var(--red)}.mid{background:#b07a1a}.good{background:var(--teal)}
+.stat{display:flex;flex-wrap:wrap;gap:10px 28px;margin:18px 0 0}
+.stat b{display:block;font-size:30px;line-height:1;font-weight:800}
+.stat span{font-size:14px;color:var(--soft)}
+/* todo band */
+.todo{background:var(--pink);color:#fff}
+.todo ol{margin:0;padding-left:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 32px}
+.todo li{padding-left:4px}
+.todo li b{display:block;font-size:18px}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;counter-reset:s;margin-top:18px}
+@media(max-width:980px){.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{padding:16px;border-top:6px solid var(--c);background:var(--card)}
+.step:nth-child(1){--c:var(--red)}.step:nth-child(2){--c:var(--peach)}.step:nth-child(3){--c:var(--yellow)}.step:nth-child(4){--c:var(--teal)}.step:nth-child(5){--c:var(--navy)}.step:nth-child(6){--c:var(--pink)}
+.step h3::before{counter-increment:s;content:counter(s) ". "}
+.step p{font-size:15px;margin:0 0 8px}
+.who{font-size:13.5px;font-weight:700;color:var(--soft)}
+/* check */
+.cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+video{width:100%;max-width:340px;display:block;border-radius:16px;border:3px solid var(--navy);background:#000}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:14px 0 20px}
+.chk{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.chk b{display:block;font-size:17px}
+.chk b::before{content:"✓ ";color:var(--teal);font-weight:800}
+.finds{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.finds li{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--red);border-radius:10px;padding:12px 14px}
+.finds li.ok{border-left-color:var(--teal)}
+.sheet{margin-top:22px}
+.sheet img{width:100%;display:block;border-radius:10px;border:2px solid var(--navy)}
+/* research */
+.alt{background:var(--navy);color:#f3ecdc}
+.alt .muted{color:#b9b4c9}.alt code{background:#2a2f66}
+.alt a{text-decoration-color:var(--yellow)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}
+.rule{border-top:3px solid var(--yellow);padding-top:10px}
+.rule b{font-size:22px;display:block;line-height:1.15}
+.fmts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:16px}
+.fmt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.fmt .k{font-weight:800;color:var(--pink)}
+.fmt p{font-size:15px;margin:4px 0 0}
+.fmt i{font-style:normal;color:var(--soft);font-size:14px}
+.spec{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:10px}
+@media(max-width:640px){.spec{grid-template-columns:minmax(0,1fr)}}
+.phone{width:100%;max-width:220px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:14px}
+.alt th,.alt td{border-color:#2d3160}
+.scroll{overflow-x:auto}
+.bars{display:grid;gap:8px;margin:12px 0}
+.bar{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:10px;align-items:center;font-size:14.5px}
+.bar div{height:24px;border-radius:6px;background:var(--teal);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;padding-left:8px;white-space:nowrap}
+.pick{background:var(--yellow);color:var(--navy);font-weight:800;padding:1px 8px;border-radius:999px;font-size:13px}
+.say{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.say span{background:var(--bg);border:2px solid var(--navy);border-radius:18px 18px 18px 4px;padding:7px 14px;font-size:15px}
+.alt .say span{background:#262a58;border-color:var(--yellow);color:#f3ecdc}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:10px}
+.file{background:var(--bg);border-radius:12px;padding:14px;border:1px solid var(--line)}
+.file code{font-weight:700;background:none;padding:0;color:var(--pink)}
+.file p{font-size:15px;margin:6px 0 0}
+.tour{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:0}
+.tour li{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tour .w{font-weight:800}
+.tour .y{color:var(--teal)}.tour .c{color:var(--pink)}
+@media(max-width:520px){.tour li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.nevers{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
+.nevers div{border:2px dashed var(--red);border-radius:10px;padding:10px 12px;font-size:15px}
+.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:14px}
+.track{border:1px solid #2d3160;border-radius:12px;padding:14px;background:#1d2148}
+.track b{display:block;font-size:18px;color:var(--yellow)}
+.track p{font-size:15px;margin:6px 0 0}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:12px}
+.case{background:#1d2148;border-radius:12px;padding:14px;border-left:5px solid var(--pink)}
+.case .n{font-size:26px;font-weight:800;line-height:1.1;color:#fff}
+.case p{font-size:15px;margin:6px 0 0}
+.case i{font-style:normal;font-size:13px;color:#b9b4c9}
+.gaps{padding-left:20px;max-width:80ch}
+.gaps li{margin-bottom:6px}
+.src{columns:2 320px;gap:32px;font-size:14.5px;padding-left:18px}
+.src li{margin-bottom:6px;break-inside:avoid}
+footer{font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Bölümler">
+  <a href="#ozet">Özet</a><a href="#yapilacak">Senden beklenen</a><a href="#akis">Skill akışı</a><a href="#nasil">Nasıl çalışıyor</a><a href="#kontrol">Son çıktının kontrolü</a><a href="#arastirma">Araştırma</a><a href="#formatlar">Formatlar</a><a href="#uretim">Üretim kuralları</a><a href="#paylasim">Paylaşım</a><a href="#skilller">Hazır skill'ler</a><a href="#kaynaklar">Kaynaklar</a>
+</nav>
+
+<header class="band" id="ozet">
+  <div class="in hero">
+    <div>
+      <h1>Kısa video hattı çalışıyor</h1>
+      <p class="lead">Rock The Game için fikirden paylaşıma kadar giden bir skill yazıldı: <code>oyun-videosu</code>. ffmpeg kuruldu, kurgu tarifleri gerçek bir oyun kaydında denendi. Deneme videosu üç sürümde düzeldi. Videolar şimdiden hazırlanabilir, paylaşım Steam sayfası açılınca başlar.</p>
+      <p class="muted">Tek kaynak videonun kalitesi değil, süreklilik: haftada 2–3 video, ilk saniyede en iyi an, 30 günlük test. Asıl wishlist sıçraması büyük olasılıkla demo ve Next Fest'ten gelir.</p>
+      <div class="stat">
+        <div><b>6</b><span>adımlı skill</span></div>
+        <div><b>4</b><span>sorun bulundu ve düzeltildi</span></div>
+        <div><b>13/13</b><span>son çıktı kontrolü geçti</span></div>
+      </div>
+    </div>
+    <div class="trio">
+      <figure><img src="v1.jpg" alt="1. sürüm: kanca yazısı ekrandan taşıyor"><figcaption><span class="tag bad">1. sürüm</span><br>Kanca yazısı tek satırda ekrandan taştı.</figcaption></figure>
+      <figure><img src="v2.jpg" alt="2. sürüm: iki satır yazı, oyun şeridi küçük"><figcaption><span class="tag mid">2. sürüm</span><br>Yazı iki satıra bölündü ama karakter nokta kadar kaldı.</figcaption></figure>
+      <figure><img src="v3.jpg" alt="3. sürüm: kare kırpma, karakter büyük"><figcaption><span class="tag good">3. sürüm</span><br>Kare kırpma oyuncuyu izliyor, karakter yaklaşık 1,8 kat büyük.</figcaption></figure>
+    </div>
+  </div>
+</header>
+
+<section class="band todo" id="yapilacak">
+  <div class="in">
+    <h2>Senden beklenenler</h2>
+    <ol>
+      <li><b>Dikey kamerayı bitir</b>KC5–KC7 görevleri. Yatay kayıtta karakter küçük kalıyor; en iyi dikey videolar oyunun kendi 9:16 kamerasından gelir.</li>
+      <li><b>OBS'i hazırla</b>WebSocket açık, replay buffer başlatılmış, şifre Unity'de <code>Rock The Game/Klip/Klip tetiği</code> penceresinde. Kurulum <code>docs/klip-cekme-deneme.md</code> içinde. Şifreyi ben görmüyorum.</li>
+      <li><b>Kayıtları sen al</b>Oyunu ben oynayamam. Çekim listesine göre oynayıp Select+Y (son 30 sn) ya da Select+B (başlat/bitir) ile kaydedersin.</li>
+      <li><b>Paylaşım aracını seç</b>Reddit lazımsa Postiz, değilse Buffer. Hesap açmak ve API anahtarı oluşturmak senin işin. Sayfa açılana kadar acelesi yok (ST16).</li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="akis">
+  <div class="in">
+    <h2>Skill bir videoyu altı adımda götürüyor</h2>
+    <p>"Video fikri ver" ya da "TikTok videosu yapalım" demen yeter. Her adımın sonunda durum videonun plan dosyasına yazılır, yarım kalan video sonraki oturumda kaldığı yerden devam eder.</p>
+    <div class="steps">
+      <div class="step"><h3>Fikir</h3><p>GDD'ye ve son commit'lere bakar, 3 fikir sunar: ilk saniye, kanca yazısı, süre, senden istenecekler.</p><span class="who">Seçim senin</span></div>
+      <div class="step"><h3>Çekim</h3><p>Hangi odada ne oynanacağını listeler. Kayıtları OBS klasöründen kopyalar, orijinallere dokunmaz.</p><span class="who">Oynayan sensin</span></div>
+      <div class="step"><h3>İstekler</h3><p>Seslendirme metnini saniyesiyle, müzik ya da görsel ihtiyacını tek mesajda ister.</p><span class="who">Kaydı sen alırsın</span></div>
+      <div class="step"><h3>Kurgu</h3><p>ffmpeg ile keser, 9:16'ya getirir, yazı, altyazı ve ses karışımı ekler, -14 LUFS'a getirir.</p><span class="who">Otomatik</span></div>
+      <div class="step"><h3>Kontrol</h3><p>Betik teknik kuralları denetler, temas sayfasına bakılır, video sana gönderilir.</p><span class="who">His kararı senin</span></div>
+      <div class="step"><h3>Metin ve paylaşım</h3><p>Her platform için ayrı metin yazar. Sayfa açılmadan paylaşmaz; açıldıktan sonra her paylaşım için onay ister.</p><span class="who">Her paylaşıma onay</span></div>
+    </div>
+    <p class="muted" style="margin-top:16px">Dosyalar: plan ve metinler <code>docs/pazarlama/videolar/</code> altında (git'e girer); kayıtlar ve çıktılar <code>Videos/RockTheGame-Videolar/</code> altında (repoya girmez).</p>
+  </div>
+</section>
+
+<section class="band" id="nasil" style="background:var(--card)">
+  <div class="in">
+    <h2>Skill nasıl çalışıyor</h2>
+    <p>Skill, Claude Code'un bu repoda okuduğu bir talimat paketi. Komut ya da program değil: Claude'a bir videoyu hangi sırayla, hangi kurallarla üreteceğini anlatan metinler, ve bir kontrol betiği. Claude Code açılışta skill'in adını ve tek satırlık tarifini görür; isteğin buna uyduğunda dosyaları okuyup adımları izler.</p>
+
+    <h3 style="margin-top:22px">Nasıl çağrılır</h3>
+    <p>Özel bir komut gerekmez. Şu tür cümleler skill'i başlatır:</p>
+    <div class="say" id="say"></div>
+    <p class="muted">İstersen adıyla da çağırabilirsin: "oyun-videosu skill'ini kullan". Yarım kalan bir video varsa skill önce onu söyler ve oradan devam etmeyi önerir.</p>
+
+    <h3 style="margin-top:26px">Dosyalar ve görevleri</h3>
+    <div class="files" id="files"></div>
+
+    <h3 style="margin-top:26px">Bir videonun yolculuğu</h3>
+    <p class="muted">Örnek bir tur; konuşmalar temsilidir, gerçek bir oturumdan alınmadı.</p>
+    <ol class="tour" id="tour"></ol>
+
+    <h3 style="margin-top:26px">Skill'in asla yapmadıkları</h3>
+    <div class="nevers" id="nevers"></div>
+  </div>
+</section>
+
+<section class="band" id="kontrol" style="background:var(--card)">
+  <div class="in cols">
+    <div>
+      <video src="ornek-v3.mp4" controls playsinline loop muted poster="v3.jpg"></video>
+      <p class="muted" style="font-size:14px;margin-top:8px">Deneme videosu, 3. sürüm, 10,7 sn. 2 Aralık kaydından iki parça. Bir fikir değil; yalnızca tekniğin çalıştığını gösteriyor. Ses oyunun kaydındaki ses.</p>
+    </div>
+    <div>
+      <h2>Son çıktıyı kare kare kontrol ettim</h2>
+      <p>Kontrol betiğinin bütün maddeleri geçti:</p>
+      <div class="checks">
+        <div class="chk"><b>1080×1920</b>çözünürlük</div>
+        <div class="chk"><b>H.264</b>yuv420p, faststart</div>
+        <div class="chk"><b>60 fps</b>kare hızı</div>
+        <div class="chk"><b>AAC 48 kHz</b>ses</div>
+        <div class="chk"><b>10,7 sn</b>süre</div>
+        <div class="chk"><b>20 MB</b>boyut</div>
+        <div class="chk"><b>−13,9 LUFS</b>hedef −14</div>
+        <div class="chk"><b>−0,94 dBTP</b>tepe</div>
+        <div class="chk"><b>0</b>siyah ya da donuk bölüm</div>
+      </div>
+      <h3>Bulunan ve düzeltilen sorunlar</h3>
+      <ul class="finds">
+        <li><b>Kanca yazısı taştı.</b> "TWO HANDS. TWO HOOKS." 88 px'te ekranın iki yanından kesildi. Kural: 96 px'te satır başına en fazla 13 karakter, uzun cümle iki satır.</li>
+        <li><b>Altyazı yanlış fontla çıktı.</b> ASS dosyasında font adı yalnızca <code>Jost</code> yazılınca Arial'e düştü. Doğru ad: <code>Jost* 800 Heavy</code>.</li>
+        <li><b>Karakter çok küçüktü.</b> Bulanık arka planlı tam kare yöntemde oyun şeridi ekranın üçte birinden azını kapladı. Yatay kayıt için varsayılan artık kare kırpma.</li>
+        <li><b>Oyuncu kadrajdan çıktı.</b> İki parçaya aynı kırpma yeri verilince ikinci parçada oyuncu sola kaçtı, son 2 sn boş kaldı. Kontrol betiği bunu "donuk bölüm" olarak yakaladı. Artık kırpma yeri her parça için ayrı seçiliyor ve gerekirse oyuncuyu izliyor.</li>
+        <li class="ok"><b>Kalan küçük kusur.</b> Son sürümde 20 karenin 19'unda oyuncu kadrajda; 3,7. saniyede bir an kenara çıkıyor. Deneme kaydı için kabul edilebilir, gerçek videoda kırpma yeri o parça için ayrıca ayarlanır.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="in">
+    <div class="sheet">
+      <h3>Temas sayfaları: önce ve sonra</h3>
+      <p class="muted">Videonun 20 eşit aralıklı karesi, soldan sağa. Kontrol adımında bu görsellere bakılıyor.</p>
+      <figure><img src="temas-v2.jpg" alt="2. sürümün temas sayfası, alt satırın ortasında oyuncu kadrajda yok"><figcaption>Tek kırpma yeriyle: alt satırın ortasından itibaren oyuncu kadrajda değil.</figcaption></figure>
+      <figure style="margin-top:14px"><img src="temas-v3.jpg" alt="3. sürümün temas sayfası, oyuncu karelerin neredeyse hepsinde kadrajda"><figcaption>Parça başına kırpma ve takip: oyuncu neredeyse her karede kadrajda.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="arastirma">
+  <div class="in">
+    <h2>Araştırma nasıl yapıldı</h2>
+    <p>Dört ayrı araştırma kolu aynı anda çalıştı, her biri kendi konusunda resmi sayfaları, geliştirici yazılarını ve vaka anlatımlarını taradı. Sonra bulgular tek bir rapora birleştirildi. Fiyatlar ve sınırlar 21 Aralık 2026'da resmi sayfalardan kontrol edildi; tarihi eski olan kaynaklar raporda ayrıca işaretli.</p>
+    <div class="tracks" id="tracks"></div>
+
+    <h2 style="margin-top:40px">Araştırmanın kısa cevabı: ilk saniye ve süreklilik</h2>
+    <p>Kaynaklar aynı yere çıkıyor: gerçek oynanış, en iyi an ilk saniyede, sesi kapalı da anlaşılır yazı, 15–30 saniye, döngüye giren son, en sonda tek bir çağrı. Cilalı video daha iyi sonuç vermiyor; hızlı kesim veriyor.</p>
+    <div class="rules">
+      <div class="rule"><b>0,5–1,5 sn</b>Kanca bu sürede görünmeli. Logo, menü, yavaş açılış yok.</div>
+      <div class="rule"><b>15–30 sn</b>Varsayılan süre. Son kare ilk kareye bağlanırsa video tekrar izlenir.</div>
+      <div class="rule"><b>Haftada 2–3</b>Video sayısı. Haftada 1–2 saati geçmesin.</div>
+      <div class="rule"><b>30 gün testi</b>Hiçbir paylaşım tek başına 1.000 wishlist getirmezse emeği demoya ve Next Fest'e kaydır (Zukowski).</div>
+    </div>
+    <h3 style="margin-top:30px">Rakamlar ne diyor</h3>
+    <div class="bars">
+      <div class="bar"><span>X, 1.000 izlenmede</span><div style="width:40%">~7 wishlist (medyan, 2026)</div></div>
+      <div class="bar"><span>Tek Reddit paylaşımı</span><div style="width:60%">0–150 wishlist (tipik)</div></div>
+      <div class="bar"><span>Orc Problem, Next Fest</span><div style="width:100%">18k wishlist (sosyalden çok daha büyük)</div></div>
+    </div>
+    <p class="muted">Bar uzunlukları yalnızca sırayı gösterir, ölçek değildir. Precision platformer'a özel, wishlist rakamlı bir kısa video vakası bulunamadı.</p>
+    <h3 style="margin-top:28px">Vakalar: kim ne yaptı, ne aldı</h3>
+    <div class="cases" id="cases"></div>
+
+    <h3 style="margin-top:28px">Kanca nasıl kurulur</h3>
+    <p>Türü anlatma ("büyüleyici piksel sanatlı oyun"), duyguyu göster. Konsept yaklaşık 5 saniyede anlaşılmalı. Indie Game Joe'ya göre oyunun "harika" değil, <b>farklı</b> görünmesi yeter; CRT ve halftone kimliği bu farkı verebilir, ama bu henüz test edilmedi. Bu oyun için aday ilk saniyeler:</p>
+    <div class="say" id="hooks"></div>
+
+    <h3 style="margin-top:28px">Seslendirme: üç seçenek</h3>
+    <div class="rules" style="margin-top:8px">
+      <div class="rule"><b>Yalnız yazı</b>Oyun sesi ve ekran yazısı. Varsayılan; çoğu video sessiz izleniyor.</div>
+      <div class="rule"><b>Kendi sesin</b>Devlog ve mekanik anlatımı için. Kaydı sen alırsın, temizliği ffmpeg yapar.</div>
+      <div class="rule"><b>Yapay zekâ sesi</b>Tsundere Studio, ekran kaydı üstüne TTS'in iyi çalıştığını gördü. ElevenLabs ticari lisansı $6/ay. Gerçekçiyse beyan edilir.</div>
+    </div>
+
+    <h3 style="margin-top:24px">Sayfa açılmadan paylaşmak</h3>
+    <p>Valve, oyundan bahsetmeye başlar başlamaz Coming Soon sayfasının açık olmasını öneriyor; Zukowski, sayfasız viral paylaşımın "gidecek yeri olmaz" diyor. Öte yandan Orc Problem ve Screenbound sayfadan önce paylaşmaya başladı, izleyici sayfa isteyince aceleyle açtılar. Sayfan incelemede olduğu için en doğru yol şimdi stok hazırlamak, sayfa açılınca paylaşmaya başlamak.</p>
+
+    <h3 style="margin-top:28px">Bulunamayanlar ve açık sorular</h3>
+    <ul class="gaps" id="gaps"></ul>
+  </div>
+</section>
+
+<section class="band" id="formatlar">
+  <div class="in">
+    <h2>Bu oyuna uyan on format</h2>
+    <p>Her biri skill'in fikir adımında adıyla kullanılıyor. Kanıtı olanlar üstte.</p>
+    <div class="fmts" id="fmts"></div>
+    <p class="muted" style="margin-top:14px">Kaçınılacaklar: fragmanı olduğu gibi atmak (bir örnek 129 izlenmede kaldı), bulanık görüntü, oyunla ilgisiz meme, aynı GIF'i onlarca subreddit'e atmak, tutmamış videoya reklam vermek.</p>
+  </div>
+</section>
+
+<section class="band" id="uretim" style="background:var(--card)">
+  <div class="in">
+    <h2>Tek ana dosya her platforma uyuyor</h2>
+    <div class="spec">
+      <svg class="phone" viewBox="0 0 220 391" role="img" aria-label="9:16 ekranda yazılar için güvenli kutu">
+        <rect x="2" y="2" width="216" height="387" rx="18" fill="var(--bg)" stroke="var(--navy)" stroke-width="4"/>
+        <rect x="2" y="2" width="216" height="55" rx="16" fill="var(--pink)" opacity=".18"/>
+        <rect x="2" y="254" width="216" height="135" rx="16" fill="var(--pink)" opacity=".18"/>
+        <rect x="24.4" y="55" width="171.2" height="199.6" fill="none" stroke="var(--teal)" stroke-width="3" stroke-dasharray="6 4"/>
+        <text x="110" y="34" text-anchor="middle" font-size="12" fill="var(--ink)">platform arayüzü (~%14)</text>
+        <text x="110" y="92" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">kanca yazısı</text>
+        <text x="110" y="160" text-anchor="middle" font-size="12" fill="var(--soft)">güvenli kutu</text>
+        <text x="110" y="176" text-anchor="middle" font-size="12" fill="var(--soft)">x 120–960, y 270–1250</text>
+        <text x="110" y="240" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">altyazı</text>
+        <text x="110" y="320" text-anchor="middle" font-size="12" fill="var(--ink)">kullanıcı adı, açıklama,</text>
+        <text x="110" y="336" text-anchor="middle" font-size="12" fill="var(--ink)">butonlar (~%35)</text>
+      </svg>
+      <div>
+        <p><b>1080×1920, H.264 + AAC 48 kHz, 30 ya da 60 fps, 10–30 sn, 250 MB altı, −14 LUFS.</b> Her platforma temiz ana dosya gider; TikTok'tan indirilen filigranlı dosya Instagram'da önerilmiyor.</p>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Platform</th><th>Süre sınırı</th><th>Rolü</th><th>Not</th></tr></thead>
+          <tbody id="plats"></tbody>
+        </table></div>
+        <p class="muted" style="margin-top:12px">Ses: önce oyunun kendi müziği. TikTok'ta tanıtım hesabı için yalnızca Commercial Music Library serbest; GDD §13'teki üçüncü taraf parçalar kullanılmaz. Gerçekçi yapay zekâ sesi YouTube'da ve TikTok'ta beyan edilir.</p>
+      </div>
+    </div>
+    <h3 style="margin-top:26px">Kurgu araçları</h3>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Araç</th><th>Ne için</th><th>Durum</th></tr></thead>
+      <tbody>
+        <tr><td>ffmpeg 9.1 (gyan full)</td><td>Kesme, 9:16, yazı, altyazı, ses, NVENC çıktısı</td><td>Kuruldu, tarifler denendi</td></tr>
+        <tr><td>faster-whisper</td><td>Seslendirmeden kelime zamanlı altyazı (Türkçede ~%6 hata)</td><td>İlk seslendirmeli videoda sorulup kurulacak</td></tr>
+        <tr><td>Remotion</td><td>Hareketli grafik: sayaç, perde, kinetik altyazı</td><td>Skill'leri kurulu, gerekirse sorulur</td></tr>
+        <tr><td>dogrula.sh</td><td>Teknik kontrol + temas sayfası</td><td>Yazıldı, üç sürümde denendi</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" id="paylasim">
+  <div class="in">
+    <h2>Paylaşım: Reddit lazımsa Postiz, değilse Buffer</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Araç</th><th>Reddit</th><th>~7 kanal</th><th>Ücretsiz</th><th>Claude bağlantısı</th></tr></thead>
+      <tbody>
+        <tr><td>Postiz (bulut) <span class="pick">öneri</span></td><td>Var</td><td>$39/ay (10 kanal)</td><td>7 gün deneme</td><td>Her planda MCP, CLI, API</td></tr>
+        <tr><td>Buffer</td><td>Yok</td><td>~$35/ay ($5/kanal)</td><td>3 kanal</td><td>Ücretsiz dahil MCP; TikTok/Shorts video gönderimi doğrulanmadı</td></tr>
+        <tr><td>Metricool</td><td>Yok</td><td>~$20–25/ay</td><td>X yok, ayda 20 gönderi</td><td>API yalnız $53+ planda</td></tr>
+        <tr><td>Ayrshare</td><td>Var</td><td>$149+/ay</td><td>Yok</td><td>API + MCP, solo için pahalı</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted" style="margin-top:8px">Fiyatlar 2026-12-21'de resmi sayfalardan; Posty, Postemi, Chime ve So-me Studio araştırılamadı.</p>
+    <h3 style="margin-top:22px">Bilinmesi gereken tuzaklar</h3>
+    <div class="rules" style="margin-top:8px">
+      <div class="rule" style="border-color:var(--pink)"><b>TikTok</b>Denetlenmemiş uygulamada video gizli çıkar ya da gelen kutusuna düşer; 24 saat içinde elle yayınlanmazsa silinir.</div>
+      <div class="rule" style="border-color:var(--pink)"><b>YouTube</b>Proje başına günde yaklaşık 6 yükleme. Tek kişi için yeterli.</div>
+      <div class="rule" style="border-color:var(--pink)"><b>Reddit</b>Kasım 2025'ten beri API onayı elle veriliyor. Metni ben yazarım, sen atarsın.</div>
+      <div class="rule" style="border-color:var(--pink)"><b>Instagram</b>Kişisel profil yalnızca hatırlatma alabilir; Business/Creator hesabı gerekebilir (doğrulanmadı).</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="skilller" style="background:var(--card)">
+  <div class="in">
+    <h2>Hazır skill'ler parçaları yapıyor, bütünü değil</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Skill</th><th>Ne yapıyor</th><th>Eksik</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/manalens/game-marketing-skills">manalens/game-marketing-skills</a></td><td>21 oyun pazarlama skill'i: kısa video senaryosu, devlog, Reddit, fragman planı</td><td>Yalnızca taslak yazıyor; çekim, kurgu, paylaşım yok. Çok yeni (6 yıldız)</td></tr>
+        <tr><td>kajisho5/ffmpeg-skill</td><td>1080×1920 karaoke altyazılı ffmpeg kurgusu</td><td>Oyuna özel değil</td></tr>
+        <tr><td>Ghost Editor</td><td>Whisper ile klip seçimi, insan onayı, Remotion render</td><td>Konuşmalı videolar için</td></tr>
+        <tr><td>Anthropic Marketing eklentisi</td><td>Genel B2B pazarlama</td><td>Video ve oyun yok</td></tr>
+        <tr><td>Postiz agent skill</td><td>Postiz üzerinden paylaşım</td><td>Hesap gerekiyor</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin-top:14px"><code>oyun-videosu</code> bunların fikirlerini kullanıp projeye özel olanı ekliyor: gamepad ile OBS kaydı, Unity'den görüntü, oyunun fontu, GDD'deki mekanikler ve sayfa açılana kadar paylaşım kapısı.</p>
+  </div>
+</section>
+
+<section class="band" id="kaynaklar">
+  <div class="in">
+    <h2>Dosyalar ve kaynaklar</h2>
+    <p>Repoda: skill <code>.claude/skills/oyun-videosu/</code>, tam rapor <code>docs/pazarlama/reports/Oyun için kısa video pazarlaması.md</code>, araştırma notları <code>docs/pazarlama/research_notes/</code>, video listesi <code>docs/pazarlama/videolar/README.md</code>. Henüz commit edilmedi.</p>
+    <ul class="src" id="src"></ul>
+  </div>
+</section>
+
+<footer class="band alt"><div class="in">Hazırlanma: 21 Aralık 2026. Deneme videosu 2 Aralık 2026 tarihli bir oyun kaydından üretildi.</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fmts=[
+['F1','"Bu oyun ne?"','En iyi an, 10–15 sn, tek cümle yazı. En çok önerilen format.','Çift kanca sallanma → sapan → kıl payı node.'],
+['F2','Döngü','Son kare ilk kareye bağlanır, tekrar izlenme artar.','Kusursuz oda koşusu ya da saat node döngüsü.'],
+['F3','Önce / sonra','Sert kesmeli ilerleme videoları; Mortal Rite\'ın en büyük videosu (8,5M).','Kavanoz, hayalet, yıldız, kapı, Celeste hareketi.'],
+['F4','Ölüm derlemesi','Fail ve bug videoları paylaşılıyor; zorluk vaadini gösterir.','"Attempt 1 vs attempt 37" ve tek temiz geçiş.'],
+['F5','Meydan okuma','"Geçebilir misin?" yorum getirir.','Zor oda, çözüm ikinci videoda. Rakam uydurulmaz.'],
+['F6','Yoruma cevap','Yorumdaki öneri videoya döner, etkileşim büyür.','Paylaşım başladıktan sonra.'],
+['F7','Kısa mekanik','15 sn, tek mekanik, görüntü önde.','Hyper dash, sapan, yerçekimi bölgesi, spiral.'],
+['F8','Bug / garip an','Kendiliğinden yayılıyor.','Kayıt varsa; bug yeniden üretilmez.'],
+['F9','"Would you play this?"','Reddit ve X\'te iyi: kanca, oynanış, ad, soru.','F1 kurgusu + soru metni.'],
+['F10','Devlog serisi','Ancak haftada 2+ sürdürülürse; yarım bırakmak zarar.','Yalnızca istenirse.']];
+document.getElementById('fmts').innerHTML=fmts.map(f=>`<div class="fmt"><span class="k">${esc(f[0])}</span> <b>${esc(f[1])}</b><p>${esc(f[2])}</p><p><i>Bu oyunda: ${esc(f[3])}</i></p></div>`).join('');
+const plats=[
+['YouTube Shorts','3 dk','Ana kanal','Reddit kitlesiyle örtüşüyor, aylarca aranabilir'],
+['TikTok','10 dk (API)','Erişim, piyango','En genç kitle, yüksek varyans'],
+['Instagram Reels','3 dk (öneri)','Erişim','Izgara kapağı ortadan 3:4 kırpar'],
+['X','2:20','Küratör, basın','Steam linki ilk yanıta'],
+['Bluesky','10 dk, 300 MB','Devlog','Kitle çoğunlukla geliştirici'],
+['Threads','5 dk','Düşük öncelik','Oyun verisi yok'],
+['Reddit','—','Elle','Subreddit kuralları, aynı gün tek yer']];
+document.getElementById('plats').innerHTML=plats.map(p=>`<tr>${p.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+const src=[
+['howtomarketagame: neden wishlist gelmiyor (2023)','https://howtomarketagame.com/2023/12/05/why-am-i-not-getting-wishlists-a-step-by-step-solution/'],
+['howtomarketagame: Screenbound (2024)','https://howtomarketagame.com/2024/05/27/how-screenbound-is-building-in-public/'],
+['howtomarketagame: Orc Problem (2026)','https://howtomarketagame.com/2026/08/18/the-week-of-the-golden-age/'],
+['howtomarketagame: viral tweet ipuçları (2026)','https://howtomarketagame.com/2026/05/07/2026-tips-for-making-your-tweets-go-viral/'],
+['80.lv / Indie Game Joe (2026)','https://80.lv/articles/the-secrets-to-viral-success-in-game-marketing-according-to-indie-game-joe'],
+['presskit.gg TikTok rehberi (2026)','https://presskit.gg/field-guides/tiktok-indie-game-marketing'],
+['GameDiscoverCo (2026)','https://newsletter.gamediscover.co/p/everything-you-want-to-know-about'],
+['Game Developer: Mortal Rite (2022)','https://www.gamedeveloper.com/game-platforms/this-game-used-tiktok-to-get-120m-views-60k-steam-wishlists-'],
+['Game Developer: The Matriarch (2022)','https://www.gamedeveloper.com/game-platforms/from-400-to-20-000-wishlists-with-1-video-how-tiktok-can-make-your-game-go-viral'],
+['Steamworks pazarlama önerileri','https://partner.steamgames.com/doc/marketing/bestpractices'],
+['YouTube Shorts süre (Help)','https://support.google.com/youtube/answer/15424877?hl=en'],
+['YouTube yapay zekâ beyanı (Help)','https://support.google.com/youtube/answer/14328491'],
+['TikTok Commercial Music Library','https://ads.tiktok.com/business/en-US/blog/audio-library-royalty-free-music'],
+['Instagram özgün içerik','https://creators.instagram.com/blog/rewarding-original-creators-on-instagram'],
+['gyan.dev ffmpeg build\'leri','https://www.gyan.dev/ffmpeg/builds/'],
+['faster-whisper','https://github.com/SYSTRAN/faster-whisper'],
+['Remotion lisans','https://www.remotion.dev/docs/license/pricing.md'],
+['Postiz fiyat','https://postiz.com/pricing'],
+['Postiz TikTok notları','https://docs.postiz.com/providers/tiktok'],
+['Buffer MCP','https://buffer.com/mcp'],
+['YouTube API kota','https://developers.google.com/youtube/v3/determine_quota_cost'],
+['Reddit Responsible Builder Policy','https://www.redditapis.com/reddit-responsible-builder-policy']];
+const fill=(id,arr,f)=>{const el=document.getElementById(id);if(el)el.innerHTML=arr.map(f).join('')};
+fill('say',['Video fikri ver','Bir TikTok videosu yapalım','Hayalet için önce/sonra videosu hazırla','Kayıtları aldım, kurgula','Dünkü videoya devam edelim','Videonun metinlerini yaz'],s=>`<span>${esc(s)}</span>`);
+fill('files',[
+['SKILL.md','Ana talimat: altı adım, her adımda ne okunur, ne yazılır, ne zaman durulup sana sorulur. Claude önce bunu okur.'],
+['references/formatlar.md','On video formatı (F1–F10), her birinin kanıtı ve bu oyuna uyarlaması. Fikir adımında kullanılır.'],
+['references/platformlar.md','Ana dosya ölçüleri, güvenli kutu, yazı boyutları, müzik ve yapay zekâ kuralları, platform metinleri, paylaşım araçları.'],
+['references/kurgu.md','Denenmiş ffmpeg tarifleri: kesme, 9:16, kare kırpma, oyuncuyu izleme, yazı, altyazı, ses, son çıktı. Denenenler ✓ işaretli.'],
+['references/plan-sablonu.md','Her video için açılan plan dosyasının şablonu: durum, çekim listesi, istekler, kurgu komutları, metinler, sonuç.'],
+['scripts/dogrula.sh','Kontrol betiği: 13 teknik madde, ilk kare ve 20 karelik temas sayfası. Hata varsa video hazır sayılmaz.'],
+['docs/pazarlama/videolar/','Videoların listesi ve her videonun planı. Yarım kalan video buradan bulunur.']],
+f=>`<div class="file"><code>${esc(f[0])}</code><p>${esc(f[1])}</p></div>`);
+fill('tour',[
+['Sen','y','"Video fikri ver."'],
+['Claude','c','GDD\'yi, son commit\'leri ve video listesini okur. Üç fikir sunar, örneğin: F4 ölüm derlemesi, "Attempt 1 vs attempt 37", 20 sn, oda 10, senden bir şey istenmiyor.'],
+['Sen','y','Birini seçer ya da değiştirirsin.'],
+['Claude','c','Plan dosyasını açar, video listesine satır ekler. Çekim listesini yazar: hangi oda, kaç deneme, Select+Y mi Select+B mi. OBS hazırlığını hatırlatır, Play Mode için izin ister.'],
+['Sen','y','Oynarsın, iyi anlarda Select+Y\'ye basarsın, "bitti" dersin.'],
+['Claude','c','OBS klasöründen yeni kayıtları kopyalar, temas sayfası çıkarıp hangi saniyelerin kullanılacağını bulur. Seslendirme gerekiyorsa metni saniyesiyle ister.'],
+['Claude','c','Keser, 9:16 yapar, kanca yazısını ve sesi ekler. Kontrol betiğini çalıştırır, temas sayfasına bakar, sorun varsa düzeltir. Videoyu sana gönderir.'],
+['Sen','y','İzlersin: "tamam" ya da "şurası yavaş".'],
+['Claude','c','Onaydan sonra platform metinlerini yazar. Sayfa açık değilse videoyu "hazır" bırakır. Açıksa her platform için ayrı onay ister, paylaşır, linkleri plana yazar.'],
+['2–3 gün sonra','c','İzlenme ve wishlist sayılarını ister, plana yazar. Sonraki fikirler buna göre seçilir.']],
+t=>`<li><span class="w ${t[1]}">${esc(t[0])}</span><span>${esc(t[2])}</span></li>`);
+fill('nevers',['Onay almadan paylaşmak, zamanlamak','Hesap açmak, şifre ya da API anahtarı girmek','OBS şifresini okumak, kimlik doğrulamayı kapatmak','Onay almadan Play Mode\'a girmek, sahne kaydetmek','Kayıtlarını silmek ya da taşımak','Videoları repoya koymak','Oyunda olmayan bir şeyi göstermek','Uydurma rakam ("oyuncuların %2\'si...") yazmak'],s=>`<div>${esc(s)}</div>`);
+fill('tracks',[
+['Formatlar ve strateji','Hangi videolar wishlist getiriyor, Zukowski ne diyor, sayfadan önce paylaşmalı mı, platform farkları, sık yapılan hatalar.'],
+['Üretim kuralları','Ölçüler, süre sınırları, güvenli alan, ilk saniye, altyazı, müzik telifi, yapay zekâ beyanı, 16:9\'dan 9:16\'ya geçiş.'],
+['Kurgu araçları','Windows\'ta komut satırından çalışan araçlar: ffmpeg tarifleri, whisper ile altyazı, Remotion, MoviePy, seslendirme, otomatik kontrol.'],
+['Paylaşım ve hazır skill\'ler','Postiz, Buffer, Metricool, Ayrshare: platformlar, fiyat, Claude bağlantısı, tuzaklar. Oyun pazarlaması ve video için yazılmış skill\'ler.']],
+t=>`<div class="track"><b>${esc(t[0])}</b><p>${esc(t[1])}</p></div>`);
+fill('cases',[
+['Mortal Rite','126M izlenme, 61,7k wishlist','253 TikTok. En büyük videosu konseptten son hâle ilerleme videosu: 8,5M izlenme. Kabaca 2.000 izleyicide 1 wishlist.','Game Developer, 2022'],
+['Screenbound','~100M izlenme, 50k+ wishlist','Oynanış klipleri, fan isteği videoları, küçük sanat değişiklikleri. Sayfadan önce viral oldu, sayfayı aceleyle açtı.','howtomarketagame, 2024'],
+['The Matriarch','10k → 7M izlenme','Neredeyse aynı video, daha hızlı kesilince. ~1M izlenmede 3 günde +7.500 wishlist.','Game Developer, 2022'],
+['Orc Problem','Next Fest: 18k wishlist','Günde 10–15 dakika, çoğu ekran kaydı. Sayfa öncesi ~100k TikTok izlenmesi duyuruda 3k getirdi; asıl sıçrama festivalden.','howtomarketagame, 2026'],
+['Reveal trailer','129 izlenme','Fragmanı olduğu gibi atmak işe yaramadı. Canlı çekim geliştirici girişi de 11k\'da kaldı.','howtomarketagame, 2026'],
+['Indie Game Joe, X','~7 wishlist / 1.000 izlenme','8 oyunun medyanı, aralık 2,5–18,5. Tek 2D yan kaydırmalı oyun yalnız ~125k izlendi.','howtomarketagame, 2026']],
+c=>`<div class="case"><b>${esc(c[0])}</b><div class="n">${esc(c[1])}</div><p>${esc(c[2])}</p><i>${esc(c[3])}</i></div>`);
+fill('hooks',['En hızlı sallanmanın ortasından başla','Dikenden kıl payı kurtuluş','Çift kol zinciri tek karede','"Can you do this first try?"','Ani ölüm, anında yeniden deneme'],s=>`<span>${esc(s)}</span>`);
+fill('gaps',[
+'Precision platformer ya da kanca oyunu için wishlist rakamlı bir kısa video vakası bulunamadı. Ölüm derlemesinin bu türde işe yarayacağı bir çıkarım, kanıt değil.',
+'2024–2026 için Shorts ve Reels\'e özel izlenme → wishlist oranı yok. TikTok oranları 2022\'den.',
+'Threads için oyun verisi yok; Bluesky için yalnız anekdot var.',
+'Bulut Postiz\'in TikTok\'ta herkese açık paylaşıp paylaşamadığı doğrulanmadı. İlk paylaşımda kontrol edilmeli.',
+'Instagram\'da Business/Creator hesabı gerekip gerekmediği doğrulanmadı.',
+'Kesim sıklığı (~1,5–3 sn) ve altyazı boyutu için kaynaklı veri yok; el yordamı değerler.',
+'Posty, Postemi, Chime ve So-me Studio araştırılamadı.',
+'Bu oyunun gerçek dönüşüm oranı ancak kendi 30 günlük testinle öğrenilebilir.'],
+s=>`<li>${esc(s)}</li>`);
+document.getElementById('src').innerHTML=src.map(s=>`<li><a href="${esc(s[1])}">${esc(s[0])}</a></li>`).join('');
+}
+</script>
+</body>
+</html>

@@ -187,6 +187,24 @@ namespace RockTheGame.Tests
             Assert.AreEqual(0.5f, moved.y, 1e-4f);
         }
 
+        [Test]
+        public void SlingShoulderStaysPutWithoutLeanAndTurnsWithTheBody()
+        {
+            var pivot = new Vector2(-0.03f, 0.47f);
+            var offset = new Vector2(0.3f, 0f);
+            Assert.AreEqual(offset, default(SlingAnimMath.ShoulderLean).Apply(offset));
+            Assert.AreEqual(offset, new SlingAnimMath.ShoulderLean(pivot, 0f, 35f, 0.5f).Apply(offset));
+            // Çekme yokken dönüş serttir: merkeze uzaklık korunur.
+            var turned = new SlingAnimMath.ShoulderLean(pivot, 35f, 35f, 0f).Apply(offset);
+            Assert.AreEqual(Vector2.Distance(offset, pivot), Vector2.Distance(turned, pivot), 1e-4f);
+            // En büyük eğimde yatay yer yarıya iner, sonra döner; sağ ve sol eğim aynalı.
+            var pulled = new SlingAnimMath.ShoulderLean(pivot, 35f, 35f, 0.5f).Apply(offset);
+            Assert.AreEqual(SlingAnimMath.RotateAround(new Vector2(0.15f, 0f), pivot, 35f).x, pulled.x, 1e-4f);
+            var mirrored = new SlingAnimMath.ShoulderLean(new Vector2(0.03f, 0.47f), -35f, 35f, 0.5f).Apply(-Vector2.right * 0.3f);
+            Assert.AreEqual(-pulled.x, mirrored.x, 1e-4f);
+            Assert.AreEqual(pulled.y, mirrored.y, 1e-4f);
+        }
+
         // Kareler süreden bağımsız (ilerlemeyle); gerilmenin son pozu sürenin yarısını alır.
         [Test]
         public void SlingFramesSpreadOverEachPhase()

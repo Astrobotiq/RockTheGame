@@ -51,6 +51,9 @@ namespace New_Scripts.Player.Visual
         private float _leanElevation;
         // Sapandan çıkılan hava durumu: eğim yalnız onun içinde yumuşak döner, yerine başka durum gelince (respawn da) sıfır.
         private IPlayerState _leanState;
+
+        /// <summary>Kol çizimi omzu gövdeyle birlikte eğer (ArmVisual).</summary>
+        public SlingAnimMath.ShoulderLean ShoulderLean { get; private set; }
         // Duvar pozu: yön (0 = duvarda değil), tırmanma mı kayma mı, yorgun mu ve duvardan çıkılan fizik adımı.
         private int _wallDirection;
         private bool _wallClimbing;
@@ -80,6 +83,8 @@ namespace New_Scripts.Player.Visual
             {
                 spriteRenderer = GetComponentInChildren<SpriteRenderer>() ?? GetComponent<SpriteRenderer>();
             }
+
+            OutlineMaskFix.Apply(spriteRenderer);
 
             var squash = GetComponentInParent<PlayerSquash>();
             if (squash != null)
@@ -126,6 +131,7 @@ namespace New_Scripts.Player.Visual
             _sling = null;
             _slingFlip = null;
             _leanElevation = 0f;
+            ShoulderLean = default;
             if (_squash == null) return;
             _squash.localRotation = Quaternion.identity;
             _squash.localPosition = new Vector3(_squashBase.x, _squashBase.y, _squash.localPosition.z);
@@ -324,6 +330,9 @@ namespace New_Scripts.Player.Visual
                 : _squashBase.x, _squashBase.y);
             float angle = SlingAnimMath.Angle(_leanElevation, flip ^ (playerController.GravitySign < 0));
             if (angle != 0f) position = SlingAnimMath.RotateAround(position, _squashSettings.SlingLeanPivot, angle);
+            ShoulderLean = angle == 0f ? default : new SlingAnimMath.ShoulderLean(
+                (_gravityVisual != null ? _gravityVisual.transform.localRotation : Quaternion.identity) * _squashSettings.SlingLeanPivot,
+                angle, _squashSettings.SlingLeanMaxDegrees, _squashSettings.SlingLeanShoulderPull);
             _squash.localRotation = Quaternion.Euler(0f, 0f, angle);
             _squash.localPosition = new Vector3(position.x, position.y, _squash.localPosition.z);
         }

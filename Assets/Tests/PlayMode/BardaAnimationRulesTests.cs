@@ -540,6 +540,45 @@ namespace RockTheGame.Tests.PlayMode
             if (direction.x != 0f) Assert.AreEqual(direction.x < 0f, Body.flipX, Seen);
         }
 
+        private IEnumerable<ArmVisual> Arms => Player.GetComponentsInChildren<ArmVisual>(true);
+
+        // Omuz = çizginin ilk noktası.
+        private Vector2 ShoulderOffset(ArmVisual arm) =>
+            (Vector2)arm.GetComponent<LineRenderer>().GetPosition(0) - (Vector2)Player.transform.position;
+
+        [UnityTest]
+        public IEnumerator ArmShouldersFollowTheSlingLean_AndReturnExactly()
+        {
+            yield return null;
+            var rest = Arms.ToDictionary(a => a, ShoulderOffset);
+            StartSling(Vector2.up);
+            yield return WaitFixedSteps(10);
+            yield return new WaitForEndOfFrame();
+            var lean = Player.GetComponentInChildren<PlayerAnimationController>().ShoulderLean;
+            foreach (var arm in Arms)
+            {
+                Vector2 expected = lean.Apply(rest[arm]);
+                Assert.Greater(Vector2.Distance(expected, rest[arm]), 0.1f, "eğimde omuz kaymalı");
+                Assert.Less(Vector2.Distance(expected, ShoulderOffset(arm)), 0.02f, arm.name);
+            }
+            // Oynanış omuz noktası (ArmController) yerinde.
+            Assert.Less(Vector2.Distance(Player.LeftArm.transform.position - Player.transform.position, rest[Arms.First(a => a.Side == New_Scripts.Player.ActiveArm.Left)]), 0.02f);
+
+            yield return ResetPlayerAt(Origin);
+            yield return new WaitForEndOfFrame();
+            foreach (var arm in Arms) Assert.Less(Vector2.Distance(rest[arm], ShoulderOffset(arm)), 0.02f, arm.name);
+        }
+
+        // Property block'u olmayan konturlu sprite, maskede başka sprite'ın dokusuyla çizilir (OutlineMaskFix).
+        [Test]
+        public void EveryOutlinedPlayerSpriteIsUnbatched()
+        {
+            var outlined = Player.GetComponentsInChildren<SpriteRenderer>(true)
+                .Where(r => (r.renderingLayerMask & ~1u) != 0).ToList();
+            Assert.GreaterOrEqual(outlined.Count, 9);
+            foreach (var renderer in outlined) Assert.IsTrue(renderer.HasPropertyBlock(), renderer.name);
+        }
+
         [UnityTest]
         public IEnumerator SlingKeepsItsFacingAgainstTheStick()
         {

@@ -93,19 +93,19 @@ namespace New_Scripts.Multiplayer.Ghost
                 if (arm != null) arm.View.Snap(bodyPosition + arm.Source.ShoulderOffset);
         }
 
-        public void Tick(GhostPose pose, bool shown, float deltaTime)
+        public void Tick(GhostPose pose, bool shown, float deltaTime, SlingAnimMath.ShoulderLean lean = default)
         {
             SetShown(shown);
             if (!shown) return;
-            TickArm(_left, pose, deltaTime);
-            TickArm(_right, pose, deltaTime);
+            TickArm(_left, pose, deltaTime, lean);
+            TickArm(_right, pose, deltaTime, lean);
         }
 
-        private void TickArm(Arm arm, GhostPose pose, float deltaTime)
+        private void TickArm(Arm arm, GhostPose pose, float deltaTime, SlingAnimMath.ShoulderLean lean)
         {
             if (arm == null) return;
             Transform node = NodeKey(arm, arm.Left ? pose.LeftNode : pose.RightNode);
-            arm.View.DrawPose(GhostArmPose.Build(pose, arm.Left, arm.Source.ShoulderOffset, node, _source), deltaTime);
+            arm.View.DrawPose(GhostArmPose.Build(pose, arm.Left, lean.Apply(arm.Source.ShoulderOffset), node, _source), deltaTime);
         }
 
         private static Transform NodeKey(Arm arm, SurfacePose? node)

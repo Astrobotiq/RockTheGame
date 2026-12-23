@@ -57,6 +57,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private PlayerStatsSO _stats;
         private SlingPoseDetector _slingDetector;
         private float _slingElevation;
+        private SlingAnimMath.ShoulderLean _shoulderLean;
         private float _angle;
         private float _targetAngle;
         private int _flipDirection = 1;
@@ -272,6 +273,9 @@ namespace New_Scripts.Multiplayer.Ghost
                 : _squashBase.x, _squashBase.y);
             float angle = SlingAnimMath.Angle(_slingElevation, _body.flipX ^ _pose.GravityFlipped);
             if (angle != 0f) position = SlingAnimMath.RotateAround(position, _squashSettings.SlingLeanPivot, angle);
+            _shoulderLean = angle == 0f ? default : new SlingAnimMath.ShoulderLean(
+                _visual.localRotation * _squashSettings.SlingLeanPivot, angle,
+                _squashSettings.SlingLeanMaxDegrees, _squashSettings.SlingLeanShoulderPull);
             _squash.localRotation = Quaternion.Euler(0f, 0f, angle);
             _squash.localPosition = new Vector3(position.x, position.y, _squash.localPosition.z);
         }
@@ -371,7 +375,7 @@ namespace New_Scripts.Multiplayer.Ghost
             }
             TickClimb(deltaTime);
             TickSling(deltaTime);
-            _arms?.Tick(_pose, ShouldShow, deltaTime);
+            _arms?.Tick(_pose, ShouldShow, deltaTime, _shoulderLean);
             _dust?.Tick(_pose, ShouldShow);
             TickCrown(deltaTime);
             TickExhausted(deltaTime);

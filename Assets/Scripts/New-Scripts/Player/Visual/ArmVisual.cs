@@ -123,6 +123,7 @@ namespace New_Scripts.Player.Visual
         private AnimationCurve _width, _outlineWidth, _bulgeWidth, _bulgeOutlineWidth;
         private bool _bulging;
         private SpriteRenderer _handRenderer;
+        private PlayerAnimationController _animation;
         private Collider2D _playerCollider;
         private Vector2 _handPos;
         private Vector2 _extendStart;
@@ -198,6 +199,8 @@ namespace New_Scripts.Player.Visual
 
             _punch = new UiSpring(settings.PunchStiffness, settings.PunchDamping);
             _handRenderer = hand.GetComponent<SpriteRenderer>();
+            OutlineMaskFix.Apply(_handRenderer);
+            if (player != null) _animation = player.GetComponentInChildren<PlayerAnimationController>(true);
             if (player != null)
             {
                 _playerCollider = player.GetComponent<Collider2D>();
@@ -427,7 +430,7 @@ namespace New_Scripts.Player.Visual
             Bounds bounds = _playerCollider.bounds;
             return new ArmPose
             {
-                Shoulder = armController.transform.position,
+                Shoulder = VisualShoulder(),
                 BodyPosition = player.transform.position,
                 GroundY = gravity > 0f ? bounds.min.y : 2f * bodyY - bounds.max.y,
                 Anchor = left ? player.LeftAnchor : player.RightAnchor,
@@ -446,6 +449,15 @@ namespace New_Scripts.Player.Visual
                 RopeLength = player.ArmRopeLength(arm) ?? 0f,
                 SpringStiffness = player.Stats.DualSpringStiffness,
             };
+        }
+
+        // Sapanda gövde eğilince omuz da eğilir; yalnız çizim, ArmController yerinde kalır.
+        private Vector2 VisualShoulder()
+        {
+            Vector2 shoulder = armController.transform.position;
+            if (_animation == null) return shoulder;
+            Vector2 body = player.transform.position;
+            return body + _animation.ShoulderLean.Apply(shoulder - body);
         }
 
         /// <summary>Bu kol şimdi atılsa assisted hedefe gidecekse o nokta (docs/otomatik-nisan-plani.md §4a).</summary>

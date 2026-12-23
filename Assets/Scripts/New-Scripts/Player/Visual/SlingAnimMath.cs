@@ -42,6 +42,29 @@ namespace New_Scripts.Player.Visual
         public static float Return(float elevation, float maxDegrees, float seconds, float deltaTime) =>
             seconds > 0f ? Mathf.MoveTowards(elevation, 0f, maxDegrees / seconds * deltaTime) : 0f;
 
+        /// <summary>
+        /// Kolun omzu eğik gövdede kalsın (yalnız çizim): gövdeyle aynı merkez etrafında döner ve eğim arttıkça gövde
+        /// eksenine çekilir. Açı 0 iken omuz aynen kalır.
+        /// </summary>
+        public readonly struct ShoulderLean
+        {
+            private readonly Vector2 _pivot;
+            private readonly float _angle;
+            private readonly float _pull;
+
+            /// <param name="pivot">Dönme merkezi, gövde konumuna göre, dünya eksenlerinde.</param>
+            public ShoulderLean(Vector2 pivot, float angle, float maxDegrees, float pullAtMax)
+            {
+                _pivot = pivot;
+                _angle = angle;
+                _pull = maxDegrees > 0f ? pullAtMax * Mathf.Clamp01(Mathf.Abs(angle) / maxDegrees) : 0f;
+            }
+
+            /// <param name="offset">Omuzun gövde konumuna göre yeri.</param>
+            public Vector2 Apply(Vector2 offset) =>
+                _angle == 0f ? offset : RotateAround(new Vector2(offset.x * (1f - _pull), offset.y), _pivot, _angle);
+        }
+
         /// <summary><paramref name="position"/>'daki objeyi <paramref name="pivot"/> çevresinde döndürünce konumu.</summary>
         public static Vector2 RotateAround(Vector2 position, Vector2 pivot, float degrees) =>
             pivot + (Vector2)(Quaternion.Euler(0f, 0f, degrees) * (position - pivot));

@@ -1,3 +1,4 @@
+using New_Scripts.Player.Visual;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -68,7 +69,11 @@ namespace New_Scripts.Multiplayer.Ghost
         /// Renderer'ı rolün rendering layer'ına katar: birleşik silüet (kâğıt kenar; yarı saydam efektler ve balon
         /// katılmaz) ya da hayalet ekranı.
         /// </summary>
-        public void Outline(Renderer renderer) => renderer.renderingLayerMask |= _renderingLayer;
+        public void Outline(Renderer renderer)
+        {
+            renderer.renderingLayerMask |= _renderingLayer;
+            OutlineMaskFix.Apply(renderer);
+        }
 
         private Material Own(Material material)
         {

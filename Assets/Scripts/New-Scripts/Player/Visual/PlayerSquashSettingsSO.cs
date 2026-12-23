@@ -39,6 +39,8 @@ namespace New_Scripts.Player.Visual
         public float SlingLeanReturnSeconds = 0.1f;
         [Tooltip("Dönme merkezi: gövdenin ortası, görsel kökün yerelinde.")]
         public Vector2 SlingLeanPivot = new Vector2(-0.03f, 0.47f);
+        [Tooltip("En büyük eğimde kol omuzlarının gövde eksenine çekilme payı (0 = yalnız döner).")]
+        [Range(0f, 1f)] public float SlingLeanShoulderPull = 0.5f;
 
         [Header("Düşüş ve iniş")]
         [Tooltip("FastMaxFall hızında inişin ölçeği; yavaş inişte 1'e yaklaşır.")]

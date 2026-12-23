@@ -126,6 +126,10 @@ namespace New_Scripts.Player.Visual
             {
                 if (eye == null) continue;
 
+                OutlineMaskFix.Apply(eye.eyeBgRenderer);
+                OutlineMaskFix.Apply(eye.pupilRenderer);
+                OutlineMaskFix.Apply(eye.blinkRenderer);
+
                 if (eye.eyeContainer != null)
                 {
                     eye.defaultContainerLocalPos = eye.eyeContainer.localPosition;

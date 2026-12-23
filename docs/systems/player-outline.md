@@ -21,9 +21,11 @@ Halka sıralamaya girdiği için sonraki sorting layer'lar (`VFX`, `UI`: iris ge
 
 Yalnız `CameraType.Game` kameralarında çalışır; Scene view ve önizlemelerde halka `forceRenderingOff` olur.
 
+**Sprite dokusu ve SRP Batcher:** maske override shader'la çizildiği için SRP Batcher sprite dokusunu draw'lar arasında yeniden bağlamaz; bir sprite ötekinin dokusuyla maskelenir (gözün yanında içi boş halka, eldivenin içinde fazladan çizgi). Konturlu her `SpriteRenderer` bu yüzden `OutlineMaskFix.Apply`'dan geçer (property block'lu renderer batcher dışında çizilir): gövde `PlayerAnimationController`, gözler `PlayerEyesController`, eller `ArmVisual`, hayalet `GhostInkMaterials.Outline`. `SetPropertyBlock(null)` bunu siler; bloğu `GetPropertyBlock` ile okuyup yaz. Test: `EveryOutlinedPlayerSpriteIsUnbatched`.
+
 ## Rendering layer kuralı
 
-**Oyuncunun yeni bir görsel parçası konturda olacaksa `Player.prefab`'ta renderer'ın Rendering Layer Mask'ine `PlayerOutline` ekle.**
+**Oyuncunun yeni bir görsel parçası konturda olacaksa `Player.prefab`'ta renderer'ın Rendering Layer Mask'ine `PlayerOutline` ekle.** `SpriteRenderer` ise ayrıca `OutlineMaskFix.Apply` çağır (yukarıda).
 
 Biti taşıyanlar (13): gövde (`Visual/Animation`), `EyeBg` / `Eye` / `EyeFg` (iki göz), `LeftRope` / `RightRope`, altlarındaki `Outline` ve `Hand`.
 

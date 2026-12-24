@@ -583,7 +583,10 @@ namespace New_Scripts.Player.Visual
                 _slackArmed = false;
 
                 if (ArmShapeMath.ShouldSnap(_handPos, shoulder, settings.IdleReach))
+                {
                     SnapTo(shoulder);
+                    _grip = 0f; // ışınlanan elde büyük yumruk gövdenin üstünde kalmasın
+                }
 
                 // Gövdenin bu karedeki yer değişimi; ışınlanınca önceki konum eski yere ait.
                 Vector2 moved = _snapped ? Vector2.zero : body - _prevBody;

@@ -397,6 +397,40 @@ namespace RockTheGame.Tests
             AssertLines(_right, false, "bırakınca");
         }
 
+        // Uzaktan bırakınca el omuza ışınlanır: büyük yumruk gövdenin üstünde kalmamalı.
+        [Test]
+        public void Release_FarAnchor_NoBigFistOrLineAtShoulder()
+        {
+            _body.sprite = _sprites[5];
+            var pose = Pose(_right);
+            var hook = pose;
+            hook.Anchor = new Vector2(8f, 0f);
+            Draw(_right, hook, 30);
+
+            Draw(_right, pose);
+
+            Assert.AreNotEqual(_settings.FlyBigFist, _right.HandRenderer.sprite);
+            AssertLines(_right, false, "uzak bırakma");
+        }
+
+        [Test]
+        public void Release_NearAnchor_ShrinksOverGripOutTime()
+        {
+            _body.sprite = _sprites[5];
+            var pose = Pose(_right);
+            var hook = pose;
+            hook.Anchor = new Vector2(2f, 0f);
+            Draw(_right, hook, 60);
+
+            Draw(_right, pose);
+            Assert.AreEqual(_settings.FlyBigFist, _right.HandRenderer.sprite, "ilk kare");
+            AssertLines(_right, true, "ilk kare");
+
+            Draw(_right, pose, Mathf.CeilToInt(_settings.GripOutSeconds / Dt));
+            Assert.AreNotEqual(_settings.FlyBigFist, _right.HandRenderer.sprite);
+            AssertLines(_right, false, "süre dolunca");
+        }
+
         [Test]
         public void SetShownFalse_HidesEverything_EvenWhileHooked()
         {

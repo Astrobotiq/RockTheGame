@@ -22,6 +22,26 @@ MonoBehaviour:
   <WallHandLow>k__BackingField: -0.4
   <WallHandHigh>k__BackingField: 1.1
   <WallSlideHandY>k__BackingField: 0.5
+  <IdleHandPos>k__BackingField: {x: 0.88, y: -0.08}
+  <IdleBobSpeed>k__BackingField: 4
+  <IdleBobAmount>k__BackingField: 0.07
+  <RunHandPos>k__BackingField: {x: 0.96, y: 0.04}
+  <RunSwingX>k__BackingField: 0.1
+  <RunBobY>k__BackingField: 0.08
+  <RunCycleDistance>k__BackingField: 8.6
+  <RunSpeedThreshold>k__BackingField: 0.5
+  <RiseHandPos>k__BackingField: {x: 0.88, y: -0.29}
+  <FallHandPos>k__BackingField: {x: 0.92, y: 0.38}
+  <AimCenterY>k__BackingField: 0.29
+  <AimHandDistance>k__BackingField: 1
+  <FollowShare>k__BackingField: 0.86
+  <GripInSeconds>k__BackingField: 0.08
+  <GripOutSeconds>k__BackingField: 0.16
+  <ThinShoulderWidth>k__BackingField: 0.11
+  <ThinHandWidth>k__BackingField: 0.13
+  <LineHideWidth>k__BackingField: 0.04
+  <BigFistStartScale>k__BackingField: 0.65
+  <BigFistShowGrip>k__BackingField: 0.3
   <ClipPoses>k__BackingField: {fileID: 11400000, guid: 9dab33fa41981354398fe5d7102cec56, type: 2}
   <ClipBlendSeconds>k__BackingField: 0.08
   <IdleBow>k__BackingField: 0.25
@@ -80,6 +100,14 @@ MonoBehaviour:
   <OpenHandPalm>k__BackingField: {fileID: 21300000, guid: c17456f594750504f874ded2070ac4a7, type: 3}
   <ClosedHand>k__BackingField: {fileID: 21300000, guid: 927217d8f5bbbdb4b96ae1175bda4139, type: 3}
   <WallGripHand>k__BackingField: {fileID: 21300000, guid: 701ee209734f43e99b8c620440b0bd2a, type: 3}
+  <FlyOpenHand>k__BackingField: {fileID: 21300000, guid: 0c2ea31fd74301648b93f9940383067b, type: 3}
+  <FlyOpenPalm>k__BackingField: {fileID: 21300000, guid: f9a1704bc6f509b48920cdcdf81c6194, type: 3}
+  <FlyFist>k__BackingField: {fileID: 21300000, guid: dadafd08543c2c249a5de5a70c018452, type: 3}
+  <FlyFlatHand>k__BackingField: {fileID: 21300000, guid: be9f66cb64e6c1249b3fd4c94124e820, type: 3}
+  <FlyFlatPalm>k__BackingField: {fileID: 21300000, guid: 471667db046c90344853b5b3d25c82df, type: 3}
+  <FlyPointHand>k__BackingField: {fileID: 21300000, guid: 2869f29024222494d8239b673291cf65, type: 3}
+  <FlyGripHand>k__BackingField: {fileID: 21300000, guid: f3bcb5036efc7a44793e66eb48689fe0, type: 3}
+  <FlyBigFist>k__BackingField: {fileID: 21300000, guid: 5c457a816c57ab74f876281d61dfffbe, type: 3}
   <GrabPunch>k__BackingField: 7
   <PunchStiffness>k__BackingField: 300
   <PunchDamping>k__BackingField: 14

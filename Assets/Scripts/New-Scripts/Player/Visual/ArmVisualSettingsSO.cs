@@ -27,6 +27,45 @@ namespace New_Scripts.Player.Visual
         [field: SerializeField] public float WallHandHigh { get; private set; } = 1.1f;
         /// <summary>Duvarda kayarken (tırmanmıyorken) elin gövdeye göre yüksekliği.</summary>
         [field: SerializeField] public float WallSlideHandY { get; private set; } = 0.5f;
+        [Header("Uçan eller: duruş yerleri")]
+        // Yerler gövde merkezinden, birim; x kolun tarafıyla (−1/+1) çarpılır, y yerçekimi uzayındadır.
+        /// <summary>Durmada elin yeri.</summary>
+        [field: SerializeField] public Vector2 IdleHandPos { get; private set; } = new Vector2(0.88f, -0.08f);
+        /// <summary>Durmadaki salınımın hızı (rad/sn) ve genliği.</summary>
+        [field: SerializeField] public float IdleBobSpeed { get; private set; } = 4f;
+        [field: SerializeField] public float IdleBobAmount { get; private set; } = 0.07f;
+        /// <summary>Koşuda elin orta yeri.</summary>
+        [field: SerializeField] public Vector2 RunHandPos { get; private set; } = new Vector2(0.96f, 0.04f);
+        /// <summary>Koşuda ileri geri (sin φ) ve yukarı aşağı (sin 2φ) salınım genliği.</summary>
+        [field: SerializeField] public float RunSwingX { get; private set; } = 0.1f;
+        [field: SerializeField] public float RunBobY { get; private set; } = 0.08f;
+        /// <summary>Koşu fazı φ bu kadar yatay yolda bir tur atar.</summary>
+        [field: SerializeField] public float RunCycleDistance { get; private set; } = 8.6f;
+        /// <summary>Yerdeyken yatay hız bunu aşınca koşu sayılır (BardaControllerBuilder.RunSpeed ile aynı).</summary>
+        [field: SerializeField] public float RunSpeedThreshold { get; private set; } = 0.5f;
+        /// <summary>Yükselirken elin yeri.</summary>
+        [field: SerializeField] public Vector2 RiseHandPos { get; private set; } = new Vector2(0.88f, -0.29f);
+        /// <summary>Düşerken elin yeri.</summary>
+        [field: SerializeField] public Vector2 FallHandPos { get; private set; } = new Vector2(0.92f, 0.38f);
+        /// <summary>Nişanda elin döndüğü merkezin gövde merkezinden yüksekliği.</summary>
+        [field: SerializeField] public float AimCenterY { get; private set; } = 0.29f;
+        /// <summary>Nişanda elin o merkezden uzaklığı.</summary>
+        [field: SerializeField] public float AimHandDistance { get; private set; } = 1f;
+        /// <summary>Yaydan önce elin gövdenin o karedeki yer değişimiyle taşınan payı (duvarda ve nişanda 1).</summary>
+        [field: SerializeField, Range(0f, 1f)] public float FollowShare { get; private set; } = 0.86f;
+        [Header("Uçan eller: kolun görünmesi")]
+        /// <summary>Kancada kolun tam görünür olma ve bırakınca kaybolma süresi (sn).</summary>
+        [field: SerializeField] public float GripInSeconds { get; private set; } = 0.08f;
+        [field: SerializeField] public float GripOutSeconds { get; private set; } = 0.16f;
+        /// <summary>Nişanda, duvarda ve pozda görünen ince kolun omuz ve el genişliği.</summary>
+        [field: SerializeField] public float ThinShoulderWidth { get; private set; } = 0.11f;
+        [field: SerializeField] public float ThinHandWidth { get; private set; } = 0.13f;
+        /// <summary>Genişlik bunun altındaysa çizgi ve kontur kapanır.</summary>
+        [field: SerializeField] public float LineHideWidth { get; private set; } = 0.04f;
+        /// <summary>Büyük yumruğun başlangıç ölçeği (küçük elin boyu).</summary>
+        [field: SerializeField] public float BigFistStartScale { get; private set; } = 0.65f;
+        /// <summary>Büyük yumruk, kavrama değeri bunu aşınca gösterilir.</summary>
+        [field: SerializeField] public float BigFistShowGrip { get; private set; } = 0.3f;
         [Header("Animasyon pozu")]
         [field: SerializeField] public ArmClipPosesSO ClipPoses { get; private set; }
         /// <summary>El bulunduğu yerden kare pozuna bu sürede gider, sonra kareye kilitlenir.</summary>
@@ -117,6 +156,17 @@ namespace New_Scripts.Player.Visual
         [field: SerializeField] public Sprite ClosedHand { get; private set; }
         /// <summary>Duvara tutunan el: parmaklar yandan duvara kıvrılır (tırmanırken tutma anı).</summary>
         [field: SerializeField] public Sprite WallGripHand { get; private set; }
+        [Header("Uçan el sprite'ları")]
+        // Parmaklar sağa, başparmak yukarı bakar. Dis: elin dışı, Ic: avuç içi.
+        [field: SerializeField] public Sprite FlyOpenHand { get; private set; }
+        [field: SerializeField] public Sprite FlyOpenPalm { get; private set; }
+        [field: SerializeField] public Sprite FlyFist { get; private set; }
+        [field: SerializeField] public Sprite FlyFlatHand { get; private set; }
+        [field: SerializeField] public Sprite FlyFlatPalm { get; private set; }
+        [field: SerializeField] public Sprite FlyPointHand { get; private set; }
+        [field: SerializeField] public Sprite FlyGripHand { get; private set; }
+        /// <summary>Kancadaki büyük yumruk; pivotu bilekte.</summary>
+        [field: SerializeField] public Sprite FlyBigFist { get; private set; }
         /// <summary>Tutunma anında elin büyüyüp yerine oturması (yay itişi).</summary>
         [field: SerializeField] public float GrabPunch { get; private set; } = 7f;
         [field: SerializeField] public float PunchStiffness { get; private set; } = 300f;

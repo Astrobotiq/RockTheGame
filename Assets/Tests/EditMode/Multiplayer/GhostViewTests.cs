@@ -246,11 +246,12 @@ namespace RockTheGame.Tests.Multiplayer
             Assert.AreEqual(anchor.y, tip.y, 0.05f);
             var settings = UnityEditor.AssetDatabase.LoadAssetAtPath<New_Scripts.Player.Visual.ArmVisualSettingsSO>(
                 "Assets/Scripts/New-Scripts/Player/SO/ArmVisualSettings.asset");
-            Assert.AreEqual(settings.ClosedHand, left.HandRenderer.sprite, "tutunan el kapalı");
+            Assert.AreEqual(settings.FlyBigFist, left.HandRenderer.sprite, "tutunan el kapalı");
 
             var right = GhostArm(_ghost, New_Scripts.Player.ActiveArm.Right);
-            Assert.IsTrue(right.GetComponent<LineRenderer>().enabled, "boştaki kol da görünür");
-            Assert.AreNotEqual(settings.ClosedHand, right.HandRenderer.sprite);
+            Assert.IsTrue(right.HandRenderer.enabled, "boştaki el görünür");
+            Assert.IsFalse(right.GetComponent<LineRenderer>().enabled, "boştaki kol çizgisi kapalı");
+            Assert.AreNotEqual(settings.FlyBigFist, right.HandRenderer.sprite);
             Assert.Less(Vector2.Distance(right.HandRenderer.transform.position, Vector2.zero), 2f, "boştaki el gövdenin yanında");
         }
 

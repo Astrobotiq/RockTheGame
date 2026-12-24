@@ -9,22 +9,14 @@ namespace New_Scripts.Player.Visual
     public class ArmVisualSettingsSO : ScriptableObject
     {
         [field: SerializeField] public float IdleReach { get; private set; } = 1f;
-        /// <summary>Nişan yokken kolun gövdeden yana açılma payı; kollar gövdenin içinde bacak gibi durmasın.</summary>
-        [field: SerializeField] public float IdleSpread { get; private set; } = 0.7f;
-        /// <summary>Yerdeyken elin zeminden yüksekliği (el yerde sürünür).</summary>
-        [field: SerializeField] public float GroundHandHeight { get; private set; } = 0.2f;
-        /// <summary>Yerde koşarken elin hızın tersine geride kalma katsayısı (dünya birimi / hız).</summary>
-        [field: SerializeField] public float GroundTrail { get; private set; } = 0.18f;
-        /// <summary>Nişan yokken elin omuzdan en fazla ne kadar aşağı sarkacağı.</summary>
-        [field: SerializeField] public float IdleDrop { get; private set; } = 0.3f;
         [field: Tooltip("Assisted modda boştaki elin hedefe doğru çekilme oranı (0 = kol ipucu yok, 1 = tam hedefe).")]
         [field: SerializeField, Range(0f, 1f)] public float AutoAimHintAmount { get; private set; } = 0.3f;
         [Header("Duvar")]
         /// <summary>Duvarda elin gövde merkezinden duvara doğru yatay uzaklığı.</summary>
-        [field: SerializeField] public float WallHandX { get; private set; } = 0.6f;
+        [field: SerializeField] public float WallHandX { get; private set; } = 0.56f;
         /// <summary>Tırmanırken elin gövdeye göre en alçak ve en yüksek noktası.</summary>
-        [field: SerializeField] public float WallHandLow { get; private set; } = -0.4f;
-        [field: SerializeField] public float WallHandHigh { get; private set; } = 1.1f;
+        [field: SerializeField] public float WallHandLow { get; private set; } = -0.21f;
+        [field: SerializeField] public float WallHandHigh { get; private set; } = 1.21f;
         /// <summary>Duvarda kayarken (tırmanmıyorken) elin gövdeye göre yüksekliği.</summary>
         [field: SerializeField] public float WallSlideHandY { get; private set; } = 0.5f;
         [Header("Uçan eller: duruş yerleri")]
@@ -72,11 +64,10 @@ namespace New_Scripts.Player.Visual
         [field: SerializeField] public float ClipBlendSeconds { get; private set; } = 0.08f;
         [Header("Genel")]
         [field: SerializeField] public float IdleBow { get; private set; } = 0.25f;
-        [field: SerializeField] public float HandStiffness { get; private set; } = 220f;
-        [field: SerializeField] public float HandDamping { get; private set; } = 12f;
+        [field: SerializeField] public float HandStiffness { get; private set; } = 260f;
+        [field: SerializeField] public float HandDamping { get; private set; } = 20f;
         [field: SerializeField] public float BowStiffness { get; private set; } = 90f;
         [field: SerializeField] public float BowDamping { get; private set; } = 6f;
-        [field: SerializeField] public float DroopTrail { get; private set; } = 0.04f;
         [field: SerializeField] public float ExtendDuration { get; private set; } = 0.1f;
         [field: SerializeField] public float ShoulderWidth { get; private set; } = 0.2f;
         [field: SerializeField] public float HandWidth { get; private set; } = 0.34f;
@@ -149,13 +140,6 @@ namespace New_Scripts.Player.Visual
         [field: SerializeField] public float SmearMinAngularSpeed { get; private set; } = 0.9f;
         [field: SerializeField] public float SmearFullAngularSpeed { get; private set; } = 2.1f;
 
-        [Header("El")]
-        [field: SerializeField] public Sprite OpenHand { get; private set; }
-        /// <summary>Açık elin avuç içi: el yukarı bakarken gösterilir (OpenHand elin dışıdır).</summary>
-        [field: SerializeField] public Sprite OpenHandPalm { get; private set; }
-        [field: SerializeField] public Sprite ClosedHand { get; private set; }
-        /// <summary>Duvara tutunan el: parmaklar yandan duvara kıvrılır (tırmanırken tutma anı).</summary>
-        [field: SerializeField] public Sprite WallGripHand { get; private set; }
         [Header("Uçan el sprite'ları")]
         // Parmaklar sağa, başparmak yukarı bakar. Dis: elin dışı, Ic: avuç içi.
         [field: SerializeField] public Sprite FlyOpenHand { get; private set; }

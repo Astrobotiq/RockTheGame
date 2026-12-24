@@ -274,7 +274,7 @@ namespace RockTheGame.Tests
             Draw(_right, pose, 30);
 
             AreClose(pose.Anchor.Value, Hand(_right));
-            Assert.AreEqual(_settings.ClosedHand, _right.HandRenderer.sprite);
+            Assert.AreEqual(_settings.FlyBigFist, _right.HandRenderer.sprite);
         }
 
         // kol sağ mı, yerde mi, duvarda mı, klip pozu kalır mı.
@@ -325,34 +325,153 @@ namespace RockTheGame.Tests
         // ---------------- El biçimleri ----------------
 
         [Test]
-        public void HandShapes_UseExistingSprites()
+        public void HandShapes_UseFlyingHandSprites()
         {
             var pose = Pose(_right);
             SpriteRenderer hand = _right.HandRenderer;
 
             SetHands(ArmClipHand.Fist, ArmClipHand.Fist);
             Draw(_right, pose, 10);
-            Assert.AreEqual(_settings.ClosedHand, hand.sprite, "yumruk");
+            Assert.AreEqual(_settings.FlyFist, hand.sprite, "yumruk");
 
             SetHands(ArmClipHand.WallGrip, ArmClipHand.WallGrip);
             Draw(_right, pose, 10);
-            Assert.AreEqual(_settings.WallGripHand, hand.sprite, "tutunan");
+            Assert.AreEqual(_settings.FlyGripHand, hand.sprite, "tutunan");
             Assert.AreEqual(1f, hand.transform.right.y, 1e-3f, "parmak yukarı");
 
             SetHands(ArmClipHand.WallFlat, ArmClipHand.WallFlat);
             Draw(_right, pose, 10);
-            Assert.AreEqual(_settings.OpenHand, hand.sprite, "avuç duvarda: dış yüz");
+            Assert.AreEqual(_settings.FlyFlatPalm, hand.sprite, "avuç duvarda");
             Assert.AreEqual(1f, hand.transform.right.y, 1e-3f);
 
             SetHands(ArmClipHand.Ground, ArmClipHand.Ground);
             Draw(_right, pose, 10);
-            Assert.AreEqual(_settings.OpenHand, hand.sprite, "yerde");
+            Assert.AreEqual(_settings.FlyFlatHand, hand.sprite, "yerde");
             Assert.AreEqual(1f, Mathf.Abs(hand.transform.right.x), 1e-3f, "yatay");
             Assert.AreEqual(hand.transform.right.x < 0f, hand.flipY, "başparmak yukarıda");
 
             SetHands(ArmClipHand.Free, ArmClipHand.Free);
             Draw(_right, pose, 10);
-            Assert.AreEqual(_settings.OpenHandPalm, hand.sprite, "yukarıdaki açık el: avuç içi");
+            Assert.AreEqual(_settings.FlyFlatHand, hand.sprite, "alçaktaki serbest el: düz dış");
+
+            _poses.SetClips(new ArmClip("duvari-itme", new ArmClipFrame(_sprites[0],
+                new ArmClipHandPose(FrontPixel.x, 56f, ArmClipHand.Free),
+                new ArmClipHandPose(BackPixel.x, 56f, ArmClipHand.Free))));
+            Draw(_right, pose, 10);
+            Assert.AreEqual(_settings.FlyOpenPalm, hand.sprite, "yukarıdaki serbest el: avuç içi");
+        }
+
+        // ---------------- Süzülen eller ve kolun görünmesi (docs/ucan-eller-plani.md) ----------------
+
+        private static void AssertLines(ArmVisual arm, bool shown, string message)
+        {
+            foreach (var line in arm.GetComponentsInChildren<LineRenderer>(true))
+                Assert.AreEqual(shown, line.enabled, $"{message}: {line.name}");
+        }
+
+        private static float EndWidth(ArmVisual arm) => arm.Line.widthCurve.Evaluate(1f);
+
+        [Test]
+        public void Free_NoArm_Aim_ThinArm_Hook_FullArm_ThenGoneAfterRelease()
+        {
+            _body.sprite = _sprites[5];
+            var pose = Pose(_right);
+            Draw(_right, pose, 30);
+            AssertLines(_right, false, "boşta");
+
+            var aim = pose;
+            aim.AimDirection = Vector2.right;
+            Draw(_right, aim, 30);
+            AssertLines(_right, true, "nişanda");
+            Assert.AreEqual(_settings.ThinHandWidth, EndWidth(_right), 1e-4f);
+            Assert.AreEqual(_settings.FlyPointHand, _right.HandRenderer.sprite);
+
+            var hook = pose;
+            hook.Anchor = new Vector2(3f, 1f);
+            Draw(_right, hook, 60); // yumru da sönsün
+            Assert.AreEqual(_settings.HandWidth, EndWidth(_right), 1e-4f);
+            Assert.AreEqual(_settings.ShoulderWidth, _right.Line.widthCurve.Evaluate(0f), 1e-4f);
+            Assert.AreEqual(1f, _right.HandRenderer.transform.localScale.x, 0.01f);
+
+            Draw(_right, pose, Mathf.CeilToInt(_settings.GripOutSeconds / Dt) + 1);
+            AssertLines(_right, false, "bırakınca");
+        }
+
+        [Test]
+        public void SetShownFalse_HidesEverything_EvenWhileHooked()
+        {
+            var hook = Pose(_right);
+            hook.Anchor = new Vector2(3f, 1f);
+            Draw(_right, hook, 20);
+            _right.SetShown(false);
+            _right.DrawPose(hook, Dt);
+
+            AssertLines(_right, false, "gizli");
+            Assert.IsFalse(_right.HandRenderer.enabled);
+        }
+
+        [Test]
+        public void FreeHand_SitsBehindBody_AimingHandInFront()
+        {
+            _body.sprite = _sprites[5];
+            int front = _arms.Right.Visual.GetComponentInChildren<SpriteRenderer>(true).sortingOrder;
+            Draw(_right, Pose(_right), 2);
+            Assert.AreEqual(front - 2, _right.HandRenderer.sortingOrder);
+
+            var aim = Pose(_right);
+            aim.AimDirection = Vector2.right;
+            Draw(_right, aim);
+            Assert.AreEqual(front, _right.HandRenderer.sortingOrder);
+        }
+
+        // Durma, yükselme, düşme, koşu yerleri; ters yerçekiminde dikey aynalanır.
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void FreeHands_SettleAtPlannedPlaces(float gravity)
+        {
+            _body.sprite = _sprites[5];
+            var idle = new Vector2(_settings.IdleHandPos.x, _settings.IdleHandPos.y * gravity);
+            var rise = new Vector2(_settings.RiseHandPos.x, _settings.RiseHandPos.y * gravity);
+            var fall = new Vector2(_settings.FallHandPos.x, _settings.FallHandPos.y * gravity);
+
+            var pose = Pose(_right, grounded: true);
+            pose.GravitySign = gravity;
+            Draw(_right, pose, 90);
+            Assert.AreEqual(idle.x, Hand(_right).x, 0.02f, "durma x");
+            Assert.AreEqual(idle.y, Hand(_right).y, _settings.IdleBobAmount + 0.02f, "durma y");
+
+            pose.IsGrounded = false;
+            pose.Velocity = new Vector2(0f, 5f * gravity);
+            Draw(_right, pose, 90);
+            AreClose(rise, Hand(_right), "yükselme");
+
+            pose.Velocity = new Vector2(0f, -5f * gravity);
+            Draw(_right, pose, 90);
+            AreClose(fall, Hand(_right), "düşme");
+            Assert.AreEqual(_settings.FlyOpenPalm, _right.HandRenderer.sprite);
+            Assert.AreEqual(gravity, _right.HandRenderer.transform.right.y, 1e-3f, "parmak yukarı");
+
+            pose.IsGrounded = true;
+            pose.Velocity = new Vector2(10f, 0f);
+            Draw(_right, pose, 90);
+            Assert.AreEqual(_settings.RunHandPos.x, Hand(_right).x, _settings.RunSwingX + 0.02f, "koşu x");
+            Assert.AreEqual(_settings.RunHandPos.y * gravity, Hand(_right).y, _settings.RunBobY + 0.02f, "koşu y");
+            Assert.AreEqual(_settings.FlyFist, _right.HandRenderer.sprite);
+        }
+
+        [Test]
+        public void Teleport_HandIsNotDraggedAlong()
+        {
+            _body.sprite = _sprites[5];
+            var pose = Pose(_right);
+            Draw(_right, pose, 30);
+
+            var far = new Vector2(100f, 50f);
+            pose.Shoulder += far;
+            pose.BodyPosition = far;
+            Draw(_right, pose);
+
+            Assert.Less(Vector2.Distance(Hand(_right), far), 2f);
         }
 
         // ---------------- Hayalet ----------------

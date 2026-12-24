@@ -3,7 +3,7 @@ using UnityEngine;
 namespace New_Scripts.Player.Visual
 {
     /// <summary>
-    /// Kol şeklinin saf matematiği: eğri noktaları, kavis, boştaki el hedefi, uzanma ilerlemesi.
+    /// Kol şeklinin saf matematiği: eğri noktaları, kavis, süzülen el hedefleri, uzanma ilerlemesi.
     /// </summary>
     public static class ArmShapeMath
     {
@@ -21,29 +21,52 @@ namespace New_Scripts.Player.Visual
             return idleBow * Mathf.Clamp01(idleReach / length);
         }
 
-        /// <summary>
-        /// Boştaki el hedefi. Nişan varsa o yönde; yoksa aşağı sarkar ve gövde hızının biraz gerisinde kalır.
-        /// </summary>
-        public static Vector2 IdleHandTarget(Vector2 shoulder, Vector2 aim, Vector2 bodyVelocity, float reach, float droopTrail)
+        // --- Süzülen eller (docs/ucan-eller-plani.md). Hedefler gövde merkezine göre ve yerçekimi uzayında
+        // (+y yerçekiminin tersi); side kolun tarafı (−1/+1). Dünyaya FromBody çevirir. ---
+
+        /// <summary>Durma: yanda, hafif salınır; iki el ayrı fazda.</summary>
+        public static Vector2 IdleFlyTarget(float side, Vector2 position, float time, float bobSpeed, float bobAmount)
         {
-            if (aim.sqrMagnitude > 0.01f)
-                return shoulder + aim.normalized * reach;
-            Vector2 offset = Vector2.down * reach - bodyVelocity * droopTrail;
-            return shoulder + Vector2.ClampMagnitude(offset, reach);
+            return new Vector2(side * position.x, position.y + Mathf.Sin(time * bobSpeed + side) * bobAmount);
         }
 
-        /// <summary>
-        /// Yerdeyken el zeminde sürünür: yana açık, hızın tersine geride kalır. Yükseklik zemine sabit kalır,
-        /// yalnızca yatay mesafe kol boyuyla sınırlanır.
-        /// </summary>
-        public static Vector2 GroundDragTarget(Vector2 shoulder, float side, float groundY, float handHeight,
-            float spread, float velocityX, float trail, float reach)
+        /// <summary>Koşu: φ ile ileri geri (sin φ) ve yukarı aşağı (sin 2φ).</summary>
+        public static Vector2 RunFlyTarget(float side, Vector2 position, float phase, float swingX, float bobY)
         {
-            float y = groundY + handHeight;
-            float dy = y - shoulder.y;
-            float maxDx = Mathf.Sqrt(Mathf.Max(0f, reach * reach - dy * dy));
-            float dx = Mathf.Clamp(side * spread - velocityX * trail, -maxDx, maxDx);
-            return new Vector2(shoulder.x + dx, y);
+            return new Vector2(side * (position.x + swingX * Mathf.Sin(phase)),
+                position.y + bobY * Mathf.Sin(2f * phase + side));
+        }
+
+        /// <summary>Koşu fazı gidilen yatay yoldan ilerler: cycleDistance birimde bir tur.</summary>
+        public static float RunPhaseStep(float phase, float dx, float cycleDistance)
+        {
+            if (cycleDistance <= 0f) return phase;
+            return Mathf.Repeat(phase + Mathf.Abs(dx) / cycleDistance * 2f * Mathf.PI, 2f * Mathf.PI);
+        }
+
+        /// <summary>Havada: yerçekimine karşı gidiyorsa yükselme, değilse düşme yeri.</summary>
+        public static Vector2 AirFlyTarget(float side, Vector2 rise, Vector2 fall, float upSpeed)
+        {
+            Vector2 position = upSpeed > 0f ? rise : fall;
+            return new Vector2(side * position.x, position.y);
+        }
+
+        /// <summary>Nişan: gövde merkezinin biraz üstünden nişan yönüne.</summary>
+        public static Vector2 AimFlyTarget(Vector2 aim, float centerY, float distance)
+        {
+            return new Vector2(0f, centerY) + aim.normalized * distance;
+        }
+
+        /// <summary>Duvar: el duvar tarafında; yükseklik tırmanma ya da kayma kuralından.</summary>
+        public static Vector2 WallFlyTarget(int wallDirection, float x, float y)
+        {
+            return new Vector2(wallDirection * x, y);
+        }
+
+        /// <summary>Yerçekimi uzayındaki gövde ofsetini dünya noktasına çevirir (ters yerçekiminde aynalanır).</summary>
+        public static Vector2 FromBody(Vector2 body, Vector2 offset, float gravitySign)
+        {
+            return new Vector2(body.x + offset.x, body.y + offset.y * gravitySign);
         }
 
         private const float GripPortion = 0.7f;

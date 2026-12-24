@@ -47,51 +47,72 @@ namespace RockTheGame.Tests
             Assert.AreEqual(0.25f, bow, Tol);
         }
 
+        // --- Süzülen eller (docs/ucan-eller-plani.md) ---
+
+        private static readonly Vector2 Idle = new Vector2(0.88f, -0.08f);
+        private static readonly Vector2 Rise = new Vector2(0.88f, -0.29f);
+        private static readonly Vector2 Fall = new Vector2(0.92f, 0.38f);
+
         [Test]
-        public void IdleHandTarget_WithAim_ReachesAlongAim()
+        public void IdleFlyTarget_SitsBesideTheBody_AndBobsOutOfPhase()
         {
-            AssertVec(new Vector2(1, 1.6f), ArmShapeMath.IdleHandTarget(new Vector2(1, 1), new Vector2(0, 3), Vector2.zero, 0.6f, 0.04f));
+            AssertVec(new Vector2(0.88f, -0.08f + Mathf.Sin(1f) * 0.07f),
+                ArmShapeMath.IdleFlyTarget(1f, Idle, 0f, 4f, 0.07f));
+            AssertVec(new Vector2(-0.88f, -0.08f + Mathf.Sin(-1f) * 0.07f),
+                ArmShapeMath.IdleFlyTarget(-1f, Idle, 0f, 4f, 0.07f));
+            AssertVec(new Vector2(0.88f, -0.08f + Mathf.Sin(3f) * 0.07f),
+                ArmShapeMath.IdleFlyTarget(1f, Idle, 0.5f, 4f, 0.07f));
         }
 
         [Test]
-        public void IdleHandTarget_NoAim_DroopsDownWhenStill()
+        public void RunFlyTarget_SwingsWithPhase_MirroredInX()
         {
-            AssertVec(new Vector2(1, 0.4f), ArmShapeMath.IdleHandTarget(new Vector2(1, 1), Vector2.zero, Vector2.zero, 0.6f, 0.04f));
+            var position = new Vector2(0.96f, 0.04f);
+            float quarter = Mathf.PI / 2f;
+            var right = ArmShapeMath.RunFlyTarget(1f, position, quarter, 0.1f, 0.08f);
+            var left = ArmShapeMath.RunFlyTarget(-1f, position, quarter, 0.1f, 0.08f);
+            AssertVec(new Vector2(1.06f, 0.04f + Mathf.Sin(Mathf.PI + 1f) * 0.08f), right);
+            AssertVec(new Vector2(-1.06f, 0.04f + Mathf.Sin(Mathf.PI - 1f) * 0.08f), left);
         }
 
         [Test]
-        public void IdleHandTarget_NoAim_TrailsBehindVelocity()
+        public void RunPhaseStep_OneTurnPerCycleDistance_EitherDirection()
         {
-            var shoulder = new Vector2(1, 1);
-            var target = ArmShapeMath.IdleHandTarget(shoulder, Vector2.zero, new Vector2(10, 0), 0.6f, 0.04f);
-            Assert.Less(target.x, 1f);
-            Assert.LessOrEqual((target - shoulder).magnitude, 0.6f + Tol);
+            Assert.AreEqual(Mathf.PI, ArmShapeMath.RunPhaseStep(0f, 4.3f, 8.6f), Tol);
+            Assert.AreEqual(Mathf.PI, ArmShapeMath.RunPhaseStep(0f, -4.3f, 8.6f), Tol);
+            Assert.AreEqual(Mathf.PI / 2f, ArmShapeMath.RunPhaseStep(Mathf.PI * 1.5f, 4.3f, 8.6f), Tol);
         }
 
         [Test]
-        public void GroundDragTarget_Still_RestsOnGroundToTheSide()
+        public void AirFlyTarget_RisingLow_FallingHigh_Symmetric()
         {
-            // Omuz y=1, zemin y=0.5, el zeminden 0.2 yukarıda; sağ kol (side=+1) 0.7 yana.
-            AssertVec(new Vector2(1.7f, 0.7f), ArmShapeMath.GroundDragTarget(new Vector2(1, 1), 1f, 0.5f, 0.2f, 0.7f, 0f, 0.1f, 1f));
-            AssertVec(new Vector2(0.3f, 0.7f), ArmShapeMath.GroundDragTarget(new Vector2(1, 1), -1f, 0.5f, 0.2f, 0.7f, 0f, 0.1f, 1f));
+            AssertVec(new Vector2(0.88f, -0.29f), ArmShapeMath.AirFlyTarget(1f, Rise, Fall, 5f));
+            AssertVec(new Vector2(-0.88f, -0.29f), ArmShapeMath.AirFlyTarget(-1f, Rise, Fall, 5f));
+            AssertVec(new Vector2(0.92f, 0.38f), ArmShapeMath.AirFlyTarget(1f, Rise, Fall, -5f));
+            AssertVec(new Vector2(-0.92f, 0.38f), ArmShapeMath.AirFlyTarget(-1f, Rise, Fall, -5f));
         }
 
         [Test]
-        public void GroundDragTarget_Moving_TrailsBehindVelocity()
+        public void AimFlyTarget_AroundPointAboveBodyCentre()
         {
-            var still = ArmShapeMath.GroundDragTarget(new Vector2(1, 1), 1f, 0.5f, 0.2f, 0.7f, 0f, 0.05f, 1f);
-            var running = ArmShapeMath.GroundDragTarget(new Vector2(1, 1), 1f, 0.5f, 0.2f, 0.7f, 6f, 0.05f, 1f);
-            Assert.Less(running.x, still.x);
-            Assert.AreEqual(still.y, running.y, Tol);
+            AssertVec(new Vector2(1f, 0.29f), ArmShapeMath.AimFlyTarget(new Vector2(3f, 0f), 0.29f, 1f));
+            AssertVec(new Vector2(0f, -0.71f), ArmShapeMath.AimFlyTarget(Vector2.down, 0.29f, 1f));
         }
 
         [Test]
-        public void GroundDragTarget_NeverBeyondReach_KeepsHandOnGround()
+        public void WallFlyTarget_IsOnTheWallSide()
         {
-            var shoulder = new Vector2(1, 1);
-            var target = ArmShapeMath.GroundDragTarget(shoulder, 1f, 0.5f, 0.2f, 0.7f, -30f, 0.2f, 1f);
-            Assert.LessOrEqual((target - shoulder).magnitude, 1f + Tol);
-            Assert.AreEqual(0.7f, target.y, Tol);
+            AssertVec(new Vector2(0.56f, 0.5f), ArmShapeMath.WallFlyTarget(1, 0.56f, 0.5f));
+            AssertVec(new Vector2(-0.56f, 0.5f), ArmShapeMath.WallFlyTarget(-1, 0.56f, 0.5f));
+        }
+
+        [Test]
+        public void FromBody_FlippedGravity_MirrorsOnlyHeight()
+        {
+            var body = new Vector2(2f, 3f);
+            var offset = new Vector2(0.88f, -0.29f);
+            AssertVec(new Vector2(2.88f, 2.71f), ArmShapeMath.FromBody(body, offset, 1f));
+            AssertVec(new Vector2(2.88f, 3.29f), ArmShapeMath.FromBody(body, offset, -1f));
         }
 
         [Test]

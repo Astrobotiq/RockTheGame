@@ -13,14 +13,10 @@ MonoBehaviour:
   m_Name: ArmVisualSettings
   m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Visual.ArmVisualSettingsSO
   <IdleReach>k__BackingField: 1
-  <IdleSpread>k__BackingField: 0.9
-  <GroundHandHeight>k__BackingField: 0.2
-  <GroundTrail>k__BackingField: 0.18
-  <IdleDrop>k__BackingField: 0.3
   <AutoAimHintAmount>k__BackingField: 0.3
-  <WallHandX>k__BackingField: 0.6
-  <WallHandLow>k__BackingField: -0.4
-  <WallHandHigh>k__BackingField: 1.1
+  <WallHandX>k__BackingField: 0.56
+  <WallHandLow>k__BackingField: -0.21
+  <WallHandHigh>k__BackingField: 1.21
   <WallSlideHandY>k__BackingField: 0.5
   <IdleHandPos>k__BackingField: {x: 0.88, y: -0.08}
   <IdleBobSpeed>k__BackingField: 4
@@ -45,11 +41,10 @@ MonoBehaviour:
   <ClipPoses>k__BackingField: {fileID: 11400000, guid: 9dab33fa41981354398fe5d7102cec56, type: 2}
   <ClipBlendSeconds>k__BackingField: 0.08
   <IdleBow>k__BackingField: 0.25
-  <HandStiffness>k__BackingField: 220
-  <HandDamping>k__BackingField: 12
+  <HandStiffness>k__BackingField: 260
+  <HandDamping>k__BackingField: 20
   <BowStiffness>k__BackingField: 90
   <BowDamping>k__BackingField: 6
-  <DroopTrail>k__BackingField: 0.04
   <ExtendDuration>k__BackingField: 0.1
   <ShoulderWidth>k__BackingField: 0.2
   <HandWidth>k__BackingField: 0.34
@@ -96,10 +91,6 @@ MonoBehaviour:
   <SmearAlpha>k__BackingField: 0.32
   <SmearMinAngularSpeed>k__BackingField: 0.9
   <SmearFullAngularSpeed>k__BackingField: 2.1
-  <OpenHand>k__BackingField: {fileID: 21300000, guid: 8af00a10871a1d94793ad128f0a0ef22, type: 3}
-  <OpenHandPalm>k__BackingField: {fileID: 21300000, guid: c17456f594750504f874ded2070ac4a7, type: 3}
-  <ClosedHand>k__BackingField: {fileID: 21300000, guid: 927217d8f5bbbdb4b96ae1175bda4139, type: 3}
-  <WallGripHand>k__BackingField: {fileID: 21300000, guid: 701ee209734f43e99b8c620440b0bd2a, type: 3}
   <FlyOpenHand>k__BackingField: {fileID: 21300000, guid: 0c2ea31fd74301648b93f9940383067b, type: 3}
   <FlyOpenPalm>k__BackingField: {fileID: 21300000, guid: f9a1704bc6f509b48920cdcdf81c6194, type: 3}
   <FlyFist>k__BackingField: {fileID: 21300000, guid: dadafd08543c2c249a5de5a70c018452, type: 3}

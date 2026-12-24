@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using New_Scripts.Multiplayer.Ghost;
 using UnityEngine;
@@ -186,14 +187,14 @@ namespace RockTheGame.Tests.Multiplayer
         private const string PlayerPrefabPath = "Assets/Prefab/New/Player/Player.prefab";
         private New_Scripts.Player.PlayerController _player;
 
-        private GhostView GhostFromRealPlayer()
+        private GhostView GhostFromRealPlayer(GhostRole role = GhostRole.Rival)
         {
             var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
             Assert.IsNotNull(prefab, PlayerPrefabPath);
             _player = Object.Instantiate(prefab).GetComponent<New_Scripts.Player.PlayerController>();
             var animation = _player.GetComponentInChildren<New_Scripts.Player.Visual.PlayerAnimationController>(true);
             var ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
-                GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player), null);
+                GhostEyeSourceFactory.From(_player), GhostEyeSourceFactory.ArmsFrom(_player), null, role);
             ghost.SetVisible(true);
             return ghost;
         }
@@ -262,6 +263,56 @@ namespace RockTheGame.Tests.Multiplayer
             Tick(_ghost, new GhostPose { Position = Vector2.zero, RightAnchor = new Vector2(3f, 3f), IsHidden = true }, 2);
 
             foreach (var r in _ghost.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.enabled, r.name);
+        }
+
+        // ---------------- UE4: süzülen eller (docs/ucan-eller-plani.md) ----------------
+
+        [TestCase(GhostRole.Rival)]
+        [TestCase(GhostRole.Recording)]
+        [TestCase(GhostRole.Screen)]
+        public void RealPlayer_FlyingHands_OrderThinArmFistHideAndTeleport(GhostRole role)
+        {
+            _ghost = GhostFromRealPlayer(role);
+            var settings = UnityEditor.AssetDatabase.LoadAssetAtPath<New_Scripts.Player.Visual.ArmVisualSettingsSO>(
+                "Assets/Scripts/New-Scripts/Player/SO/ArmVisualSettings.asset");
+            var body = _ghost.transform.Find("Visual").GetComponentsInChildren<SpriteRenderer>(true)
+                .First(r => r.name == "Body");
+            var arm = GhostArm(_ghost, New_Scripts.Player.ActiveArm.Right);
+            var line = arm.GetComponent<LineRenderer>();
+            var hand = arm.HandRenderer;
+            var idle = new GhostPose { Position = Vector2.zero, FacingRight = true, IsGrounded = true };
+
+            Tick(_ghost, idle, 30);
+            Assert.IsFalse(line.enabled, "boşta kol yok");
+            Assert.AreEqual(body.sortingLayerID, hand.sortingLayerID);
+            Assert.Less(hand.sortingOrder, body.sortingOrder, "boştaki el gövdenin arkasında");
+
+            var wall = new GhostPose { Position = Vector2.zero, FacingRight = true, IsWallSliding = true };
+            Tick(_ghost, wall, 30);
+            Assert.IsTrue(line.enabled, "duvarda ince kol");
+            Assert.AreEqual(settings.ThinHandWidth, line.widthCurve.Evaluate(1f), 1e-4f);
+            Assert.Greater(hand.sortingOrder, body.sortingOrder, "duvar eli önde");
+
+            var hooked = new GhostPose
+            {
+                Position = Vector2.zero, FacingRight = true, IsSwinging = true, RightAnchor = new Vector2(2f, 3f)
+            };
+            Tick(_ghost, hooked, 60);
+            Assert.AreEqual(settings.HandWidth, line.widthCurve.Evaluate(1f), 1e-4f);
+            Assert.AreEqual(settings.FlyBigFist, hand.sprite);
+            Assert.Greater(hand.sortingOrder, body.sortingOrder, "kancadaki yumruk önde");
+
+            _ghost.SetVisible(false);
+            _ghost.TickEffects(1f / 60f);
+            foreach (var r in arm.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.enabled, r.name);
+            _ghost.SetVisible(true);
+
+            var far = idle;
+            far.Position = new Vector2(100f, 50f);
+            Tick(_ghost, far, 1);
+            Assert.IsFalse(line.enabled, "ışınlanınca kol uzamaz");
+            Assert.AreNotEqual(settings.FlyBigFist, hand.sprite);
+            Assert.Less(Vector2.Distance(hand.transform.position, far.Position), 2f, "el gövdeyle ışınlandı");
         }
 
         // ---------------- HK2: bütün renderer'lar mürekkep ----------------

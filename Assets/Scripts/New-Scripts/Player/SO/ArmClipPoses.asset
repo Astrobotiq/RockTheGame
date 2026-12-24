@@ -57,7 +57,7 @@ MonoBehaviour:
         Shape: 0
         Behind: 0
       Back:
-        Position: {x: 13, y: 39}
+        Position: {x: 16, y: 39}
         Shape: 3
         Behind: 0
     - Sprite: {fileID: 7006340107783423340, guid: c98b271faf659a449a976d72273198ec, type: 3}
@@ -66,7 +66,7 @@ MonoBehaviour:
         Shape: 0
         Behind: 0
       Back:
-        Position: {x: 15, y: 37}
+        Position: {x: 19, y: 38}
         Shape: 3
         Behind: 0
     - Sprite: {fileID: 6501768440850582674, guid: c98b271faf659a449a976d72273198ec, type: 3}
@@ -75,7 +75,7 @@ MonoBehaviour:
         Shape: 0
         Behind: 0
       Back:
-        Position: {x: 13, y: 31}
+        Position: {x: 19, y: 32}
         Shape: 3
         Behind: 0
     - Sprite: {fileID: 3040758438614714334, guid: c98b271faf659a449a976d72273198ec, type: 3}
@@ -89,29 +89,29 @@ MonoBehaviour:
         Behind: 0
     - Sprite: {fileID: 2069409417137545977, guid: c98b271faf659a449a976d72273198ec, type: 3}
       Front:
-        Position: {x: 44, y: 42}
+        Position: {x: 40, y: 43}
         Shape: 2
         Behind: 0
       Back:
-        Position: {x: 13, y: 42}
+        Position: {x: 16, y: 43}
         Shape: 2
         Behind: 0
     - Sprite: {fileID: -7281978006869037041, guid: c98b271faf659a449a976d72273198ec, type: 3}
       Front:
-        Position: {x: 44, y: 39}
+        Position: {x: 42, y: 40}
         Shape: 2
         Behind: 0
       Back:
-        Position: {x: 13, y: 39}
+        Position: {x: 16, y: 40}
         Shape: 2
         Behind: 0
     - Sprite: {fileID: -2307377167131062839, guid: c98b271faf659a449a976d72273198ec, type: 3}
       Front:
-        Position: {x: 44, y: 36}
+        Position: {x: 43, y: 39}
         Shape: 2
         Behind: 0
       Back:
-        Position: {x: 13, y: 35}
+        Position: {x: 15, y: 37}
         Shape: 2
         Behind: 0
     - Sprite: {fileID: 7645787701279512325, guid: c98b271faf659a449a976d72273198ec, type: 3}

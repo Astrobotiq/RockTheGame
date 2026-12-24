@@ -103,7 +103,9 @@ namespace RockTheGame.Tests.GhostScreens
                 Assert.AreEqual("Player", r.sortingLayerName, r.name);
                 Assert.AreEqual(OutlineBit, r.renderingLayerMask & (OutlineBit | ScreenBit), r.name);
                 string source = r.name == "Body" ? _body.name : r.name;
-                Assert.AreEqual(sourceOrders[source] - GhostView.SortingOrderOffset, r.sortingOrder, r.name);
+                // Uçan eller: boştaki el gövde arkasında, kaynak sıranın 2 altında (docs/ucan-eller-plani.md).
+                int behind = r.name == "Hand" ? 2 : 0;
+                Assert.AreEqual(sourceOrders[source] - GhostView.SortingOrderOffset - behind, r.sortingOrder, r.name);
                 if (r is LineRenderer line) Assert.AreEqual(LineTextureMode.Stretch, line.textureMode, r.name);
             }
         }

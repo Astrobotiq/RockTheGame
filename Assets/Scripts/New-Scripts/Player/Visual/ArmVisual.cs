@@ -58,8 +58,8 @@ namespace New_Scripts.Player.Visual
             hand.sprite = srcHand.sprite;
             hand.sharedMaterial = material;
             hand.sortingLayerID = srcHand.sortingLayerID;
-            // Kaynak el şu an gövde arkasındaysa prefab sırasına dönülür; hayalet kaydırması korunur.
-            hand.sortingOrder = srcHand.sortingOrder + (source._behind ? BehindOrderOffset : 0) - sortingOrderOffset;
+            // Kaynak el şu an gövde arkasında olsa da öndeki sırasından kaydırılır.
+            hand.sortingOrder = (source._frontOrder ?? srcHand.sortingOrder) - sortingOrderOffset;
             hand.color = srcHand.color;
             view.hand = handGo.transform;
 
@@ -141,6 +141,8 @@ namespace New_Scripts.Player.Visual
         private bool _lineOn = true;
         private bool _shown = true;
         private bool _behind;
+        /// <summary>Elin öndeki sırası. İlk çizimde alınır: hayalet sırayı Init'ten sonra katmanına kaydırabiliyor.</summary>
+        private int? _frontOrder;
         private float _time;
         private float _runPhase;
         private SpriteRenderer _handRenderer;
@@ -802,11 +804,10 @@ namespace New_Scripts.Player.Visual
             bool flip = drawOnWall || thumbUp ? handDir.x < 0f : left ^ !_handUp;
             _handRenderer.flipY = flip ^ gravity < 0f;
 
-            // Boşta el gövdenin arkasında; fark eklenip çıkarılır (hayalet sırayı sonradan kaydırabiliyor).
+            // Boşta el gövdenin arkasında.
+            _frontOrder ??= _handRenderer.sortingOrder;
             bool behind = !anchor.HasValue && !bigFist && !_thin;
-            if (behind == _behind) return;
-            _behind = behind;
-            _handRenderer.sortingOrder += behind ? -BehindOrderOffset : BehindOrderOffset;
+            _handRenderer.sortingOrder = _frontOrder.Value - (behind ? BehindOrderOffset : 0);
         }
     }
 }

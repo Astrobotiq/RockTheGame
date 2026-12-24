@@ -424,6 +424,25 @@ namespace RockTheGame.Tests
             Assert.AreEqual(front, _right.HandRenderer.sortingOrder);
         }
 
+        // Hayalet kolu o an önde ya da arkada duran bir koldan kopyalanabilir.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CopiedArm_HasSameOrders_WhetherSourceHandIsBehindOrInFront(bool sourceBehind)
+        {
+            _body.sprite = _sprites[5];
+            int front = _arms.Right.Visual.GetComponentInChildren<SpriteRenderer>(true).sortingOrder;
+            var aim = Pose(_right);
+            aim.AimDirection = Vector2.right;
+            Draw(_right, sourceBehind ? Pose(_right) : aim, 2);
+
+            var copy = ArmVisual.CreateDetached(_right, _root, _arms.Right.ShoulderOffset, _right.Line.sharedMaterial, 10);
+
+            Draw(copy, aim);
+            Assert.AreEqual(front - 10, copy.HandRenderer.sortingOrder, "nişanda önde");
+            Draw(copy, Pose(_right));
+            Assert.AreEqual(front - 12, copy.HandRenderer.sortingOrder, "boşta arkada");
+        }
+
         // Durma, yükselme, düşme, koşu yerleri; ters yerçekiminde dikey aynalanır.
         [TestCase(1f)]
         [TestCase(-1f)]

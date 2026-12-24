@@ -298,7 +298,7 @@ namespace New_Scripts.Player.States
 
         private void HandleGroundArmRouting()
         {
-            // Sol stik yürümek içindir; sol kol yerdeyken nişan almaz, zeminde sürünür.
+            // Sol stik yürümek içindir; sol kol yerdeyken nişan almaz.
             _context.LeftArm.UpdateArmRotation(IsEditorArmPosing ? _context.Input.LeftStick : Vector2.zero);
             _context.RightArm.UpdateArmRotation(_context.Input.RightStick);
         }

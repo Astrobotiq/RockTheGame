@@ -473,7 +473,7 @@ namespace RockTheGame.Tests.Multiplayer
         [Test]
         public void BuildPose_FlippedGravity_UsesWorldFacingForVelocityAndWall()
         {
-            var source = new GhostArmSource { BodyBottom = -0.5f, BodyTop = 0.5f, Gravity = -30f, SwingGravity = 25f };
+            var source = new GhostArmSource { Gravity = -30f, SwingGravity = 25f };
             // Ters yerçekiminde gönderenin flipX'i aynalı: FacingRight = false dünyada sağa bakmak demek.
             var pose = new GhostPose
             {
@@ -487,7 +487,6 @@ namespace RockTheGame.Tests.Multiplayer
             Assert.AreEqual(new Vector2(4f, 1f), arm.Velocity);
             Assert.AreEqual(1, arm.WallDirection);
             Assert.AreEqual(new Vector2(-0.3f, 2f), arm.Shoulder);
-            Assert.AreEqual(1.5f, arm.GroundY, 1e-4f, "ters yerçekiminde zemin gövdenin üstünde, aynalı");
             Assert.AreEqual(Vector2.zero, arm.AimDirection);
         }
 

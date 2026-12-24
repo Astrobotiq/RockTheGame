@@ -19,7 +19,7 @@ namespace New_Scripts.Multiplayer.Ghost
 
         public Side Left;
         public Side Right;
-        /// <summary>Collider altının ve üstünün oyuncu konumuna göre y'si (yerde sürünen el için).</summary>
+        /// <summary>Collider altının ve üstünün oyuncu konumuna göre y'si (önizlemenin zemin çizgisi için).</summary>
         public float BodyBottom = -0.5f;
         public float BodyTop = 0.5f;
         public float Gravity = 30f;
@@ -31,7 +31,7 @@ namespace New_Scripts.Multiplayer.Ghost
 
     /// <summary>
     /// Hayaletin iki kolu (HG3): oyuncunun kol koduyla (<see cref="ArmVisual"/>) çizilir; poz rakibin snapshot'ından ya da
-    /// kayıttan doldurulur. Rakibin nişan yönü gelmez: boştaki kol yalnız hıza göre sarkar.
+    /// kayıttan doldurulur. Rakibin nişan yönü gelmez: boştaki el yalnız harekete göre yerleşir.
     /// </summary>
     internal sealed class GhostArms
     {
@@ -145,13 +145,11 @@ namespace New_Scripts.Multiplayer.Ghost
             Vector2? anchor = left ? pose.LeftAnchor : pose.RightAnchor;
             bool dual = pose.LeftAnchor.HasValue && pose.RightAnchor.HasValue;
             ArmHold hold = !pose.IsSwinging ? ArmHold.Taut : dual ? ArmHold.Dual : ArmHold.Swing;
-            float y = pose.Position.y;
 
             return new ArmPose
             {
                 Shoulder = pose.Position + shoulderOffset,
                 BodyPosition = pose.Position,
-                GroundY = gravity > 0f ? y + source.BodyBottom : 2f * y - (y + source.BodyTop),
                 Anchor = anchor,
                 AnchorNode = anchor.HasValue ? node : null,
                 AimDirection = Vector2.zero,

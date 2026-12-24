@@ -113,7 +113,6 @@ namespace New_Scripts.Editor
                 {
                     Shoulder = center + side.ShoulderOffset,
                     BodyPosition = center,
-                    GroundY = center.y + (gravityFlipped ? -arms.BodyTop : arms.BodyBottom),
                     IsGrounded = !wall && !AirStrips.Contains(data.name),
                     WallDirection = wall ? facing : 0,
                     IsClimbing = wall && data.name != "duvardan-kayma",

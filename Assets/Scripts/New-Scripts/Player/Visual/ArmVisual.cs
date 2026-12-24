@@ -152,7 +152,6 @@ namespace New_Scripts.Player.Visual
         private float _clipElapsed;
         /// <summary>Poza girişte elin gövdeye göre yeri: hızlı giderken karışım geride kalmasın.</summary>
         private Vector2 _clipStart;
-        private Collider2D _playerCollider;
         private Vector2 _handPos;
         private Vector2 _extendStart;
         private float _elapsed;
@@ -245,7 +244,6 @@ namespace New_Scripts.Player.Visual
             if (_animation != null) _body = _animation.GetComponent<SpriteRenderer>();
             if (player != null)
             {
-                _playerCollider = player.GetComponent<Collider2D>();
                 if (settings.LineMaterial != null)
                 {
                     // textureMode Stretch: uv.x omuzdan (0) ele (1).
@@ -490,13 +488,10 @@ namespace New_Scripts.Player.Visual
             ArmHold hold = player.CurrentState is SwingingState ? ArmHold.Swing
                 : player.CurrentState is DualSwingingState ? ArmHold.Dual : ArmHold.Taut;
             float gravity = player.GravitySign;
-            float bodyY = player.transform.position.y;
-            Bounds bounds = _playerCollider.bounds;
             var pose = new ArmPose
             {
                 Shoulder = VisualShoulder(),
                 BodyPosition = player.transform.position,
-                GroundY = gravity > 0f ? bounds.min.y : 2f * bodyY - bounds.max.y,
                 Anchor = left ? player.LeftAnchor : player.RightAnchor,
                 AnchorNode = left ? player.LeftAnchorNode : player.RightAnchorNode,
                 AimDirection = armController.AimDirection,

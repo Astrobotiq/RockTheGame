@@ -21,8 +21,6 @@ namespace New_Scripts.Player.Visual
     {
         public Vector2 Shoulder;
         public Vector2 BodyPosition;
-        /// <summary>Ayak altındaki zeminin y'si, yerçekimi uzayında (gövdenin "altında"); yerde sürünen el için.</summary>
-        public float GroundY;
         public Vector2? Anchor;
         /// <summary>Anchor'ın izlediği node; sabit anchor'da null.</summary>
         public Transform AnchorNode;

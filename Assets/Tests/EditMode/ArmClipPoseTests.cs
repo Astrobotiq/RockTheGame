@@ -86,7 +86,6 @@ namespace RockTheGame.Tests
         private ArmPose Pose(ArmVisual arm, bool grounded = false) => new ArmPose
         {
             Shoulder = (arm == _left ? _arms.Left : _arms.Right).ShoulderOffset,
-            GroundY = -0.5f,
             IsGrounded = grounded,
             GravitySign = 1f,
             TensionGravity = 30f

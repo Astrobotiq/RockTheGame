@@ -47,5 +47,7 @@ namespace New_Scripts.Player.Visual
         public ArmClipHand ClipHand;
         /// <summary>Pozlu karede sprite'ın dünyada baktığı yön (±1); duvar elleri buna göre döner.</summary>
         public float ClipFacing;
+        /// <summary>Pozlu el gövdenin arkasında çizilir.</summary>
+        public bool ClipBehind;
     }
 }

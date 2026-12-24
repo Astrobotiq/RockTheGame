@@ -41,9 +41,9 @@ el olarak yan yana PNG'ye çizer. Mümkünse gözler de. Kol pozu seçerken ve k
 - Klip adı şerit adıdır (`duvari-itme`, `barda-` ön eki yok); kareler `BardaClipBuilder.LoadFrames` sırasında ve
   şeritteki sayıda olmalı (EditMode testi denetler).
 - El biçimi `None` = o el o karede pozsuz, kol bugünkü gibi davranır.
-- `Position` eldivenin **bilek** noktasıdır (sprite pivotu). Eldiven parmak yönünde yaklaşık 23 px uzar, iki yana en
-  çok 13 px tutar; avuç duvara değsin derken noktayı duvar çizgisinin (x = 46) gerisine koy.
-- Sıralama: kol çizgisi gövdenin arkasında, el gövdenin önünde, gözler elin önünde.
+- `Position` **elin ortasıdır** (sprite pivotu; `ucan-eller-plani.md`). El 17 px'lik küçük bir kutudur; avuç duvara
+  değsin derken noktayı duvar çizgisinin (x = 46) yaklaşık 7 px gerisine koy.
+- Sıralama: kol çizgisi gövdenin arkasında, el gövdenin önünde (`Behind` ise arkasında), gözler elin önünde.
 - Yazma yolu: `poses.SetClips(...)` + `EditorUtility.SetDirty` + `AssetDatabase.SaveAssetIfDirty`; diğer klipleri koru.
   Undo'lu yazma (`ApplyModifiedProperties`) EditMode test koşusunda bellekte geri alınır.
 - Önizleme: `New_Scripts.Editor.ArmPosePreview.Render("duvari-itme", pngYolu, faceLeft, gravityFlipped)`; kareler

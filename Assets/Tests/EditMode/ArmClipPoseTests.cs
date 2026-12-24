@@ -458,6 +458,28 @@ namespace RockTheGame.Tests
             Assert.AreEqual(front, _right.HandRenderer.sortingOrder);
         }
 
+        // Ön el pozda önde, Behind işaretli arka el gövdenin arkasında.
+        private void SetBackHandBehind() => _poses.SetClips(new ArmClip("duvari-itme", new ArmClipFrame(_sprites[0],
+            new ArmClipHandPose(FrontPixel.x, FrontPixel.y, ArmClipHand.WallFlat),
+            new ArmClipHandPose(BackPixel.x, BackPixel.y, ArmClipHand.WallFlat, behind: true))));
+
+        [Test]
+        public void ClipHand_Behind_SitsBehindBody_OthersStayInFront()
+        {
+            SetBackHandBehind();
+            int front = _arms.Right.Visual.GetComponentInChildren<SpriteRenderer>(true).sortingOrder;
+            int leftFront = _arms.Left.Visual.GetComponentInChildren<SpriteRenderer>(true).sortingOrder;
+            Draw(_right, Pose(_right), 10);
+            Draw(_left, Pose(_left), 10);
+            Assert.AreEqual(front, _right.HandRenderer.sortingOrder, "ön el");
+            Assert.AreEqual(leftFront - 2, _left.HandRenderer.sortingOrder, "arka el");
+
+            var hook = Pose(_left);
+            hook.Anchor = new Vector2(-3f, 1f);
+            Draw(_left, hook);
+            Assert.AreEqual(leftFront, _left.HandRenderer.sortingOrder, "kanca pozu yener");
+        }
+
         // Hayalet kolu o an önde ya da arkada duran bir koldan kopyalanabilir.
         [TestCase(false)]
         [TestCase(true)]
@@ -555,6 +577,34 @@ namespace RockTheGame.Tests
                     AreClose(ArmClipPosesSO.ToWorld(body, front ? FrontPixel : BackPixel), Hand(arm), $"{arm.Side}");
                 }
             }
+        }
+
+        [Test]
+        public void Ghost_DrawsBehindHandBehind()
+        {
+            SetBackHandBehind();
+            var animation = _player.GetComponentInChildren<PlayerAnimationController>(true);
+            _ghost = GhostView.CreateFrom(animation.GetComponent<SpriteRenderer>(), animation.GetComponent<Animator>(),
+                null, _arms);
+            _ghost.SetVisible(true);
+            var body = _ghost.GetComponentsInChildren<SpriteRenderer>(true).First(r => r.name == "Body");
+            var arms = _ghost.GetComponentsInChildren<ArmVisual>(true);
+
+            var pose = new GhostPose { Position = new Vector2(2f, 1f), FacingRight = true };
+            _ghost.ResetHistory();
+            for (int i = 0; i < 20; i++)
+            {
+                _ghost.Apply(pose);
+                body.sprite = _sprites[0]; // EditMode'da Animator ilerlemez
+                _ghost.TickEffects(Dt);
+            }
+
+            var front = arms.First(a => a.Side == ActiveArm.Right).HandRenderer;
+            var back = arms.First(a => a.Side == ActiveArm.Left).HandRenderer;
+            int frontSource = _arms.Right.Visual.GetComponentInChildren<SpriteRenderer>(true).sortingOrder;
+            int backSource = _arms.Left.Visual.GetComponentInChildren<SpriteRenderer>(true).sortingOrder;
+            int shift = frontSource - front.sortingOrder; // hayaletin katman kaydırması
+            Assert.AreEqual(backSource - shift - 2, back.sortingOrder, "arka el gövde arkasında");
         }
 
         // ---------------- Projedeki asset ----------------

@@ -24,14 +24,17 @@ namespace New_Scripts.Player.Visual
     [Serializable]
     public struct ArmClipHandPose
     {
-        [Tooltip("Şerit karesinin pikseli: 64×64 karenin sol altından, sprite sağa bakarken.")]
+        [Tooltip("Elin ortası, şerit karesinin pikseli: 64×64 karenin sol altından, sprite sağa bakarken.")]
         public Vector2 Position;
         public ArmClipHand Shape;
+        [Tooltip("El gövdenin arkasında çizilir.")]
+        public bool Behind;
 
-        public ArmClipHandPose(float x, float y, ArmClipHand shape)
+        public ArmClipHandPose(float x, float y, ArmClipHand shape, bool behind = false)
         {
             Position = new Vector2(x, y);
             Shape = shape;
+            Behind = behind;
         }
     }
 
@@ -130,6 +133,7 @@ namespace New_Scripts.Player.Visual
             pose.ClipTarget = null;
             pose.ClipHand = ArmClipHand.None;
             pose.ClipFacing = 0f;
+            pose.ClipBehind = false;
             if (body == null || settings.ClipPoses == null || !settings.ClipPoses.TryGetFrame(body.sprite, out var frame))
                 return;
 
@@ -140,6 +144,7 @@ namespace New_Scripts.Player.Visual
             pose.ClipTarget = ToWorld(body, hand.Position);
             pose.ClipHand = hand.Shape;
             pose.ClipFacing = facing;
+            pose.ClipBehind = hand.Behind;
         }
     }
 }

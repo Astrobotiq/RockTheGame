@@ -807,9 +807,9 @@ namespace New_Scripts.Player.Visual
             bool flip = drawOnWall || thumbUp ? handDir.x < 0f : left ^ !_handUp;
             _handRenderer.flipY = flip ^ gravity < 0f;
 
-            // Boşta el gövdenin arkasında.
+            // Boşta el gövdenin arkasında; pozda yalnız poz isterse.
             _frontOrder ??= _handRenderer.sortingOrder;
-            bool behind = !anchor.HasValue && !bigFist && !_thin;
+            bool behind = !anchor.HasValue && !bigFist && (!_thin || clip && pose.ClipBehind);
             _handRenderer.sortingOrder = _frontOrder.Value - (behind ? BehindOrderOffset : 0);
         }
     }

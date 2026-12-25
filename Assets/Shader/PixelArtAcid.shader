@@ -28,6 +28,12 @@ Shader "Sprites/Custom/PixelArtAcid"
         _BubbleSpeed ("Bubble Speed (Pixels/Sec)", Float) = 15.0
         _BubbleThreshold ("Bubble Density Control (0-1)", Range(0, 1)) = 0.85
 
+        [Header(Popping Bubbles)]
+        _PopRadius ("Pop Bubble Radius (Pixels)", Float) = 9.0
+        _PopPeriod ("Pop Period (s)", Float) = 2.2
+        _PopTime ("Pop Duration (s)", Float) = 0.9
+        _PopSlot ("One Bubble Per (Pixels)", Float) = 72.0
+
         [Header(Impact Reaction)]
         [HideInInspector] _AcidImpact ("Impact (x px, y px, age, strength)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _AcidAttract ("Attract (x px, strength, height px, width px)", Vector) = (0, 0, 0, 0)
@@ -113,13 +119,24 @@ Shader "Sprites/Custom/PixelArtAcid"
             float _BubbleSpeed;
             float _BubbleThreshold;
 
+            float _PopRadius;
+            float _PopPeriod;
+            float _PopTime;
+            float _PopSlot;
+
             v2f vert(appdata_t IN)
             {
                 v2f OUT;
                 UNITY_SETUP_INSTANCE_ID(IN);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(OUT);
-                OUT.vertex = UnityObjectToClipPos(IN.vertex);
+                // Kabarcıklar yüzeyin üstüne taşar: quad'ın üst kenarı yukarı uzar (16 piksel/birim; batch'te ölçek 1).
+                float scaleY = length(float3(unity_ObjectToWorld._m01, unity_ObjectToWorld._m11, unity_ObjectToWorld._m21));
+                float grow = IN.texcoord.y > 0.5 ? _PopRadius * 1.9 + 6.0 : 0.0;
+                float4 position = IN.vertex;
+                position.y += grow / (16.0 * max(scaleY, 1e-4));
+                OUT.vertex = UnityObjectToClipPos(position);
                 OUT.texcoord = IN.texcoord;
+                OUT.texcoord.y += grow / max(_PixelScale.y, 1.0);
                 OUT.color = IN.color * _Color;
                 #ifdef PIXELSNAP_ON
                 OUT.vertex = UnityPixelSnap (OUT.vertex);
@@ -142,6 +159,54 @@ Shader "Sprites/Custom/PixelArtAcid"
                 color.a = alpha.r;
 #endif //ETC1_EXTERNAL_ALPHA
                 return color;
+            }
+
+            bool inPixels(float2 p, float2 corner, float2 size)
+            {
+                float2 q = p - floor(corner + 0.5);
+                return all(q >= 0.0) && all(q < size);
+            }
+
+            // Şişip patlayan kabarcık (Efekt Stüdyosu "asit"): dilim başına bir tane, yüzeyde yarım kubbe, sonra damlalar.
+            // Dönen değer: a > 0 ise piksel kabarcığın.
+            float4 popBubble(float2 px, float width, float level, float waveStep, float waveTime)
+            {
+                float slot = max(min(_PopSlot, width), 24.0);
+                float id = floor(px.x / slot);
+                float t = floor(_Time.y * 12.0) / 12.0 + hash(float2(id, 3.0)) * _PopPeriod;
+                float cycle = floor(t / _PopPeriod);
+                float q = (t - cycle * _PopPeriod) / _PopTime;
+                if (q <= 0.0 || q > 1.0) return 0.0;
+
+                float c = floor(id * slot + 10.0 + hash(float2(id, cycle)) * (slot - 20.0));
+                float radius = _PopRadius * (hash(float2(cycle, id)) > 0.5 ? 1.0 : 0.67);
+                float h = floor(level + sin(c * waveStep + waveTime) * _WaveAmplitude) - 1.0;
+                float2 p = floor(px);
+                float dx = p.x - c;
+
+                if (q < 0.7)
+                {
+                    float k = radius * sqrt(q / 0.7);
+                    if (abs(dx) > floor(k + 0.5)) return 0.0;
+                    float top = floor(sqrt(max(k * k - dx * dx, 0.0)) + 0.5);
+                    if (inPixels(p, float2(c - k * 0.45, h + k * 0.5), 2.0)) return float4(0.96, 1.0, 0.88, 1.0);
+                    if (p.y >= h + top - 1.0 && p.y < h + top + 1.0) return float4(_FoamColor.rgb, 1.0);
+                    if (p.y >= h && p.y < h + top) return float4(_AcidColor.rgb, 1.0);
+                    return 0.0;
+                }
+
+                float u = (q - 0.7) / 0.3;
+                for (int i = -2; i <= 2; i++)
+                {
+                    if (i == 0) continue;
+                    float2 drop = float2(c + i * (radius * 0.5 + 5.0 * u),
+                                         h + radius * 0.8 + (3.0 - abs(i)) * 5.0 * u - 16.0 * u * u);
+                    if (inPixels(p, drop, 2.0)) return float4(_FoamColor.rgb, 1.0);
+                }
+                if (inPixels(p, float2(c - radius - 4.0 * u, h), float2(3.0, 2.0))
+                    || inPixels(p, float2(c + radius + 4.0 * u, h), float2(3.0, 2.0)))
+                    return float4(_FoamColor.rgb, 1.0);
+                return 0.0;
             }
 
             fixed4 frag(v2f IN) : SV_Target
@@ -175,7 +240,9 @@ Shader "Sprites/Custom/PixelArtAcid"
                 fixed4 spriteCol = SampleSpriteTexture(snappedUV);
 
                 // Discard pixels that are transparent in the original sprite OR above the wave height.
-                if (spriteCol.a < 0.05 || pixelCoords.y > surfaceHeight)
+                float4 pop = popBubble(IN.texcoord * pixelScale, pixelScale.x, baseAcidHeight, waveFrequencyRad,
+                                       snappedTime * _WaveSpeed);
+                if (spriteCol.a < 0.05 || (pixelCoords.y > surfaceHeight && pop.a <= 0.0))
                 {
                     discard;
                 }
@@ -222,6 +289,8 @@ Shader "Sprites/Custom/PixelArtAcid"
                     // Temas parlaması yüzeyin hemen altına da taşar
                     finalColor = lerp(finalColor, _FlashColor, flash * 0.6);
                 }
+
+                if (pop.a > 0.0) finalColor = fixed4(pop.rgb, 1.0);
 
                 // Combine with Sprite Renderer's Vertex Tint / Color
                 finalColor.rgb *= IN.color.rgb;

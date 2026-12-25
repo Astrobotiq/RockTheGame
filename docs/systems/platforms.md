@@ -1,6 +1,6 @@
 # Platformlar
 
-*GDD §6.2 "Platformlar". Son kod doğrulaması: 2026-12-15 (launch pad tek Celeste ölçeği; önceki: 2026-12-14 (zaman eşlemesi `EvaluatePosition`; önceki: 2026-12-06 bloklu kırılan platform prefab'ı; 2026-11-30 tek yönlü platform tentesi; önceki: 2026-11-29 takas bloğunda dash direnci; nota enstrümanları vibrafon ve arp; önceki: 2026-11-21 launch pad nota bağlantısı ve sıvı ışık görseli; önceki: 2026-11-17 hareketli node bırakışı aynı aktarım yolunu kullanıyor)).*
+*GDD §6.2 "Platformlar". Son kod doğrulaması: 2026-12-25 (kırılan blok ve takas bloğu görünümü: derleme, EditMode testleri, kare görüntüleri; önceki: 2026-12-15 (launch pad tek Celeste ölçeği; önceki: 2026-12-14 (zaman eşlemesi `EvaluatePosition`; önceki: 2026-12-06 bloklu kırılan platform prefab'ı; 2026-11-30 tek yönlü platform tentesi; önceki: 2026-11-29 takas bloğunda dash direnci; nota enstrümanları vibrafon ve arp; önceki: 2026-11-21 launch pad nota bağlantısı ve sıvı ışık görseli; önceki: 2026-11-17 hareketli node bırakışı aynı aktarım yolunu kullanıyor))).*
 
 ## Tasarım niyeti
 
@@ -86,6 +86,8 @@ Bileşen değil, **katman**. `KinematicPhysicsHandler.oneWayPlatformLayerMask` i
 
 Bir grup `PlatformController`'ı (stratejisiz) `leftBound`'dan `rightBound`'a taşır. Ucu geçen platform taşan mesafeyle birlikte başa ışınlanır. Hız `minSpeed`–`maxSpeed` arasında rastgele; iki değer eşitse deterministik. Üç kullanımı var: düz platformlar (oda 15), launch pad'ler (`WrappingLaunchPadManager Variant`) ve ölümcül nesneler (`WrappingDeathManager Variant`).
 
+**Kırılma görünümü (2026-12-25, Efekt Stüdyosu "Dökülen çerçeveler"):** sprite kareleri yerine dört eş merkezli çerçeve çizilir (`BlockShatter`): collider kapanana kadar iç kareler gevşer, sonra her çerçeve ayrı ayrı dökülür. Zamanlama (collider, dalga, yeniden oluşma) değişmedi; yeniden oluşmaya dokunulmadı. Ayar: `Resources/VFX/HazardFxSettings`.
+
 ### Takas blokları (`SwapBlockPair`)
 
 İlham: Donkey Kong Bananza'daki Switcheroo Goo. Eş boyutlu iki çerçeve: **A (pembe)** ve **B (mavi)**, varsayılan 3×3 birim, hücre 0.125 (1 birimde 8 hücre). Başta pembe dolu, mavi boş. **Dash**, oyuncunun kutusunun süpürdüğü hücreleri karşı çerçevede **aynı yerel konuma** taşır; bloğun tamamını değil, yalnızca dash'in izini. Ortadan yatay dash gövde boyunda bir tünel açar, mavide aynı yerde bir şerit belirir. Geri alma simetrik: mavideki şeride dash atılırsa süpürülen kısım pembeye döner. Dash hakkı normal harcanır.
@@ -102,6 +104,8 @@ Bir grup `PlatformController`'ı (stratejisiz) `leftBound`'dan `rightBound`'a ta
 - **Testler:** `SwapBlockGridTests` (18), `SwapBlockSweepTests` (9), `SwapBlockRulesTests` PlayMode: SB1/SB1b/SB1c (yalnızca süpürülen kısım, kısmi ve çapraz dash durmaz; SB1–SB6 ve FB1 direnç kapalı koşar), SB7 (dash direnci), SB8 (slingshot taşır), SB2 (geri alma), SB3 (bekleyen hücre), SB4 (basmak/tırmanmak/çarpmak taşımaz), SB5 (respawn) ve FB1 (ses dash başına bir kez).
 
 ## Ölünce sıfırlama
+
+**Takas görünümü (2026-12-25, "Pullu kumaş"):** `SwapScalesView` iki çerçevenin `TilemapRenderer`'ını kapatıp yerine birer quad çizer (`RockTheGame/SwapScales`, materyal `Resources/VFX/M_SwapScales`, hücre durumu bir dokuda). Pullar dinlenirken de görünür; hücre çerçeve değiştirince eski yerinde pul döner, yeni yerinde kalkar. Materyal varken eski `SwapFx` parçacığı yayılmaz. Collider ve takas kuralları aynı.
 
 `PlatformController`, `TriggeredPlatformController`, iki kırılan platform, `WrappingPlatformManager` ve `SwapBlockPair` `IResettable`. Kayıt `OnEnable`'da, bu yüzden yalnızca o an aktif odalar sıfırlanır. Ayrıntı: [`death-respawn.md`](death-respawn.md).
 

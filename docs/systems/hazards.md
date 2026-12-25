@@ -1,6 +1,6 @@
 # Tehlikeler
 
-*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-12-17 (SZ8: odalar Duvar şekline taşındı; SZ7: oda denetimi `DikenCebi` kuralı; SZ6: Duvar editörü; SZ5: uç kapağı, köşe dikenleri, Duvar görünümü; SZ4: öldürme bandı PolygonCollider2D, uca kadar; 2026-12-09: batan saatin güvenli alanı; 2026-12-08: asite batan saat; 2026-12-05: diken yolu inspector kaydırıcıları, Kuvars kristal omurga; 2026-12-04: diken yolu Hedefe otur ve override temizliği; 2026-12-03: diken yolu; 2026-11-30: asit çekimi ve köprü; 2026-11-18: asit temas tepkisi).*
+*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-12-25 (boyanan diken uçları ve asit kabarcığı: derleme, EditMode testleri, kare görüntüleri); 2026-12-17 (SZ8: odalar Duvar şekline taşındı; SZ7: oda denetimi `DikenCebi` kuralı; SZ6: Duvar editörü; SZ5: uç kapağı, köşe dikenleri, Duvar görünümü; SZ4: öldürme bandı PolygonCollider2D, uca kadar; 2026-12-09: batan saatin güvenli alanı; 2026-12-08: asite batan saat; 2026-12-05: diken yolu inspector kaydırıcıları, Kuvars kristal omurga; 2026-12-04: diken yolu Hedefe otur ve override temizliği; 2026-12-03: diken yolu; 2026-11-30: asit çekimi ve köprü; 2026-11-18: asit temas tepkisi).*
 
 ## Tasarım niyeti
 
@@ -12,6 +12,11 @@ Bütün tehlikeler aynı tek bileşene dayanır: **trigger** bir collider üzeri
 
 - Tehlikeler **katı değildir**: oyuncu üstlerinde duramaz, onlara tutunamaz, içlerine girer ve ölür.
 - Diken, asit ve `MovingDeath`'in öldürücü collider'ı `Death` katmanında (8). Bu katmanın tek kod etkisi, kenardan çıkmanın tehlikeli bir yüzeye tırmanmayı reddetmesi ([`wall-movement.md`](wall-movement.md)). Öldüren katman değil, `DeathZone`. Yeni bir tehlikeyi `Death` katmanına koymayı unutmak öldürmeyi bozmaz, ama kenardan çıkma onu güvenli zemin sanabilir.
+
+**Görünüm efektleri (2026-12-25):**
+
+- **Boyanan uçlar:** oyuncuyu diken öldürünce ölüm noktasının 1,7 birim çevresindeki uçlar pembeye boyanır (`DeathZone` → `SpikePaint`). Diken yolunda `SpikePath.shader`, karo dikeninde uçların üstünde damla mesh'i. Aynı anda tek boya; bir sonraki diken ölümüne kadar %40 boyda kalır. Öldürme alanı değişmez. Ayar: `Resources/VFX/HazardFxSettings`. Yumuşak stilde yalnız arka (uzun) dikenler, üç dilli damla kenarı ve ince mürekkep çizgiyle boyanır; karo damlası dikenin önünde, borunun arkasındadır.
+- **Asit kabarcığı:** `PixelArtAcid.shader` yüzeyde 2,2 sn'de bir, 4,5 birimlik dilim başına bir kabarcık şişirip patlatır (`_PopRadius`, `_PopPeriod`, `_PopTime`, `_PopSlot`). Yalnız süs; öldürme alanı, dalga ve temas tepkisi aynı.
 
 ## Türler
 

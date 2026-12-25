@@ -73,6 +73,20 @@ Shader "RockTheGame/SpikePath"
             fixed4 _Light, _Mid, _Dark, _Ink;
             float _Style, _OutlineWidth, _SpikeHeight, _SpikeHeightIn, _Spacing, _Core, _Taper, _Dir;
 
+            // Boyanan uçlar (SpikePaint, MaterialPropertyBlock): xy ölüm noktası, z yarıçap (0 = kapalı).
+            float4 _PaintPoint;
+            fixed4 _PaintColor;
+            float _PaintTime;
+
+            // HazardFxMath.PaintHeight ile aynı eğri.
+            float paintHeight(float q, float dist)
+            {
+                float u = saturate((q - dist * 0.05) / 0.12) - 1.0;
+                float back = 1.0 + 2.9 * u * u * u + 1.9 * u * u;
+                float dry = q < 0.75 ? 1.0 : 1.0 - 0.6 * saturate((q - 0.75) / 0.25);
+                return max(0.62 - dist * 0.16, 0.0) * clamp(back, 0.0, 1.1) * dry;
+            }
+
             v2f vert(appdata_t v)
             {
                 v2f o;
@@ -132,6 +146,24 @@ Shader "RockTheGame/SpikePath"
                 return len > 0.0 ? smoothstep(0.0, len, edge) : step(0.0, edge);
             }
 
+            // Tek dikenin yol üstündeki merkezi, boyu ve yarı genişliği; çizilmeyecek kadar kısaysa false.
+            bool spikeAt(float i, float w, float count, float L, bool closed, float side, float layer,
+                         out float sc, out float h, out float hw)
+            {
+                float off = layer > 0.5 ? 0.5 : 0.0;            // ön katman yarım aralık kaydırılmış
+                // Merkeze bakan taraf küçük yarıçapta kısalır; 0 ise o tarafta yalnız gövde kalır.
+                float height = side > 0.0 ? _SpikeHeight : _SpikeHeightIn;
+                sc = (i + 0.5 + off) * w;                       // dikenin yol üstündeki merkezi
+                // Halkada dikişin iki yanındaki komşu aynı diken olmalı.
+                float id = closed ? i - count * floor((i + 0.5) / count) : i;
+                float hj = hash(id * 1.7 + side * 13.0 + layer * 31.0);
+                h = height * (layer > 0.5 ? 0.55 + 0.25 * hj : 0.85 + 0.30 * hj);
+                h *= taper(edgeAt(sc, L, closed), _Taper);
+                h = min(h, cornerLimit(sc));
+                hw = w * (layer > 0.5 ? 0.42 : 0.55);
+                return h >= 0.02;
+            }
+
             // Bir taraftaki tek diken katmanının SDF'i. side: +1 dışa, -1 içe; layer: 0 arkada uzun, 1 önde kısa.
             float spikesSide(float s, float n, float L, bool closed, float side, float layer)
             {
@@ -142,22 +174,12 @@ Shader "RockTheGame/SpikePath"
                 float nn = n * side - _Core * 0.5;              // gövde yüzeyinden dışa
                 float d = 1e3;
                 float ci = floor(s / w - off);
-                // Merkeze bakan taraf küçük yarıçapta kısalır; 0 ise o tarafta yalnız gövde kalır.
-                float height = side > 0.0 ? _SpikeHeight : _SpikeHeightIn;
 
                 for (int k = -1; k <= 1; k++)
                 {
-                    float i = ci + k;
-                    float sc = (i + 0.5 + off) * w;             // dikenin yol üstündeki merkezi
-                    // Halkada dikişin iki yanındaki komşu aynı diken olmalı.
-                    float id = closed ? i - count * floor((i + 0.5) / count) : i;
-                    float hj = hash(id * 1.7 + side * 13.0 + layer * 31.0);
-                    float h = height * (layer > 0.5 ? 0.55 + 0.25 * hj : 0.85 + 0.30 * hj);
-                    h *= taper(edgeAt(sc, L, closed), _Taper);
-                    h = min(h, cornerLimit(sc));
-                    if (h < 0.02) continue;
+                    float sc, h, hw;
+                    if (!spikeAt(ci + k, w, count, L, closed, side, layer, sc, h, hw)) continue;
 
-                    float hw = w * (layer > 0.5 ? 0.42 : 0.55);
                     // Yelpazede s gerçek uzunluğa λ ile çevrilir: diken, köşe etrafında dönen katı bir üçgendir (aynı gerçek
                     // genişlik, eşit açı aralığı) ve kontur her yarıçapta aynı gerçek kalınlıktadır.
                     float di = sdTri(float2((s - sc) * gLambda, h - nn), float2(hw, h)) - 0.04; // köşeler yuvarlak
@@ -165,6 +187,44 @@ Shader "RockTheGame/SpikePath"
                 }
 
                 return d;
+            }
+
+            // Boyanan uç damlasının alt kenarı (stüdyo D.diken, pal 1): üç dil. u: dikenin yarı genişliğine göre -1..1.
+            float dripEdge(float u)
+            {
+                if (u < -0.4) return lerp(1.0, 0.8, (u + 1.0) / 0.6);
+                if (u < 0.08) return lerp(0.8, 1.15, (u + 0.4) / 0.48);
+                if (u < 0.48) return lerp(1.15, 0.8, (u - 0.08) / 0.4);
+                return lerp(0.8, 1.0, (u - 0.48) / 0.52);
+            }
+
+            // Yumuşak stilde yalnız arka (uzun) katmanın dikeni boyanır: aralar ve ön kısa dikenler boyasız.
+            // along: ölüm noktasından bu pikselin yol boyunca işaretli uzaklığı.
+            void paintSoftTip(float s, float n, float L, bool closed, float side, float along, inout float3 col)
+            {
+                float count = max(1.0, floor(L / _Spacing + 0.5));
+                float w = L / count;
+                float nn = n * side - _Core * 0.5;
+                float ci = floor(s / w);
+
+                for (int k = -1; k <= 1; k++)
+                {
+                    float sc, h, hw;
+                    if (!spikeAt(ci + k, w, count, L, closed, side, 0.0, sc, h, hw)) continue;
+                    float x = (s - sc) * gLambda;
+                    if (sdTri(float2(x, h - nn), float2(hw, h)) - 0.04 > 0.0) continue;
+
+                    float dist = abs(along - (s - sc));     // diken başına tek uzaklık
+                    if (dist > _PaintPoint.z) continue;
+                    float paint = paintHeight(_PaintTime, dist) * h;
+                    if (paint <= 0.01) continue;
+
+                    float u = clamp(x / max(hw * min(paint, h) / h, 1e-3), -1.0, 1.0);
+                    float edge = paint * dripEdge(u);
+                    float depth = h - nn;                   // dikenin gerçek ucundan
+                    if (depth <= edge) col = _PaintColor.rgb;
+                    else if (depth <= edge + 0.035) col = _Ink.rgb;
+                }
             }
 
             // Kuvars kümesi: üçlü altıgen prizma "kalemler", yelpaze gibi açılır; en yakın prizma d'yi günceller.
@@ -353,6 +413,30 @@ Shader "RockTheGame/SpikePath"
                     // Halkada dalga sayısı tam olmalı, yoksa dikişte renk atlar.
                     float frequency = closed ? UNITY_TWO_PI * max(1.0, floor(L * 2.0 / UNITY_TWO_PI + 0.5)) / L : 2.0;
                     col = lerp(col, _Light.rgb, 0.25 * (0.5 + 0.5 * sin(s * frequency - _Time.y * 1.5)));
+                }
+
+                if (_PaintPoint.z > 0.0)
+                {
+                    // Uzaklık yol boyunca ölçülür; dikine yalnız ölümün olduğu taraf boyanır.
+                    float2 along = normalize(IN.tangent);
+                    float2 from = IN.world - _PaintPoint.xy;
+                    if (abs(dot(from, float2(-along.y, along.x))) <= 1.2)
+                    {
+                        float dist = abs(dot(from, along));
+                        if (!quartz)
+                        {
+                            float side = n < 0.0 && inwardSpikes ? -1.0 : 1.0;
+                            paintSoftTip(s, n, L, closed, side, dot(from, along), col);
+                        }
+                        else if (dist <= _PaintPoint.z)
+                        {
+                            float tall = (n < 0.0 && _SpikeHeightIn > 0.0 ? _SpikeHeightIn : _SpikeHeight) * 1.25;
+                            float tip = ((_Dir > 2.5 ? n : abs(n)) - _Core * 0.5) / max(tall, 1e-3);
+                            float h = paintHeight(_PaintTime, dist);
+                            float drip = 0.06 * sin(s * 23.0) + 0.03 * sin(s * 51.0);
+                            if (h > 0.01 && tip > 1.0 - h + drip) col = _PaintColor.rgb;
+                        }
+                    }
                 }
 
                 float3 outColor = lerp(_Ink.rgb, col, inner);

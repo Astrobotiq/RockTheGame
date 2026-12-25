@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using New_Scripts.Animation;
 using New_Scripts.Death;
 using UnityEngine;
 
@@ -26,6 +27,8 @@ namespace New_Scripts.Multiplayer.Trap
         private float _growSeconds;
         private float _breakSeconds;
         private float _age;
+        private TrapTear _tear;
+        private MeshRenderer _spikes;
 
         public int Id { get; private set; }
         public bool IsGrowing { get; private set; }
@@ -54,13 +57,16 @@ namespace New_Scripts.Multiplayer.Trap
 
             var trap = path.gameObject.AddComponent<DashTrap>();
             trap.Id = id;
+            trap._spikes = path.GetComponent<MeshRenderer>();
             trap._growSeconds = settings.growSeconds;
             trap._breakSeconds = settings.breakSeconds;
+            trap._tear = TrapTear.Create(path.transform, length, settings.growSeconds, HazardFxSettingsSO.Load().tearSize, grow);
             if (grow && settings.growSeconds > 0f)
             {
                 trap.IsGrowing = true;
                 trap.SetKilling(false);
                 trap.SetHeight(SeedScale);
+                trap._spikes.enabled = false; // dikenler yukselene kadar yalniz yirtik
             }
 
             return trap;
@@ -81,6 +87,7 @@ namespace New_Scripts.Multiplayer.Trap
         {
             if (IsSpent) return;
             IsSpent = true;
+            _spikes.enabled = true;
             IsGrowing = false;
             _age = 0f;
             SetKilling(false);
@@ -95,15 +102,19 @@ namespace New_Scripts.Multiplayer.Trap
             if (IsSpent)
             {
                 float t = Mathf.Clamp01(_age / _breakSeconds);
-                SetHeight(t < BreakSwellFraction
+                float height = t < BreakSwellFraction
                     ? Mathf.Lerp(1f, BreakSwell, t / BreakSwellFraction)
-                    : Mathf.Lerp(BreakSwell, 0f, (t - BreakSwellFraction) / (1f - BreakSwellFraction)));
+                    : Mathf.Lerp(BreakSwell, 0f, (t - BreakSwellFraction) / (1f - BreakSwellFraction));
+                SetHeight(height);
+                if (_tear != null) _tear.transform.localScale = Vector3.one; // kırılırken tuzakla birlikte söner
                 if (t >= 1f) Destroy(gameObject);
                 return;
             }
 
             float grown = Mathf.Clamp01(_age / _growSeconds);
-            SetHeight(Mathf.Lerp(SeedScale, 1f, grown * grown));
+            float rise = HazardFxMath.TrapSpikeRise(grown);
+            SetHeight(Mathf.Lerp(SeedScale, 1f, rise));
+            _spikes.enabled = rise > 0f;
             if (grown >= 1f) FinishGrowing();
         }
 
@@ -116,17 +127,25 @@ namespace New_Scripts.Multiplayer.Trap
         private void OnEnable()
         {
             // SpikePath.OnEnable collider'ları yeniden açar; uyanan tuzak tam boy ve öldürücüdür.
-            if (IsGrowing) FinishGrowing();
+            if (!IsGrowing) return;
+            FinishGrowing();
+            if (_tear != null) _tear.Settle();
         }
 
         private void FinishGrowing()
         {
             IsGrowing = false;
+            _spikes.enabled = true;
             SetHeight(1f);
             SetKilling(true);
         }
 
-        private void SetHeight(float scale) => transform.localScale = new Vector3(1f, scale, 1f);
+        private void SetHeight(float scale)
+        {
+            transform.localScale = new Vector3(1f, scale, 1f);
+            // Yırtık tuzağın çocuğu: büyürken dikey ölçekten etkilenmesin.
+            if (_tear != null && !IsSpent) _tear.transform.localScale = new Vector3(1f, 1f / Mathf.Max(scale, SeedScale), 1f);
+        }
 
         private void SetKilling(bool killing)
         {

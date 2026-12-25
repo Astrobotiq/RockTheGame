@@ -25,6 +25,7 @@ namespace New_Scripts.Platform
 
         private Sprite _defaultSprite;
         private bool _isBroken;
+        private BlockShatter _shatter;
 
         public bool IsBroken => _isBroken;
         public BoxCollider2D BlockCollider => blockCollider;
@@ -47,6 +48,14 @@ namespace New_Scripts.Platform
         {
             if (_isBroken) return;
             _isBroken = true;
+
+            // Kare animasyonunun yerine dökülen çerçeveler; zamanlama (collider) aşağıdaki döngüde aynen kalır.
+            if (spriteRenderer != null && breakFrames != null && breakFrames.Length > 0)
+            {
+                if (_shatter == null) _shatter = BlockShatter.Create(this, spriteRenderer);
+                spriteRenderer.enabled = false;
+                _shatter.Play(breakFrames.Length / Mathf.Max(1f, frameRate));
+            }
 
             if (breakFrames != null && breakFrames.Length > 0)
             {
@@ -81,6 +90,7 @@ namespace New_Scripts.Platform
         public void ResetBlock()
         {
             _isBroken = false;
+            if (_shatter != null) _shatter.Stop();
 
             if (spriteRenderer != null)
             {
@@ -92,6 +102,12 @@ namespace New_Scripts.Platform
             {
                 blockCollider.enabled = true;
             }
+        }
+
+        /// <summary>Kırılma yarıda kesildiyse (collider açık) sprite geri görünür.</summary>
+        public void RestoreSpriteIfSolid()
+        {
+            if (spriteRenderer != null && blockCollider != null && blockCollider.enabled) spriteRenderer.enabled = true;
         }
 
 #if UNITY_EDITOR

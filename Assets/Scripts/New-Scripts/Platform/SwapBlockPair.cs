@@ -67,6 +67,7 @@ namespace New_Scripts.Platform
         private bool _wasSlinging;
         private bool _feedbackPlayedThisDash;
         private bool _colliderStale;
+        private SwapScalesView _scales;
         private TilemapCollider2D _colliderA, _colliderB;
         private CompositeCollider2D _compositeA, _compositeB;
 
@@ -82,6 +83,7 @@ namespace New_Scripts.Platform
             _compositeB = frameB.GetComponent<CompositeCollider2D>();
             BuildOutline(frameA, pinkColor);
             BuildOutline(frameB, blueColor);
+            _scales = SwapScalesView.Create(transform, frameA, frameB, cols, rows, cellSize, pinkColor, blueColor);
             PaintAll();
         }
 
@@ -119,7 +121,7 @@ namespace New_Scripts.Platform
         public void ResetToDefault()
         {
             if (_grid == null) return;
-            ApplyToView(_grid.Reset());
+            ApplyToView(_grid.Reset(), false);
         }
 
         private void FixedUpdate()
@@ -286,7 +288,8 @@ namespace New_Scripts.Platform
 
         private void EmitSwapFx(List<Vector2Int> cells, Tilemap source, Tilemap target, Color sourceColor)
         {
-            if (swapFx == null || cells.Count == 0) return;
+            // Pullu görünüm geçişi kendisi çizer; parçacık yalnız o yoksa.
+            if (_scales != null || swapFx == null || cells.Count == 0) return;
 
             Vector2 sourceOrigin = FrameOrigin(source), targetOrigin = FrameOrigin(target);
             var ghost = new ParticleSystem.EmitParams { startColor = sourceColor, startSize = cellSize, startLifetime = swapFxLifetime };
@@ -306,16 +309,17 @@ namespace New_Scripts.Platform
             var all = new List<Vector2Int>(cols * rows);
             for (int y = 0; y < rows; y++)
             for (int x = 0; x < cols; x++) all.Add(new Vector2Int(x, y));
-            ApplyToView(all);
+            ApplyToView(all, false);
         }
 
         /// <summary>
         /// Görünüm katmanı: değişen hücreleri Tilemap'lere yazar, collider'ı adımda bir kez yeniler. Dash algılama,
         /// bekleyen hücre ve reset Tilemap'i okumaz, <see cref="SwapBlockGrid"/>'i okur.
         /// </summary>
-        private void ApplyToView(IReadOnlyCollection<Vector2Int> changed)
+        private void ApplyToView(IReadOnlyCollection<Vector2Int> changed, bool animate = true)
         {
             if (changed.Count == 0) return;
+            if (_scales != null) _scales.Apply(_grid, changed, animate);
 
             var positions = new Vector3Int[changed.Count];
             var tilesA = new TileBase[changed.Count];

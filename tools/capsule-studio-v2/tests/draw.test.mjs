@@ -101,3 +101,11 @@ test('expressions set the face but keep where it looks', async () => {
   assert.deepEqual(p.face.look, [0.9, -0.4]);
   assert.equal(p.face.eyeScale, 1.2);
 });
+
+test('new gloves have both sides, old set stays available', () => {
+  for (const k of GLOVE_KINDS) {
+    const b = drawGlove(k, false), m = drawGlove(k, false, 'new', 'palm'), o = drawGlove(k, false, 'old');
+    assert.ok(b !== m && b !== o);
+    for (const s of [b, m]) { assert.doesNotMatch(s, /NaN|undefined/); assert.equal(s.match(/<path/g).length, 4); }
+  }
+});

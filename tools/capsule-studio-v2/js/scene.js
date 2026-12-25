@@ -321,6 +321,7 @@ function merge(def, val) {
 function cleanPose(pose) {
   const p = merge(defaultPose('idle'), pose);
   for (const k of Object.keys(p.colors)) p.colors[k] = okColor(p.colors[k], defaultPose().colors[k] || '#ff51de');
+  p.fx.color = okColor(p.fx.color, '#7b6cff');
   p.dress.hem.color = okColor(p.dress.hem.color, '#FCAE04');
   p.face.mouth = { set: 'gritted', manic: 'shout' }[p.face.mouth] || p.face.mouth; // eski ağız adları
   p.dress.patternColor = okColor(p.dress.patternColor, '#fff8e6');

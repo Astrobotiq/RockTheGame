@@ -2,6 +2,7 @@
 // mürekkep kontur, düz renk + sağ yarıda gölge (ışık soldan), parlak vurgu,
 // krem + mürekkep sticker kontur. Raster yok, pixel art yok.
 import { add, sub, fmt, r2, smoothPath, taperedArm, armPath, fromAngle } from './geom.js';
+import { GLOVE_ART } from './gloves.js';
 import { solve, bodyToHero, crownPoints, dressPoints, dressToBody, HEAD, CROWN_ANCHOR, DRESS_ANCHOR, clampSquash } from './rig.js';
 
 export const INK = '#1d1a24';
@@ -77,9 +78,16 @@ const GLOVES = {
     det('M15-6Q22-8 27-9M16 3Q23 2 28 1', 2) + CUFF_DET + shine(-2, -6),
 };
 
-export function drawGlove(kind, mirror) {
+/** Çizilmiş takım (js/gloves.js): sticker, dolgu, lila gölge, mürekkep. */
+function artGlove(k, side) {
+  const g = GLOVE_ART[side === 'palm' ? 'palm' : 'back'][k];
+  return `<path d="${g.sil}" fill="${CREAM}" stroke="${CREAM}" stroke-width="3" stroke-linejoin="round"/><path d="${g.fill}" fill="#fff"/><path d="${g.lilac}" fill="${SHADE}"/>` +
+    `<path d="${g.ink}" fill="${INK}" fill-rule="evenodd"/>`;
+}
+/** set 'old': ilk el çizimi takım. side: 'back' el sırtı, 'palm' avuç içi (yalnızca yeni takımda). */
+export function drawGlove(kind, mirror, set = 'new', side = 'back') {
   const k = GLOVES[kind] ? kind : 'open';
-  return `<g data-glove="${k}"${mirror ? ' transform="scale(1 -1)"' : ''}>${GLOVES[k]}</g>`;
+  return `<g data-glove="${k}"${mirror ? ' transform="scale(1 -1)"' : ''}>${set === 'old' ? GLOVES[k] : artGlove(k, side)}</g>`;
 }
 
 // ---------- Kollar ----------
@@ -90,10 +98,10 @@ function armBody(side, a, sv, color, ol) {
     .map(([fill, sw, st]) => `<path data-armstroke="1" d="${d}" fill="${fill}" stroke="${st}" stroke-width="${r2(sw)}" stroke-linejoin="round"/>`).join('');
   return `<g data-arm="${side}">${layers}</g>`;
 }
-function glove(side, a, sv) {
+function glove(side, a, sv, set) {
   const w = Math.max(0.3, a.width || 1);
   const ang = a.gloveRot ?? sv.arms[side].endAngle;
-  return `<g transform="translate(${fmt(a.hand)}) rotate(${r2(ang)}) scale(${r2(1.25 * (0.8 + 0.2 * w))})">${drawGlove(a.glove, side === 'L')}</g>`;
+  return `<g transform="translate(${fmt(a.hand)}) rotate(${r2(ang)}) scale(${r2(1.25 * (0.8 + 0.2 * w))})">${drawGlove(a.glove, side === 'L', set, a.side)}</g>`;
 }
 
 // ---------- Yüz (gövde çerçevesinde) ----------
@@ -196,6 +204,14 @@ export function heroAnchors(pose) {
   };
 }
 
+/** Elbise, taç, kafa ve gözlerin birleşik silüeti; rengi saran grup verir. */
+export function silhouette(p) {
+  const s = clampSquash(p.squash), H = (q) => bodyToHero(q, p), { r, c } = eyeCenters(p.face);
+  const path = (pts, src) => `<path d="${smoothPath(pts.map((q, i) => [...H(q), src[i][2] || 0]), true)}"/>`;
+  return path(dressPoints(p), p.dress.pts) + path(crownPoints(p), p.crown.pts) +
+    `<g transform="rotate(${r2(p.rot)}) scale(${r2(s * 1000) / 1000} ${r2(1000 / s) / 1000})"><ellipse rx="${HEAD.rx}" ry="${HEAD.ry}"/>${c.map((e) => `<circle cx="${r2(e[0])}" cy="${r2(e[1])}" r="${r2(r + 3)}"/>`).join('')}</g>`;
+}
+
 export function drawHero(pose, opts = {}) {
   const uid = String(opts.uid || 'h').replace(/[^a-zA-Z0-9_-]/g, '');
   const p = JSON.parse(JSON.stringify(pose));
@@ -211,12 +227,9 @@ export function drawHero(pose, opts = {}) {
 
   const crownD = smoothPath(crownPoints(p).map((q, i) => [...H(q), p.crown.pts[i][2] || 0]), true);
   const dressD = smoothPath(dressPoints(p).map((q, i) => [...H(q), d.pts[i][2] || 0]), true);
-  const { r: er, c: ec } = eyeCenters(p.face);
 
   // Sticker silüeti: elbise, taç, kafa, gözler (kollar kendi katmanlarında konturlu).
-  const sil = (fill, sw) => `<g fill="${fill}" stroke="${fill}" stroke-width="${r2(sw)}" stroke-linejoin="round">` +
-    `<path d="${dressD}"/><path d="${crownD}"/>` +
-    `<g transform="${bodyT}"><ellipse rx="${HEAD.rx}" ry="${HEAD.ry}"/>${ec.map((e) => `<circle cx="${r2(e[0])}" cy="${r2(e[1])}" r="${r2(er + 3)}"/>`).join('')}</g></g>`;
+  const sil = (fill, sw) => `<g fill="${fill}" stroke="${fill}" stroke-width="${r2(sw)}" stroke-linejoin="round">${silhouette(p)}</g>`;
   const sticker = ol > 0 ? sil(INK, 20 * ol) + sil(CREAM, 10 * ol) : '';
 
   // Elbise detayları elbisenin kendi çerçevesinde, elbise şekline kırpılmış.
@@ -259,8 +272,8 @@ export function drawHero(pose, opts = {}) {
   const back = ['L', 'R'].filter((k) => !p.arms[k].front);
   const front = ['L', 'R'].filter((k) => p.arms[k].front);
 
-  return `<g data-part="hero">${defs}${back.map((k) => arms[k]).join('')}${sticker}${dress}${crown}${head}` +
-    `${back.map((k) => glove(k, p.arms[k], sv)).join('')}${front.map((k) => arms[k] + glove(k, p.arms[k], sv)).join('')}</g>`;
+  return `<g data-part="hero">${defs}${back.map((k) => arms[k]).join('')}${opts.melt ? `<g mask="url(#${opts.melt})">${sticker}${dress}</g>` : sticker + dress}${crown}${head}` +
+    `${back.map((k) => glove(k, p.arms[k], sv, p.gloveSet)).join('')}${front.map((k) => arms[k] + glove(k, p.arms[k], sv, p.gloveSet)).join('')}</g>`;
 }
 
 export { armPath, add, sub, fromAngle };

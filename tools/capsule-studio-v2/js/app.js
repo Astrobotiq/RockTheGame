@@ -5,6 +5,7 @@ import { createScene, addLayer, removeLayer, moveLayer, duplicate, pinHand, unpi
 import { STYLES, styleOf } from './styles.js';
 import { flow } from './title.js';
 import { zip } from './zip.js';
+import { FX_COLORS, poseForSpeed } from './fx.js';
 import { LIGHT, EYE_GAP } from './head.js';
 import { defaultPose, POSES, heroToBody, bodyToCrown, bodyToDress, clampSquash, CROWN_ANCHOR, DRESS_ANCHOR, HEAD, CROWN_PTS, DRESS_PTS, EXPRESSIONS, applyExpression } from './rig.js';
 import { heroAnchors, eyeCenters, GLOVE_KINDS, GLOVE_LABELS, MOUTHS, MOUTH_LABELS, BROWS, BROW_LABELS } from './candy-draw.js';
@@ -354,7 +355,7 @@ function applyPose(l, src) {
 
 function heroPanel(l) {
   const P = l.pose;
-  const tabs = [['pose', 'Poz'], ['arms', 'Kollar'], ['outfit', 'Kıyafet'], ['face', 'Yüz'], ['color', 'Renk']];
+  const tabs = [['pose', 'Poz'], ['arms', 'Kollar'], ['outfit', 'Kıyafet'], ['face', 'Yüz'], ['fx', 'Hız'], ['color', 'Renk']];
   let h = `<div class="tabs" role="tablist">` + tabs.map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-pressed="${ui.tab === k}">${t}</button>`).join('') + `</div>`;
   if (ui.tab === 'pose') {
     const saved = savedPoses();
@@ -373,10 +374,13 @@ function heroPanel(l) {
       slider('Eğim', () => l.rot || 0, (v) => { l.rot = +v; }, -180, 180, 1, (v) => r2(v) + '°') +
       `<div class="two">${btn('Aynala', () => { l.flip = !l.flip; }, l.flip)}</div>`;
   } else if (ui.tab === 'arms') {
+    const old = P.gloveSet === 'old';
+    h += `<h3>Eldiven takımı</h3><div class="two">${btn('Yeni', () => { P.gloveSet = 'new'; }, !old)}${btn('Eski', () => { P.gloveSet = 'old'; }, old)}</div>`;
     for (const s of ['L', 'R']) {
       const a = P.arms[s];
       h += `<div class="arm"><h2>${s === 'L' ? 'Sol kol' : 'Sağ kol'}</h2><div class="chips">` +
         GLOVE_KINDS.map((g) => btn(GLOVE_LABELS[g], () => { a.glove = g; }, a.glove === g)).join('') + `</div>` +
+        (old ? '' : `<div class="two">${btn('El sırtı', () => { a.side = 'back'; }, a.side !== 'palm')}${btn('Avuç içi', () => { a.side = 'palm'; }, a.side === 'palm')}</div>`) +
         `<div class="two">${btn('Gövdenin önünde', () => { a.front = true; }, a.front)}${btn('Arkasında', () => { a.front = false; }, !a.front)}` +
         (a.pinnedTo ? btn('Node\'dan ayır', () => unpinHand(scene, l.id, s)) : '') + `</div>` +
         slider('Kalınlık', () => a.width, (v) => { a.width = +v; }, 0.4, 2.2, 0.05) +
@@ -413,6 +417,8 @@ function heroPanel(l) {
       `<div class="two">${btn('Gölge', () => { Cr.shade = !Cr.shade; }, Cr.shade)}${btn('Tacı sıfırla', () => { Cr.pts = clone(CROWN_PTS); Cr.rot = 0; Cr.scale = 1.15; })}</div>`;
   } else if (ui.tab === 'face') {
     h += facePanel(P);
+  } else if (ui.tab === 'fx') {
+    h += fxPanel(P);
   } else {
     const Co = P.colors;
     h += swatches('Kafa', () => Co.body, (v) => { Co.body = v; }) + swatches('Taç', () => Co.crown, (v) => { Co.crown = v; }) +
@@ -421,6 +427,16 @@ function heroPanel(l) {
       `<div class="two" style="margin-top:8px">${btn('Oyun renklerine dön', () => { P.colors = clone(defaultPose().colors); })}</div>`;
   }
   return h;
+}
+
+function fxPanel(P) {
+  const X = P.fx, set = (k) => () => { X.kind = k; if (FX_COLORS[k]) X.color = FX_COLORS[k]; };
+  let h = `<h3>Hız efekti</h3><div class="two">${btn('Yok', set('none'), X.kind === 'none')}${btn('Dash', set('dash'), X.kind === 'dash')}${btn('Sapan', set('sling'), X.kind === 'sling')}${btn('Akış', set('flow'), X.kind === 'flow')}</div>`;
+  if (X.kind === 'none') return h + '<p class="hint">Dash arkada kopyalar bırakır. Sapan uzun bir hız izi bırakır, çevre bulanıklaşır. Akışta karakterin renkleri ışık gibi süner.</p>';
+  h += slider('Gidiş yönü', () => X.dir, (v) => { X.dir = +v; }, -180, 180, 1, (v) => r2(v) + '°') + '<p class="hint">0 sağa, eksi 90 yukarı, artı 90 aşağı, 180 sola.</p>' +
+    (X.kind === 'dash' ? '' : slider('Çevre bulanıklığı', () => X.blur ?? 0, (v) => { X.blur = +v; }, 0, 1.5, 0.01)) +
+    slider(X.kind === 'dash' ? 'Aralık' : 'İz boyu', () => X.power, (v) => { X.power = +v; }, 0.3, 2, 0.01) + (X.kind === 'dash' ? slider('Kopya sayısı', () => X.count, (v) => { X.count = +v; }, 1, 6, 1) : '') + swatches('Renk', () => X.color, (v) => { X.color = v; });
+  return h + `<div class="two" style="margin-top:8px">${btn('Pozu yöne uydur', () => poseForSpeed(P), false, 'hot')}</div><p class="hint">Tacı öne, eteği ve kolları geriye alır; eller node'dan ayrılır. Geri ile dönersin.</p>`;
 }
 
 function facePanel(P) {

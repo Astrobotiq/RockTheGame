@@ -18,7 +18,7 @@ export const clampSquash = (s) => Math.min(SQUASH_MAX, Math.max(SQUASH_MIN, Numb
 export const CROWN_PTS = [[-44, 8, 0], [-70, -58, 0], [-26, -24, 0], [-6, -46, 0], [12, -26, 0], [36, -86, 0], [46, 8, 0]];
 export const DRESS_PTS = [[-26, 0, 0], [26, 0, 0], [42, 38, 1], [62, 80, 0], [30, 86, 1], [-2, 88, 1], [-34, 86, 1], [-62, 80, 0], [-44, 38, 1]];
 
-const arm = (elbow, hand, glove) => ({ elbow, hand, front: false, glove, gloveRot: null, pinnedTo: null, width: 1 });
+const arm = (elbow, hand, glove) => ({ elbow, hand, front: false, glove, side: 'back', gloveRot: null, pinnedTo: null, width: 1 });
 const copyPts = (pts) => pts.map((p) => [...p]);
 
 export const POSES = {
@@ -55,7 +55,8 @@ export function defaultPose(name = 'dualSwing') {
     dress: { rot: 0, sway: P.sway, length: 1, flare: 0, pts: copyPts(DRESS_PTS), shade: true, folds: 2, hem: { on: false, color: '#FCAE04', width: 10 }, pattern: 'none', patternColor: '#fff8e6' },
     face: { look: [...P.look], eyeScale: 1, eyeX: 0, lidTop: 0.15, lidBottom: 0.05, lidTilt: 0, pupil: 1, brow: 'none', mouth: 'none', mouthScale: 1, mouthX: 0, mouthY: 0, blush: false },
     colors: { body: '#ff51de', crown: '#fff157', dress: '#ff6736', arm: '#ff6736', eye: '#97338a' },
-    outline: 1,
+    outline: 1, gloveSet: 'new',
+    fx: { kind: 'none', dir: -35, power: 1, blur: 0.6, count: 3, color: '#7b6cff' },
     arms: { L: { ...P.L, elbow: [...P.L.elbow], hand: [...P.L.hand] }, R: { ...P.R, elbow: [...P.R.elbow], hand: [...P.R.hand] } },
   };
 }

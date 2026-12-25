@@ -1,0 +1,348 @@
+{
+ "tur": "efekt-studyosu-cikti",
+ "surum": 1,
+ "efektler": [
+  {
+   "id": "tut",
+   "ad": "Node'a tutunma",
+   "tur": "dalga",
+   "yon": 1,
+   "sure": 0.6,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 1,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.3,
+    "copies": 0,
+    "pal": 0,
+    "seed": 1
+   }
+  },
+  {
+   "id": "nbirak",
+   "ad": "Node'u bırakma",
+   "tur": "dalga",
+   "yon": -1,
+   "sure": 0.5,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 1,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.3,
+    "copies": 0,
+    "pal": 0,
+    "seed": 1
+   }
+  },
+  {
+   "id": "kir",
+   "ad": "Platforma basma ve kırılma",
+   "tur": "fikir",
+   "fikir": "Dökülen çerçeveler",
+   "sure": 0.95,
+   "ayar": {
+    "style": "kagit",
+    "size": 0.75,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 2,
+    "seed": 1
+   }
+  },
+  {
+   "id": "pena",
+   "ad": "Pena alma ve uçuş",
+   "tur": "fikir",
+   "fikir": "Akor vuruşu",
+   "sure": 0.8,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 1,
+    "seed": 1
+   }
+  },
+  {
+   "id": "sarmal",
+   "ad": "Spiral node'a tutunma ve bırakma",
+   "tur": "fikir",
+   "fikir": "Çizgide yürüyen şişkinlik",
+   "sure": 1.5,
+   "ayar": {
+    "style": "kagit",
+    "size": 0.75,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 0,
+    "seed": 1
+   }
+  },
+  {
+   "id": "tam",
+   "ad": "Tam turu tamamlama",
+   "tur": "fikir",
+   "fikir": "Dikişten çıkan vuruş",
+   "sure": 0.7,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 2,
+    "seed": 1
+   }
+  },
+  {
+   "id": "ckpt",
+   "ad": "Checkpoint alma",
+   "tur": "fikir",
+   "fikir": "Taç mührü",
+   "sure": 1.2,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 1,
+    "seed": 1
+   }
+  },
+  {
+   "id": "takas",
+   "ad": "Takas bloğundan dash",
+   "tur": "fikir",
+   "fikir": "Pullu kumaş",
+   "sure": 0.7,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 0,
+    "seed": 1
+   }
+  },
+  {
+   "id": "peri",
+   "ad": "Perinin uçuşu",
+   "tur": "fikir",
+   "fikir": "Kanat pulları",
+   "sure": 1.6,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 0,
+    "seed": 1
+   }
+  },
+  {
+   "id": "asit",
+   "ad": "Asidin yüzeyi",
+   "tur": "fikir",
+   "fikir": "Şişip patlayan kabarcık",
+   "sure": 1.5,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 0,
+    "seed": 1
+   }
+  },
+  {
+   "id": "kapi",
+   "ad": "Kapının çarpması",
+   "tur": "fikir",
+   "fikir": "Vuruş çizgileri",
+   "sure": 0.8,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 2,
+    "seed": 1
+   }
+  },
+  {
+   "id": "tuzak",
+   "ad": "Dash tuzağının çıkışı",
+   "tur": "fikir",
+   "fikir": "Yırtılan kâğıt",
+   "sure": 1,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 1,
+    "seed": 1
+   }
+  },
+  {
+   "id": "bayrak",
+   "ad": "Bayrağı alma",
+   "tur": "fikir",
+   "fikir": "Dönen kareler",
+   "sure": 1.1,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 1,
+    "seed": 1
+   }
+  },
+  {
+   "id": "cekim",
+   "ad": "Yerçekimi sınırından geçme",
+   "tur": "fikir",
+   "fikir": "Koşan üçgenler",
+   "sure": 0.9,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 0,
+    "seed": 1
+   }
+  },
+  {
+   "id": "geri",
+   "ad": "Yıldız parçasının dönüşü",
+   "tur": "fikir",
+   "fikir": "Folyo izi",
+   "sure": 1.2,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 2,
+    "seed": 1
+   }
+  },
+  {
+   "id": "birles",
+   "ad": "Yıldızın birleşmesi",
+   "tur": "fikir",
+   "fikir": "Kabaran kâğıt kenar",
+   "sure": 0.9,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 1,
+    "seed": 1
+   }
+  },
+  {
+   "id": "diken",
+   "ad": "Dikene çarpma",
+   "tur": "fikir",
+   "fikir": "Boyanan uçlar",
+   "sure": 0.9,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 1,
+    "seed": 1
+   }
+  },
+  {
+   "id": "sarma",
+   "ad": "Başa dönen platform",
+   "tur": "fikir",
+   "fikir": "Nokta nokta sönme",
+   "sure": 0.9,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 0,
+    "seed": 1
+   }
+  },
+  {
+   "id": "hava",
+   "ad": "Odanın havası",
+   "tur": "fikir",
+   "fikir": "Rüzgârla kıpırdayan şekiller",
+   "sure": 1.4,
+   "ayar": {
+    "style": "kagit",
+    "size": 1,
+    "count": 4,
+    "life": 1,
+    "spread": 1,
+    "hard": 0.5,
+    "copies": 0,
+    "pal": 0,
+    "seed": 1
+   }
+  }
+ ]
+}

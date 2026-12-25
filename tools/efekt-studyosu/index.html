@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Efekt Stüdyosu</title><link rel="stylesheet" href="css/studio.css"></head>
+<body>
+<header><h1>Efekt Stüdyosu</h1><p id="status" role="status"></p>
+  <button type="button" id="undo">Geri al</button><button type="button" id="save">Projeyi kaydet</button>
+  <button type="button" id="load">Proje aç</button><input type="file" id="open" accept=".json" hidden>
+  <button type="button" id="ghost" aria-pressed="false">Hayalet</button>
+  <button type="button" id="png" class="hot">Onaylananları indir</button></header>
+<main>
+  <nav id="list" aria-label="Efektler"></nav>
+  <section class="mid">
+    <canvas id="stage" width="1080" height="405" aria-label="Sahne"></canvas>
+    <div id="ghosts"></div>
+    <div class="bar"><button type="button" id="play">Durdur</button><button type="button" id="slow">Yavaş</button><button type="button" id="frame">Bir kare</button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Zaman">
+      <button type="button" id="today">Bugünkü hâli</button><button type="button" id="tour">Hepsini sırayla</button><button type="button" id="crt">CRT</button><button type="button" id="blue">Mavi zemin</button></div>
+    <div class="bar" id="styles" role="group" aria-label="Stil"></div>
+    <div id="cards"></div>
+  </section>
+  <aside id="side"><h2 id="name"></h2><div id="dials"></div><h3>Renkler</h3><div id="pals"></div>
+    <button type="button" id="similar" class="hot">Buna benzer 8</button><button type="button" id="other">Başka 8</button><button type="button" id="ok">Onayla</button><button type="button" id="one">Yalnız bunu indir</button><button type="button" id="none">Efekti kaldır</button></aside>
+</main>
+<script src="js/sprites.js"></script><script src="js/core.js"></script><script src="js/moves.js"></script><script src="js/dunya.js"></script><script src="js/nesne.js"></script><script src="js/app.js"></script><script src="js/hayalet.js"></script>
+</body></html>

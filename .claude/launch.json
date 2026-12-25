@@ -36,6 +36,12 @@
       "runtimeExecutable": "C:/Anaconda3/python.exe",
       "runtimeArgs": ["-m", "http.server", "8769", "--bind", "127.0.0.1", "--directory", "tools/poz-studyosu"],
       "port": 8769
+    },
+    {
+      "name": "efekt-studyosu",
+      "runtimeExecutable": "C:/Anaconda3/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8770", "--bind", "127.0.0.1", "--directory", "tools/efekt-studyosu"],
+      "port": 8770
     }
   ]
 }

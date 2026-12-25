@@ -1,0 +1,24 @@
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1d1a24;color:#fff8e6;font:15px/1.4 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:2px solid #3a3546}
+h1{font-size:20px;margin:0}#status{margin:0 auto 0 8px;color:#cfc8dc}
+main{display:grid;grid-template-columns:200px minmax(0,1fr) 240px;gap:14px;padding:12px 14px}
+button{font:600 14px system-ui,sans-serif;min-height:36px;padding:0 12px;border:2px solid #575066;border-radius:6px;background:#2b2735;color:#fff8e6;cursor:pointer}
+button:hover{border-color:#fff8e6}button[aria-pressed=true]{background:#fff157;color:#1d1a24;border-color:#fff157}
+.hot{background:#ff6736;border-color:#ff6736;color:#1d1a24}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #ff51de;outline-offset:2px}
+#list h3,aside h3{font-size:13px;margin:12px 0 4px;color:#cfc8dc;font-weight:600}#list h3:first-child{margin-top:0}
+#list button{display:flex;width:100%;gap:8px;align-items:center;margin-bottom:3px;min-height:31px;text-align:left}
+#list i{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;flex:none}#list .try i{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}#list .done i{background:#3ecf6b;border-color:#3ecf6b}
+canvas{display:block;width:100%;border-radius:4px}.bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.bar input{flex:1;min-width:120px;accent-color:#ff6736}
+#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#cards button{padding:0 0 4px;overflow:hidden;font-size:13px}#cards canvas{border-radius:0;margin-bottom:3px}
+aside h2{font-size:18px;margin:0 0 8px}#dials label{display:block;margin-bottom:8px}#dials span{display:flex;justify-content:space-between;font-size:14px}#dials input{width:100%;accent-color:#ff6736}
+#pals{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}#pals button{display:flex;padding:4px;min-height:32px}#pals b{flex:1;align-self:stretch}
+aside>button{width:100%;margin-bottom:6px}
+@media(max-width:1000px){main{grid-template-columns:1fr}#list{display:flex;flex-wrap:wrap;gap:4px}#list h3{display:none}#list button{width:auto}#cards{grid-template-columns:1fr 1fr}}
+#ghosts{display:none}
+.ghost #ghosts{display:block}.ghost #stage,.ghost #styles,.ghost #cards,.ghost #side,.ghost #today,.ghost #tour{display:none}.ghost main{grid-template-columns:200px minmax(0,1fr)}
+#ghosts figure{margin:0 0 12px;padding:0}#ghosts figcaption{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:6px 0 0}#ghosts h2{font-size:17px;margin:0;min-width:120px}
+#ghosts label{display:flex;gap:6px;align-items:center;font-size:14px}#ghosts input{width:110px;accent-color:#ff6736}#ghosts output{min-width:42px}#ghosts .pick{margin-left:auto}#ghosts .top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:10px}
+@media(max-width:1000px){.ghost main{grid-template-columns:1fr}}
+[hidden]{display:none!important}

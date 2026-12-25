@@ -1,0 +1,461 @@
+[
+{
+"id": 46,
+"serit": 1,
+"ad": "Eşik",
+"merkez": [
+26.0,
+19.0
+]
+},
+{
+"id": 47,
+"serit": 1,
+"ad": "Peşinden",
+"merkez": [
+73.0,
+26.0
+]
+},
+{
+"id": 45,
+"serit": 1,
+"ad": "Kuyu",
+"merkez": [
+116.0,
+23.0
+]
+},
+{
+"id": 48,
+"serit": 1,
+"ad": "Asansör",
+"merkez": [
+159.0,
+25.0
+]
+},
+{
+"id": 49,
+"serit": 1,
+"ad": "Sarkaç Kulesi",
+"merkez": [
+203.0,
+51.0
+]
+},
+{
+"id": 50,
+"serit": 1,
+"ad": "Süpürge",
+"merkez": [
+256.0,
+69.0
+]
+},
+{
+"id": 51,
+"serit": 1,
+"ad": "Nefes Alan Baca",
+"merkez": [
+309.0,
+85.0
+]
+},
+{
+"id": 52,
+"serit": 1,
+"ad": "Sefer Sınavı",
+"merkez": [
+384.0,
+102.0
+]
+},
+{
+"id": 53,
+"serit": 1,
+"ad": "Dalış",
+"merkez": [
+471.0,
+93.0
+]
+},
+{
+"id": 54,
+"serit": 1,
+"ad": "Presler",
+"merkez": [
+531.0,
+111.0
+]
+},
+{
+"id": 55,
+"serit": 1,
+"ad": "Dört Top",
+"merkez": [
+578.0,
+131.0
+]
+},
+{
+"id": 56,
+"serit": 1,
+"ad": "Dev Duvar",
+"merkez": [
+634.0,
+142.5
+]
+},
+{
+"id": 57,
+"serit": 1,
+"ad": "Yörüngeler",
+"merkez": [
+717.0,
+164.0
+]
+},
+{
+"id": 58,
+"serit": 1,
+"ad": "Çöken Kule",
+"merkez": [
+795.0,
+143.0
+]
+},
+{
+"id": 59,
+"serit": 1,
+"ad": "Arkana Bak",
+"merkez": [
+852.0,
+153.0
+]
+},
+{
+"id": 60,
+"serit": 1,
+"ad": "Tek Hak",
+"merkez": [
+902.0,
+129.0
+]
+},
+{
+"id": 61,
+"serit": 1,
+"ad": "Kadran",
+"merkez": [
+949.0,
+112.0
+]
+},
+{
+"id": 62,
+"serit": 1,
+"ad": "İğne Deliği",
+"merkez": [
+995.0,
+112.0
+]
+},
+{
+"id": 63,
+"serit": 1,
+"ad": "Önden Gönder",
+"merkez": [
+1044.0,
+105.0
+]
+},
+{
+"id": 64,
+"serit": 1,
+"ad": "Altına Asıl",
+"merkez": [
+1100.0,
+102.0
+]
+},
+{
+"id": 65,
+"serit": 1,
+"ad": "Eksik Halka",
+"merkez": [
+1154.0,
+105.0
+]
+},
+{
+"id": 66,
+"serit": 1,
+"ad": "Üstü mü Altı mı",
+"merkez": [
+1212.0,
+116.0
+]
+},
+{
+"id": 67,
+"serit": 2,
+"ad": "Çatının İçinden",
+"merkez": [
+30.0,
+251.0
+]
+},
+{
+"id": 68,
+"serit": 2,
+"ad": "Ayağının Altı",
+"merkez": [
+82.0,
+255.0
+]
+},
+{
+"id": 69,
+"serit": 2,
+"ad": "Yukarı Bedava",
+"merkez": [
+126.0,
+272.0
+]
+},
+{
+"id": 70,
+"serit": 2,
+"ad": "Aşağısı Pahalı",
+"merkez": [
+174.0,
+264.0
+]
+},
+{
+"id": 71,
+"serit": 2,
+"ad": "Çıkmaz",
+"merkez": [
+222.0,
+235.5
+]
+},
+{
+"id": 72,
+"serit": 2,
+"ad": "Alttan Açılmaz",
+"merkez": [
+265.0,
+236.0
+]
+},
+{
+"id": 73,
+"serit": 2,
+"ad": "Üç Düşüş",
+"merkez": [
+312.0,
+241.5
+]
+},
+{
+"id": 74,
+"serit": 2,
+"ad": "Yukarı Düşmek",
+"merkez": [
+359.0,
+256.0
+]
+},
+{
+"id": 75,
+"serit": 2,
+"ad": "Bekle ya da Kaç",
+"merkez": [
+281.0,
+271.0
+]
+},
+{
+"id": 76,
+"serit": 3,
+"ad": "Kapanmadan",
+"merkez": [
+22.0,
+349.0
+]
+},
+{
+"id": 77,
+"serit": 4,
+"ad": "İlk Nefes",
+"merkez": [
+22.0,
+426.0
+]
+},
+{
+"id": 78,
+"serit": 4,
+"ad": "Dibe Tırman",
+"merkez": [
+66.0,
+430.0
+]
+},
+{
+"id": 79,
+"serit": 4,
+"ad": "İki Nehir",
+"merkez": [
+110.0,
+447.0
+]
+},
+{
+"id": 80,
+"serit": 4,
+"ad": "Direk",
+"merkez": [
+153.0,
+460.0
+]
+},
+{
+"id": 81,
+"serit": 4,
+"ad": "Dikiş",
+"merkez": [
+92.0,
+489.0
+]
+},
+{
+"id": 82,
+"serit": 4,
+"ad": "Son Nefes",
+"merkez": [
+30.0,
+495.0
+]
+},
+{
+"id": 83,
+"serit": 5,
+"ad": "Ters Yüz Ev",
+"merkez": [
+45.0,
+581.0
+]
+},
+{
+"id": 84,
+"serit": 6,
+"ad": "Langırt",
+"merkez": [
+26.0,
+652.0
+]
+},
+{
+"id": 85,
+"serit": 7,
+"ad": "İki Renkli Ev",
+"merkez": [
+41.5,
+726.5
+]
+},
+{
+"id": 86,
+"serit": 7,
+"ad": "Son Tren",
+"merkez": [
+138.0,
+734.0
+]
+},
+{
+"id": 87,
+"serit": 8,
+"ad": "Kendi Merdivenin",
+"merkez": [
+32.0,
+804.0
+]
+},
+{
+"id": 88,
+"serit": 9,
+"ad": "Zar",
+"merkez": [
+22.0,
+905.0
+]
+},
+{
+"id": 89,
+"serit": 10,
+"ad": "Döner Kavşak",
+"merkez": [
+22.0,
+1013.0
+]
+},
+{
+"id": 90,
+"serit": 10,
+"ad": "Dolu Cep",
+"merkez": [
+124.0,
+1008.0
+]
+},
+{
+"id": 91,
+"serit": 10,
+"ad": "İlk Adım",
+"merkez": [
+239.0,
+1007.5
+]
+},
+{
+"id": 92,
+"serit": 10,
+"ad": "Kör Kanca",
+"merkez": [
+361.5,
+1009.0
+]
+},
+{
+"id": 93,
+"serit": 10,
+"ad": "Takla",
+"merkez": [
+482.0,
+1010.0
+]
+},
+{
+"id": 94,
+"serit": 10,
+"ad": "Kelepçe",
+"merkez": [
+613.5,
+1005.0
+]
+},
+{
+"id": 95,
+"serit": 10,
+"ad": "Kabuk",
+"merkez": [
+733.5,
+1003.0
+]
+}
+]

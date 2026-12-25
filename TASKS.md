@@ -8,17 +8,7 @@
 
 ### Hayalet ekranı: öğretici odalarda tel kafes gösterim (docs/hayalet-ekran-plani.md; mockup docs/ui-research/hayalet-ekran/; sıra HE1 → HE4, sonra HE5 ve HE6, HE7, HE8)
 
-- [ ] **HE1: Ekranı CRT dışında basan geçişler** #code - temiz doku + sahneyle karşılaştırma maskesi, `CRTFilter`'da birleştirme; öndeki her şey CRT'li kalır; ekran yokken görüntü piksel piksel aynı; en riskli parça, çekimler tutmazsa dur
-- [ ] **HE2: Pano ve tel node** #code - L biçimli pano, gerçek node'un halkaları ekranın içinde aynı yarıçapta tele döner; zemin/ufuk çizgisi yok
-- [ ] **HE3: Tel kafes hayalet** #code - `GhostRole.Screen` + `GhostWire` shader'ı; siluet net, iç teller ince; kayıt ve MP hayaleti değişmez
-- [ ] **HE4: Kayıt verisi ve oynatma** #code - `GhostDemoSO`, döngü ve yavaşlama, iz pozları, `PlayerFrameReader` (`SelfRaceRoom`'dan çıkarılır)
-- [ ] **HE5: Ekrandaki tuş sırası** #code - tuşlar kayıttan çıkar, sırası gelince yanar; assisted modda nişan stick'leri yok
-- [ ] **HE6: Hayalet ekranı kayıt aracı ve denetimi** #code - Play'de "Son hareketi kaydet" (son 8 sn), kırpma, zaman kaydırıcı; node kayıttan sonra oynatıldıysa uyarı
-- [ ] **HE7: Sapan ekranını odaya koy** #level - oda seçimi kullanıcıda (aday oda 10, orada zaten sapan tutorial'ı var); sapanı kullanıcı kaydeder; tam PlayMode paketi
 - [ ] **HE8: Hayalet ekranı gözle ve gamepad testi** #test - hareket yazısız anlaşılıyor mu, siluet okunuyor mu, öndeki oyuncu CRT'li mi, ölüm/oda geçişi/pause doğru örtüyor mu, dikkat dağıtıyor mu
-- [ ] **HE9: Ekran, tutorial zamanı durdurunca da oynasın** #code - yalnız pause'da durur; oyuncunun bulunduğu kısmın ekranı oynar, öbürünün panosu boş kalır; birinci ekranı da düzeltir; HE7 yerleşimi görüldükten sonra
-- [ ] **HE10: Dash, hak bitmesi ve kelebek** #code - dash tuşu ve iki satırlı tuş sırası, biten sapan hakkı kollarda sönük, kelebeğin arkasına disk + ayraç (görünüşü kullanıcı seçer)
-- [ ] **HE11: İkinci ekranı oda 10'a koy ve kaydet** #level - N2 sapanı → kelebeğe dash → N3 sapanı, hareket script ile kaydedilir; bu kısmın eski tuş ikonları kapanır; tam PlayMode paketi
 - [ ] **HE12: İkinci ekran gözle ve gamepad testi** #test - "hakkım bitti, kelebek yeniliyor" yazısız anlaşılıyor mu, iki satırlı tuşlar doğru okunuyor mu, sütunda hangi ekrana bakılacağı belli mi
 
 ### Ulaşım yolları: seviye tasarımı için ölçülmüş zıplama/dash izleri (docs/ulasim-yollari-plani.md; gerçek koddan otomatik ölçüm, formül değil)
@@ -48,9 +38,7 @@
 
 ### Klip çekme düzeni (docs/superpowers/plans/2026-12-06-klip-cekme.md; tasarım specs/2026-12-06-klip-cekme-design.md; kaydı OBS yapar, Unity Select+Y/B ile tetikler + 9:16 dikey kamera, yalnız Editör)
 
-- [ ] **KC1: OBS dikey kanvas ve ikinci Game view denemesi** #code - Aitum Vertical WebSocket'ten tetikleniyor mu, Display 2 + OBS ile kare hızı; `docs/klip-cekme-deneme.md` yazıp dur, A/B yolunu kullanıcıya sor; Play Mode öncesi sor
-- [ ] **KC2: OBS istemcisi, Select+Y/B kombinasyonu, titreşim** #code - `New-Scripts/Dev/Clip/`, `ObsAuth`+`ClipComboDetector` EditMode testli, şifre EditorPrefs'te, menü `Rock The Game/Klip/Klip tetiği`
-- [ ] **KC3: Klip tetiği gamepad testi** #test - kombinasyon rahat mı, yanlışlıkla tetikleniyor mu, titreşimler ayırt ediliyor mu, klipte gösterge yok mu; `feel-notlari.md`
+- [ ] **KC3: Klip tetiği gamepad testi** #test - kombinasyon rahat mı, yanlışlıkla tetikleniyor mu, titreşimler ayırt ediliyor mu, klipte gösterge yok mu; `feel-notlari.md`; OBS ile canlı deneme (WebSocket açık, şifre `Klip tetiği` penceresinde, Replay Buffer 30 sn): Select+Y / Select+B çalışıyor mu; kare hızı: Display 2'siz, Display 2'li, Display 2 + OBS (`docs/klip-cekme-deneme.md`)
 - [ ] **KC7: Dikey kadraj seçimi ve uçtan uca klip testi** #test - ortho seç, rehberle OBS'i kur, bir anlık bir planlı klip: iki dosya aynı an mı, oyuncu kadrajda mı, kare hızı, ses
 
 ### Steam sayfası hazırlığı (docs/steam-sayfasi-plani.md; amaç wishlist)
@@ -73,31 +61,18 @@
 
 ### Kendine karşı yarış: kayıt hayaleti (docs/kendine-karsi-yaris-plani.md; oda 24 kaydeder, oda 25 = oda 24'ün varyantı, hayalete karşı yarış; MP hayaleti değil, MP'de de açık → gösterge)
 
-- [ ] **KR5: Kayıt hayaleti işareti tasarımı** #art - büyük HUD yok (kullanıcı kararı 2026-12-17: hayaletin varlığı kimin önde olduğunu anlatıyor); yalnız kendi kayıt hayaletinin üstünde küçük işaret. Mockup `docs/ui-research/kendine-karsi-yaris/gosterge-isaret.html`, seçim: C kronometre diski (kullanıcı, 2026-12-17); işaretsiz MP rakibi
-- [ ] **KR7: Kayıt hayaleti işareti** #code - KR5'teki kronometre diski, yalnız kayıt hayaletinde (MP rakibinde yok); hayaletle birlikte çizilir, gerçek oyuncunun arkasında, gizli hayalette gizli, ters yerçekiminde baş tarafına geçer (glif dik)
 - [ ] **KR8: Kendine karşı yarış belgesi** #code - süre HUD'u istenmiyor (KR5 kararı); `docs/systems/self-race.md` + `systems/README.md` satırı + GDD paragrafı (hayalet işareti dahil)
 - [ ] **KR9: Kendine karşı yarış gamepad testi** #test - oda 24 → 25: hayalet yolu, ölünce baştan, hayalet önce bitince oda baştan adil mi, kronometre işareti hayaletin üstünde okunuyor mu; iki pencere MP: kayıt hayaleti ile rakip hayalet karışıyor mu; `feel-notlari.md`
 
 ### Assisted mod: stick'siz node nişanı (docs/otomatik-nisan-plani.md; normal / assisted, single ve multiplayer öncesi sorulur, options'tan değişir, ceza yok; menzil aynı 10, sağ stick eğikse sağ kol normal nişan)
 
-- [ ] **ON4: Görsel yön mockup'ı** #art - hedef işareti (kilit halkası, L/R çentikleri) oda arka planı üstünde 2–3 seçenek + mod seçim ekranı (normal / assisted kartları, canlı gösterim); HTML
 - [ ] **ON8: Options: gameplay sekmesi** #code - aim: normal / assisted, swing stick satırı (SS1), çok oyunculu pause'da da options açık; sekme `ModeDemoStage` + `ModeDemoPad`'i yeniden kullanabilir; Waiting On'daki Options ekranı task'larından sonra
 - [ ] **ON11: Assisted oynanış gamepad testi** #test - stick'siz tutunma, hedef seçimi hissi, sağ stick geçersiz kılma, sapan/çift kanca, işaret okunurluğu, kol ipucu, titreşim; normal mod değişmedi mi
 - [ ] **ON12: Mod seçim ekranı ve options gamepad testi** #test - single ve multiplayer öncesi ekran, options'tan oyun içinde değiştirme, çok oyunculuda iki oyuncu farklı modla (arkadaşla), hareket ve okunurluk
 
-### Mod ekranı: "Kumanda" düzeni ve diskte deneme (docs/mod-ekrani-kumanda-plani.md, mockup `ui-research/mod-secim-v2/index.html`; "iki levha" ve swing stick satırının yerine geçer; ayrı deneme odası yok)
-
-- [ ] **ME5: Eski klip kodunu sil, belgeler** #code - klipler, `ModeClipRecorder`, `ui-motion.md`, `grapple.md`, ON8 notu; ME4, ME7 ve görsel onaydan sonra
-
 ### Sapan tutorial'ı: oda 10, üç node + kelebek (docs/sapan-tutorial-plani.md, mockup `ui-research/sapan-tutorial/oda10-akis.html`; kelebek ve N3 başta gizli; açık sorular planın sonunda)
 
-- [ ] **SR1: Oda 10 ölçümü ve yerleşim** #code - N1→sütun ve N2→kelebek→N3→çıkış yollarını sahte girdiyle ölç (N1'den sütuna 31 birim, sapan ~15–25), N1/N3 konumunu öner, ekran görüntüsü
-- [ ] **SR2: Sapan tutorial akışı** #code - `SlingshotTutorialFlow` (saf C#) + `SlingshotTutorialSettingsSO` + EditMode testleri; `DashJarTutorialFlow` sözleşmesi
-- [ ] **SR3: Kelebeğin gizli başlayıp uçarak gelmesi** #code - `Fairy`'ye `Hidden` + `Arrive` (mevcut `Flying` yolu ve yıldız izi), konum oyuncu + fırlatış yönü × `FairyOffset`; ölümde ve Done'da sıfırlama
-- [ ] **SR4: N3'ün ekranın üstünden inmesi** #code - `TutorialNodeDrop` (unscaled yay, inerken collider kapalı), iniş halkası ve kısa titreşim
-- [ ] **SR5: İpuçları ve kamera** #code - dört ipucu grubu (SLINGSHOT, AGAIN!, DASH TO THE BUTTERFLY, SLINGSHOT AGAIN) + OUT OF SLINGSHOT etiketi, `FocusFor` tablosu, prefab kurulumu; çok oyunculuda kelebek ve N3 baştan görünür
-- [ ] **SR6: PlayMode testi ve sistem belgesi** #code - `SlingshotTutorialTests` uçtan uca, `docs/systems/slingshot-tutorial.md` + README satırı
-- [ ] **SR7: Sapan tutorial'ı gamepad testi** #test - zaman durmaları, kelebek uzaklığı, N3 iniş hissi, yazıların okunurluğu
+- [ ] **SR7: Sapan tutorial'ı gamepad testi** #test - zaman durmaları (N1, kelebek, N3'te yeniden), dash yardımı hissi, kelebek ve N3'ün yeri, çıkışa ulaşılıyor mu
 
 ### Hareket yeniden yazımı: Celeste çekirdeği (docs/hareket-yeniden-yazim-plani.md; branch `feature/celeste-movement`; çekirdek CM1–CM17, CM20 bitti 2026-12-10 → Done; kalan: arkadaş testi)
 
@@ -145,28 +120,27 @@
 
 ### Gövde animasyonları: yeni sprite'ları oyuna bağlama (25 şerit `Assets/Sprites/Candy/PozStudyosu/`, tasarım docs/superpowers/specs/2026-12-23-poz-studyosu-design.md; Kol animasyonlarından (KL) önce; sıra BA1 → BA2, sonrası serbest)
 
-- [ ] **BA1: Klipler ve göz takibi** #code - 25 şeritten `.anim` klipleri (hız ve döngü stüdyodaki gibi); her klipte `EyePosition` eğrisi stüdyo pozundan üretilir; `PlayerEyesController` bugün yalnız dikey kaymayı okuyor, kafa yana da kaydığı için yatay da eklenir
-- [ ] **BA2: Var olan durumları değiştir** #code - durma, koşu, zıplama, düşme, iniş, dash, sallanma (öne/geri, hıza göre), yerçekimi dönüşü; iki koşudan hangisi kalacak kullanıcı seçer; eski klipler silinmez, geri dönülebilir; dönüşü kod yaptığı için dik kareler kullanılır; zıplama animasyonu "yerde" durumundan çıkışa değil zıplama anına bağlanır (tampon 0,1 sn'lik seri zıplamada ve duvardan duvara zıplamada baştan oynasın)
-- [ ] **BA3: Duvar hareketleri** #code - tırmanma (hıza göre ilerler, durunca durur), duvarda yorulma (kırmızı yanıp sönmeyle aynı eşik), duvardan kayma; `IsWallClimbing` ve `IsWallSliding` parametreleri hazır
-- [ ] **BA4: Sapan** #code - gerilme / uçuş / serbest kalma üç parça; süreler 0,08 ve 0,3 sn; çapraz ve dik fırlatışta sprite'ın eğilip eğilmeyeceğine kullanıcı karar verir
-- [ ] **BA5: Çömelme ve dönüş kayması** #code - çömelme sprite'ı gelince koddaki ezme (`DuckPose` 1.15 × 0.6) kapanır, yoksa iki kez ezilir; kayma yerde ters yöne basınca ~0,18 sn oynar
-- [ ] **BA6: Uçurum kenarı ve duvarı itme algılaması** #code - kenar: yerde hareketsizken bakılan taraftaki ayağın altı boşsa; itme: yerde duvara doğru basılıyken; yalnız görünüm, hareket kuralları değişmez; ters yerçekiminde ve hareketli platformda da doğru; algılama için EditMode testi
-- [ ] **BA7: Bekleme hareketleri** #code - uzun süre girdi yokken bakınma / taç düzeltme / esneme arasından rastgele, herhangi bir girdide anında kesilir; bakış ve göz kapağı kodla aynı anda oynar (sprite'ta göz yok)
-- [ ] **BA8: Yürüyüş ve yerinde zıplama nerede kullanılacak** #code - karar kullanıcıda: yürüyüş yavaş koşuda mı ara sahnede mi, yerinde zıplama yatay hızsız zıplamada mı; gerekmeyen bağlanmaz
-- [ ] **BA9: Hayalet ve efekt uyumu** #code - rakip, kayıt ve ekran hayaletleri ile dash izi yeni klipleri doğru gösteriyor mu; yeni Animator parametreleri hayalete de taşınır; ilgili PlayMode testleri
-- [ ] **BA11: Seri zıplama** #code - yere değdikten hemen sonra (tamponlanmış zıplama) ya da duvardan duvara zıplanınca `seri-ziplama` oynar, her zıplamada `seri-ziplama-obur-ayak` ile sırayla değişir; yerde durulunca sıra baştan başlar; ilk zıplama normal zıplama kalır; koddaki iniş ve zıplama ezmesi (`Land` / `Jump`) üst üste binip pozu bozmamalı; BA2'nin zıplama anı bağlantısını kullanır; hangi zıplamanın seri sayıldığı için EditMode testi
 - [ ] **BA10: Gövde animasyonları gözle ve gamepad testi** #test - geçişlerde sıçrama, gözlerin kafayla oynaması, hızlı girdide gecikme hissi, ters yerçekimi ve sola bakış, CRT'de okunurluk, ezme/uzama efektiyle üst üste binme; seri zıplamada ritim: ayaklar sırayla değişiyor mu, düşüş pozunda takılma var mı
 
 ### Kol animasyonları: yeni gövde hareketlerine eller (sprite'lar `Assets/Sprites/Candy/PozStudyosu/`, tasarım docs/superpowers/specs/2026-12-23-poz-studyosu-design.md; kollar kodla çizilir → `ArmVisual`; tırmanma, duvardan kayma, sallanma ve sapanda eller zaten doğru yerde; her biri, gövde klibi Animator'a bağlandıktan sonra görülebilir)
 
-- [ ] **KL1: Kollara animasyon pozu desteği** #code - boştaki el, oynayan gövde animasyonunun karesine göre verilen hedefe gitsin (`ArmPose` + `ArmVisual`); kanca atılınca hemen bırakır; ters yerçekimi ve sola bakış aynalanır; hayalet kolları da aynı pozu alır; KL2–KL7'nin temeli
-- [ ] **KL2: Duvarı itme kolları** #code - iki avuç duvara dayalı, ayak kaydıkça hafif esner; elsiz hali kafasıyla itiyor gibi duruyor
-- [ ] **KL3: Taç düzeltme kolları** #code - bir el kayan taca uzanır, tacı havaya atar, iki el yerine oturtur (kare 8–11)
-- [ ] **KL4: Esneme kolları** #code - uzarken iki kol yukarı gerilir (kare 5–8), çökerken yana düşer; istenirse bir el ağza
-- [ ] **KL5: Uçurum kenarı kolları** #code - denge için iki yana açık, gövde öne kaydıkça ters yöne çark gibi döner
-- [ ] **KL6: Duvarda yorulma kolları** #code - eller titrer, ayak kayınca (kare 5–6) bir el duvardan kopar, sonra yeniden tutunur; bugün el normal tırmanma pozunda kalıyor
-- [ ] **KL7: Bakınma, dönüş kayması ve çömelme kolları** #code - önce bugünkü sürünen kolla bak, yeterliyse kapat; değilse bakınmada el gözün üstüne siper, kaymada eller eski yöne savrulur, çömelmede eller yere basar
 - [ ] **KL8: Kol animasyonları gözle ve gamepad testi** #test - eller gövdeyle aynı karede mi, animasyona giriş/çıkışta sıçrama var mı, hareket ortasında kanca atınca kol gecikiyor mu, ters yerçekimi ve sola bakış doğru mu
+
+### Uçan eller: boştaki kollar kalkar, eller süzülür (plan `docs/ucan-eller-plani.md`; sıra UE1 → UE5, UE2 ile UE3 arka arkaya)
+
+- [ ] **UE1: El sprite'ları ve ayar alanları** #code - `docs/ui-research/kollar/el-sprite/` içinden kullanılan 8 el `Assets/Sprites/Arm/`'a (48 PPU, point), `ArmVisualSettingsSO`'ya yeni alanlar; oyunda görünüm değişmez
+- [ ] **UE2: Süzülen eller ve kol görünürlüğü** #code - boşta kol yok, eller gövdenin iki yanında; nişanda, duvarda ve animasyon pozunda ince kol; kancada bugünkü kalın kol ve büyük yumruk; hareket ve kanca kuralları değişmez
+- [ ] **UE3: Animasyon pozlarını küçük ellere uyarla** #code - `ArmClipPoses` konumları bilekten elin ortasına çevrilir, `duvari-itme` elle yazılır (`Behind` alanı); 8 klip önizleme PNG'siyle kontrol edilir
+- [ ] **UE4: Hayalet, belgeler ve bütün testler** #code - rakip, kayıt ve ekran hayaletinde yeni eller; `grapple.md`, `movement-core.md`, `feel-notlari.md`; bütün PlayMode takımı
+- [ ] **UE5: Uçan eller gözle ve gamepad testi** #test - eller koşu ve dash'te geride kalıyor mu, 720×540 CRT'de pozlar ve kontur okunuyor mu, kancaya geçiş sert mi, ince kol işe yarıyor mu, sapan hakkının bittiği yalnız pelerinden anlaşılıyor mu, sola bakış, ters yerçekimi, hayalet
+
+### Hayalet toz ve izleri: tek renk "Önerilen" (docs/hayalet-efekt-plani.md; mockup `efekt-studyosu.cmd` → Hayalet; MP rakibi ve kayıt hayaleti; ağ mesajı, kayıt biçimi ve `Player.prefab` değişmez; HZ1 ve HZ2 bağımsız, HZ3 ikisini bekler)
+
+- [ ] **HZ1: Düz renk iz ve toz çizimi** #code - önce stencil denemesi (kesişimler koyulaşmasın), sonra düz renk iz shader'ı, `GhostInk`'te mürekkep çizgi yerine boşluk, `PaperTrail` düz seçeneği, `GhostVisualSettings`'e boy 0,75 ve süre 0,65; siteyle yan yana karşılaştırma, oyuncunun izleri aynı kalır
+- [ ] **HZ2: Hayaletin hareketinden efekt bulma** #code - saf `GhostEffectDetector` ve EditMode testleri (20 ve 30 Hz): dash, sallanma, sapan, hyper, hızlı düşüş, launch pad, duvar zıplaması; emin değilse hiçbir şey çizmez; wallbounce yok
+- [ ] **HZ3: Yeni efektleri hayalete bağlama** #code - `GhostDust` ve `GhostDashFx` yerine geçer, toz havuzu oyuncuyla ortak, ışınlanma ve ölümde iz silinir; eski görünümü sınayan `GhostViewTests` değişikliği kullanıcı onayına sunulur
+- [ ] **HZ4: Hayalet efektleri doğrulama ve belgeler** #test - hayalet EditMode testleri, `GhostParityTests`, `PlayerEffectTests`, dash ve sapan testleri (Play Mode izinle); `multiplayer.md`, `movement-core.md`
+- [ ] **HZ5: Hayalet efektleri gözle ve gamepad testi** #test - kayıt yarışı ve iki pencere MP: hareket izinden tanınıyor mu, üst üste gelince kimin izi olduğu karışıyor mu, cyan iz mavi zeminde seçiliyor mu, yanlış efekt çıkıyor mu; `feel-notlari.md`
 
 ## Waiting On
 
@@ -259,17 +233,70 @@
 
 ## Done
 
+### Kol animasyonları: yeni gövde hareketlerine eller (branch `feature/govde-animasyonlari`; KL8 Active'te)
+
+- [x] ~~**KL1: Kollara animasyon pozu desteği** #code~~ (2026-12-23) - boştaki el, oynayan gövde animasyonunun karesine göre verilen hedefe gitsin (`ArmPose` + `ArmVisual`); kanca atılınca hemen bırakır; ters yerçekimi ve sola bakış aynalanır; hayalet kolları da aynı pozu alır; KL2–KL7'nin temeli (`1dde556`, `c4b3209`)
+- [x] ~~**KL2: Duvarı itme kolları** #code~~ (2026-12-23) - iki avuç duvara dayalı, ayak kaydıkça hafif esner; elsiz hali kafasıyla itiyor gibi duruyor (`67640d5`, `c672ccb`)
+- [x] ~~**KL3: Taç düzeltme kolları** #code~~ (2026-12-23) - bir el kayan taca uzanır, tacı havaya atar, iki el yerine oturtur (kare 8–11) (`72d9288`)
+- [x] ~~**KL4: Esneme kolları** #code~~ (2026-12-23) - uzarken iki kol yukarı gerilir (kare 5–8), çökerken yana düşer; istenirse bir el ağza (`2399410`)
+- [x] ~~**KL5: Uçurum kenarı kolları** #code~~ (2026-12-23) - denge için iki yana açık, gövde öne kaydıkça ters yöne çark gibi döner (`40a02ee`)
+- [x] ~~**KL6: Duvarda yorulma kolları** #code~~ (2026-12-23) - eller titrer, ayak kayınca (kare 5–6) bir el duvardan kopar, sonra yeniden tutunur; bugün el normal tırmanma pozunda kalıyor (`fa902d6`)
+- [x] ~~**KL7: Bakınma, dönüş kayması ve çömelme kolları** #code~~ (2026-12-23) - önce bugünkü sürünen kolla bak, yeterliyse kapat; değilse bakınmada el gözün üstüne siper, kaymada eller eski yöne savrulur, çömelmede eller yere basar (`3e99595`)
+
+### Gövde animasyonları: yeni sprite'ları oyuna bağlama (branch `feature/govde-animasyonlari`; BA10 Active'te)
+
+- [x] ~~**BA1: Klipler ve göz takibi** #code~~ (2026-12-23) - 25 şeritten `.anim` klipleri (hız ve döngü stüdyodaki gibi); her klipte `EyePosition` eğrisi stüdyo pozundan üretilir; `PlayerEyesController` bugün yalnız dikey kaymayı okuyor, kafa yana da kaydığı için yatay da eklenir (`a5241f8`)
+- [x] ~~**BA2: Var olan durumları değiştir** #code~~ (2026-12-23) - durma, koşu, zıplama, düşme, iniş, dash, sallanma (öne/geri, hıza göre), yerçekimi dönüşü; iki koşudan hangisi kalacak kullanıcı seçer; eski klipler silinmez, geri dönülebilir; dönüşü kod yaptığı için dik kareler kullanılır; zıplama animasyonu "yerde" durumundan çıkışa değil zıplama anına bağlanır (tampon 0,1 sn'lik seri zıplamada ve duvardan duvara zıplamada baştan oynasın) (`dc941fc`)
+- [x] ~~**BA3: Duvar hareketleri** #code~~ (2026-12-23) - tırmanma (hıza göre ilerler, durunca durur), duvarda yorulma (kırmızı yanıp sönmeyle aynı eşik), duvardan kayma; `IsWallClimbing` ve `IsWallSliding` parametreleri hazır (`fe59da3`, `1c749ed`)
+- [x] ~~**BA4: Sapan** #code~~ (2026-12-23) - gerilme / uçuş / serbest kalma üç parça; süreler 0,08 ve 0,3 sn; çapraz ve dik fırlatışta sprite'ın eğilip eğilmeyeceğine kullanıcı karar verir (`20b2233`, `6929b48`)
+- [x] ~~**BA5: Çömelme ve dönüş kayması** #code~~ (2026-12-23) - çömelme sprite'ı gelince koddaki ezme (`DuckPose` 1.15 × 0.6) kapanır, yoksa iki kez ezilir; kayma yerde ters yöne basınca ~0,18 sn oynar (`8d8aa5c`)
+- [x] ~~**BA6: Uçurum kenarı ve duvarı itme algılaması** #code~~ (2026-12-23) - kenar: yerde hareketsizken bakılan taraftaki ayağın altı boşsa; itme: yerde duvara doğru basılıyken; yalnız görünüm, hareket kuralları değişmez; ters yerçekiminde ve hareketli platformda da doğru; algılama için EditMode testi (`2ae07a0`)
+- [x] ~~**BA7: Bekleme hareketleri** #code~~ (2026-12-23) - uzun süre girdi yokken bakınma / taç düzeltme / esneme arasından rastgele, herhangi bir girdide anında kesilir; bakış ve göz kapağı kodla aynı anda oynar (sprite'ta göz yok) (`e1c3ce5`)
+- [x] ~~**BA8: Yürüyüş ve yerinde zıplama nerede kullanılacak** #code~~ (2026-12-23) - karar kullanıcıda: yürüyüş yavaş koşuda mı ara sahnede mi, yerinde zıplama yatay hızsız zıplamada mı; gerekmeyen bağlanmaz (yerinde zıplama yatay hız ve stick yokken oynar; `6936871`)
+- [x] ~~**BA9: Hayalet ve efekt uyumu** #code~~ (2026-12-23) - rakip, kayıt ve ekran hayaletleri ile dash izi yeni klipleri doğru gösteriyor mu; yeni Animator parametreleri hayalete de taşınır; ilgili PlayMode testleri (`cd490b0`, `7d5b783`)
+- [x] ~~**BA11: Seri zıplama** #code~~ (2026-12-23) - yere değdikten hemen sonra (tamponlanmış zıplama) ya da duvardan duvara zıplanınca `seri-ziplama` oynar, her zıplamada `seri-ziplama-obur-ayak` ile sırayla değişir; yerde durulunca sıra baştan başlar; ilk zıplama normal zıplama kalır; koddaki iniş ve zıplama ezmesi (`Land` / `Jump`) üst üste binip pozu bozmamalı; BA2'nin zıplama anı bağlantısını kullanır; hangi zıplamanın seri sayıldığı için EditMode testi (`f387d3d`)
+
+### Hayalet ekranı: öğretici odalarda tel kafes gösterim (docs/hayalet-ekran-plani.md; HE8, HE12 Active'te)
+
+- [x] ~~**HE1: Ekranı CRT dışında basan geçişler** #code~~ (2026-12-19) - temiz doku + sahneyle karşılaştırma maskesi, `CRTFilter`'da birleştirme; öndeki her şey CRT'li kalır; ekran yokken görüntü piksel piksel aynı; en riskli parça, çekimler tutmazsa dur (`0c57441`)
+- [x] ~~**HE2: Pano ve tel node** #code~~ (2026-12-19) - L biçimli pano, gerçek node'un halkaları ekranın içinde aynı yarıçapta tele döner; zemin/ufuk çizgisi yok (`1bfae7a`)
+- [x] ~~**HE3: Tel kafes hayalet** #code~~ (2026-12-19) - `GhostRole.Screen` + `GhostWire` shader'ı; siluet net, iç teller ince; kayıt ve MP hayaleti değişmez (`e34e1e5`)
+- [x] ~~**HE4: Kayıt verisi ve oynatma** #code~~ (2026-12-19) - `GhostDemoSO`, döngü ve yavaşlama, iz pozları, `PlayerFrameReader` (`SelfRaceRoom`'dan çıkarılır) (`782b3ba`)
+- [x] ~~**HE5: Ekrandaki tuş sırası** #code~~ (2026-12-19) - tuşlar kayıttan çıkar, sırası gelince yanar; assisted modda nişan stick'leri yok (`8fab216`)
+- [x] ~~**HE6: Hayalet ekranı kayıt aracı ve denetimi** #code~~ (2026-12-19) - Play'de "Son hareketi kaydet" (son 8 sn), kırpma, zaman kaydırıcı; node kayıttan sonra oynatıldıysa uyarı (`43bdba5`)
+- [x] ~~**HE7: Sapan ekranını odaya koy** #level~~ (2026-12-19) - oda seçimi kullanıcıda (aday oda 10, orada zaten sapan tutorial'ı var); sapanı kullanıcı kaydeder; tam PlayMode paketi (oda 10; `b70a9b4`, yerleşim `281660d`)
+- [x] ~~**HE9: Ekran, tutorial zamanı durdurunca da oynasın** #code~~ (2026-12-19) - yalnız pause'da durur; oyuncunun bulunduğu kısmın ekranı oynar, öbürünün panosu boş kalır; birinci ekranı da düzeltir; HE7 yerleşimi görüldükten sonra (`94885ec`, `c7cb360`)
+- [x] ~~**HE10: Dash, hak bitmesi ve kelebek** #code~~ (2026-12-19) - dash tuşu ve iki satırlı tuş sırası, biten sapan hakkı kollarda sönük, kelebeğin arkasına disk + ayraç (görünüşü kullanıcı seçer) (`42f7c55`)
+- [x] ~~**HE11: İkinci ekranı oda 10'a koy ve kaydet** #level~~ (2026-12-19) - N2 sapanı → kelebeğe dash → N3 sapanı, hareket script ile kaydedilir; bu kısmın eski tuş ikonları kapanır; tam PlayMode paketi (`10d0bfe`, yerleşim `281660d`)
+
+### Sapan tutorial'ı: oda 10, üç node + kelebek (docs/sapan-tutorial-plani.md; SR7 Active'te)
+
+- [x] ~~**SR1: Oda 10 ölçümü ve yerleşim** #code~~ (2026-12-17) - N1→sütun ve N2→kelebek→N3→çıkış yollarını sahte girdiyle ölç (N1'den sütuna 31 birim, sapan ~15–25), N1/N3 konumunu öner, ekran görüntüsü (`94edcb1`)
+- [x] ~~**SR2: Sapan tutorial akışı** #code~~ (2026-12-17) - `SlingshotTutorialFlow` (saf C#) + `SlingshotTutorialSettingsSO` + EditMode testleri; `DashJarTutorialFlow` sözleşmesi (`076ac97`)
+- [x] ~~**SR3: Kelebeğin gizli başlayıp uçarak gelmesi** #code~~ (2026-12-17) - `Fairy`'ye `Hidden` + `Arrive` (mevcut `Flying` yolu ve yıldız izi), konum oyuncu + fırlatış yönü × `FairyOffset`; ölümde ve Done'da sıfırlama (plandan farklı bitti: kelebek baştan görünür ve sabit, dash ona yardım eder; `79839d3`)
+- [x] ~~**SR4: N3'ün ekranın üstünden inmesi** #code~~ (2026-12-17) - `TutorialNodeDrop` (unscaled yay, inerken collider kapalı), iniş halkası ve kısa titreşim (plandan farklı bitti: N3 baştan görünür ve sabit, `TutorialNodeDrop` silindi; `126299a`, `79839d3`)
+- [x] ~~**SR5: İpuçları ve kamera** #code~~ (2026-12-17) - dört ipucu grubu (SLINGSHOT, AGAIN!, DASH TO THE BUTTERFLY, SLINGSHOT AGAIN) + OUT OF SLINGSHOT etiketi, `FocusFor` tablosu, prefab kurulumu; çok oyunculuda kelebek ve N3 baştan görünür (`41de95a`, `7384f59`; yazılar 2026-12-19'da kapatıldı, yerine hayalet ekranı, `281660d`)
+- [x] ~~**SR6: PlayMode testi ve sistem belgesi** #code~~ (2026-12-17) - `SlingshotTutorialTests` uçtan uca, `docs/systems/slingshot-tutorial.md` + README satırı (`46acf07`, `4dc3f1c`)
+
+### Kendine karşı yarış: kayıt hayaleti işareti (docs/kendine-karsi-yaris-plani.md; KR8, KR9 Active'te)
+
+- [x] ~~**KR5: Kayıt hayaleti işareti tasarımı** #art~~ (2026-12-17) - büyük HUD yok (kullanıcı kararı 2026-12-17: hayaletin varlığı kimin önde olduğunu anlatıyor); yalnız kendi kayıt hayaletinin üstünde küçük işaret. Mockup `docs/ui-research/kendine-karsi-yaris/gosterge-isaret.html`, seçim: C kronometre diski (kullanıcı, 2026-12-17); işaretsiz MP rakibi (seçim C kronometre diski; `d0d8bd7`)
+- [x] ~~**KR7: Kayıt hayaleti işareti** #code~~ (2026-12-17) - KR5'teki kronometre diski, yalnız kayıt hayaletinde (MP rakibinde yok); hayaletle birlikte çizilir, gerçek oyuncunun arkasında, gizli hayalette gizli, ters yerçekiminde baş tarafına geçer (glif dik) (`328583f`, `26400f7`)
+
 ### Steam sayfası hazırlığı (docs/steam-sayfasi-plani.md; kalanlar Active'te)
 - [x] ~~**ST2: Sosyal medya hesap adlarını kap** #code~~ (2026-12-22) - geliştirici hesapları açıldı; "Rock The Game" adlı boş hesaplar atlandı (kullanıcı kararı), paylaşım yalnız geliştirici hesabından
 - [x] ~~**ST16: Paylaşım aracını seç ve hesapları bağla** #code~~ (2026-12-22) - Buffer ücretsiz plan; TikTok, Instagram ve YouTube bağlı, Buffer MCP oturumda çalışıyor; X, Bluesky, Threads ve Reddit elle atılır
 
 ### Klip çekme düzeni (docs/superpowers/plans/2026-12-06-klip-cekme.md; branch `feature/klip-cekme`, merge `e44cef6`; KC3, KC7 Active'te)
+- [x] ~~**KC1: OBS dikey kanvas ve ikinci Game view denemesi** #code~~ (2026-12-17) - Aitum Vertical WebSocket'ten tetikleniyor mu, Display 2 + OBS ile kare hızı; `docs/klip-cekme-deneme.md` yazıp dur, A/B yolunu kullanıcıya sor; Play Mode öncesi sor (B yolu: tek kanvas yan yana; OBS ile canlı deneme ve kare hızı ölçümü yapılmadı → KC3; `b60ca87`)
+- [x] ~~**KC2: OBS istemcisi, Select+Y/B kombinasyonu, titreşim** #code~~ (2026-12-17) - `New-Scripts/Dev/Clip/`, `ObsAuth`+`ClipComboDetector` EditMode testli, şifre EditorPrefs'te, menü `Rock The Game/Klip/Klip tetiği` (canlı OBS denemesi yapılmadı → KC3; `2efabfa`)
 - [x] ~~**KC4: CRT'yi kameranın Volume yığınından oku** #code~~ (2026-12-17) - `CrtRenderPass` kameranın kendi yığınını okur, yoksa global yığına düşer (`6902806`)
 - [x] ~~**KC5: Oyuncuyu ortalayan 9:16 dikey kamera** #code~~ (2026-12-17) - `VerticalClipCamera`, Display 2, ortho 16, `VerticalCrtMath` testli; Edit Mode'da doğrulandı, Play Mode KC7'de (`cf385c8`)
 - [x] ~~**KC6: OBS kurulum rehberi ve dikey kanvas tetiği** #code~~ (2026-12-17) - `docs/systems/klip-cekme.md`, B yolu: tek kanvas yan yana, ek kod yok (`fc07f2f`)
 
 ### Mod ekranı: "Kumanda" düzeni ve diskte deneme (docs/mod-ekrani-kumanda-plani.md; branch `feature/sallanma-stick`; ME5 Active'te)
 
+- [x] ~~**ME5: Eski klip kodunu sil, belgeler** #code~~ (2026-12-19) - klipler, `ModeClipRecorder`, `ui-motion.md`, `grapple.md`, ON8 notu; ME4, ME7 ve görsel onaydan sonra (`3695798`, `8e4888a`)
 - [x] ~~**ME1: Sahnenin hareket ve stick mantığı** #code~~ (2026-12-19) - saf `ModeDemoSim`, sallayan stick `SwingInput.PumpStick`'ten; EditMode testleri (`326fcee`)
 - [x] ~~**ME2: Kumanda çizimi** #code~~ (2026-12-19) - gövde PNG'si, oynayan stick'ler, tetikler, swing / aim / free etiketleri; ME1'den sonra (`246dc41`, `6b225f6`)
 - [x] ~~**ME3: Canlı sahne** #code~~ (2026-12-19) - disk, node'lar, gerçek karakter ve eldivenler, nişangâh / otomatik hedef halkası; ME1'den sonra (`11ef85b`)
@@ -349,6 +376,7 @@
 
 ### Assisted mod: stick'siz node nişanı (docs/otomatik-nisan-plani.md; branch `feature/assisted-on`; ON8 ve testler Active'te)
 
+- [x] ~~**ON4: Görsel yön mockup'ı** #art~~ (2026-12-19) - hedef işareti (kilit halkası, L/R çentikleri) oda arka planı üstünde 2–3 seçenek + mod seçim ekranı (normal / assisted kartları, canlı gösterim); HTML (hedef işareti "Damga" (2026-12-12), mod ekranı "Kumanda" (2026-12-19) seçildi)
 - [x] ~~**ON1: `AutoNodeTargeting` saf seçim mantığı** #code~~ (2026-12-12) - saf seçim, `AutoAimVelocityBias` 0.25, `AutoAimSwitchRatio` 0.8; EditMode testli (`2ce218b`)
 - [x] ~~**ON2: `GameplaySettingsSO` + `NodeAimMode`** #code~~ (2026-12-12) - `GameplaySettingsSO` + `NodeAimMode` (`f4f4b10`)
 - [x] ~~**ON3: Assisted atış: `PlayerController.AutoTarget`** #code~~ (2026-12-12) - `PlayerController.AutoTarget`; EditMode 1425/1425, PlayMode 330/330 (`bd0a2ab`)

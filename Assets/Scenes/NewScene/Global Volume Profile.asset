@@ -21,7 +21,7 @@ MonoBehaviour:
     m_Value: 0
   pixelResolution:
     m_OverrideState: 1
-    m_Value: {x: 480, y: 360}
+    m_Value: {x: 720, y: 540}
   vignetteSize:
     m_OverrideState: 1
     m_Value: 1.676
@@ -115,7 +115,7 @@ MonoBehaviour:
     m_Value: 0
   pixelResolution:
     m_OverrideState: 1
-    m_Value: {x: 480, y: 360}
+    m_Value: {x: 720, y: 540}
   vignetteSize:
     m_OverrideState: 1
     m_Value: 1.6

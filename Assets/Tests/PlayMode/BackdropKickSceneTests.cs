@@ -13,7 +13,13 @@ namespace RockTheGame.Tests.PlayMode
         [UnityTest]
         public IEnumerator LoadingBackdropScene_SpawnsExactlyOneKick()
         {
-            // Test sahnesi arka plansizdir (oyundaki MainMenu gibi).
+            // Oyundaki MainMenu gibi arka plansiz sahneden basla; onceki testler NewScene'i acik birakir.
+            Scene previous = SceneManager.GetSceneByName("NewScene");
+            if (previous.isLoaded)
+            {
+                SceneManager.SetActiveScene(SceneManager.CreateScene("BackdropKickSceneTests"));
+                yield return SceneManager.UnloadSceneAsync(previous);
+            }
             Assert.IsNull(Object.FindFirstObjectByType<LevelBackdropStyle>(FindObjectsInactive.Include));
 
             for (int load = 0; load < 2; load++)

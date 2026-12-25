@@ -10,6 +10,8 @@ Shader "RockTheGame/Gravity/Zone"
         [HideInInspector] _Direction ("Yon (+1 asagi, -1 yukari)", Float) = 1
         [HideInInspector] _PrevDirection ("Onceki yon", Float) = 1
         [HideInInspector] _FlipTime ("Cevrilme zamani (_Time.y saati)", Float) = -1000
+        [HideInInspector] _CrossPoint ("Sinir gecis noktasi (bolge UV)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _CrossTime ("Sinir gecis zamani (_Time.y saati)", Float) = -1000
         [HideInInspector] _ZoneSize ("Bolge boyutu (xy, birim)", Vector) = (24, 18, 0, 0)
         [HideInInspector] _BoundaryEdges ("Sinir kenarlari (sol, sag, alt, ust)", Vector) = (1, 1, 0, 0)
         [HideInInspector] _WaveOrigin ("Dalga merkezi (bolge UV)", Vector) = (0, 0, 0, 0)
@@ -50,7 +52,8 @@ Shader "RockTheGame/Gravity/Zone"
             struct appdata_t { float4 vertex : POSITION; float2 uv : TEXCOORD0; };
             struct v2f { float4 vertex : SV_POSITION; float2 uv : TEXCOORD0; };
 
-            float _Direction, _PrevDirection, _FlipTime, _WaveOriginMode;
+            float _Direction, _PrevDirection, _FlipTime, _WaveOriginMode, _CrossTime;
+            float4 _CrossPoint;
             float4 _ZoneSize, _BoundaryEdges, _WaveOrigin, _WaveDir, _Clear0, _Clear1, _Clear2, _Clear3;
             fixed4 _DownFill, _DownTri, _DownEdge, _UpFill, _UpTri, _UpEdge;
             float _TriStrength, _FillAlpha, _TriSpeed, _WaveSpeed;
@@ -58,6 +61,7 @@ Shader "RockTheGame/Gravity/Zone"
             static const float CELL = 4.0;
             static const float EDGE_W = 0.35;
             static const float FLIP_DUR = 0.3;
+            static const float CROSS_LIFE = 2.5;
             static const float INK_HOLD = 0.25, INK_FADE = 0.3, INK_MAX = 0.6;
 
             v2f vert(appdata_t IN)
@@ -138,35 +142,55 @@ Shader "RockTheGame/Gravity/Zone"
                 // Kayma fazi: yercekimi yonunde, cevrilmede surekli (HTML'deki sicrama yok).
                 float phase = _TriSpeed * (flipped && since >= 0.0 ? (_PrevDirection * _FlipTime + _Direction * since) : _Direction * t);
                 float2 q = float2(uv.x, uv.y + phase);
-                float cy = floor(q.y / CELL);
-                float odd = fmod(abs(cy), 2.0);
-                float cx = floor((q.x - odd * CELL * 0.5) / CELL);
-                float hsh = frac(abs(sin(cx * 12.9898 + cy * 78.233) * 43758.5453));
-                float s = 1.4 + hsh * 1.4;
-                float2 center = float2(cx * CELL + odd * CELL * 0.5 + CELL * 0.5, cy * CELL + CELL * 0.5);
-                float2 shown = float2(center.x, center.y - phase);
+                float row = floor(q.y / CELL);
 
-                // Her ucgen kendi yerel cevrilme zamaninda: duzlesip ters yonde asarak acilir, murekkep nabzi atar.
-                float lt = since - waveDist(shown) / spd;
-                float sy = _PrevDirection;
-                float3 tc = triA;
-                if (lt >= FLIP_DUR) { sy = _Direction; tc = triB; }
-                else if (lt >= 0.0) { sy = _PrevDirection + (_Direction - _PrevDirection) * easeOutBack(lt / FLIP_DUR); tc = triB; }
-                float a = _TriStrength;
-                a *= clearMul(_Clear0, shown) * clearMul(_Clear1, shown) * clearMul(_Clear2, shown) * clearMul(_Clear3, shown);
-                float ink = inkAt(lt);
-                if (ink > 0.0)
+                // Sinirdan gecis dalgasi (D11, efekt studyosu "Kosan ucgenler"): ucgenler cekim yonunde kosar.
+                // Yalniz dalga yasarken komsu satirlar da cizilir (ucgen hucresinden tasar).
+                float cross = t - _CrossTime;
+                float reach = (cross >= 0.0 && cross < CROSS_LIFE) ? 1.0 : 0.0;
+                [loop] for (float k = -reach; k <= reach; k += 1.0)
                 {
-                    tc = lerp(tc, edgeB, ink);
-                    a = a + (0.9 - a) * (ink / INK_MAX);
-                }
-                if (abs(sy) >= 0.02 && a > 0.001)
-                {
-                    // Unity (y yukari) -> canvas (y asagi); sy canvas'ta dikey olcek: yerel y, sy'ye bolunur.
-                    float2 p = q - center;
-                    float2 pc = float2(p.x, -p.y / sy);
-                    float cov = Cov(-TriSdf(pc, s) * (0.5 + 0.5 * min(abs(sy), 1.0)), fw);
-                    col = lerp(col, tc, cov * a);
+                    float cy = row + k;
+                    float odd = fmod(abs(cy), 2.0);
+                    float cx = floor((q.x - odd * CELL * 0.5) / CELL);
+                    float hsh = frac(abs(sin(cx * 12.9898 + cy * 78.233) * 43758.5453));
+                    float s = 1.4 + hsh * 1.4;
+                    float2 center = float2(cx * CELL + odd * CELL * 0.5 + CELL * 0.5, cy * CELL + CELL * 0.5);
+                    float2 shown = float2(center.x, center.y - phase);
+
+                    // Her ucgen kendi yerel cevrilme zamaninda: duzlesip ters yonde asarak acilir, murekkep nabzi atar.
+                    float lt = since - waveDist(shown) / spd;
+                    float sy = _PrevDirection;
+                    float3 tc = triA;
+                    if (lt >= FLIP_DUR) { sy = _Direction; tc = triB; }
+                    else if (lt >= 0.0) { sy = _PrevDirection + (_Direction - _PrevDirection) * easeOutBack(lt / FLIP_DUR); tc = triB; }
+                    float a = _TriStrength;
+                    a *= clearMul(_Clear0, shown) * clearMul(_Clear1, shown) * clearMul(_Clear2, shown) * clearMul(_Clear3, shown);
+                    float ink = inkAt(lt);
+                    if (ink > 0.0)
+                    {
+                        tc = lerp(tc, edgeB, ink);
+                        a = a + (0.9 - a) * (ink / INK_MAX);
+                    }
+                    float w = 0.0;
+                    if (reach > 0.0)
+                    {
+                        float d = length(shown - _CrossPoint.xy);
+                        float b = (cross - d * 0.05) / 0.75;
+                        if (b > 0.0 && b < 1.0) w = exp(-d / 5.0) * sin(b * 3.14159265);
+                        a = min(1.0, a + 0.55 * w * min(1.0, a / max(_TriStrength, 0.001)));
+                        if (w > 0.25) tc = edgeB;
+                    }
+                    if (abs(sy) >= 0.02 && a > 0.001)
+                    {
+                        // Unity (y yukari) -> canvas (y asagi); sy canvas'ta dikey olcek: yerel y, sy'ye bolunur.
+                        float2 p = q - center;
+                        p.y += _Direction * 2.2 * w;
+                        p /= 1.0 + 0.25 * w;
+                        float2 pc = float2(p.x, -p.y / sy);
+                        float cov = Cov(-TriSdf(pc, s) * (0.5 + 0.5 * min(abs(sy), 1.0)) * (1.0 + 0.25 * w), fw);
+                        col = lerp(col, tc, cov * a);
+                    }
                 }
 
                 // Cerceve bandi + ince acik ic cizgi (HTML yalniz solu cizer; sag aynalanmistir).

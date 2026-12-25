@@ -1,6 +1,6 @@
 # Seviye arka planı
 
-*Son kod doğrulaması: 2026-12-12 (açık/koyu bilgisi: kod ve EditMode testi). Görünüm: 2026-11-26, Edit Mode'da Game view çekimleri; Play Mode ve gamepad denemesi yapılmadı.*
+*Son kod doğrulaması: 2026-12-25 (oyuncu geçince kıpırdama: derleme, EditMode, kare görüntüsü; Play Mode denenmedi). Önceki: 2026-12-12 (açık/koyu bilgisi: kod ve EditMode testi). Görünüm: 2026-11-26, Edit Mode'da Game view çekimleri; Play Mode ve gamepad denemesi yapılmadı.*
 
 ## Tasarım niyeti
 Yalnız süs. Oyun bilgisi taşımaz, kendi kendine hareket etmez, öne çıkmaz. Tasarım: [`../superpowers/specs/2026-11-26-level-backgrounds-design.md`](../superpowers/specs/2026-11-26-level-backgrounds-design.md).
@@ -14,6 +14,9 @@ Yalnız süs. Oyun bilgisi taşımaz, kendi kendine hareket etmez, öne çıkmaz
 |---|---|---|
 | `M_BackgroundHatch` | `BackgroundHatch.shader` | mavi zemin, yeşil çapraz tarama |
 | `M_BackgroundShapes` (şu an takılı) | `BackgroundShapes.shader` | kırık beyaz zemin, titrek şekiller, kare serpintileri, dama kümeleri |
+
+## Oyuncu geçince kıpırdama
+Yalnız "Şekiller" stilinde, yalnız büyük şekiller. `BackdropKick` (`Background/`, sahneye eklenmez, oynanışta kendisi doğar) oyuncunun hareket ederek geçtiği desen sütunlarına (0,5 birim, 512 sütun) zaman ve yükseklik yazar; `BackgroundShapes.shader` her şeklin sütununu okuyup 1,1 sn sönen bir sallanma uygular (en çok ~0,8 birim / 0,8 radyan, dikeyde uzaklaştıkça zayıflar). Oyuncu 2 birim/sn'den yavaşsa ya da ışınlanırsa yazılmaz; arka plan kendi kendine hareket etmez. Her sahne yüklemesinde arka planlı sahne için bir tane doğar (`SceneManager.sceneLoaded`), oyun `MainMenu`'den başlasa da çalışır.
 
 ## Açık/koyu bilgisi
 

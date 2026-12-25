@@ -11,6 +11,7 @@ namespace New_Scripts.Death
         [SerializeField] private TransformEventChannelSO _checkpointActivatedChannel;
     
         private bool _isActivated;
+        private CrownStamp _stamp;
 
         private void OnTriggerEnter2D(Collider2D other)
         {
@@ -19,6 +20,7 @@ namespace New_Scripts.Death
             if (other.TryGetComponent(out PlayerHealth _))
             {
                 _isActivated = true;
+                Stamp();
             
                 if (_checkpointActivatedChannel != null)
                 {
@@ -30,11 +32,18 @@ namespace New_Scripts.Death
         public void ActivateCheckpoint()
         {
             _isActivated = true;
+            Stamp();
             
             if (_checkpointActivatedChannel != null)
             {
                 _checkpointActivatedChannel.RaiseEvent(transform);
             }
+        }
+
+        // Kapi gecisleri ayni checkpoint'i tekrar etkinlestirir; muhur bir kez basilir.
+        private void Stamp()
+        {
+            if (_stamp == null) _stamp = CrownStamp.Place(transform);
         }
     }
 }

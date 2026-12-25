@@ -1,6 +1,6 @@
 # Yerçekimi alanları: bölge, node, ters hareket
 
-*GDD §6.2 "Yerçekimi". Son kod doğrulaması: 2026-12-15 (yakınsak sınır GT1/GT3/GT5: derleme temiz, EditMode 1566/1566; PlayMode çalıştırılmadı, gamepad denemesi yapılmadı). Önceki: 2026-12-05 (takla sprite'ı GRS1: derleme, `GravityFlipVisualMathTests` 6/6, `GravityRulesTests` 46/46, Play Mode çekimi; gamepad denemesi yapılmadı). Önceki: 2026-12-04 (G görseli GG1–GG4: derleme, EditMode ve PlayMode testleri, Play Mode ekran görüntüleri; gamepad denemesi yapılmadı. Yerçekimi kuralları için son tam tur 2026-11-26).*
+*GDD §6.2 "Yerçekimi". Son kod doğrulaması: 2026-12-25 (sınır geçişi üçgen dalgası: derleme, EditMode 2125/2125, kare görüntüsü; PlayMode ve gamepad denenmedi). Önceki: 2026-12-15 (yakınsak sınır GT1/GT3/GT5: derleme temiz, EditMode 1566/1566; PlayMode çalıştırılmadı, gamepad denemesi yapılmadı). Önceki: 2026-12-05 (takla sprite'ı GRS1: derleme, `GravityFlipVisualMathTests` 6/6, `GravityRulesTests` 46/46, Play Mode çekimi; gamepad denemesi yapılmadı). Önceki: 2026-12-04 (G görseli GG1–GG4: derleme, EditMode ve PlayMode testleri, Play Mode ekran görüntüleri; gamepad denemesi yapılmadı. Yerçekimi kuralları için son tam tur 2026-11-26).*
 
 ## Tasarım niyeti
 
@@ -78,6 +78,8 @@ Onaylı tasarım G (F + D): [`docs/ui-research/yercekimi-v4/g-f-arti-d.html`](..
 - **Node:** `GravityNodeVisual` (görsel çocukta `ShaderVisual`) + `Shader/Gravity/GravityNode.shader` + `Mat_GravityNode.mat`, `Node-GravityFlip.prefab` üzerinde. Disk bölgenin çerçeve rengindedir, yerçekimi tarafında üçgen çıkıntı taşır. Oyuncu döndükçe kenara yakın 8 daire delik açılır (delik rengi bölgenin dolgu rengi); tur bitip bölge çevrilince disk tur yönünde yarım tur "tık" atar, delikler 0.22 sn açık kalıp kapanır. Başlangıç açısı ve yön `FullRotationNode.StartAngle` / `IsClockwise`'tan gelir. Prefabdaki gizli `ProgressDriver` çocuğu `progressRingRenderer`'a bağlıdır; yoksa `FullRotationNode.Progress` hep 0 kalır. Node'un `zone` alanı (görsel çocukta ve `GravityFlipRotationEffect`'te) odada atanır.
 - Materyalde `_DiscUseInk` (node diskini siyaha alır) ve renk paleti (`_DownEdge`, `_UpEdge`, ...) ayarlanabilir; renk kararları kullanıcınındır.
 - Bilinen: gerçek kancalı turla ve gamepad ile denenmedi (Play Mode'da `FullRotationNode` API'si sürülerek bakıldı); seviye arka plan shader'ı üzerinde okunurluk ve bordo disk / diken karışması GG5'te bakılacak.
+
+**Sınır geçişi (yalnız görsel).** Oyuncu 2 birim/sn'den hızlıyken işaretli bir sınır kenarının 2 birim yakınından bölgeye girer ya da çıkarsa, geçiş noktasından bir dalga üçgenleri çekim yönünde koşturur (`GravityZoneVisual.Cross` → `_CrossPoint`, `_CrossTime`; sayılar `GravityZone.shader` içinde: 2,2 birim, %25 büyüme). Çevrilmeden sonraki 0,6 sn'de başlamaz, çevrilme gelirse silinir.
 
 ## Tunable'lar
 

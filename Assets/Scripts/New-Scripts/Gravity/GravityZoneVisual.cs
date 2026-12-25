@@ -1,3 +1,4 @@
+using New_Scripts.Player;
 using UnityEngine;
 
 namespace New_Scripts.Gravity
@@ -49,6 +50,14 @@ namespace New_Scripts.Gravity
         private MaterialPropertyBlock _block;
         private Vector2 _min;
         private Vector2 _units;
+        private Vector2 _crossPoint;
+        private float _crossTime = -1000f;
+
+        private const float CrossEdgeReach = 2f;
+        private const float CrossMinSpeed = 2f;
+        private const float CrossFlipQuiet = 0.6f;
+        private static readonly int CrossPointId = Shader.PropertyToID("_CrossPoint");
+        private static readonly int CrossTimeId = Shader.PropertyToID("_CrossTime");
 
         private void Awake()
         {
@@ -74,6 +83,27 @@ namespace New_Scripts.Gravity
             _state.Unbind();
         }
 
+        private void OnTriggerEnter2D(Collider2D other) => Cross(other);
+
+        private void OnTriggerExit2D(Collider2D other) => Cross(other);
+
+        /// <summary>Oyuncu isaretli bir sinir kenarindan hareket halinde gectiyse ucgen dalgasini baslatir (yalniz gorsel).</summary>
+        private void Cross(Collider2D other)
+        {
+            if (!other.TryGetComponent(out PlayerController player)) return;
+            if (player.Velocity.sqrMagnitude < CrossMinSpeed * CrossMinSpeed) return;
+            if (GravityFlipState.Now - _state.FlipTime < CrossFlipQuiet) return;
+            Vector2 uv = WorldToZoneUv(other.bounds.center);
+            if (!NearMarkedEdge(uv, _units, boundaryEdges, CrossEdgeReach)) return;
+            _crossPoint = uv;
+            _crossTime = GravityFlipState.Now;
+            Apply();
+        }
+
+        public static bool NearMarkedEdge(Vector2 uv, Vector2 size, Vector4 edges, float reach) =>
+            edges.x > 0f && Mathf.Abs(uv.x) <= reach || edges.y > 0f && Mathf.Abs(size.x - uv.x) <= reach ||
+            edges.z > 0f && Mathf.Abs(uv.y) <= reach || edges.w > 0f && Mathf.Abs(size.y - uv.y) <= reach;
+
         private void OnDestroy()
         {
             if (_mesh != null) Destroy(_mesh);
@@ -87,6 +117,10 @@ namespace New_Scripts.Gravity
             _block.SetFloat(FlipTimeId, _state.FlipTime);
             _block.SetVector(ZoneSizeId, new Vector4(_units.x, _units.y, 0f, 0f));
             _block.SetVector(BoundaryEdgesId, boundaryEdges);
+            // Cevrilme dalgasi gecis dalgasini ezer: ikisi ust uste binmez.
+            if (_state.FlipTime > _crossTime) _crossTime = -1000f;
+            _block.SetVector(CrossPointId, _crossPoint);
+            _block.SetFloat(CrossTimeId, _crossTime);
             ApplyWave();
             ApplyClear();
             _renderer.SetPropertyBlock(_block);

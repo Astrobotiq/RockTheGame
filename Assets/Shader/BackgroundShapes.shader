@@ -43,6 +43,12 @@ Shader "RockTheGame/Background/Shapes"
             #define PAIR_CHANCE 0.35
 
             float _Density;
+            // BackdropKick (global): sutun basina (gecis zamani, oyuncunun desen yuksekligi). Yoksa sekiller kipirdamaz.
+            sampler2D _BackdropKickTex;
+            float _BackdropKickOn;
+            #define KICK_COLUMNS 512.0
+            #define KICK_WIDTH 0.5
+            #define KICK_LIFE 1.1
             float _ParallaxChecker, _ParallaxSmall;
             float _Wobble;
             fixed4 _Red, _Pink, _Teal, _Yellow, _Purple, _Black;
@@ -97,6 +103,17 @@ Shader "RockTheGame/Background/Shapes"
                 return -length(p) * sign(p.y);
             }
 
+            // Efekt studyosu D16 "Ruzgarla kipirdayan sekiller": sonen sinus, dikeyde uzaklastikca zayiflar.
+            float Kick(float2 center)
+            {
+                if (_BackdropKickOn < 0.5) return 0;
+                float u = (floor(center.x / KICK_WIDTH) + 0.5) / KICK_COLUMNS;
+                float2 hit = tex2Dlod(_BackdropKickTex, float4(u, 0.5, 0, 0)).rg;
+                float h = _Time.y - hit.x;
+                if (h < 0 || h >= KICK_LIFE) return 0;
+                return exp(-h * 3.0) * sin(h * 11.0) * exp(-abs(center.y - hit.y) * 0.35);
+            }
+
             fixed4 frag(v2f IN) : SV_Target
             {
                 float2 p = BackgroundPos(IN.world);
@@ -127,7 +144,9 @@ Shader "RockTheGame/Background/Shapes"
                         float angle = Rand(cell, 31) * 6.2831853;
                         float2 center = home + float2(cos(angle), sin(angle)) * (homeSize * 0.45 * j);
                         float size = homeSize * (j == 0 ? 1.0 : 0.7);
-                        float2 q = Rotate(p - center, Rand(cell, salt + 5) * 6.2831853);
+                        float kick = Kick(center);
+                        center += kick * float2(0.8, 0.15);
+                        float2 q = Rotate(p - center, Rand(cell, salt + 5) * 6.2831853 + kick * 0.8);
                         float type = floor(Rand(cell, salt + 6) * 4.0);
 
                         float d;

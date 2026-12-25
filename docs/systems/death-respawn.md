@@ -1,6 +1,6 @@
 # Ölüm ve yeniden doğma
 
-*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-12-17 (sahte sıfırlama bağlantısı; önceki: 2026-12-01 (ölüm sarsıntısı; önceki: 2026-11-29 güneş saati ölümü, 2026-11-23 `PlayerHealth.LastKiller`, 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`)).*
+*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-12-25 (taç mührü: derleme, EditMode 2126/2126, kare görüntüsü; PlayMode denenmedi). Önceki: 2026-12-17 (sahte sıfırlama bağlantısı; önceki: 2026-12-01 (ölüm sarsıntısı; önceki: 2026-11-29 güneş saati ölümü, 2026-11-23 `PlayerHealth.LastKiller`, 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`)).*
 
 ## Tasarım niyeti
 
@@ -90,6 +90,7 @@ Asit öldürünce kafa asitte kalır, ölümler arasında birikir.
 ## Checkpoint'ler
 
 - `Checkpoint` bir trigger. Oyuncu ilk kez girince `TransformEventChannelSO` üzerinden kendi `transform`'unu yayınlar; `RespawnManager` bunu yeni respawn noktası yapar. Trigger yolu her checkpoint için **yalnızca bir kez** çalışır.
+- **Taç mührü (yalnız görsel).** Checkpoint ilk etkinleştiğinde (trigger ya da oda geçişi) `CrownStamp` altındaki `Ground` zeminine bir taç basar (sprite `Assets/Resources/VFX/CrownStamp.png`, stüdyo çiziminden; boyayıp aynı pivotla üzerine yazılabilir) ve taç orada kalır; her checkpoint'e bir kez. Checkpoint'in 3,5 birim altına kadar zemin yoksa basılmaz. Düşüş ~0,4 sn; oda geçişi, hit-stop ve duraklatmada bekler. İlk doğuş noktası etkinleştirilmediği için oyun açılışında basılmaz.
 - **Oda kapıları da checkpoint'tir.** `RoomTransitionTrigger.associatedCheckpoint` atanmışsa her geçişte `ActivateCheckpoint()` çağrılır. Bu yol "bir kez" kontrolünü atlar, yani geri dönülen odanın checkpoint'i yeniden respawn noktası olur. Atanmamışsa konsola uyarı düşer.
 - Aynı kanal toplanabilirleri de kalıcı yapar: her checkpoint ve her kapı geçişi o ana kadar toplananları "commit" eder ([`collectibles.md`](collectibles.md)).
 - Başlangıç: `LevelBootstrapper`, başlangıç odasının `InitialCheckpoint`'ini ilk respawn noktası yapar. `Room.InitialCheckpoint` bunun dışında hiçbir yerde okunmuyor.

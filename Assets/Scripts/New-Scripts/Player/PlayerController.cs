@@ -700,11 +700,10 @@ namespace New_Scripts.Player
 
         public void RaiseJumped(JumpKind kind) => Jumped?.Invoke(kind);
 
-        /// <summary>Yerden zıplamanın sesi, tozu ve titreşimi (normal zıplama ve hyper).</summary>
+        /// <summary>Zıplamanın sesi ve titreşimi (yerden, hyper, super, wallbounce); efekti havaya girişten gelir (PlayAirEntry).</summary>
         public void PlayJumpFeedback()
         {
             if (Audio != null) Audio.PlayJump();
-            if (VFX != null) VFX.PlayJumpDust();
             if (VibrationSettings != null && HapticManager.Instance != null)
             {
                 HapticManager.Instance.Vibrate(VibrationSettings.Jump);

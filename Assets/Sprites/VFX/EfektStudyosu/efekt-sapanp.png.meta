@@ -1,0 +1,429 @@
+fileFormatVersion: 2
+guid: f97e23f7736a0c44c8fd60e312bfc613
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4880185385980220566
+    second: efekt-sapanp_0
+  - first:
+      213: -7905096668326422313
+    second: efekt-sapanp_1
+  - first:
+      213: 3210733131956787159
+    second: efekt-sapanp_2
+  - first:
+      213: -4996490689584702123
+    second: efekt-sapanp_3
+  - first:
+      213: -1448325411229973717
+    second: efekt-sapanp_4
+  - first:
+      213: -9091902265195116324
+    second: efekt-sapanp_5
+  - first:
+      213: 3230528174259557748
+    second: efekt-sapanp_6
+  - first:
+      213: 407954726459644657
+    second: efekt-sapanp_7
+  - first:
+      213: 2754795402587554780
+    second: efekt-sapanp_8
+  - first:
+      213: 729430495598826442
+    second: efekt-sapanp_9
+  - first:
+      213: 2885086607359303148
+    second: efekt-sapanp_10
+  - first:
+      213: -5108680651485516067
+    second: efekt-sapanp_11
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: efekt-sapanp_0
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 347
+        width: 104
+        height: 109
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 694576190c6e9b340800000000000000
+      internalID: 4880185385980220566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_1
+      rect:
+        serializedVersion: 2
+        x: 180
+        y: 347
+        width: 104
+        height: 109
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d8974196747b4290800000000000000
+      internalID: -7905096668326422313
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_2
+      rect:
+        serializedVersion: 2
+        x: 313
+        y: 321
+        width: 151
+        height: 158
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d79cd6b5c0de8c20800000000000000
+      internalID: 3210733131956787159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_3
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 321
+        width: 151
+        height: 158
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55dd1cbb036e8aab0800000000000000
+      internalID: -4996490689584702123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_4
+      rect:
+        serializedVersion: 2
+        x: 5
+        y: 166
+        width: 142
+        height: 149
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b23477846b386ebe0800000000000000
+      internalID: -1448325411229973717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_5
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 166
+        width: 142
+        height: 149
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd8c97e8f0313d180800000000000000
+      internalID: -9091902265195116324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_6
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 174
+        width: 127
+        height: 133
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 475d1a7224425dc20800000000000000
+      internalID: 3230528174259557748
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_7
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 174
+        width: 127
+        height: 133
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1fa911b89a859a500800000000000000
+      internalID: 407954726459644657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_8
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 31
+        width: 98
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd34c18b2dffa3620800000000000000
+      internalID: 2754795402587554780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_9
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 31
+        width: 98
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac3518acb257f1a00800000000000000
+      internalID: 729430495598826442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_10
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 50
+        width: 63
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ced53e9cbf2e90820800000000000000
+      internalID: 2885086607359303148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sapanp_11
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 50
+        width: 63
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dde6b41b3025a19b0800000000000000
+      internalID: -5108680651485516067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      efekt-sapanp_0: 4880185385980220566
+      efekt-sapanp_1: -7905096668326422313
+      efekt-sapanp_10: 2885086607359303148
+      efekt-sapanp_11: -5108680651485516067
+      efekt-sapanp_2: 3210733131956787159
+      efekt-sapanp_3: -4996490689584702123
+      efekt-sapanp_4: -1448325411229973717
+      efekt-sapanp_5: -9091902265195116324
+      efekt-sapanp_6: 3230528174259557748
+      efekt-sapanp_7: 407954726459644657
+      efekt-sapanp_8: 2754795402587554780
+      efekt-sapanp_9: 729430495598826442
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

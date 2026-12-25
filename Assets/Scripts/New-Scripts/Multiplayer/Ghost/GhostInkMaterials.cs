@@ -9,10 +9,12 @@ namespace New_Scripts.Multiplayer.Ghost
     /// <summary>Bir hayaletin materyalleri (mürekkep; ekran rolünde tel kafes). Her hayaletin kendininkiler olur (taç <c>_Blend</c>'i rakibin hakkını izler).</summary>
     internal sealed class GhostInkMaterials : IDisposable
     {
+        private readonly GhostRole _role;
         private readonly Color _inkColor;
         private readonly uint _renderingLayer;
         private readonly List<Material> _owned = new List<Material>();
-        private readonly Dictionary<Texture, Material> _textured = new Dictionary<Texture, Material>();
+        private readonly Dictionary<Texture, Material> _effects = new Dictionary<Texture, Material>();
+        private Material _effect;
 
         public GhostVisualSettingsSO Settings { get; }
         /// <summary>Gövde: mürekkep + sarı taç.</summary>
@@ -33,6 +35,7 @@ namespace New_Scripts.Multiplayer.Ghost
         public GhostInkMaterials(GhostVisualSettingsSO settings, GhostRole role)
         {
             Settings = settings;
+            _role = role;
             _inkColor = settings.Ink(role);
             _renderingLayer = settings.RenderingLayer(role);
             IsScreen = role == GhostRole.Screen;
@@ -51,17 +54,13 @@ namespace New_Scripts.Multiplayer.Ghost
             Arm = Hand = Ink;
         }
 
-        /// <summary>Dokusu materyalde duran çiziciler (iz, parçacık) için: doku korunur, renk mürekkep olur.</summary>
-        public Material InkFor(Material source)
+        /// <summary>Tek renk iz (kaynaksız) ya da toz materyali: dokusu kaynaktan, rengi ve görünürlüğü ayardan.</summary>
+        public Material Effect(Material source = null)
         {
             Texture texture = source != null && source.HasProperty("_MainTex") ? source.mainTexture : null;
-            if (texture == null) return Ink;
-            if (!_textured.TryGetValue(texture, out var material))
-            {
-                material = Own(Settings.CreateMaterial(_inkColor));
-                material.mainTexture = texture;
-                _textured[texture] = material;
-            }
+            if (texture == null) return _effect != null ? _effect : _effect = Own(Settings.CreateEffectMaterial(_role));
+            if (!_effects.TryGetValue(texture, out var material))
+                _effects[texture] = material = Own(Settings.CreateEffectMaterial(_role, texture));
             return material;
         }
 
@@ -90,7 +89,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 else Object.DestroyImmediate(material);
             }
             _owned.Clear();
-            _textured.Clear();
+            _effects.Clear();
         }
     }
 }

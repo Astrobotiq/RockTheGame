@@ -42,7 +42,7 @@ Taşımayanlar:
 
 Aynı renderer asset'inde `GhostOutlineFeature` adıyla ikinci bir `PlayerOutlineFeature` var: aynı maske ve halka kodu, `GhostOutline` rendering layer'ı, kalın kâğıt kenar (mürekkep halkası yok) ve hafif gölge.
 
-- **Biti kim alır:** `GhostView` kurarken gövdeye, göz renderer'larına, kol çizgilerine ve ellere `GhostVisualSettingsSO.outlineRenderingLayer` bitini ekler (`GhostInkMaterials.Outline`). Dash kopyaları, iz, toz ve ceza balonu almaz. Hayalet ekranının hayaleti (`GhostRole.Screen`) de almaz: aynı çağrı ona `GhostScreen` bitini verir ([`ghost-screen.md`](ghost-screen.md)).
+- **Biti kim alır:** `GhostView` kurarken gövdeye, göz renderer'larına, kol çizgilerine ve ellere `GhostVisualSettingsSO.outlineRenderingLayer` bitini ekler (`GhostInkMaterials.Outline`). İz, toz ve ceza balonu almaz. Hayalet ekranının hayaleti (`GhostRole.Screen`) de almaz: aynı çağrı ona `GhostScreen` bitini verir ([`ghost-screen.md`](ghost-screen.md)).
 - **Sıra:** halka order −3: hayaletin en üst parçasının (−4) üstünde, gerçek oyuncunun en alt parçasının (−2) altında. Oyuncu hayaleti ve kenarını örter. `GhostViewTests.GhostRing_SortsAboveGhost_BelowRealPlayer_PlayerRingUnchanged` bunu korur: oyuncuya daha alt sıralı bir parça eklenirse test düşer.
 - **Hayalet yokken çalışmaz** (`onlyWithGhosts`): `GhostView` kendini `GhostOutlineCasters`'a yazar (Assembly-CSharp, Multiplayer assembly'sini göremez).
 - İki hayalet birden varsa tek maskede birleşir; renkleri ayrı, kenarları ortak.

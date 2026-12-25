@@ -1,0 +1,871 @@
+fileFormatVersion: 2
+guid: 24dca4713a38ab54282dfc29c0a53d5f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2314303528914389276
+    second: efekt-carpma_0
+  - first:
+      213: -8496259984374845078
+    second: efekt-carpma_1
+  - first:
+      213: 8111224966572185860
+    second: efekt-carpma_2
+  - first:
+      213: -8084702015456004224
+    second: efekt-carpma_3
+  - first:
+      213: 434573950546539718
+    second: efekt-carpma_4
+  - first:
+      213: -1996711603203242660
+    second: efekt-carpma_5
+  - first:
+      213: 7431758593816964546
+    second: efekt-carpma_6
+  - first:
+      213: 1593602311693984018
+    second: efekt-carpma_7
+  - first:
+      213: -5291619226893837547
+    second: efekt-carpma_8
+  - first:
+      213: 7024222091986922713
+    second: efekt-carpma_9
+  - first:
+      213: -5417721725873618714
+    second: efekt-carpma_10
+  - first:
+      213: 8850220057669691326
+    second: efekt-carpma_11
+  - first:
+      213: -6733345066326740855
+    second: efekt-carpma_12
+  - first:
+      213: -3661825969947613397
+    second: efekt-carpma_13
+  - first:
+      213: 1113647364730657743
+    second: efekt-carpma_14
+  - first:
+      213: 2646543007030339778
+    second: efekt-carpma_15
+  - first:
+      213: 7643077964531856808
+    second: efekt-carpma_16
+  - first:
+      213: -6477841960712771402
+    second: efekt-carpma_17
+  - first:
+      213: -2650577920425326875
+    second: efekt-carpma_18
+  - first:
+      213: 7688668020397120623
+    second: efekt-carpma_19
+  - first:
+      213: 93975788158791800
+    second: efekt-carpma_20
+  - first:
+      213: -3545266405619904906
+    second: efekt-carpma_21
+  - first:
+      213: -7971009419309014562
+    second: efekt-carpma_22
+  - first:
+      213: -6037080300070289963
+    second: efekt-carpma_23
+  - first:
+      213: 498046149417538973
+    second: efekt-carpma_24
+  - first:
+      213: -7639892003032231789
+    second: efekt-carpma_25
+  - first:
+      213: 4429987502180978350
+    second: efekt-carpma_26
+  - first:
+      213: -4094165088916444812
+    second: efekt-carpma_27
+  - first:
+      213: 4024533550217504327
+    second: efekt-carpma_28
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: efekt-carpma_0
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 294
+        width: 26
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c19006f3cce0e1020800000000000000
+      internalID: 2314303528914389276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_1
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 261
+        width: 104
+        height: 74
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a61b8ff2f88371a80800000000000000
+      internalID: -8496259984374845078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_2
+      rect:
+        serializedVersion: 2
+        x: 188
+        y: 294
+        width: 26
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40990d9c12cd09070800000000000000
+      internalID: 8111224966572185860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_3
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 259
+        width: 192
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0873cddf95e5dcf80800000000000000
+      internalID: -8084702015456004224
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_4
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 257
+        width: 208
+        height: 94
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c4f6fe94bae70600800000000000000
+      internalID: 434573950546539718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_5
+      rect:
+        serializedVersion: 2
+        x: 867
+        y: 257
+        width: 113
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c558b2c30614a44e0800000000000000
+      internalID: -1996711603203242660
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_6
+      rect:
+        serializedVersion: 2
+        x: 980
+        y: 257
+        width: 113
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cdaae0e019e22760800000000000000
+      internalID: 7431758593816964546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_7
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 277
+        width: 30
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 211e2c5fbdc9d1610800000000000000
+      internalID: 1593602311693984018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_8
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 277
+        width: 30
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51b9d5e69546096b0800000000000000
+      internalID: -5291619226893837547
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_9
+      rect:
+        serializedVersion: 2
+        x: 19
+        y: 129
+        width: 114
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9dce458d6cc0b7160800000000000000
+      internalID: 7024222091986922713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_10
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 129
+        width: 114
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e0036d6bc260d4b0800000000000000
+      internalID: -5417721725873618714
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_11
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 219
+        width: 20
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb76071804c42da70800000000000000
+      internalID: 8850220057669691326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_12
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 219
+        width: 20
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9803773465a5e82a0800000000000000
+      internalID: -6733345066326740855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_13
+      rect:
+        serializedVersion: 2
+        x: 624
+        y: 227
+        width: 19
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b27e8f77ea49e2dc0800000000000000
+      internalID: -3661825969947613397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_14
+      rect:
+        serializedVersion: 2
+        x: 757
+        y: 227
+        width: 19
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fcb12dbb068747f00800000000000000
+      internalID: 1113647364730657743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_15
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 129
+        width: 117
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c866d8c7d86ab420800000000000000
+      internalID: 2646543007030339778
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_16
+      rect:
+        serializedVersion: 2
+        x: 433
+        y: 129
+        width: 117
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a5798af9eaa11a60800000000000000
+      internalID: 7643077964531856808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_17
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 129
+        width: 122
+        height: 95
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b8689cce051a16a0800000000000000
+      internalID: -6477841960712771402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_18
+      rect:
+        serializedVersion: 2
+        x: 717
+        y: 129
+        width: 122
+        height: 95
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e60e8bbc61473bd0800000000000000
+      internalID: -2650577920425326875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_19
+      rect:
+        serializedVersion: 2
+        x: 858
+        y: 129
+        width: 99
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6c1da704d2a3ba60800000000000000
+      internalID: 7688668020397120623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_20
+      rect:
+        serializedVersion: 2
+        x: 1003
+        y: 129
+        width: 99
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87031be3b7edd4100800000000000000
+      internalID: 93975788158791800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_21
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 2
+        width: 87
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67e46eadcfeaccec0800000000000000
+      internalID: -3545266405619904906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_22
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 2
+        width: 87
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed12bc45a29416190800000000000000
+      internalID: -7971009419309014562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_23
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 4
+        width: 72
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5dd3dc1f37bf73ca0800000000000000
+      internalID: -6037080300070289963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_24
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 4
+        width: 72
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9598c9855a69e600800000000000000
+      internalID: 498046149417538973
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_25
+      rect:
+        serializedVersion: 2
+        x: 600
+        y: 5
+        width: 53
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3909aec73b6a9f590800000000000000
+      internalID: -7639892003032231789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_26
+      rect:
+        serializedVersion: 2
+        x: 747
+        y: 5
+        width: 53
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eaecae2892a7a7d30800000000000000
+      internalID: 4429987502180978350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_27
+      rect:
+        serializedVersion: 2
+        x: 892
+        y: 7
+        width: 31
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 479645f1b8a9e27c0800000000000000
+      internalID: -4094165088916444812
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-carpma_28
+      rect:
+        serializedVersion: 2
+        x: 1037
+        y: 7
+        width: 31
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7462b57e0f30ad730800000000000000
+      internalID: 4024533550217504327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      efekt-carpma_0: 2314303528914389276
+      efekt-carpma_1: -8496259984374845078
+      efekt-carpma_10: -5417721725873618714
+      efekt-carpma_11: 8850220057669691326
+      efekt-carpma_12: -6733345066326740855
+      efekt-carpma_13: -3661825969947613397
+      efekt-carpma_14: 1113647364730657743
+      efekt-carpma_15: 2646543007030339778
+      efekt-carpma_16: 7643077964531856808
+      efekt-carpma_17: -6477841960712771402
+      efekt-carpma_18: -2650577920425326875
+      efekt-carpma_19: 7688668020397120623
+      efekt-carpma_2: 8111224966572185860
+      efekt-carpma_20: 93975788158791800
+      efekt-carpma_21: -3545266405619904906
+      efekt-carpma_22: -7971009419309014562
+      efekt-carpma_23: -6037080300070289963
+      efekt-carpma_24: 498046149417538973
+      efekt-carpma_25: -7639892003032231789
+      efekt-carpma_26: 4429987502180978350
+      efekt-carpma_27: -4094165088916444812
+      efekt-carpma_28: 4024533550217504327
+      efekt-carpma_3: -8084702015456004224
+      efekt-carpma_4: 434573950546539718
+      efekt-carpma_5: -1996711603203242660
+      efekt-carpma_6: 7431758593816964546
+      efekt-carpma_7: 1593602311693984018
+      efekt-carpma_8: -5291619226893837547
+      efekt-carpma_9: 7024222091986922713
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

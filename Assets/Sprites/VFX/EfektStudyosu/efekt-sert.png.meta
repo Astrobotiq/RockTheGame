@@ -1,0 +1,897 @@
+fileFormatVersion: 2
+guid: 7ecd60fc8456f504583a644e6c88f837
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4796228298963747137
+    second: efekt-sert_0
+  - first:
+      213: -856266698980082510
+    second: efekt-sert_1
+  - first:
+      213: 3017632731213420515
+    second: efekt-sert_2
+  - first:
+      213: 1269767600618455002
+    second: efekt-sert_3
+  - first:
+      213: 6851135254800800013
+    second: efekt-sert_4
+  - first:
+      213: -4654967409987724202
+    second: efekt-sert_5
+  - first:
+      213: -6529554068374856820
+    second: efekt-sert_6
+  - first:
+      213: 1240961572917400178
+    second: efekt-sert_7
+  - first:
+      213: 9117645823258242330
+    second: efekt-sert_8
+  - first:
+      213: 6500777986722849927
+    second: efekt-sert_9
+  - first:
+      213: 6852182547274558762
+    second: efekt-sert_10
+  - first:
+      213: -8307144954476556071
+    second: efekt-sert_11
+  - first:
+      213: 4356605040807687942
+    second: efekt-sert_12
+  - first:
+      213: 5937483607354450214
+    second: efekt-sert_13
+  - first:
+      213: -5277040315449772783
+    second: efekt-sert_14
+  - first:
+      213: -8926171225575813262
+    second: efekt-sert_15
+  - first:
+      213: -1851726153714133255
+    second: efekt-sert_16
+  - first:
+      213: 8137803195360096719
+    second: efekt-sert_17
+  - first:
+      213: -4294335575557331468
+    second: efekt-sert_18
+  - first:
+      213: -8048030346078804525
+    second: efekt-sert_19
+  - first:
+      213: 8106085928426416709
+    second: efekt-sert_20
+  - first:
+      213: 8407265342696333271
+    second: efekt-sert_21
+  - first:
+      213: -8242324883488955695
+    second: efekt-sert_22
+  - first:
+      213: 5366682652088272653
+    second: efekt-sert_23
+  - first:
+      213: -2147032558433605426
+    second: efekt-sert_24
+  - first:
+      213: 301678924218230014
+    second: efekt-sert_25
+  - first:
+      213: -8591109701899819763
+    second: efekt-sert_26
+  - first:
+      213: 4198139560274061812
+    second: efekt-sert_27
+  - first:
+      213: 2318159434734817288
+    second: efekt-sert_28
+  - first:
+      213: 3779422080300711132
+    second: efekt-sert_29
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: efekt-sert_0
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 172
+        width: 144
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbef69a06cf507db0800000000000000
+      internalID: -4796228298963747137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_1
+      rect:
+        serializedVersion: 2
+        x: 392
+        y: 170
+        width: 222
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bcbb4659fded14f0800000000000000
+      internalID: -856266698980082510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_2
+      rect:
+        serializedVersion: 2
+        x: 696
+        y: 169
+        width: 141
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e7519e1bf8c0e920800000000000000
+      internalID: 3017632731213420515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_3
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 169
+        width: 141
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: adfb92eb7ee1f9110800000000000000
+      internalID: 1269767600618455002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 169
+        width: 140
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d099e82273f141f50800000000000000
+      internalID: 6851135254800800013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_5
+      rect:
+        serializedVersion: 2
+        x: 1133
+        y: 217
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65c59aebdcb366fb0800000000000000
+      internalID: -4654967409987724202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_6
+      rect:
+        serializedVersion: 2
+        x: 1186
+        y: 169
+        width: 140
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8b5fcc7b2d5265a0800000000000000
+      internalID: -6529554068374856820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_7
+      rect:
+        serializedVersion: 2
+        x: 1203
+        y: 217
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 272d6a5c9f7c83110800000000000000
+      internalID: 1240961572917400178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_8
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 138
+        width: 13
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1da123a192688e70800000000000000
+      internalID: 9117645823258242330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_9
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 138
+        width: 13
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7846b46e227673a50800000000000000
+      internalID: 6500777986722849927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_10
+      rect:
+        serializedVersion: 2
+        x: 456
+        y: 143
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2d6e6ae8b7d71f50800000000000000
+      internalID: 6852182547274558762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_11
+      rect:
+        serializedVersion: 2
+        x: 536
+        y: 143
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d01fb25da717bc80800000000000000
+      internalID: -8307144954476556071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_12
+      rect:
+        serializedVersion: 2
+        x: 673
+        y: 85
+        width: 140
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 607b40cc335c57c30800000000000000
+      internalID: 4356605040807687942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_13
+      rect:
+        serializedVersion: 2
+        x: 789
+        y: 148
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 621211cf1ed266250800000000000000
+      internalID: 5937483607354450214
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_14
+      rect:
+        serializedVersion: 2
+        x: 865
+        y: 85
+        width: 140
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1157334cacf24c6b0800000000000000
+      internalID: -5277040315449772783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_15
+      rect:
+        serializedVersion: 2
+        x: 875
+        y: 148
+        width: 13
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27f8d3f209edf1480800000000000000
+      internalID: -8926171225575813262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_16
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 85
+        width: 140
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f69192cfd85d46e0800000000000000
+      internalID: -1851726153714133255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_17
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 85
+        width: 140
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc13a77e3e84fe070800000000000000
+      internalID: 8137803195360096719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_18
+      rect:
+        serializedVersion: 2
+        x: 341
+        y: 85
+        width: 140
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f52590eb847764c0800000000000000
+      internalID: -4294335575557331468
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_19
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 85
+        width: 140
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d5a8606a07af4090800000000000000
+      internalID: -8048030346078804525
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_20
+      rect:
+        serializedVersion: 2
+        x: 1012
+        y: 85
+        width: 133
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54a26aa343a9e7070800000000000000
+      internalID: 8106085928426416709
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_21
+      rect:
+        serializedVersion: 2
+        x: 1205
+        y: 85
+        width: 133
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7df1edb194b9ca470800000000000000
+      internalID: 8407265342696333271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_22
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 2
+        width: 117
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d2274c20316d9d80800000000000000
+      internalID: -8242324883488955695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_23
+      rect:
+        serializedVersion: 2
+        x: 202
+        y: 2
+        width: 117
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0709fb20794a7a40800000000000000
+      internalID: 5366682652088272653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_24
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 3
+        width: 96
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec8ed5973453432e0800000000000000
+      internalID: -2147032558433605426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_25
+      rect:
+        serializedVersion: 2
+        x: 543
+        y: 3
+        width: 96
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef4ef3a1267cf2400800000000000000
+      internalID: 301678924218230014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_26
+      rect:
+        serializedVersion: 2
+        x: 724
+        y: 4
+        width: 69
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0569d76e3f36c880800000000000000
+      internalID: -8591109701899819763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_27
+      rect:
+        serializedVersion: 2
+        x: 885
+        y: 4
+        width: 69
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f966a7ffa9c24a30800000000000000
+      internalID: 4198139560274061812
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_28
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 5
+        width: 39
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 800d61849b1cb2020800000000000000
+      internalID: 2318159434734817288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sert_29
+      rect:
+        serializedVersion: 2
+        x: 1227
+        y: 5
+        width: 39
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdc77989b54337430800000000000000
+      internalID: 3779422080300711132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      efekt-sert_0: -4796228298963747137
+      efekt-sert_1: -856266698980082510
+      efekt-sert_10: 6852182547274558762
+      efekt-sert_11: -8307144954476556071
+      efekt-sert_12: 4356605040807687942
+      efekt-sert_13: 5937483607354450214
+      efekt-sert_14: -5277040315449772783
+      efekt-sert_15: -8926171225575813262
+      efekt-sert_16: -1851726153714133255
+      efekt-sert_17: 8137803195360096719
+      efekt-sert_18: -4294335575557331468
+      efekt-sert_19: -8048030346078804525
+      efekt-sert_2: 3017632731213420515
+      efekt-sert_20: 8106085928426416709
+      efekt-sert_21: 8407265342696333271
+      efekt-sert_22: -8242324883488955695
+      efekt-sert_23: 5366682652088272653
+      efekt-sert_24: -2147032558433605426
+      efekt-sert_25: 301678924218230014
+      efekt-sert_26: -8591109701899819763
+      efekt-sert_27: 4198139560274061812
+      efekt-sert_28: 2318159434734817288
+      efekt-sert_29: 3779422080300711132
+      efekt-sert_3: 1269767600618455002
+      efekt-sert_4: 6851135254800800013
+      efekt-sert_5: -4654967409987724202
+      efekt-sert_6: -6529554068374856820
+      efekt-sert_7: 1240961572917400178
+      efekt-sert_8: 9117645823258242330
+      efekt-sert_9: 6500777986722849927
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

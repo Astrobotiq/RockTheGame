@@ -1,0 +1,146 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c20f2f21314212f4eb266b8694c155c6, type: 3}
+  m_Name: PlayerEffectSettings
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Player.Visual.PlayerEffectSettingsSO
+  <Run>k__BackingField: {fileID: 6630335731855738868, guid: 94d3dc8c6a9d4824baab40b01ce93a49, type: 3}
+  <Jump>k__BackingField: {fileID: 739205135307854048, guid: afed3ccaec08c8146a54e6108c5eca25, type: 3}
+  <SoftLand>k__BackingField: {fileID: 8282507679941283220, guid: 942d65e3f7c7d1047b9e285d6f681e82, type: 3}
+  <HardLand>k__BackingField: {fileID: 1304344177237260523, guid: b9793091c38143b4085211324e27e4ae, type: 3}
+  <Skid>k__BackingField: {fileID: 1109640899306105233, guid: cee941618c5d34849a14a2a8dd758e04, type: 3}
+  <Dash>k__BackingField: {fileID: 771704462576316584, guid: 171329f4136389e4b89329c981ecb7b3, type: 3}
+  <Wallbounce>k__BackingField: {fileID: 637176775671036345, guid: 5c69fe3d5e55fb94a92838976b2847e5, type: 3}
+  <WallJump>k__BackingField: {fileID: 464670410058366374, guid: 7025d19853a67d74ca4c711802e083dc, type: 3}
+  <GrappleRelease>k__BackingField: {fileID: 2165395297003767618, guid: d2bbf61243ee1f4468e48ede3a81cdf3, type: 3}
+  <SlingshotLaunch>k__BackingField: {fileID: 7026410432432000886, guid: d23b968bf4ab8b64096da891c9c08c6c, type: 3}
+  <SlingshotSlam>k__BackingField: {fileID: 3239474820581273008, guid: 122d770d2c50c1f4092a8acc093263ab, type: 3}
+  <Respawn>k__BackingField: {fileID: 7279654492351121001, guid: 9ef27c99088652a4d85cc49485fe8c7c, type: 3}
+  <HardLandSpeed>k__BackingField: 28
+  <RunInterval>k__BackingField: 0.33
+  <SkidInterval>k__BackingField: 0.085
+  <BodyCenterHeight>k__BackingField: 0.95
+  <TrailMaterial>k__BackingField: {fileID: 2100000, guid: 60ed6b1b2b88b44468ea4ca0fdd5da2a, type: 2}
+  <TrailCopyMaterial>k__BackingField: {fileID: 2100000, guid: 661bc34ea3417c3409bca4b7ef74d13a, type: 2}
+  <DashTrail>k__BackingField:
+    Shape: 0
+    Seconds: 0.325
+    HalfWidth: 0.66
+    Spread: 1.1
+    ToothLength: 1.7625
+    ToothDepth: 0.301
+    PaperEdge: 0.0525
+    Strands: 3
+    StrandWidth: 0.3
+    Dryness: 0.09
+    Seed: 52
+    Outer: {r: 1, g: 0.31764707, b: 0.87058824, a: 1}
+    Middle: {r: 1, g: 0.40392157, b: 0.21176471, a: 1}
+    Core: {r: 1, g: 0.94509804, b: 0.34117648, a: 1}
+    Paper: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+    Ink: {r: 0.11372549, g: 0.101960786, b: 0.14117648, a: 1}
+    CopyInterval: 0
+    CopyLimit: 0
+  <SwingTrail>k__BackingField:
+    Shape: 0
+    Seconds: 0.272
+    HalfWidth: 0.575
+    Spread: 0.8
+    ToothLength: 1.125
+    ToothDepth: 0.386
+    PaperEdge: 0.0525
+    Strands: 3
+    StrandWidth: 0.3
+    Dryness: 0.09
+    Seed: 52
+    Outer: {r: 0.15686275, g: 0.6039216, b: 0.6431373, a: 1}
+    Middle: {r: 0.9882353, g: 0.11764706, b: 0, a: 1}
+    Core: {r: 1, g: 0.94509804, b: 0.34117648, a: 1}
+    Paper: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+    Ink: {r: 0.11372549, g: 0.101960786, b: 0.14117648, a: 1}
+    CopyInterval: 0.2
+    CopyLimit: 0
+  <FastFallTrail>k__BackingField:
+    Shape: 0
+    Seconds: 0.33
+    HalfWidth: 0.4275
+    Spread: 1
+    ToothLength: 0.7
+    ToothDepth: 0.08
+    PaperEdge: 0.0525
+    Strands: 3
+    StrandWidth: 0.3
+    Dryness: 0.09
+    Seed: 52
+    Outer: {r: 1, g: 0.31764707, b: 0.87058824, a: 1}
+    Middle: {r: 1, g: 0.40392157, b: 0.21176471, a: 1}
+    Core: {r: 1, g: 0.94509804, b: 0.34117648, a: 1}
+    Paper: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+    Ink: {r: 0.11372549, g: 0.101960786, b: 0.14117648, a: 1}
+    CopyInterval: 0
+    CopyLimit: 0
+  <LaunchPadTrail>k__BackingField:
+    Shape: 0
+    Seconds: 0.16
+    HalfWidth: 0.4875
+    Spread: 1.1
+    ToothLength: 1.975
+    ToothDepth: 0.233
+    PaperEdge: 0.0525
+    Strands: 3
+    StrandWidth: 0.3
+    Dryness: 0.09
+    Seed: 52
+    Outer: {r: 1, g: 0.31764707, b: 0.87058824, a: 1}
+    Middle: {r: 1, g: 0.40392157, b: 0.21176471, a: 1}
+    Core: {r: 1, g: 0.94509804, b: 0.34117648, a: 1}
+    Paper: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+    Ink: {r: 0.11372549, g: 0.101960786, b: 0.14117648, a: 1}
+    CopyInterval: 0.3
+    CopyLimit: 2
+  <SlingshotTrail>k__BackingField:
+    Shape: 1
+    Seconds: 0.459
+    HalfWidth: 1.26
+    Spread: 1
+    ToothLength: 3.3
+    ToothDepth: 0.301
+    PaperEdge: 0.05
+    Strands: 3
+    StrandWidth: 0.3
+    Dryness: 0.09
+    Seed: 52
+    Outer: {r: 0.15686275, g: 0.6039216, b: 0.6431373, a: 1}
+    Middle: {r: 0.9882353, g: 0.11764706, b: 0, a: 1}
+    Core: {r: 1, g: 0.94509804, b: 0.34117648, a: 1}
+    Paper: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+    Ink: {r: 0.11372549, g: 0.101960786, b: 0.14117648, a: 1}
+    CopyInterval: 0
+    CopyLimit: 0
+  <HyperTrail>k__BackingField:
+    Shape: 2
+    Seconds: 0.285
+    HalfWidth: 0.57
+    Spread: 0.95
+    ToothLength: 1.7625
+    ToothDepth: 0.301
+    PaperEdge: 0.0525
+    Strands: 11
+    StrandWidth: 0.3
+    Dryness: 0.09
+    Seed: 52
+    Outer: {r: 1, g: 0.31764707, b: 0.87058824, a: 1}
+    Middle: {r: 0.5921569, g: 0.2, b: 0.5411765, a: 1}
+    Core: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+    Paper: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+    Ink: {r: 0.11372549, g: 0.101960786, b: 0.14117648, a: 1}
+    CopyInterval: 0.165
+    CopyLimit: 2

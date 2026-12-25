@@ -129,6 +129,7 @@ namespace New_Scripts.Player.States
             launchStepTaken = false;
 
             context.NotifySlingshotLaunch();
+            if (context.VFX != null) context.VFX.PlaySlingshotLaunch(launchDirection);
             if (context.Audio != null)
             {
                 context.Audio.PlaySlingshotLaunch();
@@ -144,6 +145,7 @@ namespace New_Scripts.Player.States
             // L7: önceki adım yüzeye çarptıysa (gerçekleşen hız yarının altında) fırlatış biter.
             if (launchStepTaken && SlingMath.IsBlocked(launchDirection, stats.SlingDashSpeed, context.Velocity))
             {
+                if (context.VFX != null) context.VFX.PlaySlingshotSlam(launchDirection);
                 ExitLaunch(context.Velocity);
                 return;
             }

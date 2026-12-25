@@ -56,8 +56,14 @@ namespace New_Scripts.Multiplayer.Ghost
         [Tooltip("Göz beyazı")]
         public Color paper = new Color32(0xff, 0xf8, 0xe6, 0xff);
 
-        [Tooltip("Dash kopyaları, iz ve toz bu alfayla çarpılır (sönme eğrileri oyuncudan)")]
+        [Tooltip("İz ve tozun görünürlüğü")]
         [Range(0f, 1f)] public float effectAlpha = 0.55f;
+        [Tooltip("İz genişliği ve toz boyu, oyuncununkine oranı")]
+        [Range(0.1f, 1.5f)] public float effectSize = 0.75f;
+        [Tooltip("İz ve toz ömrü, oyuncununkine oranı")]
+        [Range(0.1f, 1.5f)] public float effectLife = 0.65f;
+        [Tooltip("Sprites/Custom/GhostEffect: tek renk iz ve toz")]
+        public Shader effectShader;
 
         [Tooltip("Gövde sprite'ında taç sayılan renkler (PlayerColorController'daki hedeflerle aynı)")]
         public Color crownColor1 = new Color(1f, 1f, 0.345f);
@@ -129,6 +135,17 @@ namespace New_Scripts.Multiplayer.Ghost
         {
             var material = new Material(inkShader) { name = "GhostInk", hideFlags = HideFlags.DontSave };
             material.SetColor(InkColorId, color);
+            return material;
+        }
+
+        /// <summary>Tek renk iz ya da toz materyali; dokusuz iz için <paramref name="texture"/> boş. Sahibi yok edince materyali de yok eder.</summary>
+        public Material CreateEffectMaterial(GhostRole role, Texture texture = null)
+        {
+            var material = new Material(effectShader) { name = "GhostEffect", hideFlags = HideFlags.DontSave };
+            Color ink = Ink(role);
+            ink.a = effectAlpha;
+            material.SetColor(InkColorId, ink);
+            if (texture != null) material.mainTexture = texture;
             return material;
         }
 

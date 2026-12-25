@@ -1,0 +1,1495 @@
+fileFormatVersion: 2
+guid: 4cdba45a0a332804c87172407a8a9898
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2743757201452408680
+    second: efekt-birak_0
+  - first:
+      213: 4926855655132479498
+    second: efekt-birak_1
+  - first:
+      213: 692417805792222998
+    second: efekt-birak_2
+  - first:
+      213: -7858157974021520606
+    second: efekt-birak_3
+  - first:
+      213: 7495228373933134968
+    second: efekt-birak_4
+  - first:
+      213: 7489060747792860495
+    second: efekt-birak_5
+  - first:
+      213: 4500154776925861249
+    second: efekt-birak_6
+  - first:
+      213: 8080707308461719960
+    second: efekt-birak_7
+  - first:
+      213: -7568026940616424451
+    second: efekt-birak_8
+  - first:
+      213: -4183327010042183003
+    second: efekt-birak_9
+  - first:
+      213: -9206402060280457530
+    second: efekt-birak_10
+  - first:
+      213: -6925509979681839113
+    second: efekt-birak_11
+  - first:
+      213: 6315230332019908567
+    second: efekt-birak_12
+  - first:
+      213: -2202105970984616781
+    second: efekt-birak_13
+  - first:
+      213: 6708751710190261144
+    second: efekt-birak_14
+  - first:
+      213: -1804161688558950538
+    second: efekt-birak_15
+  - first:
+      213: -3941311338786419634
+    second: efekt-birak_16
+  - first:
+      213: -775681344975200232
+    second: efekt-birak_17
+  - first:
+      213: -4868025780285879017
+    second: efekt-birak_18
+  - first:
+      213: 818383894512893761
+    second: efekt-birak_19
+  - first:
+      213: 2261784911834501835
+    second: efekt-birak_20
+  - first:
+      213: 2994441010783567900
+    second: efekt-birak_21
+  - first:
+      213: 1050900339348291903
+    second: efekt-birak_22
+  - first:
+      213: -5252264026397435006
+    second: efekt-birak_23
+  - first:
+      213: 234273081832023512
+    second: efekt-birak_24
+  - first:
+      213: 6216021755116525500
+    second: efekt-birak_25
+  - first:
+      213: -1356519073627461669
+    second: efekt-birak_26
+  - first:
+      213: -5252008610064926707
+    second: efekt-birak_27
+  - first:
+      213: -8214631090073470396
+    second: efekt-birak_28
+  - first:
+      213: -8346561387342991302
+    second: efekt-birak_29
+  - first:
+      213: -4904223106915206128
+    second: efekt-birak_30
+  - first:
+      213: 5003376945460224410
+    second: efekt-birak_31
+  - first:
+      213: -5191226697496837262
+    second: efekt-birak_32
+  - first:
+      213: -7894520089241756905
+    second: efekt-birak_33
+  - first:
+      213: -447009681133169036
+    second: efekt-birak_34
+  - first:
+      213: -531061827491797376
+    second: efekt-birak_35
+  - first:
+      213: 8333285510921803660
+    second: efekt-birak_36
+  - first:
+      213: -677956769809170521
+    second: efekt-birak_37
+  - first:
+      213: 3251373561345576078
+    second: efekt-birak_38
+  - first:
+      213: -4885710165748539746
+    second: efekt-birak_39
+  - first:
+      213: -5077834558140556947
+    second: efekt-birak_40
+  - first:
+      213: -2694020735997841634
+    second: efekt-birak_41
+  - first:
+      213: -4943221124590006318
+    second: efekt-birak_42
+  - first:
+      213: -47219967530973213
+    second: efekt-birak_43
+  - first:
+      213: 4057485322862604541
+    second: efekt-birak_44
+  - first:
+      213: 4767284244642879486
+    second: efekt-birak_45
+  - first:
+      213: -171475804090168756
+    second: efekt-birak_46
+  - first:
+      213: -822614997437439725
+    second: efekt-birak_47
+  - first:
+      213: -4081115420796681331
+    second: efekt-birak_48
+  - first:
+      213: -1788966545130368099
+    second: efekt-birak_49
+  - first:
+      213: -382143576881794418
+    second: efekt-birak_50
+  - first:
+      213: -4089111631242684038
+    second: efekt-birak_51
+  - first:
+      213: -2097319180967142883
+    second: efekt-birak_52
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: efekt-birak_0
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 344
+        width: 50
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86f9d7e33a8c31620800000000000000
+      internalID: 2743757201452408680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_1
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 394
+        width: 10
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a00cbcf5d15bf5440800000000000000
+      internalID: 4926855655132479498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_2
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 392
+        width: 12
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61f96666356fb9900800000000000000
+      internalID: 692417805792222998
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_3
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 386
+        width: 28
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2234b89f4f632f290800000000000000
+      internalID: -7858157974021520606
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_4
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 306
+        width: 95
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87496b2ae76640860800000000000000
+      internalID: 7495228373933134968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_5
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 305
+        width: 102
+        height: 128
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f45c385421d7ee760800000000000000
+      internalID: 7489060747792860495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_6
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 304
+        width: 108
+        height: 130
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18571f04de2c37e30800000000000000
+      internalID: 4500154776925861249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_7
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 376
+        width: 24
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89183cecb70742070800000000000000
+      internalID: 8080707308461719960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_8
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 365
+        width: 37
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df3c8f93897f8f690800000000000000
+      internalID: -7568026940616424451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_9
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 322
+        width: 28
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a28323af36d1f5c0800000000000000
+      internalID: -4183327010042183003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_10
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 347
+        width: 24
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c61f819a1a4c3080800000000000000
+      internalID: -9206402060280457530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_11
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 307
+        width: 10
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f724accd55a3ef90800000000000000
+      internalID: -6925509979681839113
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_12
+      rect:
+        serializedVersion: 2
+        x: 58
+        y: 321
+        width: 12
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7df91d6078434a750800000000000000
+      internalID: 6315230332019908567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_13
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 155
+        width: 112
+        height: 132
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3bcf1b1694c8071e0800000000000000
+      internalID: -2202105970984616781
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_14
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 154
+        width: 116
+        height: 134
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8935f2cc2264a1d50800000000000000
+      internalID: 6708751710190261144
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_15
+      rect:
+        serializedVersion: 2
+        x: 259
+        y: 154
+        width: 119
+        height: 134
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 677231cc08456f6e0800000000000000
+      internalID: -1804161688558950538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_16
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 135
+        width: 121
+        height: 154
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4c8a662836ad49c0800000000000000
+      internalID: -3941311338786419634
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_17
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 125
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8102bdd2de93c35f0800000000000000
+      internalID: -775681344975200232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_18
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 123
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71dcd90485c417cb0800000000000000
+      internalID: -4868025780285879017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_19
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 128
+        width: 6
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14f775ae0db7b5b00800000000000000
+      internalID: 818383894512893761
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_20
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 126
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc2db34d469736f10800000000000000
+      internalID: 2261784911834501835
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_21
+      rect:
+        serializedVersion: 2
+        x: 300
+        y: 132
+        width: 6
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c10cd9ceb346e8920800000000000000
+      internalID: 2994441010783567900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_22
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 129
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f31413d6a4c859e00800000000000000
+      internalID: 1050900339348291903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_23
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 132
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28b940812b53c17b0800000000000000
+      internalID: -5252264026397435006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_24
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 21
+        width: 104
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d5a80f602e404300800000000000000
+      internalID: 234273081832023512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_25
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 21
+        width: 106
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb712d53adeb34650800000000000000
+      internalID: 6216021755116525500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_26
+      rect:
+        serializedVersion: 2
+        x: 218
+        y: 113
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd7a465f61dac2de0800000000000000
+      internalID: -1356519073627461669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_27
+      rect:
+        serializedVersion: 2
+        x: 258
+        y: 21
+        width: 104
+        height: 104
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0879c7defd1d17b0800000000000000
+      internalID: -5252008610064926707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_28
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 116
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44a7a4beb84cffd80800000000000000
+      internalID: -8214631090073470396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_29
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 1
+        width: 104
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a30fd63e3ae0b2c80800000000000000
+      internalID: -8346561387342991302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_30
+      rect:
+        serializedVersion: 2
+        x: 478
+        y: 119
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01c7e056113b0fbb0800000000000000
+      internalID: -4904223106915206128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_31
+      rect:
+        serializedVersion: 2
+        x: 101
+        y: 92
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a912987a2d09f6540800000000000000
+      internalID: 5003376945460224410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_32
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 94
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2734d2ba2de05f7b0800000000000000
+      internalID: -5191226697496837262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_33
+      rect:
+        serializedVersion: 2
+        x: 363
+        y: 95
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71b5f884ec7017290800000000000000
+      internalID: -7894520089241756905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_34
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 97
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47695e83017ebc9f0800000000000000
+      internalID: -447009681133169036
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_35
+      rect:
+        serializedVersion: 2
+        x: 106
+        y: 70
+        width: 17
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 086e492e41a41a8f0800000000000000
+      internalID: -531061827491797376
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_36
+      rect:
+        serializedVersion: 2
+        x: 238
+        y: 70
+        width: 14
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8757624507c5a370800000000000000
+      internalID: 8333285510921803660
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_37
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 70
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7aff37ae8e96796f0800000000000000
+      internalID: -677956769809170521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_38
+      rect:
+        serializedVersion: 2
+        x: 501
+        y: 70
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8c891c07033f1d20800000000000000
+      internalID: 3251373561345576078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_39
+      rect:
+        serializedVersion: 2
+        x: 101
+        y: 46
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9e1b076d78723cb0800000000000000
+      internalID: -4885710165748539746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_40
+      rect:
+        serializedVersion: 2
+        x: 232
+        y: 45
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6954d57f58e789b0800000000000000
+      internalID: -5077834558140556947
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_41
+      rect:
+        serializedVersion: 2
+        x: 363
+        y: 44
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1fef450a6aec9ad0800000000000000
+      internalID: -2694020735997841634
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_42
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 43
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2df0b96d396266bb0800000000000000
+      internalID: -4943221124590006318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_43
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 4
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e7c20190bd385ff0800000000000000
+      internalID: -47219967530973213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_44
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 12
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df0369657651f4830800000000000000
+      internalID: 4057485322862604541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_45
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 9
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef7514923cbc82240800000000000000
+      internalID: 4767284244642879486
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_46
+      rect:
+        serializedVersion: 2
+        x: 218
+        y: 20
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4a81a92aabce9df0800000000000000
+      internalID: -171475804090168756
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_47
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 19
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31125daa40c7594f0800000000000000
+      internalID: -822614997437439725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_48
+      rect:
+        serializedVersion: 2
+        x: 478
+        y: 18
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d838b00c527fc57c0800000000000000
+      internalID: -4081115420796681331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_49
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 3
+        width: 6
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d935272d7605c27e0800000000000000
+      internalID: -1788966545130368099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_50
+      rect:
+        serializedVersion: 2
+        x: 300
+        y: 2
+        width: 6
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8273c6017a52baf0800000000000000
+      internalID: -382143576881794418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_51
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 8
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a799cdce2ae8047c0800000000000000
+      internalID: -4089111631242684038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-birak_52
+      rect:
+        serializedVersion: 2
+        x: 454
+        y: 6
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1a17d52153d4e2e0800000000000000
+      internalID: -2097319180967142883
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      efekt-birak_0: 2743757201452408680
+      efekt-birak_1: 4926855655132479498
+      efekt-birak_10: -9206402060280457530
+      efekt-birak_11: -6925509979681839113
+      efekt-birak_12: 6315230332019908567
+      efekt-birak_13: -2202105970984616781
+      efekt-birak_14: 6708751710190261144
+      efekt-birak_15: -1804161688558950538
+      efekt-birak_16: -3941311338786419634
+      efekt-birak_17: -775681344975200232
+      efekt-birak_18: -4868025780285879017
+      efekt-birak_19: 818383894512893761
+      efekt-birak_2: 692417805792222998
+      efekt-birak_20: 2261784911834501835
+      efekt-birak_21: 2994441010783567900
+      efekt-birak_22: 1050900339348291903
+      efekt-birak_23: -5252264026397435006
+      efekt-birak_24: 234273081832023512
+      efekt-birak_25: 6216021755116525500
+      efekt-birak_26: -1356519073627461669
+      efekt-birak_27: -5252008610064926707
+      efekt-birak_28: -8214631090073470396
+      efekt-birak_29: -8346561387342991302
+      efekt-birak_3: -7858157974021520606
+      efekt-birak_30: -4904223106915206128
+      efekt-birak_31: 5003376945460224410
+      efekt-birak_32: -5191226697496837262
+      efekt-birak_33: -7894520089241756905
+      efekt-birak_34: -447009681133169036
+      efekt-birak_35: -531061827491797376
+      efekt-birak_36: 8333285510921803660
+      efekt-birak_37: -677956769809170521
+      efekt-birak_38: 3251373561345576078
+      efekt-birak_39: -4885710165748539746
+      efekt-birak_4: 7495228373933134968
+      efekt-birak_40: -5077834558140556947
+      efekt-birak_41: -2694020735997841634
+      efekt-birak_42: -4943221124590006318
+      efekt-birak_43: -47219967530973213
+      efekt-birak_44: 4057485322862604541
+      efekt-birak_45: 4767284244642879486
+      efekt-birak_46: -171475804090168756
+      efekt-birak_47: -822614997437439725
+      efekt-birak_48: -4081115420796681331
+      efekt-birak_49: -1788966545130368099
+      efekt-birak_5: 7489060747792860495
+      efekt-birak_50: -382143576881794418
+      efekt-birak_51: -4089111631242684038
+      efekt-birak_52: -2097319180967142883
+      efekt-birak_6: 4500154776925861249
+      efekt-birak_7: 8080707308461719960
+      efekt-birak_8: -7568026940616424451
+      efekt-birak_9: -4183327010042183003
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

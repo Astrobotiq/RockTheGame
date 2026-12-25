@@ -709,6 +709,7 @@ MonoBehaviour:
   ghostSpawnRate: 0.05
   ghostDuration: 0.5
   ghostColor: {r: 0.5, g: 0.5, b: 1, a: 0.5}
+  effects: {fileID: 11400000, guid: 501afb4ce0a795543b437a5f2e65b936, type: 2}
   runDust: {fileID: 920687974263206220}
   jumpDust: {fileID: 8897296067462192175}
   landDust: {fileID: 3635367641666665666}
@@ -1945,6 +1946,7 @@ MonoBehaviour:
   skinWidth: 0.02
   groundedDistance: 0.05
   boxShrinkOffset: 0.05
+  castShrinkOffset: 0.01
   movementThreshold: 0.001
 --- !u!114 &46205076484287290
 MonoBehaviour:
@@ -1959,6 +1961,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Player.Visual.PlayerColorController
   bodyRenderer: {fileID: 8516073821373809284}
+  armExhaustedColor: {r: 0.13725491, g: 0.4862745, b: 0.6039216, a: 1}
   transitionDuration: 0.5
   crownTargetColor1: {r: 1, g: 1, b: 0.34509805, a: 1}
   crownReplaceColor1: {r: 0.227451, g: 0.309804, b: 0.878431, a: 1}
@@ -1969,6 +1972,18 @@ MonoBehaviour:
   crownTargetColor3: {r: 0.72156864, g: 0.62352943, b: 0.0627451, a: 1}
   crownReplaceColor3: {r: 0.133333, g: 0.192157, b: 0.658824, a: 1}
   tolerance3: 0.225
+  capeTargetColor1: {r: 1, g: 0.40392157, b: 0.21176471, a: 1}
+  capeReplaceColor1: {r: 0.16862746, g: 0.5529412, b: 0.68235296, a: 1}
+  capeTolerance1: 0.05
+  capeTargetColor2: {r: 0.8862745, g: 0.35686275, b: 0.18431373, a: 1}
+  capeReplaceColor2: {r: 0.13725491, g: 0.4862745, b: 0.6039216, a: 1}
+  capeTolerance2: 0.05
+  capeTargetColor3: {r: 0.80784315, g: 0.3254902, b: 0.16862746, a: 1}
+  capeReplaceColor3: {r: 0.10980392, g: 0.41568628, b: 0.52156866, a: 1}
+  capeTolerance3: 0.05
+  refillFlashColor: {r: 1, g: 1, b: 1, a: 1}
+  refillFlashAmount: 0.8
+  refillFlashSeconds: 0.12
 --- !u!114 &8033418504710105461
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3063,6 +3078,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6005226997418929300, guid: ff3b7efb6c5fdaa45a8911589b9f8835, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7566958725057589976, guid: ff3b7efb6c5fdaa45a8911589b9f8835, type: 3}
+      propertyPath: EmissionModule.enabled
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []

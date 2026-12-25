@@ -102,8 +102,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private GhostMarker _marker;
         private GhostEyes _eyes;
         private GhostArms _arms;
-        private GhostDashFx _dashFx;
-        private GhostDust _dust;
+        private GhostEffects _effects;
         private float _leanAngle;
         private float _leanTarget;
         private Vector2 _lastBubblePosition;
@@ -125,8 +124,8 @@ namespace New_Scripts.Multiplayer.Ghost
         /// <summary>Kayıt hayaletinin "bizim hayalet" işareti; MP rakibinde yok (null).</summary>
         public GhostMarker Marker => _marker;
 
-        public int ActiveAfterimageCount => _dashFx?.ActiveCount ?? 0;
-        public bool IsRunDustOn => _dust?.IsRunning ?? false;
+        /// <summary>Hayaletin şu an çizdiği iz; efekti yoksa (ekran rolü, kaynak yok) hep None.</summary>
+        public GhostTrail ActiveTrail => _effects?.Trail ?? GhostTrail.None;
         /// <summary>Balondaki uçuş pozu: kökün z açısı (oyuncuda PenaltyHandler, ~70°).</summary>
         public float LeanAngle => _leanAngle;
 
@@ -150,7 +149,7 @@ namespace New_Scripts.Multiplayer.Ghost
 
         /// <param name="gravityFlipSeconds">Yarım taklanın süresi (PlayerStatsSO.GravityFlipVisualDuration).</param>
         public static GhostView CreateFrom(SpriteRenderer bodySource, Animator animatorSource,
-            GhostEyeSource eyesSource = null, GhostArmSource armsSource = null, GhostDashSource dashSource = null,
+            GhostEyeSource eyesSource = null, GhostArmSource armsSource = null, GhostEffectSource effectSource = null,
             GhostRole role = GhostRole.Rival, string objectName = null, float gravityFlipSeconds = 0.15f,
             bool withMarker = false, float jumpSpeed = 0f, float gravity = 0f, PlayerStatsSO stats = null)
         {
@@ -164,7 +163,7 @@ namespace New_Scripts.Multiplayer.Ghost
             // Ekranda yalnız gövde, gözler ve kollar: iz, toz, işaret ve kâğıt kenar yok.
             if (materials.IsScreen)
             {
-                dashSource = null;
+                effectSource = null;
                 withMarker = false;
             }
 
@@ -210,11 +209,7 @@ namespace New_Scripts.Multiplayer.Ghost
                 view._arms = GhostArms.Create(armsSource, root.transform, view._body, materials, SortingOrderOffset);
                 view._colorSeconds = armsSource.ColorTransitionSeconds;
             }
-            if (dashSource != null)
-            {
-                view._dashFx = GhostDashFx.Create(dashSource, root.transform, materials, SortingOrderOffset);
-                view._dust = GhostDust.Create(dashSource, view._visual, materials, SortingOrderOffset);
-            }
+            view._effects = GhostEffects.Create(effectSource, materials, SortingOrderOffset);
 
             if (withMarker) view._marker = GhostMarker.Create(root.transform, view._body, GhostVisualSettingsSO.Load(), role);
 
@@ -267,6 +262,7 @@ namespace New_Scripts.Multiplayer.Ghost
             _fell = _landedUnseen = false;
             _onLedge = false;
             _exhausted = -1f;
+            _effects?.Cut();
         }
 
         public void Apply(GhostPose pose)
@@ -275,7 +271,7 @@ namespace New_Scripts.Multiplayer.Ghost
             float step = TrailClearDistance + Mathf.Max(Mathf.Abs(pose.Speed), Mathf.Abs(pose.VerticalVelocity)) * HitchSeconds;
             bool teleported = !_hasPose || Vector2.Distance(_pose.Position, pose.Position) > step
                               || (_pose.IsHidden && !pose.IsHidden); // yakında yeniden doğuş
-            if (teleported && _hasPose) _dashFx?.ClearTrail();
+            if (teleported && _hasPose) _effects?.Cut();
             if (teleported)
             {
                 _jumpDetector = default;
@@ -295,11 +291,7 @@ namespace New_Scripts.Multiplayer.Ghost
             _hasPose = true;
             _pose = pose;
             transform.position = new Vector3(pose.Position.x, pose.Position.y, transform.position.z);
-            if (teleported)
-            {
-                _arms?.Snap(pose.Position);
-                _dust?.Reset();
-            }
+            if (teleported) _arms?.Snap(pose.Position);
             // Gönderenin flipX'i ters yerçekiminde zaten aynalı (PlayerAnimationController); döndürülen kökte aynen doğru.
             _body.flipX = !pose.FacingRight;
             Vector2 scale = GhostBodyScale.Resolve(pose.BodyScale);
@@ -376,7 +368,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private void UpdateRenderers()
         {
             bool shown = ShouldShow;
-            if (shown && !_wasShown) _dashFx?.ClearTrail(); // yeniden belirince eski konumdan iz çekilmesin
+            if (!shown) _effects?.Clear(); // yeniden belirince eski konumdan iz çekilmesin
             _wasShown = shown;
             _body.enabled = shown;
             _eyes?.SetVisible(shown && !IsFlipping); // oyuncuda da takla sırasında gözler gizli
@@ -434,7 +426,7 @@ namespace New_Scripts.Multiplayer.Ghost
             return pose;
         }
 
-        /// <summary>Takla, kollar, taç rengi, dash kopyaları ve izi ilerletir (LateUpdate'te; testler doğrudan çağırır).</summary>
+        /// <summary>Takla, kollar, taç rengi, iz ve tozları ilerletir (LateUpdate'te; testler doğrudan çağırır).</summary>
         public void TickEffects(float deltaTime)
         {
             if (IsFlipping)
@@ -448,11 +440,11 @@ namespace New_Scripts.Multiplayer.Ghost
             TickDuckAndSkid(deltaTime);
             TickLedge();
             _arms?.Tick(_pose, ShouldShow, deltaTime, _shoulderLean, _squash != null ? _squash.localScale.x : 1f);
-            _dust?.Tick(_pose, ShouldShow);
             TickCrown(deltaTime);
             TickExhausted(deltaTime);
             TickChain(deltaTime);
-            _dashFx?.Tick(_pose, ShouldShow, _body, deltaTime);
+            // TickSling'den sonra: sapanın hali bu karenin pozundan.
+            if (_hasPose) _effects?.Tick(_pose, ShouldShow, _slingDetector.Gathering, _slingDetector.Launching, deltaTime);
             _bubbleSeconds += deltaTime;
             RefreshBubble();
             TickLean(deltaTime);
@@ -596,7 +588,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private void OnDestroy()
         {
             _materials?.Dispose();
-            _dashFx?.Dispose();
+            _effects?.Dispose();
             if (_bubble != null) DestroyView(_bubble);
         }
 

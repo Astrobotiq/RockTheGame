@@ -1,0 +1,481 @@
+fileFormatVersion: 2
+guid: 3cbc4dc24c727a649b4baf13d5c15dc3
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5412719420300885932
+    second: efekt-kosu_0
+  - first:
+      213: -783186317683230710
+    second: efekt-kosu_1
+  - first:
+      213: 8596805822344470066
+    second: efekt-kosu_2
+  - first:
+      213: 5305391014431605561
+    second: efekt-kosu_3
+  - first:
+      213: 8264635268432705078
+    second: efekt-kosu_4
+  - first:
+      213: -4597637151668755093
+    second: efekt-kosu_5
+  - first:
+      213: 682778731142821584
+    second: efekt-kosu_6
+  - first:
+      213: -456111930182891995
+    second: efekt-kosu_7
+  - first:
+      213: -3068098285903351421
+    second: efekt-kosu_8
+  - first:
+      213: -3695085000963541747
+    second: efekt-kosu_9
+  - first:
+      213: -153749932974343139
+    second: efekt-kosu_10
+  - first:
+      213: 5058849379715995521
+    second: efekt-kosu_11
+  - first:
+      213: -8999664514863264110
+    second: efekt-kosu_12
+  - first:
+      213: -8470829754612712112
+    second: efekt-kosu_13
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: efekt-kosu_0
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 155
+        width: 70
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4508b147d5822e4b0800000000000000
+      internalID: -5412719420300885932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_1
+      rect:
+        serializedVersion: 2
+        x: 142
+        y: 154
+        width: 99
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a087b8d81309125f0800000000000000
+      internalID: -783186317683230710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_2
+      rect:
+        serializedVersion: 2
+        x: 283
+        y: 153
+        width: 121
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23e1adbf85dfd4770800000000000000
+      internalID: 8596805822344470066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_3
+      rect:
+        serializedVersion: 2
+        x: 428
+        y: 153
+        width: 120
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 933ceb9b40980a940800000000000000
+      internalID: 5305391014431605561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_4
+      rect:
+        serializedVersion: 2
+        x: 11
+        y: 77
+        width: 121
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 636b81d1df1e1b270800000000000000
+      internalID: 8264635268432705078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_5
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 128
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6525a0be59e130c0800000000000000
+      internalID: -4597637151668755093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_6
+      rect:
+        serializedVersion: 2
+        x: 296
+        y: 77
+        width: 121
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d6b5f173a7b97900800000000000000
+      internalID: 682778731142821584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_7
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 132
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52681a7bd909ba9f0800000000000000
+      internalID: -456111930182891995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_8
+      rect:
+        serializedVersion: 2
+        x: 154
+        y: 77
+        width: 121
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 381febc4ddceb65d0800000000000000
+      internalID: -3068098285903351421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_9
+      rect:
+        serializedVersion: 2
+        x: 439
+        y: 77
+        width: 114
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d05b1bed4cb68bcc0800000000000000
+      internalID: -3695085000963541747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_10
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 1
+        width: 101
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1cf2d42045cdddf0800000000000000
+      internalID: -153749932974343139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_11
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 2
+        width: 82
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1875d2a35b4a43640800000000000000
+      internalID: 5058849379715995521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_12
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 3
+        width: 60
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29e03e55ec4ca1380800000000000000
+      internalID: -8999664514863264110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-kosu_13
+      rect:
+        serializedVersion: 2
+        x: 455
+        y: 4
+        width: 34
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05dff73f731917a80800000000000000
+      internalID: -8470829754612712112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      efekt-kosu_0: -5412719420300885932
+      efekt-kosu_1: -783186317683230710
+      efekt-kosu_10: -153749932974343139
+      efekt-kosu_11: 5058849379715995521
+      efekt-kosu_12: -8999664514863264110
+      efekt-kosu_13: -8470829754612712112
+      efekt-kosu_2: 8596805822344470066
+      efekt-kosu_3: 5305391014431605561
+      efekt-kosu_4: 8264635268432705078
+      efekt-kosu_5: -4597637151668755093
+      efekt-kosu_6: 682778731142821584
+      efekt-kosu_7: -456111930182891995
+      efekt-kosu_8: -3068098285903351421
+      efekt-kosu_9: -3695085000963541747
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

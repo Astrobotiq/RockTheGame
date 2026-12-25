@@ -136,6 +136,7 @@ namespace New_Scripts.Player.States
             if (_context.DashAssistPoint.HasValue || _context.Input.LeftStick.sqrMagnitude > DashDirection.DeadZone * DashDirection.DeadZone)
                 _dashDirection = ResolveDirection(_context.Input.LeftStick, _dashDirection);
             _context.ShakeCamera(_dashDirection * _stats.DashImpactMultiplier);
+            if (_context.VFX != null) _context.VFX.PlayDash(_dashDirection);
         }
 
         public void ExitState() { }

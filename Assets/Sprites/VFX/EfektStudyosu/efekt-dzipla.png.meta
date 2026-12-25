@@ -1,0 +1,1105 @@
+fileFormatVersion: 2
+guid: 47ff3b2d495962145adc3d22cd64b908
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7636600680160508760
+    second: efekt-dzipla_0
+  - first:
+      213: 4552095748619702583
+    second: efekt-dzipla_1
+  - first:
+      213: -8389410002641660938
+    second: efekt-dzipla_2
+  - first:
+      213: 2323101400741272392
+    second: efekt-dzipla_3
+  - first:
+      213: 7413515975201794988
+    second: efekt-dzipla_4
+  - first:
+      213: 5995399060028272852
+    second: efekt-dzipla_5
+  - first:
+      213: 8420733341892743367
+    second: efekt-dzipla_6
+  - first:
+      213: -7290015736730866923
+    second: efekt-dzipla_7
+  - first:
+      213: -8413488350195868668
+    second: efekt-dzipla_8
+  - first:
+      213: -7420396260507956848
+    second: efekt-dzipla_9
+  - first:
+      213: -1700128164556462083
+    second: efekt-dzipla_10
+  - first:
+      213: -6983498485553473116
+    second: efekt-dzipla_11
+  - first:
+      213: -6263100612556503035
+    second: efekt-dzipla_12
+  - first:
+      213: -9015258280316317885
+    second: efekt-dzipla_13
+  - first:
+      213: -6972042900244584002
+    second: efekt-dzipla_14
+  - first:
+      213: 7311215353538042100
+    second: efekt-dzipla_15
+  - first:
+      213: -8934695871535921024
+    second: efekt-dzipla_16
+  - first:
+      213: -1574953443820685834
+    second: efekt-dzipla_17
+  - first:
+      213: 5151725665449092377
+    second: efekt-dzipla_18
+  - first:
+      213: -8314785612070642961
+    second: efekt-dzipla_19
+  - first:
+      213: 1965436463523245925
+    second: efekt-dzipla_20
+  - first:
+      213: -4097644939027752436
+    second: efekt-dzipla_21
+  - first:
+      213: -5272162356784340356
+    second: efekt-dzipla_22
+  - first:
+      213: -162971180753598742
+    second: efekt-dzipla_23
+  - first:
+      213: -1536778478000687305
+    second: efekt-dzipla_24
+  - first:
+      213: 9210848814159793325
+    second: efekt-dzipla_25
+  - first:
+      213: 6377361282478220122
+    second: efekt-dzipla_26
+  - first:
+      213: -759169816836126114
+    second: efekt-dzipla_27
+  - first:
+      213: 209917104370751385
+    second: efekt-dzipla_28
+  - first:
+      213: -4629273619945642787
+    second: efekt-dzipla_29
+  - first:
+      213: 613286564426324882
+    second: efekt-dzipla_30
+  - first:
+      213: 8093712318922136903
+    second: efekt-dzipla_31
+  - first:
+      213: -4131065067751915676
+    second: efekt-dzipla_32
+  - first:
+      213: 8243338164496304312
+    second: efekt-dzipla_33
+  - first:
+      213: -1411159624242072744
+    second: efekt-dzipla_34
+  - first:
+      213: 5495275892265671019
+    second: efekt-dzipla_35
+  - first:
+      213: -6381038825388542411
+    second: efekt-dzipla_36
+  - first:
+      213: 5511232545456700792
+    second: efekt-dzipla_37
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: efekt-dzipla_0
+      rect:
+        serializedVersion: 2
+        x: 71
+        y: 208
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a4c68f4428550690800000000000000
+      internalID: -7636600680160508760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_1
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 208
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7311b0027fa4c2f30800000000000000
+      internalID: 4552095748619702583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_2
+      rect:
+        serializedVersion: 2
+        x: 280
+        y: 213
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f35f653d04d29b80800000000000000
+      internalID: -8389410002641660938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_3
+      rect:
+        serializedVersion: 2
+        x: 342
+        y: 213
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84b55686a605d3020800000000000000
+      internalID: 2323101400741272392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_4
+      rect:
+        serializedVersion: 2
+        x: 441
+        y: 177
+        width: 88
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cab269e308912e660800000000000000
+      internalID: 7413515975201794988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_5
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 177
+        width: 88
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d032bb1eafe33350800000000000000
+      internalID: 5995399060028272852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_6
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 177
+        width: 87
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c01ec70c547cd470800000000000000
+      internalID: 8420733341892743367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_7
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 224
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51b2625cf49a4da90800000000000000
+      internalID: -7290015736730866923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_8
+      rect:
+        serializedVersion: 2
+        x: 749
+        y: 177
+        width: 87
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40c10bc0ce84d3b80800000000000000
+      internalID: -8413488350195868668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_9
+      rect:
+        serializedVersion: 2
+        x: 771
+        y: 224
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09949cf7ae4750990800000000000000
+      internalID: -7420396260507956848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_10
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 178
+        width: 116
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df7a9f6217ee768e0800000000000000
+      internalID: -1700128164556462083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_11
+      rect:
+        serializedVersion: 2
+        x: 248
+        y: 177
+        width: 140
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a95b17a021a51f90800000000000000
+      internalID: -6983498485553473116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_12
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 141
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 508c90c1d2ff419a0800000000000000
+      internalID: -6263100612556503035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_13
+      rect:
+        serializedVersion: 2
+        x: 138
+        y: 141
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34fc853eb5e53e280800000000000000
+      internalID: -9015258280316317885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_14
+      rect:
+        serializedVersion: 2
+        x: 269
+        y: 147
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb92324fbe35e3f90800000000000000
+      internalID: -6972042900244584002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_15
+      rect:
+        serializedVersion: 2
+        x: 352
+        y: 147
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f85408a0a7a67560800000000000000
+      internalID: 7311215353538042100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_16
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 152
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 088c3f06175910480800000000000000
+      internalID: -8934695871535921024
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_17
+      rect:
+        serializedVersion: 2
+        x: 567
+        y: 152
+        width: 14
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f53a43ff24a42ae0800000000000000
+      internalID: -1574953443820685834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_18
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 89
+        width: 88
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9152b5d923b9e7740800000000000000
+      internalID: 5151725665449092377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_19
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 89
+        width: 88
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fea10091a82fb9c80800000000000000
+      internalID: -8314785612070642961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_20
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 89
+        width: 87
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56f27ecdc02a64b10800000000000000
+      internalID: 1965436463523245925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_21
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 131
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0ad29163ad3227c0800000000000000
+      internalID: -4097644939027752436
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_22
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 89
+        width: 87
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c72eea5054485d6b0800000000000000
+      internalID: -5272162356784340356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_23
+      rect:
+        serializedVersion: 2
+        x: 372
+        y: 131
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae64e8613920dbdf0800000000000000
+      internalID: -162971180753598742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_24
+      rect:
+        serializedVersion: 2
+        x: 425
+        y: 89
+        width: 87
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 737bd40dd144caae0800000000000000
+      internalID: -1536778478000687305
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_25
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 135
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dac82dff13283df70800000000000000
+      internalID: 9210848814159793325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_26
+      rect:
+        serializedVersion: 2
+        x: 548
+        y: 89
+        width: 87
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a53a1763c40f08850800000000000000
+      internalID: 6377361282478220122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_27
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 135
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5ac847e213e675f0800000000000000
+      internalID: -759169816836126114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_28
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 89
+        width: 82
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9971c468e76c9e200800000000000000
+      internalID: 209917104370751385
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_29
+      rect:
+        serializedVersion: 2
+        x: 763
+        y: 89
+        width: 82
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd4ad0b6b2481cfb0800000000000000
+      internalID: -4629273619945642787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_30
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 1
+        width: 72
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29b962a81e4d28800800000000000000
+      internalID: 613286564426324882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_31
+      rect:
+        serializedVersion: 2
+        x: 131
+        y: 1
+        width: 72
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74d9e83c874a25070800000000000000
+      internalID: 8093712318922136903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_32
+      rect:
+        serializedVersion: 2
+        x: 230
+        y: 2
+        width: 59
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46f3f9c45328ba6c0800000000000000
+      internalID: -4131065067751915676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_33
+      rect:
+        serializedVersion: 2
+        x: 347
+        y: 2
+        width: 59
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b80932b268366270800000000000000
+      internalID: 8243338164496304312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_34
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 3
+        width: 44
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8537da36ccd8a6ce0800000000000000
+      internalID: -1411159624242072744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_35
+      rect:
+        serializedVersion: 2
+        x: 563
+        y: 3
+        width: 44
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b69534d0f44234c40800000000000000
+      internalID: 5495275892265671019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_36
+      rect:
+        serializedVersion: 2
+        x: 679
+        y: 4
+        width: 25
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5367dba1ffef177a0800000000000000
+      internalID: -6381038825388542411
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-dzipla_37
+      rect:
+        serializedVersion: 2
+        x: 780
+        y: 4
+        width: 25
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87db482ecc4db7c40800000000000000
+      internalID: 5511232545456700792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      efekt-dzipla_0: -7636600680160508760
+      efekt-dzipla_1: 4552095748619702583
+      efekt-dzipla_10: -1700128164556462083
+      efekt-dzipla_11: -6983498485553473116
+      efekt-dzipla_12: -6263100612556503035
+      efekt-dzipla_13: -9015258280316317885
+      efekt-dzipla_14: -6972042900244584002
+      efekt-dzipla_15: 7311215353538042100
+      efekt-dzipla_16: -8934695871535921024
+      efekt-dzipla_17: -1574953443820685834
+      efekt-dzipla_18: 5151725665449092377
+      efekt-dzipla_19: -8314785612070642961
+      efekt-dzipla_2: -8389410002641660938
+      efekt-dzipla_20: 1965436463523245925
+      efekt-dzipla_21: -4097644939027752436
+      efekt-dzipla_22: -5272162356784340356
+      efekt-dzipla_23: -162971180753598742
+      efekt-dzipla_24: -1536778478000687305
+      efekt-dzipla_25: 9210848814159793325
+      efekt-dzipla_26: 6377361282478220122
+      efekt-dzipla_27: -759169816836126114
+      efekt-dzipla_28: 209917104370751385
+      efekt-dzipla_29: -4629273619945642787
+      efekt-dzipla_3: 2323101400741272392
+      efekt-dzipla_30: 613286564426324882
+      efekt-dzipla_31: 8093712318922136903
+      efekt-dzipla_32: -4131065067751915676
+      efekt-dzipla_33: 8243338164496304312
+      efekt-dzipla_34: -1411159624242072744
+      efekt-dzipla_35: 5495275892265671019
+      efekt-dzipla_36: -6381038825388542411
+      efekt-dzipla_37: 5511232545456700792
+      efekt-dzipla_4: 7413515975201794988
+      efekt-dzipla_5: 5995399060028272852
+      efekt-dzipla_6: 8420733341892743367
+      efekt-dzipla_7: -7290015736730866923
+      efekt-dzipla_8: -8413488350195868668
+      efekt-dzipla_9: -7420396260507956848
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

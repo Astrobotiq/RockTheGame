@@ -37,8 +37,8 @@ namespace RockTheGame.Tests.Multiplayer
             // Patlayan balon kendini Update'te siler; EditMode'da Update yok.
             foreach (var bubble in Object.FindObjectsByType<New_Scripts.Multiplayer.Penalty.PenaltyBubbleView>(FindObjectsSortMode.None))
                 Object.DestroyImmediate(bubble.gameObject);
-            // EditMode'da GhostView.OnDestroy çalışmaz: dash kopyalarının kökü burada silinir.
-            for (var go = GameObject.Find("[MP Ghost Afterimages]"); go != null; go = GameObject.Find("[MP Ghost Afterimages]"))
+            // EditMode'da GhostView.OnDestroy çalışmaz: efektlerin kökü burada silinir.
+            for (var go = GameObject.Find(EffectsRoot); go != null; go = GameObject.Find(EffectsRoot))
                 Object.DestroyImmediate(go);
             Object.DestroyImmediate(_source);
         }
@@ -332,12 +332,10 @@ namespace RockTheGame.Tests.Multiplayer
                 GhostEyeSourceFactory.DashFrom(_player), role);
             _ghost.SetVisible(true);
             Tick(_ghost, new GhostPose { Position = Vector2.zero, IsDashing = true, SlingshotExhausted = true }, 5);
+            Move(_ghost, new GhostPose { IsDashing = true, DashCount = 1, SlingshotExhausted = true, Speed = 33f }, new Vector2(33f, 0f), 8);
 
             var settings = GhostVisualSettingsSO.Load();
             var renderers = new System.Collections.Generic.List<Renderer>(_ghost.GetComponentsInChildren<Renderer>(true));
-            var afterimages = GameObject.Find("[MP Ghost Afterimages]");
-            Assert.IsNotNull(afterimages);
-            renderers.AddRange(afterimages.GetComponentsInChildren<Renderer>(true));
 
             foreach (var r in renderers)
             {
@@ -347,8 +345,21 @@ namespace RockTheGame.Tests.Multiplayer
                 Assert.AreEqual(expected.r, actual.r, 1e-3f, r.name);
                 Assert.AreEqual(expected.g, actual.g, 1e-3f, r.name);
                 Assert.AreEqual(expected.b, actual.b, 1e-3f, r.name);
-                Assert.AreEqual(r.name == "Body" || r.name == "Afterimage",
-                    r.sharedMaterial.GetFloat("_CrownTolerance") > 0f, $"{r.name}: taç yalnız gövdede");
+                Assert.AreEqual(r.name == "Body", r.sharedMaterial.GetFloat("_CrownTolerance") > 0f, $"{r.name}: taç yalnız gövdede");
+            }
+            var effects = InEffects<Renderer>();
+            Assert.IsTrue(effects.Exists(r => r is MeshRenderer), "iz");
+            Assert.IsTrue(effects.Exists(r => r is ParticleSystemRenderer), "toz");
+            foreach (var r in effects)
+            {
+                Assert.AreEqual(settings.effectShader, r.sharedMaterial.shader, r.name);
+                Color expected = settings.Ink(role);
+                Color actual = r.sharedMaterial.GetColor("_InkColor");
+                Assert.AreEqual(expected.r, actual.r, 1e-3f, r.name);
+                Assert.AreEqual(expected.g, actual.g, 1e-3f, r.name);
+                Assert.AreEqual(expected.b, actual.b, 1e-3f, r.name);
+                Assert.AreEqual(settings.effectAlpha, actual.a, 1e-3f, r.name);
+                if (r is ParticleSystemRenderer) Assert.IsNotNull(r.sharedMaterial.mainTexture, $"{r.name}: toz dokusu korunur");
             }
             foreach (var pair in before) Assert.AreSame(pair.Value, pair.Key.sharedMaterial, $"oyuncuda {pair.Key.name}");
         }
@@ -373,12 +384,18 @@ namespace RockTheGame.Tests.Multiplayer
             int outlined = 0;
             foreach (var r in _ghost.GetComponentsInChildren<Renderer>(true))
             {
-                bool fx = r is TrailRenderer || r is ParticleSystemRenderer;
-                Assert.AreEqual(!fx, (r.renderingLayerMask & ghostBit) != 0, r.name);
+                Assert.AreNotEqual(0u, r.renderingLayerMask & ghostBit, r.name);
                 Assert.AreEqual(0u, r.renderingLayerMask & playerBit, $"{r.name} oyuncu konturuna girmez");
-                if (!fx) outlined++;
+                outlined++;
             }
             Assert.AreEqual(13, outlined, "gövde + 6 göz + 2 x (çizgi, kontur, el)");
+
+            _ghost.SetVisible(true);
+            Move(_ghost, new GhostPose { IsDashing = true, DashCount = 1, Speed = 33f }, new Vector2(33f, 0f), 8);
+            var effects = InEffects<Renderer>();
+            Assert.IsNotEmpty(effects);
+            foreach (var r in effects)
+                Assert.AreEqual(0u, r.renderingLayerMask & (ghostBit | playerBit), $"{r.name} kâğıt kenara girmez");
             Assert.IsTrue(New_Scripts.Player.Visual.GhostOutlineCasters.Any);
         }
 
@@ -547,28 +564,119 @@ namespace RockTheGame.Tests.Multiplayer
             Assert.IsFalse(blink.enabled, "kırpma biter");
         }
 
-        [Test]
-        public void Dust_RunsWhileGroundedAndMoving_OnlyWhenVisible()
+        // ---------------- Efektler (HZ3): oyuncunun iz ve tozlarının gölgesi ----------------
+
+        private const string EffectsRoot = "[MP Ghost Effects]";
+        private const string EffectsPath = "Assets/Scripts/New-Scripts/Player/SO/PlayerEffectSettings.asset";
+        private const string StatsPath = "Assets/Scripts/New-Scripts/Player/SO/PlayerStats.asset";
+        private const float Frame = 1f / 60f;
+
+        private GhostView GhostWithFx()
         {
-            var runSource = new GameObject("FX_RunningDust").AddComponent<ParticleSystem>();
-            runSource.transform.SetParent(_source.transform, false);
-            var dash = new GhostDashSource { RunDust = runSource, Color = Color.white };
-            _ghost = GhostView.CreateFrom(_body, _animator, null, null, dash);
-            _ghost.SetVisible(true);
-            Assert.IsNotNull(_ghost.transform.Find("Visual/FX_RunningDust"), "toz görsel kökün altında");
+            var source = new GhostEffectSource
+            {
+                Effects = UnityEditor.AssetDatabase.LoadAssetAtPath<New_Scripts.Player.Visual.PlayerEffectSettingsSO>(EffectsPath),
+                Stats = UnityEditor.AssetDatabase.LoadAssetAtPath<New_Scripts.Player.PlayerStatsSO>(StatsPath),
+                BoxCenterY = 0.9f,
+                BoxHalfWidth = 0.4f,
+                BoxHeight = 1.8f
+            };
+            var ghost = GhostView.CreateFrom(_body, _animator, null, null, source);
+            ghost.SetVisible(true);
+            return ghost;
+        }
 
-            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsGrounded = true, Speed = 5f });
-            _ghost.TickEffects(0.016f);
-            Assert.IsTrue(_ghost.IsRunDustOn);
+        /// <summary>Pozu bulunduğu yerden <paramref name="velocity"/> ile yürütür.</summary>
+        private static void Move(GhostView ghost, GhostPose pose, Vector2 velocity, int frames)
+        {
+            Vector2 position = ghost.transform.position;
+            for (int i = 0; i < frames; i++)
+            {
+                position += velocity * Frame;
+                pose.Position = position;
+                ghost.Apply(pose);
+                ghost.TickEffects(Frame);
+            }
+        }
 
-            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsGrounded = false, Speed = 5f });
-            _ghost.TickEffects(0.016f);
-            Assert.IsFalse(_ghost.IsRunDustOn, "havada toz yok");
+        private static System.Collections.Generic.List<T> InEffects<T>() where T : Component
+        {
+            var root = GameObject.Find(EffectsRoot);
+            Assert.IsNotNull(root, EffectsRoot);
+            return new System.Collections.Generic.List<T>(root.GetComponentsInChildren<T>(true));
+        }
+
+        private static bool AnyTrailDrawn() => InEffects<MeshRenderer>().Exists(r => r.enabled);
+
+        [Test]
+        public void Dust_PuffsInTheWorld_WhileRunning_NotInAirOrHidden()
+        {
+            _ghost = GhostWithFx();
+            var running = new GhostPose { IsGrounded = true, Speed = 12f };
+
+            Move(_ghost, running, new Vector2(12f, 0f), 5);
+            var puffs = InEffects<ParticleSystem>();
+            Assert.AreEqual(1, puffs.Count, "yerde koşarken toz");
+            Vector3 first = puffs[0].transform.position;
+
+            Move(_ghost, running, new Vector2(12f, 0f), 40);
+            puffs = InEffects<ParticleSystem>();
+            Assert.GreaterOrEqual(puffs.Count, 2, "aralıkla yeni toz");
+            Assert.AreEqual(first, puffs[0].transform.position, "eski toz çıktığı yerde kalır");
+            Assert.IsEmpty(_ghost.GetComponentsInChildren<ParticleSystem>(true), "toz hayalete bağlı değil");
+
+            var air = new GhostPose { Speed = 12f };
+            Move(_ghost, air, new Vector2(12f, 0f), 1); // ayrılma (yükselmiyor: zıplama tozu yok)
+            int before = InEffects<ParticleSystem>().Count;
+            Move(_ghost, air, new Vector2(12f, 0f), 60);
+            Assert.AreEqual(before, InEffects<ParticleSystem>().Count, "havada koşu tozu yok");
 
             _ghost.SetVisible(false);
-            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsGrounded = true, Speed = 5f });
-            _ghost.TickEffects(0.016f);
-            Assert.IsFalse(_ghost.IsRunDustOn, "görünmezken toz yok");
+            Move(_ghost, running, new Vector2(12f, 0f), 60);
+            Assert.AreEqual(before, InEffects<ParticleSystem>().Count, "görünmezken toz yok");
+        }
+
+        [Test]
+        public void Dash_DrawsFlatTrailAndOneBurst_NoBodyCopies()
+        {
+            _ghost = GhostWithFx();
+            var dash = new GhostPose { IsDashing = true, DashCount = 1, Speed = 33f };
+
+            Move(_ghost, new GhostPose(), Vector2.zero, 1); // dash'ten önce: başlangıç görülsün
+            Move(_ghost, dash, new Vector2(33f, 0f), 9);
+            Assert.AreEqual(GhostTrail.Dash, _ghost.ActiveTrail);
+            Assert.IsTrue(AnyTrailDrawn(), "dash izi");
+            var bursts = InEffects<ParticleSystem>();
+            Assert.AreEqual(1, bursts.Count, "tek patlama");
+            StringAssert.StartsWith("FX_Studyo_dashp", bursts[0].name);
+            Assert.IsEmpty(InEffects<SpriteRenderer>(), "gövde kopyası yok");
+
+            Move(_ghost, new GhostPose(), Vector2.zero, 60);
+            Assert.IsFalse(AnyTrailDrawn(), "ömrü dolan iz silinir");
+
+            _ghost.SetVisible(false);
+            dash.DashCount = 2;
+            Move(_ghost, dash, new Vector2(33f, 0f), 9);
+            Assert.IsFalse(AnyTrailDrawn(), "görünmezken iz yok");
+        }
+
+        [Test]
+        public void Trail_DrawsWhileSwinging_ClearsOnTeleport()
+        {
+            _ghost = GhostWithFx();
+            var swing = new GhostPose { IsSwinging = true, Speed = 15f };
+
+            Move(_ghost, swing, new Vector2(15f, 0f), 10);
+            Assert.AreEqual(GhostTrail.Swing, _ghost.ActiveTrail);
+            Assert.IsTrue(AnyTrailDrawn());
+
+            Move(_ghost, new GhostPose(), Vector2.zero, 1);
+            Assert.AreEqual(GhostTrail.None, _ghost.ActiveTrail, "bırakınca biter");
+
+            Move(_ghost, swing, new Vector2(15f, 0f), 10);
+            swing.Position = new Vector2(100f, 0f);
+            _ghost.Apply(swing);
+            Assert.IsFalse(AnyTrailDrawn(), "ışınlanmada iz hemen silinir");
         }
 
         [Test]
@@ -590,55 +698,6 @@ namespace RockTheGame.Tests.Multiplayer
             _ghost.TickEffects(1f / 60f);
             Assert.AreEqual(0f, _ghost.LeanAngle);
             Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _ghost.transform.eulerAngles.z), 1e-3f);
-        }
-
-        private GhostView GhostWithFx(out GhostDashSource dash)
-        {
-            dash = new GhostDashSource { SpawnInterval = 0.05f, Duration = 0.5f, Color = new Color(0.5f, 0.5f, 1f, 0.5f), Trail = null };
-            var ghost = GhostView.CreateFrom(_body, _animator, null, null, dash);
-            ghost.SetVisible(true);
-            return ghost;
-        }
-
-        [Test]
-        public void Dash_LeavesFadingAfterimages_OnlyWhileVisible()
-        {
-            _ghost = GhostWithFx(out _);
-
-            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsDashing = true });
-            for (int i = 0; i < 5; i++) _ghost.TickEffects(0.05f);
-            int spawned = _ghost.ActiveAfterimageCount;
-            Assert.GreaterOrEqual(spawned, 3, "dash sırasında 0.05 sn'de bir kopya");
-
-            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsDashing = false });
-            for (int i = 0; i < 12; i++) _ghost.TickEffects(0.05f);
-            Assert.AreEqual(0, _ghost.ActiveAfterimageCount, "0.5 sn'de solar");
-
-            _ghost.SetVisible(false);
-            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsDashing = true });
-            for (int i = 0; i < 5; i++) _ghost.TickEffects(0.05f);
-            Assert.AreEqual(0, _ghost.ActiveAfterimageCount, "görünmezken kopya yok");
-        }
-
-        [Test]
-        public void Trail_EmitsWhileSwingingOrDashing()
-        {
-            var trailSource = new GameObject("Trail").AddComponent<TrailRenderer>();
-            trailSource.transform.SetParent(_source.transform, false);
-            trailSource.time = 0.25f;
-            var dash = new GhostDashSource { Trail = trailSource, Color = Color.white };
-            _ghost = GhostView.CreateFrom(_body, _animator, null, null, dash);
-            _ghost.SetVisible(true);
-            var trail = _ghost.GetComponentInChildren<TrailRenderer>(true);
-            Assert.IsNotNull(trail);
-
-            _ghost.Apply(new GhostPose { Position = Vector2.zero, IsSwinging = true });
-            _ghost.TickEffects(0.016f);
-            Assert.IsTrue(trail.emitting);
-
-            _ghost.Apply(new GhostPose { Position = Vector2.zero });
-            _ghost.TickEffects(0.016f);
-            Assert.IsFalse(trail.emitting);
         }
 
         [Test]

@@ -78,6 +78,8 @@ namespace New_Scripts.Player.Visual
         private float _climbPhase;
         private float _duckTime;
         private SkidDetector _skid;
+        /// <summary>Dönüş kayması sürüyor; toz efekti okur.</summary>
+        public bool IsSkidding => _skid.Active;
         // Yerde duvarı itme yönü (0 = itmiyor) ve uçurum kenarında bakılan yön (0 = kenarda değil), BA6.
         private int _pushDirection;
         private int _ledgeDirection;

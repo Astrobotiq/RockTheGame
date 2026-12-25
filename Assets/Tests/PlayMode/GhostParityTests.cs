@@ -252,17 +252,27 @@ namespace RockTheGame.Tests.PlayMode
         {
             var ghost = CreateGhost(GhostRole.Recording, owned);
             var animator = ghost.GetComponentInChildren<Animator>();
-            float start = UnityEngine.Time.time;
-            float time = 0f;
-            while (time < recording.Duration)
+            // Sabit kare süresi: tek bir Editor takılması kısa bir pozu (sapan gerilmesi ~0,07 sn) atlatmasın.
+            float capture = UnityEngine.Time.captureDeltaTime;
+            UnityEngine.Time.captureDeltaTime = 1f / 60f;
+            try
             {
-                Assert.IsTrue(GhostRecordingSampler.TrySample(recording, time, out GhostPose pose));
-                ghost.Apply(pose);
-                ghost.SetVisible(true);
-                yield return new WaitForEndOfFrame();
-                samples.Add(Read(animator, time, true));
-                yield return null;
-                time = UnityEngine.Time.time - start;
+                float start = UnityEngine.Time.time;
+                float time = 0f;
+                while (time < recording.Duration)
+                {
+                    Assert.IsTrue(GhostRecordingSampler.TrySample(recording, time, out GhostPose pose));
+                    ghost.Apply(pose);
+                    ghost.SetVisible(true);
+                    yield return new WaitForEndOfFrame();
+                    samples.Add(Read(animator, time, true));
+                    yield return null;
+                    time = UnityEngine.Time.time - start;
+                }
+            }
+            finally
+            {
+                UnityEngine.Time.captureDeltaTime = capture;
             }
             Object.Destroy(ghost.gameObject);
         }

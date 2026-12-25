@@ -34,7 +34,7 @@ namespace RockTheGame.Tests.GhostScreens
         public void TearDown()
         {
             if (_ghost != null) Object.DestroyImmediate(_ghost.gameObject);
-            for (var go = GameObject.Find("[MP Ghost Afterimages]"); go != null; go = GameObject.Find("[MP Ghost Afterimages]"))
+            for (var go = GameObject.Find("[MP Ghost Effects]"); go != null; go = GameObject.Find("[MP Ghost Effects]"))
                 Object.DestroyImmediate(go);
             Object.DestroyImmediate(_player.gameObject);
         }
@@ -57,7 +57,7 @@ namespace RockTheGame.Tests.GhostScreens
             var renderers = Create(GhostRole.Screen);
 
             Assert.AreEqual(13, renderers.Length, "gövde + 6 göz + 2 x (çizgi, kontur, el): iz, toz ve işaret yok");
-            Assert.IsNull(GameObject.Find("[MP Ghost Afterimages]"), "dash kopyası kurulmaz");
+            Assert.IsNull(GameObject.Find("[MP Ghost Effects]"), "iz ve toz kökü kurulmaz");
             Assert.IsNull(_ghost.Marker);
             Assert.AreEqual(castersBefore, GhostOutlineCasters.Any, "kâğıt kenar geçişine kaydolmaz");
             foreach (var r in renderers)

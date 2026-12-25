@@ -1,0 +1,1105 @@
+fileFormatVersion: 2
+guid: 4abf4994d47777c40bed1e068b443afc
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2037891826738465635
+    second: efekt-sekme_0
+  - first:
+      213: 5247821741890642766
+    second: efekt-sekme_1
+  - first:
+      213: 6398698172454353777
+    second: efekt-sekme_2
+  - first:
+      213: 1559819659630791780
+    second: efekt-sekme_3
+  - first:
+      213: 4709085523221543527
+    second: efekt-sekme_4
+  - first:
+      213: 5072793909191827831
+    second: efekt-sekme_5
+  - first:
+      213: 1874691278626132353
+    second: efekt-sekme_6
+  - first:
+      213: -6677910930688345369
+    second: efekt-sekme_7
+  - first:
+      213: 376458971720236741
+    second: efekt-sekme_8
+  - first:
+      213: -3325308493971581758
+    second: efekt-sekme_9
+  - first:
+      213: -2964715451896037496
+    second: efekt-sekme_10
+  - first:
+      213: -8227965905320624869
+    second: efekt-sekme_11
+  - first:
+      213: 6235252194104251094
+    second: efekt-sekme_12
+  - first:
+      213: 5148261595313287812
+    second: efekt-sekme_13
+  - first:
+      213: 5074865426934961965
+    second: efekt-sekme_14
+  - first:
+      213: -8574914814702708226
+    second: efekt-sekme_15
+  - first:
+      213: 3731558702546489732
+    second: efekt-sekme_16
+  - first:
+      213: 8035914485955254749
+    second: efekt-sekme_17
+  - first:
+      213: 7974060902571037498
+    second: efekt-sekme_18
+  - first:
+      213: 3899888129392454232
+    second: efekt-sekme_19
+  - first:
+      213: -9197265061647648557
+    second: efekt-sekme_20
+  - first:
+      213: 6291888893102848139
+    second: efekt-sekme_21
+  - first:
+      213: 3152423525213845565
+    second: efekt-sekme_22
+  - first:
+      213: -1778882584370443204
+    second: efekt-sekme_23
+  - first:
+      213: -2242199278082641267
+    second: efekt-sekme_24
+  - first:
+      213: 4876727410539699372
+    second: efekt-sekme_25
+  - first:
+      213: -2555657998395563526
+    second: efekt-sekme_26
+  - first:
+      213: -4007196138445279557
+    second: efekt-sekme_27
+  - first:
+      213: 4070850618517814997
+    second: efekt-sekme_28
+  - first:
+      213: -5477125622939492493
+    second: efekt-sekme_29
+  - first:
+      213: -3759741750669074683
+    second: efekt-sekme_30
+  - first:
+      213: -3536715484151841569
+    second: efekt-sekme_31
+  - first:
+      213: 4276976830467116122
+    second: efekt-sekme_32
+  - first:
+      213: 7605606438939199458
+    second: efekt-sekme_33
+  - first:
+      213: 6738833038676174171
+    second: efekt-sekme_34
+  - first:
+      213: -5875401532277464963
+    second: efekt-sekme_35
+  - first:
+      213: 5278340847315204382
+    second: efekt-sekme_36
+  - first:
+      213: 6911220663163372878
+    second: efekt-sekme_37
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: efekt-sekme_0
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 354
+        width: 54
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d94f4984e24f7b3e0800000000000000
+      internalID: -2037891826738465635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_1
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 407
+        width: 14
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e43a6f1f11204d840800000000000000
+      internalID: 5247821741890642766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_2
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 397
+        width: 31
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17b351a061ebcc850800000000000000
+      internalID: 6398698172454353777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_3
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 315
+        width: 99
+        height: 121
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46cc6f557b795a510800000000000000
+      internalID: 1559819659630791780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_4
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 314
+        width: 105
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76afd8465580a5140800000000000000
+      internalID: 4709085523221543527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_5
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 313
+        width: 111
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 771e4200f2f266640800000000000000
+      internalID: 5072793909191827831
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_6
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 382
+        width: 28
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 181980e09cd340a10800000000000000
+      internalID: 1874691278626132353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_7
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 340
+        width: 23
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ea7f9eb36b4353a0800000000000000
+      internalID: -6677910930688345369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_8
+      rect:
+        serializedVersion: 2
+        x: 81
+        y: 361
+        width: 39
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ceb4e1b073793500800000000000000
+      internalID: 376458971720236741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_9
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 316
+        width: 14
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c41c300b812ad1d0800000000000000
+      internalID: -3325308493971581758
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_10
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 160
+        width: 116
+        height: 129
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88fff9511073bd6d0800000000000000
+      internalID: -2964715451896037496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_11
+      rect:
+        serializedVersion: 2
+        x: 137
+        y: 159
+        width: 120
+        height: 132
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1db65d4a9460dd80800000000000000
+      internalID: -8227965905320624869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_12
+      rect:
+        serializedVersion: 2
+        x: 267
+        y: 158
+        width: 123
+        height: 135
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d21f82b5d0188650800000000000000
+      internalID: 6235252194104251094
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_13
+      rect:
+        serializedVersion: 2
+        x: 398
+        y: 157
+        width: 125
+        height: 138
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4823f6fe4ac427740800000000000000
+      internalID: 5148261595313287812
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_14
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 132
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d279e5fc73b8d6640800000000000000
+      internalID: 5074865426934961965
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_15
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 135
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef9196a6868cff880800000000000000
+      internalID: -8574914814702708226
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_16
+      rect:
+        serializedVersion: 2
+        x: 327
+        y: 139
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4811dcb8ed829c330800000000000000
+      internalID: 3731558702546489732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_17
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 143
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd957cc16ad458f60800000000000000
+      internalID: 8035914485955254749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_18
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 21
+        width: 112
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a33d31b742e89ae60800000000000000
+      internalID: 7974060902571037498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_19
+      rect:
+        serializedVersion: 2
+        x: 133
+        y: 21
+        width: 112
+        height: 112
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85a2338579f2f1630800000000000000
+      internalID: 3899888129392454232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_20
+      rect:
+        serializedVersion: 2
+        x: 225
+        y: 119
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d87167d720cc5080800000000000000
+      internalID: -9197265061647648557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_21
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 22
+        width: 112
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b88fe97cc97415750800000000000000
+      internalID: 6291888893102848139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_22
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 122
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d38b4f17e78afbb20800000000000000
+      internalID: 3152423525213845565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_23
+      rect:
+        serializedVersion: 2
+        x: 398
+        y: 22
+        width: 110
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3c8875e6b32057e0800000000000000
+      internalID: -1778882584370443204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_24
+      rect:
+        serializedVersion: 2
+        x: 495
+        y: 125
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d823f32e2ab12e0e0800000000000000
+      internalID: -2242199278082641267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_25
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 89
+        width: 13
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cac11abedbd9da340800000000000000
+      internalID: 4876727410539699372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_26
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 90
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af12f36479a788cd0800000000000000
+      internalID: -2555657998395563526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_27
+      rect:
+        serializedVersion: 2
+        x: 381
+        y: 91
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbee6a6d7549368c0800000000000000
+      internalID: -4007196138445279557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_28
+      rect:
+        serializedVersion: 2
+        x: 516
+        y: 92
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5defe6ab1119e7830800000000000000
+      internalID: 4070850618517814997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_29
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 55
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37f5086d3475df3b0800000000000000
+      internalID: -5477125622939492493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_30
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 55
+        width: 16
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50f1a283cc6b2dbc0800000000000000
+      internalID: -3759741750669074683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_31
+      rect:
+        serializedVersion: 2
+        x: 381
+        y: 55
+        width: 13
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdc718761001beec0800000000000000
+      internalID: -3536715484151841569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_32
+      rect:
+        serializedVersion: 2
+        x: 516
+        y: 54
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5c819454cfda5b30800000000000000
+      internalID: 4276976830467116122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_33
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 4
+        width: 10
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e7056e82ca8c8960800000000000000
+      internalID: 7605606438939199458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_34
+      rect:
+        serializedVersion: 2
+        x: 495
+        y: 21
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b55a5fed1f4258d50800000000000000
+      internalID: 6738833038676174171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_35
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 3
+        width: 9
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d70e0d38f61667ea0800000000000000
+      internalID: -5875401532277464963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_36
+      rect:
+        serializedVersion: 2
+        x: 327
+        y: 2
+        width: 8
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1938a7e80f604940800000000000000
+      internalID: 5278340847315204382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: efekt-sekme_37
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 1
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e454130739699ef50800000000000000
+      internalID: 6911220663163372878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      efekt-sekme_0: -2037891826738465635
+      efekt-sekme_1: 5247821741890642766
+      efekt-sekme_10: -2964715451896037496
+      efekt-sekme_11: -8227965905320624869
+      efekt-sekme_12: 6235252194104251094
+      efekt-sekme_13: 5148261595313287812
+      efekt-sekme_14: 5074865426934961965
+      efekt-sekme_15: -8574914814702708226
+      efekt-sekme_16: 3731558702546489732
+      efekt-sekme_17: 8035914485955254749
+      efekt-sekme_18: 7974060902571037498
+      efekt-sekme_19: 3899888129392454232
+      efekt-sekme_2: 6398698172454353777
+      efekt-sekme_20: -9197265061647648557
+      efekt-sekme_21: 6291888893102848139
+      efekt-sekme_22: 3152423525213845565
+      efekt-sekme_23: -1778882584370443204
+      efekt-sekme_24: -2242199278082641267
+      efekt-sekme_25: 4876727410539699372
+      efekt-sekme_26: -2555657998395563526
+      efekt-sekme_27: -4007196138445279557
+      efekt-sekme_28: 4070850618517814997
+      efekt-sekme_29: -5477125622939492493
+      efekt-sekme_3: 1559819659630791780
+      efekt-sekme_30: -3759741750669074683
+      efekt-sekme_31: -3536715484151841569
+      efekt-sekme_32: 4276976830467116122
+      efekt-sekme_33: 7605606438939199458
+      efekt-sekme_34: 6738833038676174171
+      efekt-sekme_35: -5875401532277464963
+      efekt-sekme_36: 5278340847315204382
+      efekt-sekme_37: 6911220663163372878
+      efekt-sekme_4: 4709085523221543527
+      efekt-sekme_5: 5072793909191827831
+      efekt-sekme_6: 1874691278626132353
+      efekt-sekme_7: -6677910930688345369
+      efekt-sekme_8: 376458971720236741
+      efekt-sekme_9: -3325308493971581758
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

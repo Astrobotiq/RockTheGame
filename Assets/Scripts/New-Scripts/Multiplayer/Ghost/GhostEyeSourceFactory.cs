@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace New_Scripts.Multiplayer.Ghost
 {
-    /// <summary>Hayaletin göz, kol ve dash efekti kaynaklarını oyuncudan okur (yalnız okunur özellikler).</summary>
+    /// <summary>Hayaletin göz, kol ve efekt kaynaklarını oyuncudan okur (yalnız okunur özellikler).</summary>
     public static class GhostEyeSourceFactory
     {
         public static GhostArmSource ArmsFrom(PlayerController player)
@@ -41,20 +41,19 @@ namespace New_Scripts.Multiplayer.Ghost
             return source;
         }
 
-        public static GhostDashSource DashFrom(PlayerController player)
+        public static GhostEffectSource DashFrom(PlayerController player)
         {
             var vfx = player.GetComponentInChildren<PlayerVFXManager>(true);
             if (vfx == null) return null;
-            return new GhostDashSource
+            var source = new GhostEffectSource { Effects = vfx.Effects, Stats = player.Stats };
+            if (player.GetComponent<Collider2D>() is BoxCollider2D box)
             {
-                SpawnInterval = vfx.GhostSpawnRate,
-                Duration = vfx.GhostDuration,
-                Color = vfx.GhostColor,
-                Trail = vfx.MovementTrail,
-                RunDust = vfx.RunDust,
-                JumpDust = vfx.JumpDust,
-                LandDust = vfx.LandDust
-            };
+                Vector3 scale = box.transform.lossyScale;
+                source.BoxCenterY = box.offset.y * Mathf.Abs(scale.y);
+                source.BoxHalfWidth = box.size.x * Mathf.Abs(scale.x) * 0.5f;
+                source.BoxHeight = box.size.y * Mathf.Abs(scale.y);
+            }
+            return source;
         }
 
         public static GhostEyeSource From(PlayerController player)

@@ -17,6 +17,9 @@ MonoBehaviour:
   rivalInk: {r: 0.09411765, g: 0.6392157, b: 0.78431374, a: 1}
   paper: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
   effectAlpha: 0.55
+  effectSize: 0.75
+  effectLife: 0.65
+  effectShader: {fileID: 4800000, guid: 4c8c23df12e254c499903712d35bdef6, type: 3}
   crownColor1: {r: 1, g: 1, b: 0.345, a: 1}
   crownColor2: {r: 0.843, g: 0.737, b: 0.09, a: 1}
   crownColor3: {r: 0.722, g: 0.624, b: 0.063, a: 1}

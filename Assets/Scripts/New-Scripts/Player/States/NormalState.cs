@@ -109,6 +109,7 @@ namespace New_Scripts.Player.States
         {
             if (_pendingSquash is not { } kind) return;
             _pendingSquash = null;
+            if (_context.VFX != null) _context.VFX.PlayAirEntry(kind);
             // Yalnızca yerden zıplama çömelik kalabilir (Celeste); diğer girişlerde yer varsa kalkılır.
             if (kind != AirEntryKind.Jump) _context.TryUnduck();
             var squash = _context.Squash;
@@ -186,7 +187,7 @@ namespace New_Scripts.Player.States
             if (Time.timeSinceLevelLoad > 0.1f)
             {
                 if (_context.Audio != null) _context.Audio.PlayLand();
-                if (_context.VFX != null) _context.VFX.PlayLandDust();
+                if (_context.VFX != null) _context.VFX.PlayLand(fallSpeed);
                 if (_context.VibrationSettings != null && HapticManager.Instance != null)
                 {
                     HapticManager.Instance.Vibrate(_context.VibrationSettings.Land);

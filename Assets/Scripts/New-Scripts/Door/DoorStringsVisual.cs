@@ -49,6 +49,7 @@ namespace New_Scripts.Door
             public SpriteRenderer Renderer;
             public Vector3 From;
             public float Age;
+            public int Chords; // çalınan akor sayısı
         }
 
         private readonly List<StringSlot> _slots = new();
@@ -58,6 +59,7 @@ namespace New_Scripts.Door
         private readonly List<SpriteRenderer> _pickPreviews = new(); // yalnız düzenleme modu
         private readonly Vector3[] _buffer = new Vector3[Points];
 
+        private DoorHitFx _hitFx;
         private DoorStringKind _kind;
         private Transform _root;
         private string _signature;
@@ -84,6 +86,7 @@ namespace New_Scripts.Door
             CollectKeys();
             Build();
             TintPicks();
+            _hitFx = new DoorHitFx(transform, stringMaterial, settings);
 
             foreach (var key in _keys) key.OnCollected += HandleKeyCollected;
         }
@@ -118,6 +121,7 @@ namespace New_Scripts.Door
 
             motion.OnImpact -= HandleImpact;
             ClearFlights();
+            _hitFx?.Clear();
         }
 
         private void LateUpdate()
@@ -128,7 +132,9 @@ namespace New_Scripts.Door
                 return;
             }
 
-            Refresh(HitStopEvents.IsActive ? 0f : Time.deltaTime);
+            float deltaTime = HitStopEvents.IsActive ? 0f : Time.deltaTime;
+            Refresh(deltaTime);
+            _hitFx?.Tick(deltaTime);
             SwayPicks();
         }
 
@@ -348,6 +354,9 @@ namespace New_Scripts.Door
             foreach (var slot in _slots)
                 if (!slot.Cut) slot.TwangAge = 0f;
 
+            motion.ImpactEdge(out Vector2 point, out Vector2 up);
+            if (settings.strikeSize > 0f) _hitFx?.PlayStrike(point, up);
+
             Rumble(settings.slamRumble);
         }
 
@@ -407,7 +416,20 @@ namespace New_Scripts.Door
                 Vector3 to = _root.position + Vector3.right * SlotX(flight.Key);
                 Vector3 position = Vector3.Lerp(flight.From, to, k);
                 position.y += Mathf.Sin(Mathf.PI * k) * settings.pickFlightArc;
+                Vector3 moved = position - flight.Renderer.transform.position;
                 flight.Renderer.transform.position = position;
+                flight.Renderer.transform.rotation =
+                    Quaternion.Euler(0f, 0f, DoorHitMath.Rock(flight.Age, settings.chordSize) * Mathf.Rad2Deg);
+                PlayChords(flight, position, moved);
+            }
+        }
+
+        private void PlayChords(Flight flight, Vector2 position, Vector2 moved)
+        {
+            while (flight.Chords < DoorHitMath.ChordTimes.Length && flight.Age >= DoorHitMath.ChordTimes[flight.Chords])
+            {
+                flight.Chords++;
+                if (settings.chordSize > 0f) _hitFx?.PlayChord(position, moved, flight.Renderer.color);
             }
         }
 

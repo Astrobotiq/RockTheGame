@@ -1,6 +1,6 @@
 # Toplanabilirler, anahtarlar ve kapılar
 
-*GDD §5.3, §6.2 "Toplanabilirler" ve "Diğer", §12 madde 4. Son kod doğrulaması: 2026-12-12 (mercek kavanoz ve kelebek peri; yıldız parçası v2: silüet + dolu parça; önceki: 2026-12-11, yıldız toplanabilir; önceki: 2026-12-01, telli kapı; önceki: 2026-11-30, peri ve cam kavanoz; kavanoz geçirgen).*
+*GDD §5.3, §6.2 "Toplanabilirler" ve "Diğer", §12 madde 4. Son kod doğrulaması: 2026-12-25 (Efekt Stüdyosu: folyo izi, kabaran kâğıt kenar, peri kanat pulları, akor vuruşu, vuruş çizgileri; EditMode testleri geçti, Play Mode'da bakılmadı; önceki: 2026-12-12 (mercek kavanoz ve kelebek peri; yıldız parçası v2: silüet + dolu parça; önceki: 2026-12-11, yıldız toplanabilir; önceki: 2026-12-01, telli kapı; önceki: 2026-11-30, peri ve cam kavanoz; kavanoz geçirgen)).*
 
 ## Tasarım niyeti
 
@@ -59,6 +59,8 @@ Prefab: `StarPieceManager` (+ `Collectable-Star-Piece Variant` parçaları; par�
 Plan ve seçim: [`../yildiz-toplanabilir-plani.md`](../yildiz-toplanabilir-plani.md) (mockup Y4 holografik sticker).
 
 - **Görsel:** `Visual` (`StickerShine`) → `Face` (tek quad, `RockTheGame/StarSticker`, `Material/Collectible/M_StarSticker`): mürekkep halka, kâğıt kenar, gümüşi folyo, basılı sarı yıldız, holo parıltı. Parça silüeti aynı shader'da (`_SlicePaperWidth`, `_GhostAlpha`, `_GhostLine`, `_GhostDash`, `_GhostGap`; `_GhostFade`'i `StickerShine` yazar). Parıltı tipi malzemede (`_ShineType`: bant, glitter, tarama).
+- **Folyo izi (2026-12-25):** parçalar geri uçarken arkalarında üç renk şerit (`FoilTrail`), varınca kısalıp söner. `StarStickerSettings` `trailMaterial` / `trailSize` / `trailLife`; hesap `CollectFxMath`.
+- **Kabaran kâğıt kenar (2026-12-25):** bütün yıldız açılınca `StickerShine.Swell()` kâğıt kenarı kabartıp yaylandırır (`swellSize`, `swellLife`), quad o kadar büyür. Kabarma stüdyodaki çizginin görünen yarısı kadardır; folyo izinin kalınlığı yıldız yarıçapıyla (`starRadius / 0,86`) ölçeklenir.
 - **Parıltı ekran hızına bağlı** (dünya hızı − kamera hızı, `HoloShineMath`); dururken hafif süzülür. Hit-stop'ta donar.
 - **Toplama (`StarCollectEffect`):** parıltılar (`FairyFx`), titreşim; bütün yıldızda ayrıca büyüyüp kaybolan kopya ve sayaca uçan damlalar. Hit-stop yok.
 - **Ayarlar:** `Collectible/SO/StarStickerSettings.asset`; titreşim `Assets/Vibration/StarVibrationSettings.asset`. Hepsi başlangıç önerisi, gamepad testiyle doğrulanmadı.
@@ -99,6 +101,7 @@ Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers
   - Dash: `CrackHold` boyunca çatlak karesi (`_Crack`), sonra dash yönünde konide 6 büyük + 14 küçük parça + parıltılar, ek kamera itmesi. Parçalar bölgenin yerçekimine göre düşer.
   - Yerçekimiyle: düşerken cam uzar; yüzeyde toz + yüzeyden dışarı yelpaze parçalar.
   - Hak onayı (dash ve peri toplama): damlalar oyuncuya akar, eller büyür (`ArmVisual.Punch`), gövde parlar (`PlayerColorController.FlashOnce`). Hak yine anında verilir.
+  - **Kanat pulları (2026-12-25):** kavanoz dışındaki peri (uçuşta ve yörüngede) 0,055 sn'de bir salınarak süzülen pul bırakır (`FairyFx.Flake`, `M_FairyFlake`, `FairySettingsSO.FlakeSize` / `FlakeLifeScale`). Prefab'daki `TrailRenderer` şeridi koddan kapatılır. Peri ekranda değilken pul üretilmez.
   - Serbest peri: uçuşta yıldız izi (dash sonrası uzayarak gider), boşta yörünge görseli nefes alır, oyuncu yaklaşınca hoplar; toplanınca hayalet + halka + yıldızlar; doğmadan 0.5 sn önce yıldızlar toplanır, sonra 0 → 1.2 → 1.
   - Ölüm / ceza sıfırlamasında efekt yok, yalnızca temizlik.
 - **Test odası:** `RoomNew-FairyTest` (id 105, `TestRooms` sahnesinde x −1400; `LevelBootstrapper.startingRoom` bu oda). A: yerden dash'le kırılan tek zincirli kavanoz; B: V zincir, zıpla + dash; C: yerçekimi bölgesinde asılı kavanoz, çevirme node'unda bir tur → zincir kopar, kavanoz tavana düşer, peri node'a uçar; D: serbest periler (yörünge ve süzülme); E: asit (ölünce kavanozlar geri gelir). Zincir uçları elle verildi (`autoAttach` kapalı).
@@ -117,6 +120,7 @@ Tasarım: [`../superpowers/specs/2026-11-29-fairy-jar-design.md`](../superpowers
 - `RoomDoor`: `Open()`/`Close()`, collider'ı kapatıp açar (`disableColliderOnOpen`), ses kanalına olay gönderir, `OnOpened`/`OnClosed` olaylarını yayınlar. Başlangıç durumu `startOpen`.
 - `DoorJuicyVisual`: kapının hareketi (DOTween). Ölçek tween'i yoktur (collider aynı objede). Kapanma yerine oturunca `OnImpact`; sessiz sıfırlamada (`RoomDoor.IsSilentChange`) yayınlanmaz.
 - **Görünüm "Teller ve Pena" (2026-12-01; [`../superpowers/specs/2026-11-30-door-strings-design.md`](../superpowers/specs/2026-11-30-door-strings-design.md)):** `Door` → `Strings` (`DoorStringsVisual`) döşenen koyu gövde, iki köprü ve `LineRenderer` telleri oyun başında kurar, `Square`'i izler; `Square`'in sprite'ı kapalıdır. Aynı görsel Scene görünümünde de çizilir (kaydedilmeyen `_Strings` önizlemesi, bütün teller sağlam); Scene'de üst üste binen kapılarda anahtarlı olan üsttedir, penaların üstüne telinin renginde, kaydedilmeyen ve tıklanamayan bir kopya çizilir (kayıtlı renderer beyaz kalır, rengi oyunda alır). EditMode testi `DoorStringsPreviewTests`. **Renkli telin bir penası vardır, kağıt telin yoktur:** anahtarlı kapıda pena sayısı kadar renkli tel (sıra: açan, toggle, kapatan yöneticiler), toplanan penanın teli kopar; anahtarsız ve açık başlayan kapıda 3 hiç kopmayan kağıt tel (9, 10, 21); anahtarsız ve kapalı başlayanda tek kalın kağıt tel, kapı açılınca kopar (17). Durum `IsCollected` / `IsOpen`'dan okunur; oda uyanınca animasyonsuz. Kopmada ve çarpmada titreşim (`snapRumble`, `slamRumble`). Ayarlar `Assets/Material/Door/DoorVisualSettings.asset`, sprite'lar `Assets/Sprites/Door/`. His gamepad'de denenmedi.
+- **Akor vuruşu ve vuruş çizgileri (2026-12-25):** pena uçarken 0,03 / 0,15 / 0,27. saniyede uçuş yönüne dik üç titreyen tel çıkar ve pena sallanır; kapı çarpınca kapanan ucunun iki yanında üçer çizgi belirir (yön `DoorJuicyVisual.ImpactEdge`'ten, yatay ve döndürülmüş kapıda da). `DoorHitFx`, `DoorHitMath`; ayarlar `DoorVisualSettings` `chordSize` / `chordLife` / `strikeSize` / `strikeLife`. Pena uçuş süresi ve kapı zamanlaması değişmedi.
 - Kapıyı anahtarlardan başka şeyler de açabilir: oda 17'de bir dönen node, `RotationEventTrigger` üzerinden `Open`'ı çağırıyor ([`grapple.md`](grapple.md)). Bu yolla açılan bir kapı ölünce kapanmaz.
 
 ## Kod

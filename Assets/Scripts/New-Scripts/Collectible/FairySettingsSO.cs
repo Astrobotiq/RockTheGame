@@ -153,5 +153,13 @@ namespace New_Scripts.Collectible
         public Material FxStar;
         public Material FxDot;
         public Material FxRing;
+
+        [Header("Kanat pulları (perinin izi)")]
+        [Tooltip("FairyFx nokta şekli, mürekkebi 0,14. Boşsa pul çizilmez.")]
+        public Material FxFlake;
+        [Tooltip("Pulun boyut çarpanı; 0 = kapalı.")]
+        public float FlakeSize = 1f;
+        [Tooltip("Pulun ömür çarpanı.")]
+        public float FlakeLifeScale = 1f;
     }
 }

@@ -79,6 +79,7 @@ namespace New_Scripts.Collectible
         private readonly Dictionary<Collectible, StickerShine> shines = new();
         private Dictionary<Collectible, Quaternion> originalRotations = new();
         private Tween mergeUnlock;
+        private readonly Dictionary<Collectible, FoilTrail> trails = new();
 
         private void OnEnable()
         {
@@ -93,6 +94,7 @@ namespace New_Scripts.Collectible
 
         private void OnDisable()
         {
+            ClearTrails();
             foreach (var shard in shards)
             {
                 if (shard != null)
@@ -165,6 +167,9 @@ namespace New_Scripts.Collectible
 
         private void Update()
         {
+            // Geri uçuş tween'i hit-stop'ta durmaz; iz de onunla aynı saatte ilerler.
+            foreach (FoilTrail trail in trails.Values) trail.Tick(Time.deltaTime);
+
             if (isAllCollected || followingShards.Count == 0) return;
 
             // Oyuncu referansı kaybolduysa tekrar bulmayı dene
@@ -272,6 +277,8 @@ namespace New_Scripts.Collectible
                 Quaternion r0 = shard.transform.rotation;
                 Quaternion r2 = originalRotations.TryGetValue(shard, out Quaternion rest) ? rest : r0;
 
+                PlayTrail(shard, p0, p1, p2);
+
                 float t = 0f;
                 DOTween.To(() => t, x =>
                 {
@@ -288,6 +295,20 @@ namespace New_Scripts.Collectible
                     shard.ForceReset();
                 });
             }
+        }
+
+        private void PlayTrail(Collectible shard, Vector3 from, Vector3 control, Vector3 to)
+        {
+            if (!shines.TryGetValue(shard, out StickerShine shine) || shine.Settings.trailMaterial == null) return;
+            if (!trails.TryGetValue(shard, out FoilTrail trail))
+                trails[shard] = trail = new FoilTrail(transform, shine.Settings.trailMaterial);
+            trail.Begin(from, control, to, flybackDuration,
+                shine.Settings.trailSize * shine.Settings.starRadius / CollectFxMath.StudioStarRadius, shine.Settings.trailLife);
+        }
+
+        private void ClearTrails()
+        {
+            foreach (FoilTrail trail in trails.Values) trail.Clear();
         }
 
         private void TriggerMergeAndUnlock()
@@ -368,7 +389,10 @@ namespace New_Scripts.Collectible
                     PlayCue(mergeCue);
                     targetCoin.gameObject.SetActive(true);
                     if (targetCoin.VisualObject != null && targetCoin.VisualObject.TryGetComponent(out StickerShine star))
+                    {
                         star.PlayBurst(sweep);
+                        star.Swell();
+                    }
                 });
         }
 
@@ -387,6 +411,7 @@ namespace New_Scripts.Collectible
             {
                 isAllCollected = false;
                 followingShards.Clear();
+                ClearTrails();
                 mergeUnlock?.Kill(); // ölüm birleşme sırasında gelirse hedef sonradan açılmasın
 
                 foreach (var shard in shards)

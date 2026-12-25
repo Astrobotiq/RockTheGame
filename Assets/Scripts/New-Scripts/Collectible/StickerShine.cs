@@ -35,6 +35,12 @@ namespace New_Scripts.Collectible
         private bool _hasLast;
         private float _shine, _phase, _bobTime;
         private float _sweepTime, _sweepDuration, _flashTime, _snapTime;
+        private static readonly int PaperWidthId = Shader.PropertyToID("_PaperWidth");
+        private static readonly int QuadSizeId = Shader.PropertyToID("_QuadSize");
+
+        private float _swellAge = -1f;
+        private Vector3 _faceScale;
+        private float _paperWidth, _quadSize;
         private Camera _camera;
         private bool _initialized;
 
@@ -54,6 +60,10 @@ namespace New_Scripts.Collectible
             _block = new MaterialPropertyBlock();
             _restPosition = transform.localPosition;
             _restScale = transform.localScale;
+            if (face == null || face.sharedMaterial == null) return;
+            _faceScale = face.transform.localScale;
+            _paperWidth = face.sharedMaterial.GetFloat(PaperWidthId);
+            _quadSize = face.sharedMaterial.GetFloat(QuadSizeId);
         }
 
         private void OnEnable()
@@ -63,6 +73,7 @@ namespace New_Scripts.Collectible
             IsFrozen = false;
             GhostFade = 1f;
             _sweepDuration = _flashTime = _snapTime = 0f;
+            _swellAge = -1f;
             _shine = settings != null ? settings.shineIdle : 0f;
             _bobTime = Random.value;
             transform.localPosition = _restPosition;
@@ -88,6 +99,15 @@ namespace New_Scripts.Collectible
             _bobTime = 0f; // birleşmede yıldız parçaların bıraktığı yerde açılsın
             transform.localPosition = _restPosition;
             Apply();
+        }
+
+        /// <summary>Yıldız açılırken kâğıt kenar kabarıp yaylanır, kısa bir ezilmeyle.</summary>
+        public void Swell()
+        {
+            Initialize();
+            if (settings == null || settings.swellSize <= 0f || settings.swellLife <= 0f) return;
+            _swellAge = 0f;
+            _snapTime = settings.snapDuration;
         }
 
         /// <summary>"Şap": kâğıt kenar bir an beyaz, küçük ezilme.</summary>
@@ -117,6 +137,11 @@ namespace New_Scripts.Collectible
             }
 
             if (_flashTime > 0f) _flashTime -= dt;
+            if (_swellAge >= 0f)
+            {
+                _swellAge += dt;
+                if (_swellAge >= settings.swellLife * CollectFxMath.SwellEnd) _swellAge = -1f;
+            }
 
             if (!IsFrozen) _bobTime += dt * settings.bobSpeed;
             float bob = IsFrozen ? 0f : Mathf.Sin(_bobTime * 2f * Mathf.PI) * settings.bobAmplitude;
@@ -159,7 +184,21 @@ namespace New_Scripts.Collectible
             _block.SetFloat(SweepId, _sweepDuration > 0f ? _sweepTime / _sweepDuration : -1f);
             _block.SetFloat(FlashId, _flashTime > 0f ? 1f : 0f);
             _block.SetFloat(GhostFadeId, GhostFade);
+            ApplySwell();
             face.SetPropertyBlock(_block);
+        }
+
+        // Kenar kalınlaşınca quad da büyür, yoksa uçlar kesilir.
+        private void ApplySwell()
+        {
+            if (_quadSize <= 0f) return;
+            float extra = _swellAge < 0f
+                ? 0f
+                : CollectFxMath.Swell(_swellAge / settings.swellLife, settings.swellSize, settings.starRadius);
+            float grow = 1f + extra * 2f / _quadSize;
+            _block.SetFloat(PaperWidthId, _paperWidth + extra);
+            _block.SetFloat(QuadSizeId, _quadSize * grow);
+            face.transform.localScale = _faceScale * grow;
         }
     }
 }

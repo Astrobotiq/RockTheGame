@@ -83,3 +83,6 @@ MonoBehaviour:
   FxStar: {fileID: 2100000, guid: 9851df8d4bbd32c458c25456b56a5af0, type: 2}
   FxDot: {fileID: 2100000, guid: 49375afb11c0a3f40bca5cf2862bbeea, type: 2}
   FxRing: {fileID: 2100000, guid: 0826ac340385353439ba143ff6fca8c7, type: 2}
+  FxFlake: {fileID: 2100000, guid: 04a96fa1d8151cd48aaece5694b2b984, type: 2}
+  FlakeSize: 1
+  FlakeLifeScale: 1

@@ -47,6 +47,20 @@ namespace New_Scripts.Collectible
         [Tooltip("Birleşmeden sonra yıldızın üstünden geçen holo dalgası (sn).")]
         public float mergeSweep = 0.7f;
 
+        [Header("Folyo izi (parça geri uçarken)")]
+        [Tooltip("Sprite-Unlit malzemesi. Boşsa iz çizilmez.")]
+        public Material trailMaterial;
+        [Tooltip("İzin genişlik çarpanı; 0 = kapalı.")]
+        public float trailSize = 1f;
+        [Tooltip("İzin uzunluk ve sönme süresi çarpanı.")]
+        public float trailLife = 1f;
+
+        [Header("Kabaran kâğıt kenar (yıldız açılınca)")]
+        [Tooltip("Kabarmanın gücü; 0 = kapalı.")]
+        public float swellSize = 1f;
+        [Tooltip("Kabarmanın süre çarpanı.")]
+        public float swellLife = 1f;
+
         [Header("Toplama efekti")]
         public float popDuration = 0.15f;
         public float popScale = 1.35f;

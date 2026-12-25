@@ -21,7 +21,8 @@ namespace New_Scripts.Collectible
         private sealed class Item
         {
             public SpriteRenderer Renderer;
-            public bool Active, Ring, Homing, Unscaled;
+            public bool Active, Ring, Homing, Flake, Unscaled;
+            public int Index;
             public Vector2 Position, Velocity, From;
             public Transform Target;
             public Vector2 FallbackTarget;
@@ -69,6 +70,24 @@ namespace New_Scripts.Collectible
             if (it == null) return;
             it.Ring = true;
             it.Unscaled = unscaled;
+        }
+
+        /// <summary>
+        /// Perinin kanat pulu: doğduğu yerden salınarak süzülür, sonunda küçülür. Peri gövdesinin arkasında çizilir.
+        /// </summary>
+        /// <param name="index">Sırası: tek sağa, çift sola ayrılır.</param>
+        /// <param name="size">Boyut çarpanı.</param>
+        public void Flake(Material material, Vector2 position, int index, float life, float size, Color color, bool unscaled)
+        {
+            Item it = Spawn(material, position, life, size, color);
+            if (it == null) return;
+            it.Flake = true;
+            it.Index = index;
+            it.Unscaled = unscaled;
+            it.From = position;
+            it.Renderer.sortingLayerName = "Default";
+            it.Renderer.sortingOrder = 7; // ışık perdesi (8) ve gövdenin (10) altında
+            PlaceFlake(it, 0f);
         }
 
         /// <summary><paramref name="from"/>'dan hedefe kavisle akan damla; hedef yoksa <paramref name="fallback"/>.</summary>
@@ -136,13 +155,14 @@ namespace New_Scripts.Collectible
                 if (s_quad == null)
                     s_quad = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f), 4f);
                 it.Renderer.sprite = s_quad;
-                it.Renderer.sortingLayerName = SortingLayerName;
-                it.Renderer.sortingOrder = SortingOrder;
                 _items.Add(it);
             }
 
             it.Active = true;
-            it.Ring = it.Homing = it.Unscaled = false;
+            it.Ring = it.Homing = it.Flake = it.Unscaled = false;
+            it.Renderer.sortingLayerName = SortingLayerName;
+            it.Renderer.sortingOrder = SortingOrder;
+            it.Renderer.transform.rotation = Quaternion.identity;
             it.Position = position;
             it.Velocity = Vector2.zero;
             it.Delay = it.Age = 0f;
@@ -197,9 +217,13 @@ namespace New_Scripts.Collectible
                     size = it.Size * (1f - t * t);
                 }
 
-                it.Renderer.transform.position = it.Position;
-                it.Renderer.transform.localScale = Vector3.one * size;
-                it.Renderer.color = color;
+                if (it.Flake) PlaceFlake(it, t);
+                else
+                {
+                    it.Renderer.transform.position = it.Position;
+                    it.Renderer.transform.localScale = Vector3.one * size;
+                    it.Renderer.color = color;
+                }
 
                 if (t < 1f) continue;
                 it.Active = false;
@@ -208,6 +232,17 @@ namespace New_Scripts.Collectible
                 it.Arrived = null;
                 arrived?.Invoke();
             }
+        }
+
+        private static void PlaceFlake(Item it, float t)
+        {
+            // Nokta şekli quad'ın 0,36'sını doldurur (M_FairyFlake mürekkebi 0,14).
+            const float fill = 0.40f;
+            float width = CollectFxMath.FlakeRadius(t, it.Size) / fill;
+            it.Renderer.transform.position = it.From + CollectFxMath.FlakeOffset(it.Index, it.Age);
+            it.Renderer.transform.rotation =
+                Quaternion.Euler(0f, 0f, CollectFxMath.FlakeAngle(it.Index, it.Age) * Mathf.Rad2Deg);
+            it.Renderer.transform.localScale = new Vector3(width, width * 0.55f, 1f);
         }
     }
 

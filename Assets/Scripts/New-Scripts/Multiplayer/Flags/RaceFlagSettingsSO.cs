@@ -16,6 +16,14 @@ namespace New_Scripts.Multiplayer.Flags
         [Tooltip("Görselin işarete göre kayması (sprite pivotu ortadaysa yukarı kaldırmak için).")]
         public Vector2 VisualOffset = Vector2.zero;
         public Vector2 TriggerSize = new Vector2(1.5f, 3f);
+        [Header("Dönen kareler (bayrak alınınca)")]
+        [Tooltip("RockTheGame/FlagCloth malzemesi. Boşsa efekt yok.")]
+        public Material ClothMaterial;
+        [Tooltip("Animasyonda bezin açılması için beklenen süre (sn).")]
+        public float FlipDelay = 0.6f;
+        [Tooltip("Dönüşün süre çarpanı; 0 = kapalı.")]
+        public float FlipLife = 1f;
+
         [Header("Bitiş çizgisi")]
         public Sprite FinishSprite;
         public Vector3 FinishScale = Vector3.one;

@@ -32,6 +32,19 @@ namespace New_Scripts.Door
 
         public Transform GraphicTarget => graphicTarget != null ? graphicTarget : transform;
 
+        /// <summary>Kapanınca yere çarpan uç: ortası ve kapının açılma yönü (dünya uzayı).</summary>
+        public void ImpactEdge(out Vector2 point, out Vector2 up)
+        {
+            Transform target = GraphicTarget;
+            var offset = new Vector3(openTargetX, openTargetY, 0f);
+            if (target.parent != null) offset = target.parent.TransformVector(offset);
+            up = offset.sqrMagnitude > 1e-6f ? ((Vector2)offset).normalized : Vector2.up;
+            Vector3 size = target.lossyScale;
+            float half = 0.5f * (Mathf.Abs(Vector2.Dot(up, target.right) * size.x)
+                                 + Mathf.Abs(Vector2.Dot(up, target.up) * size.y));
+            point = (Vector2)target.position - up * half;
+        }
+
         private void Awake()
         {
             if (graphicTarget == null) graphicTarget = transform;
@@ -51,6 +64,7 @@ namespace New_Scripts.Door
 
         private void OnDisable()
         {
+            _activeSequence?.Kill(); // sahne silinirken süren hareket yok olan kapıyı oynatmasın
             if (roomDoorContext != null)
             {
                 roomDoorContext.OnOpened -= PlayOpenAnimation;

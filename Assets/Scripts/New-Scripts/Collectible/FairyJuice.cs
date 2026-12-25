@@ -1,11 +1,13 @@
 using New_Scripts.Player;
+using New_Scripts.Player.IFramePauseable;
 using UnityEngine;
 
 namespace New_Scripts.Collectible
 {
     /// <summary>
     /// Perinin game feel katmanı. Yalnızca görsel çocuğu (<see cref="Collectible.VisualObject"/>) oynatır; kök (collider) ve
-    /// kurallar <see cref="Fairy"/>'de kalır. Kavanozda düzensiz atılma ve atalet; uçuşta yıldız izi ve uzama; boşta nefes alan
+    /// kurallar <see cref="Fairy"/>'de kalır. Kavanozda düzensiz atılma ve atalet; kavanoz dışında kanat pulları (prefab'daki
+    /// TrailRenderer kapatılır); uçuşta yıldız ve uzama; boşta nefes alan
     /// yörünge ve oyuncuyu fark edip hoplama; toplanınca patlama; yeniden doğmadan önce toplanan yıldızlar ve "pop".
     /// </summary>
     [RequireComponent(typeof(Fairy), typeof(Collectible))]
@@ -14,12 +16,13 @@ namespace New_Scripts.Collectible
         private Fairy _fairy;
         private Collectible _collectible;
         private Transform _visual;
-        private TrailRenderer _trail;
         private FairyJarJuice _jarJuice;
         private PlayerController _player;
         private Vector3 _baseScale;
         private Vector3 _basePosition;
-        private float _trailWidth;
+        private float _flakeIn;
+        private int _flakeIndex;
+        private float _flakeAlpha = 1f;
 
         private Vector2 _offset;
         private Vector2 _offsetVelocity;
@@ -39,6 +42,8 @@ namespace New_Scripts.Collectible
         private SpriteRenderer[] _ghostRenderers;
         private float _ghostTime;
 
+        private static readonly Color FlakeRed = new Color32(0xFC, 0x1E, 0x00, 0xFF);
+        private static readonly Color FlakeYellow = new Color32(0xFF, 0xC4, 0x00, 0xFF);
         private static readonly int InGlassId = Shader.PropertyToID("_InGlass");
         private SpriteRenderer _body;
         private MaterialPropertyBlock _bodyBlock;
@@ -55,8 +60,7 @@ namespace New_Scripts.Collectible
             _visual = visual.transform;
             _baseScale = _visual.localScale;
             _basePosition = _visual.localPosition;
-            _trail = visual.GetComponent<TrailRenderer>();
-            if (_trail != null) _trailWidth = _trail.widthMultiplier;
+            if (visual.TryGetComponent(out TrailRenderer strip)) strip.enabled = false; // yerini kanat pulları aldı
             _jarJuice = GetComponentInParent<FairyJarJuice>(true);
             Transform body = _visual.Find("Body");
             if (body != null) _body = body.GetComponent<SpriteRenderer>();
@@ -106,9 +110,6 @@ namespace New_Scripts.Collectible
             Vector2 moved = root - _previousRoot;
             _previousRoot = root;
 
-            // Kavanozun içinde iz yok; uçuşta ve serbest yörüngede eskisi gibi.
-            if (_trail != null) _trail.emitting = _fairy.State != FairyState.InJar;
-
             Vector2 offsetLocal = Vector2.zero;
             Vector2 stretch = Vector2.one;
             switch (_fairy.State)
@@ -137,6 +138,23 @@ namespace New_Scripts.Collectible
             _visual.localScale = new Vector3(_baseScale.x * stretch.x * pop, _baseScale.y * stretch.y * pop, _baseScale.z);
 
             TickGather();
+            TickFlakes(dt);
+        }
+
+        // Kavanozun içinde pul yok; uçuşta ve serbest yörüngede.
+        private void TickFlakes(float dt)
+        {
+            bool emits = _fairy.State == FairyState.Flying
+                         || (_fairy.State == FairyState.Live && !_collectible.IsCollected);
+            if (!emits || _body == null || !_body.isVisible || S.FlakeSize <= 0f || HitStopEvents.IsActive) return;
+            _flakeIn -= dt;
+            if (_flakeIn > 0f) return;
+            _flakeIn = CollectFxMath.FlakeInterval;
+            _flakeIndex++;
+            Color color = _flakeIndex % 2 != 0 ? FlakeRed : FlakeYellow;
+            color.a = _flakeAlpha;
+            FairyFx.Instance.Flake(S.FxFlake, _visual.position, _flakeIndex, CollectFxMath.FlakeLife * S.FlakeLifeScale,
+                S.FlakeSize, color, _fairy.UsesUnscaledTime);
         }
 
         // Kavanoz içinde: düzensiz aralıkla yeni noktaya atılır; kavanoz hareket edince geride kalır, sınırda cama çarpar.
@@ -173,8 +191,7 @@ namespace New_Scripts.Collectible
                 FairyFx.Instance.Burst(S.FxStar, root + Random.insideUnitCircle * 0.12f, Vector2.zero, 0.3f, 0.26f * S.FxSizeScale, FairyColors.Light);
             }
 
-            float alpha = _spent && S.FlightDuration > 0f ? 1f - Mathf.Clamp01(_flightTime / S.FlightDuration) : 1f;
-            if (_trail != null) _trail.widthMultiplier = _trailWidth * alpha;
+            _flakeAlpha = _spent && S.FlightDuration > 0f ? 1f - Mathf.Clamp01(_flightTime / S.FlightDuration) : 1f;
 
             if (!_spent || _flightTime > 0.3f) return Vector2.one;
             return new Vector2(1f / S.EscapeStretch, S.EscapeStretch);
@@ -212,11 +229,7 @@ namespace New_Scripts.Collectible
             _sparkIn = 0f;
             _offset = _offsetVelocity = _dartTarget = Vector2.zero;
             _visual.localPosition = _basePosition;
-            if (_trail != null)
-            {
-                _trail.Clear();
-                _trail.widthMultiplier = _trailWidth;
-            }
+            _flakeAlpha = 1f;
         }
 
         private void HandleCollected(float respawnSeconds)
@@ -224,7 +237,6 @@ namespace New_Scripts.Collectible
             Vector2 at = transform.position;
             _respawnAt = Time.time + respawnSeconds;
             _gathered = false;
-            if (_trail != null) _trail.Clear();
 
             SpawnGhost(at);
             FairyFx fx = FairyFx.Instance;
@@ -308,11 +320,7 @@ namespace New_Scripts.Collectible
             _previousRoot = transform.position;
             _visual.localPosition = _basePosition;
             _visual.localScale = _baseScale;
-            if (_trail != null)
-            {
-                _trail.Clear();
-                _trail.widthMultiplier = _trailWidth;
-            }
+            _flakeAlpha = 1f;
             DestroyGhost();
         }
     }

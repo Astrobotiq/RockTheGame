@@ -28,7 +28,13 @@ MonoBehaviour:
   orbitSpin: 90
   snapDuration: 0.1
   snapSquash: 0.22
+  ghostFadePortion: 0.25
   mergeSweep: 0.7
+  trailMaterial: {fileID: 2100000, guid: 60ed6b1b2b88b44468ea4ca0fdd5da2a, type: 2}
+  trailSize: 1
+  trailLife: 1
+  swellSize: 1
+  swellLife: 1
   popDuration: 0.15
   popScale: 1.35
   fxSpark: {fileID: 2100000, guid: 9851df8d4bbd32c458c25456b56a5af0, type: 2}

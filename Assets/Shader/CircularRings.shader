@@ -16,6 +16,13 @@ Shader "UI/CircularRings"
         _Pad ("Halo Link Quad Pad", Float) = 1.3
         _TintMix ("Halo Link Tint Mix", Range(0, 1)) = 0.5
 
+        _WaveSize ("Dalga gücü (tutunma/bırakma; NodeRingWave)", Float) = 1
+        _WaveHard ("Dalga sertliği (0-1)", Range(0, 1)) = 0.3
+        _WaveSpread ("Dalga genişliği", Float) = 1
+        _WaveOutTime ("Dışa dalga süresi (sn)", Float) = 0.6
+        _WaveInTime ("İçe dalga süresi (sn)", Float) = 0.5
+        [HideInInspector] _Waving ("Waving (script)", Float) = 0
+
         _RoomClipRect ("Room Clip Rect (world minX,minY,maxX,maxY)", Vector) = (-100000,-100000,100000,100000)
         _RoomClipSoftness ("Room Clip Softness (world)", Float) = 0.25
 
@@ -89,6 +96,8 @@ Shader "UI/CircularRings"
             float _RingCount;
             float _OuterFadeStart;
             float _OuterFadePower;
+            float _Waving;
+            float _WaveRadii[10]; // halkaların dış sınırı, halka genişliği biriminde (dinlenmede i + 1)
 
             v2f vert(appdata_t IN)
             {
@@ -136,6 +145,15 @@ Shader "UI/CircularRings"
                 // Keskin halka geçişleri sağlamak için mesafeyi adımlara (basamaklara) böl
                 float index = floor(normalizedRadius * _RingCount);
                 
+                if (_Waving > 0.5)
+                {
+                    float weight = HaloLinked() ? HaloSeamWeight(IN.worldPos, 2.0) : 1.0;
+                    float x = normalizedRadius * _RingCount;
+                    index = 0.0;
+                    for (int i = 0; i < 9; i++)
+                        if (x >= lerp(i + 1.0, _WaveRadii[i], weight)) index = i + 1.0;
+                }
+
                 // Taşmaları önlemek için index değerini sınırla
                 index = clamp(index, 0.0, _RingCount - 1.0);
                 

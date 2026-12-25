@@ -19,6 +19,11 @@ Shader "UI/SpiralNode"
         _LineWidth ("Line Width (pitch oranı)", Range(0.2, 0.8)) = 0.5
         _DotRadius ("Center Dot Radius (0-0.5)", Range(0, 0.5)) = 0.06
         _Glow ("Glow (-1 dim .. 1 bright)", Range(-1, 1)) = 0
+        _PulseSize ("Yürüyen şişkinlik gücü (tutunma/bırakma)", Float) = 0.75
+        _PulseTime ("Şişkinliğin yürüme süresi (sn)", Float) = 0.6
+        [HideInInspector] _PulsePos ("Pulse Position (script)", Float) = 0
+        [HideInInspector] _PulseAmp ("Pulse Amplitude (script)", Float) = 0
+        [HideInInspector] _DotScale ("Dot Scale (script)", Float) = 1
         _OuterFadeStart ("Outer Fade Start (0-1)", Range(0, 1)) = 0.4
         _OuterFadePower ("Outer Fade Power", Range(0.1, 5)) = 0.96
 
@@ -89,6 +94,7 @@ Shader "UI/SpiralNode"
             fixed4 _PaperColor;
             fixed4 _LineColor;
             float _Angle, _Direction, _Turns, _Curl, _LineWidth, _DotRadius, _Glow, _OuterFadeStart, _OuterFadePower;
+            float _PulsePos, _PulseAmp, _DotScale;
 
             v2f vert(appdata_t IN)
             {
@@ -126,9 +132,15 @@ Shader "UI/SpiralNode"
                 // Dünya biriminde dik uzaklık = d / |∇f|; kalınlık tam kıvrık spiraldeki ile aynı kalır.
                 float gradient = sqrt(4.0 * turns * turns + 1.0 / max(TAU * TAU * dist * dist, 1e-6));
                 float halfWidth = _LineWidth * 0.5 * (0.5 / max(_Turns, 0.5));
+                if (_PulseAmp > 0.0)
+                {
+                    float nr2 = dist / 0.5;
+                    float k = (nr2 - _PulsePos) / 0.11;
+                    halfWidth *= 1.0 + _PulseAmp * exp(-k * k) * saturate(nr2 / 0.15);
+                }
                 float stroke = 1.0 - aastep(halfWidth, d / gradient);
 
-                float hub = 1.0 - aastep(_DotRadius, dist);
+                float hub = 1.0 - aastep(_DotRadius * _DotScale, dist);
                 float ink = max(stroke, hub);
 
                 fixed4 col = fixed4(lerp(_PaperColor.rgb, _LineColor.rgb, ink), 1.0);

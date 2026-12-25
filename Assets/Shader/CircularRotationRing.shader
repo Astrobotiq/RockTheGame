@@ -15,6 +15,13 @@ Shader "UI/CircularRotationRing"
         _MinAlpha ("Minimum Alpha (Uncompleted)", Range(0, 1)) = 0.2
         _Clockwise ("Clockwise (1 = Yes, 0 = No)", Float) = 1.0
 
+        _BurstSize ("Tam tur vuruşu: çizgi boyu çarpanı", Float) = 1
+        _BurstTime ("Tam tur vuruşu süresi (sn)", Float) = 0.6
+        _BurstCenterColor ("Vuruş orta çizgi", Color) = (0.9882, 0.6824, 0.0157, 1)
+        _BurstColor ("Vuruş yan çizgiler", Color) = (1, 0.9725, 0.902, 1)
+        _BurstInk ("Vuruş konturu", Color) = (0.1137, 0.102, 0.1412, 1)
+        [HideInInspector] _Burst ("Burst age (script; < 0 = yok)", Float) = -1
+
         // UI Stencil Support
         _K ("Halo Link Stickiness (world; iki halka materyalinde aynı)", Float) = 0.6
         _Pad ("Halo Link Quad Pad", Float) = 1.3
@@ -98,6 +105,48 @@ Shader "UI/CircularRotationRing"
             float _MinAlpha;
             float _Clockwise;
 
+            float _Burst, _BurstTime, _BurstSize;
+            fixed4 _BurstCenterColor, _BurstColor, _BurstInk;
+
+            // Tam turda dikişten (uv açısı 0 = halkanın başlangıcı) yelpaze gibi çıkan 5 çizgi.
+            // Ölçüler 10 birim yarıçaplı halkaya göredir. rgb alfa ile çarpılmış döner.
+            float4 Burst(float2 uv)
+            {
+                float4 acc = 0;
+                if (_Burst < 0) return acc;
+
+                float2 p = uv * 20.0;
+                float aa = max(fwidth(length(p)), 1e-4);
+                float b = saturate(_Burst / max(_BurstTime, 0.01));
+                float outward = 1.0 - pow(1.0 - b, 3.0);
+                float r0 = lerp(0.6, 8.5, outward);
+                float r1 = max(r0, min(9.6, r0 + 3.2 * _BurstSize * (1.0 - b)));
+
+                for (int i = -2; i <= 2; i++)
+                {
+                    float a = i * 0.6 * outward;
+                    float2 along = float2(cos(a), sin(a));
+                    float d = length(p - along * clamp(dot(p, along), r0, r1));
+                    float width = (i == 0 ? 0.34 : 0.2) * (1.0 - 0.6 * b);
+                    float ink = saturate(((width + 0.13) * 0.5 - d) / aa + 0.5);
+                    float fill = saturate((width * 0.5 - d) / aa + 0.5);
+                    float3 colour = lerp(_BurstInk.rgb, i == 0 ? _BurstCenterColor.rgb : _BurstColor.rgb,
+                                         fill / max(ink, 1e-4));
+                    acc = float4(colour * ink, ink) + acc * (1.0 - ink);
+                }
+                return acc;
+            }
+
+            // Vuruşu halka pikselinin üstüne koyar; halkanın çizmediği yerde de görünür.
+            fixed4 Compose(fixed4 ring, float4 burst, v2f IN)
+            {
+                float alpha = burst.a + ring.a * (1.0 - burst.a);
+                fixed4 color = fixed4((burst.rgb + ring.rgb * ring.a * (1.0 - burst.a)) / max(alpha, 1e-4), alpha);
+                color *= IN.color;
+                color.a *= RoomClipMask(IN.worldPos);
+                return color;
+            }
+
             v2f vert(appdata_t IN)
             {
                 v2f OUT;
@@ -119,6 +168,7 @@ Shader "UI/CircularRotationRing"
                 float normalizedRadius;
                 float3 linkTint = 0;
                 float linkTintWeight = 0;
+                float4 burst = Burst(uv);
 
                 if (HaloLinked())
                 {
@@ -126,7 +176,7 @@ Shader "UI/CircularRotationRing"
                     normalizedRadius = HaloLinkedRadius(IN.worldPos, linkTint, linkTintWeight);
                     if (normalizedRadius > 1.0 || (_InnerRadius > 0.0 && normalizedRadius < 0.0))
                     {
-                        return fixed4(0, 0, 0, 0);
+                        return Compose(0, burst, IN);
                     }
                 }
                 else
@@ -134,7 +184,7 @@ Shader "UI/CircularRotationRing"
                     // Belirlenen halka yarıçap aralığının dışındaysa görünmez yap
                     if (dist < _InnerRadius || dist > _OuterRadius)
                     {
-                        return fixed4(0, 0, 0, 0);
+                        return Compose(0, burst, IN);
                     }
 
                     // Mesafeyi halka alanının içinde 0 ile 1 arasına normalize et
@@ -191,6 +241,8 @@ Shader "UI/CircularRotationRing"
                 }
                 
                 color.a *= progressAlpha;
+
+                if (_Burst >= 0) return Compose(color, burst, IN);
 
                 // UI/Sprite rengi ve şeffaflığıyla (vertex color) çarp
                 color *= IN.color;

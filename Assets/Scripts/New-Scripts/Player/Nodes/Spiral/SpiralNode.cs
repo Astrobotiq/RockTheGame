@@ -17,7 +17,7 @@ namespace New_Scripts.Player.Nodes.Spiral
     /// reverseEveryDegrees > 0 ise ters dönen spiraldir: tutunurken o kadar dönünce yön değiştirir.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
-    public class SpiralNode : MonoBehaviour
+    public class SpiralNode : MonoBehaviour, IGrabReactive
     {
         [Tooltip("Başlangıç dönüş yönü. Ters dönen spiral bırakılınca bu yöne döner.")]
         [SerializeField] private SpinDirection direction = SpinDirection.CounterClockwise;
@@ -42,7 +42,17 @@ namespace New_Scripts.Player.Nodes.Spiral
         private static readonly int DirectionId = Shader.PropertyToID("_Direction");
         private static readonly int CurlId = Shader.PropertyToID("_Curl");
         private static readonly int GlowId = Shader.PropertyToID("_Glow");
+        private static readonly int PulsePosId = Shader.PropertyToID("_PulsePos");
+        private static readonly int PulseAmpId = Shader.PropertyToID("_PulseAmp");
+        private static readonly int DotScaleId = Shader.PropertyToID("_DotScale");
+        private static readonly int PulseSizeId = Shader.PropertyToID("_PulseSize");
+        private static readonly int PulseTimeId = Shader.PropertyToID("_PulseTime");
         private const float DimGlow = -0.6f;
+
+        // Çizgide yürüyen şişkinlik (tutunma dışa, bırakma içe). Yaş < 0 iken yok.
+        private float _pulseAge = -1f;
+        private int _pulseDirection;
+        private int _heldArms;
 
         private MaterialPropertyBlock _block;
         private float _visualAngle;
@@ -71,6 +81,27 @@ namespace New_Scripts.Player.Nodes.Spiral
 
         /// <summary>Ters dönen spiralde bir sonraki çevrilmeye ilerleme (0..1); normal spiralde 0.</summary>
         public float ReverseProgress => _reverseCounter != null ? _reverseCounter.Progress : 0f;
+
+        public void OnGrabbed(ActiveArm arm, Vector2 worldPoint)
+        {
+            _heldArms |= 1 << (int)arm;
+            StartPulse(1);
+        }
+
+        public void OnReleased(ActiveArm arm)
+        {
+            _heldArms &= ~(1 << (int)arm);
+            if (_heldArms == 0) StartPulse(-1);
+        }
+
+        private void StartPulse(int direction)
+        {
+            if (!isActiveAndEnabled) return;
+            _pulseDirection = direction;
+            _pulseAge = 0f;
+        }
+
+        private void OnDisable() => _pulseAge = -1f;
 
         public void Connect(PlayerController player)
         {
@@ -150,6 +181,7 @@ namespace New_Scripts.Player.Nodes.Spiral
                     ConnectedPlayer = null;
                 }
                 _glow = Mathf.MoveTowards(_glow, _dimmed ? DimGlow : 0f, Time.deltaTime * 3f);
+                if (_pulseAge >= 0f) _pulseAge += Time.deltaTime;
             }
 
             ApplyVisual();
@@ -172,7 +204,31 @@ namespace New_Scripts.Player.Nodes.Spiral
             _block.SetFloat(DirectionId, SpinSign);
             _block.SetFloat(CurlId, _curl);
             _block.SetFloat(GlowId, _glow);
+            ApplyPulse();
             visual.SetPropertyBlock(_block);
+        }
+
+        private void ApplyPulse()
+        {
+            float position = 0f, amplitude = 0f, dotScale = 1f;
+            Material material = visual.sharedMaterial;
+            // Ters dönen spiralin shader'ı şişkinliği bilmez.
+            if (_pulseAge >= 0f && material != null && material.HasProperty(PulseSizeId))
+            {
+                float q = _pulseAge / Mathf.Max(material.GetFloat(PulseTimeId), 0.01f);
+                if (q >= SpiralPulseMath.End) _pulseAge = -1f;
+                else
+                {
+                    float size = material.GetFloat(PulseSizeId);
+                    position = SpiralPulseMath.Position(q, _pulseDirection);
+                    amplitude = 0.75f * size;
+                    dotScale = SpiralPulseMath.DotScale(q, _pulseDirection, size);
+                }
+            }
+
+            _block.SetFloat(PulsePosId, position);
+            _block.SetFloat(PulseAmpId, amplitude);
+            _block.SetFloat(DotScaleId, dotScale);
         }
 
         private void OnValidate()

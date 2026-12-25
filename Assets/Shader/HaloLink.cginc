@@ -31,6 +31,19 @@ float HaloSmin(float a, float b, float k, out float h)
     return lerp(b, a, h) - k * h * (1.0 - h);
 }
 
+// Halka dalgasının ağırlığı: komşuyla dikişte 0 (iki yan da dinlenme halkasını çizer), fade kadar uzakta 1.
+float HaloSeamWeight(float2 p, float fade)
+{
+    float dSelf = length(p - _Self.xy) - _Self.z;
+    float weight = 1.0;
+    [unroll] for (int i = 0; i < 4; i++)
+    {
+        if (_Nbr[i].z <= 0) continue;
+        weight = min(weight, saturate((length(p - _Nbr[i].xy) - _Nbr[i].z - dSelf) / fade));
+    }
+    return weight;
+}
+
 // Birleşik alanın normalize yarıçapı (1 = dış kenar). Piksel bir komşuya daha yakınsa onu komşu çizer
 // (Voronoi sahipliği), böylece örtüşen bölge iki kez boyanmaz. Eşitlikte küçük kimlik kazanır.
 float HaloLinkedRadius(float2 p, out float3 tint, out float tintWeight)

@@ -1,3 +1,5 @@
+using New_Scripts.Pause;
+using New_Scripts.Player.IFramePauseable;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -53,6 +55,12 @@ namespace New_Scripts.Player.Nodes.Rotation
         private float _currentProgress = 0f;
         private float _startAngle = 0f;
         private bool _isClockwise = true;
+
+        private static readonly int BurstId = Shader.PropertyToID("_Burst");
+        private static readonly int BurstTimeId = Shader.PropertyToID("_BurstTime");
+
+        // Tam turda dikişten çıkan vuruşun yaşı (yalnız görsel); < 0 iken yok.
+        private float _burstAge = -1f;
 
         /// <summary>Tam tur tamamlanıp efekt çalıştığında (kolun ödül şişkinliği).</summary>
         public event System.Action Triggered;
@@ -145,6 +153,8 @@ namespace New_Scripts.Player.Nodes.Rotation
 
         private void Update()
         {
+            if (_burstAge >= 0f) AdvanceBurst();
+
             if (!_isConnected && _currentProgress > 0f)
             {
                 // Eğer node bir kez tetiklenebiliyorsa ve tetiklendiyse, 1.0 (dolu) kalmaya devam etsin
@@ -158,6 +168,29 @@ namespace New_Scripts.Player.Nodes.Rotation
             }
         }
 
+        private void StartBurst()
+        {
+            // Yerçekimi node'unun halkası başka materyal kullanır: onda vuruş yoktur.
+            if (_materialInstance == null || !_materialInstance.HasProperty(BurstId)) return;
+            _burstAge = 0f;
+            _materialInstance.SetFloat(BurstId, _burstAge);
+        }
+
+        private void AdvanceBurst()
+        {
+            if (HitStopEvents.IsActive || PauseManager.BlocksGameplay) return;
+            _burstAge += Time.deltaTime;
+            if (_burstAge >= _materialInstance.GetFloat(BurstTimeId)) _burstAge = -1f;
+            _materialInstance.SetFloat(BurstId, _burstAge);
+        }
+
+        private void OnDisable()
+        {
+            if (_burstAge < 0f) return;
+            _burstAge = -1f;
+            _materialInstance.SetFloat(BurstId, _burstAge);
+        }
+
         public void TriggerRotationEffect()
         {
             if (!CanTrigger) return;
@@ -167,6 +200,7 @@ namespace New_Scripts.Player.Nodes.Rotation
 
             _rotationEffect?.OnFullRotationCompleted();
             Triggered?.Invoke();
+            StartBurst();
             
             if (progressRingRenderer != null)
             {

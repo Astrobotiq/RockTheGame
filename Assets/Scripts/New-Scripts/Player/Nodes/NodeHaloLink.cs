@@ -43,6 +43,9 @@ namespace New_Scripts.Player.Nodes
         private Vector4 _writtenSelf;
         private bool _written;
 
+        // Tutunma/bırakma dalgası: halkayı taşıyan her node'a, prefab'a dokunmadan.
+        private void Start() => NodeRingWave.Attach(_renderer);
+
         private void OnEnable()
         {
             _renderer = GetComponent<SpriteRenderer>();

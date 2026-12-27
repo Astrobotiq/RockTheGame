@@ -185,7 +185,7 @@ PrefabInstance:
     - target: {fileID: 7743430299399386515, guid: c45c1d631b813f6488fa16c334c2e539, type: 3}
       propertyPath: 'platforms.Array.data[4]'
       value: 
-      objectReference: {fileID: 6346445316316074739}
+      objectReference: {fileID: 1131014612059324617}
     - target: {fileID: 7743430299399386515, guid: c45c1d631b813f6488fa16c334c2e539, type: 3}
       propertyPath: 'platforms.Array.data[5]'
       value: 
@@ -227,7 +227,7 @@ PrefabInstance:
       addedObject: {fileID: 3474336252575217839}
     - targetCorrespondingSourceObject: {fileID: 6527433043575498404, guid: c45c1d631b813f6488fa16c334c2e539, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 6346445316316074738}
+      addedObject: {fileID: 2084560306622867889}
     - targetCorrespondingSourceObject: {fileID: 6527433043575498404, guid: c45c1d631b813f6488fa16c334c2e539, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4578152284482165291}
@@ -356,6 +356,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 0.5
       objectReference: {fileID: 0}
@@ -375,6 +387,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -871,6 +887,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: -9.5
       objectReference: {fileID: 0}
@@ -890,6 +918,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -8734,6 +8766,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 10.5
       objectReference: {fileID: 0}
@@ -8757,6 +8801,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -8986,12 +9034,24 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: direction
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: lineLength
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: taperLength
@@ -9001,6 +9061,10 @@ PrefabInstance:
       propertyPath: visibleRanges.Array.size
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.58
@@ -9150,6 +9214,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 10.5
       objectReference: {fileID: 0}
@@ -9169,6 +9245,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -9644,6 +9724,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 4.5
       objectReference: {fileID: 0}
@@ -9663,6 +9755,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -10085,6 +10181,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 0.5
       objectReference: {fileID: 0}
@@ -10104,6 +10212,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -10253,6 +10365,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 7.5
       objectReference: {fileID: 0}
@@ -10272,6 +10396,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -10567,6 +10695,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 19.5
       objectReference: {fileID: 0}
@@ -10590,6 +10730,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -11092,6 +11236,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 19.5
       objectReference: {fileID: 0}
@@ -11111,6 +11267,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -11445,12 +11605,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 55873847fc7d18046a0b23ab6d0759eb, type: 3}
---- !u!4 &6346445316316074738 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4971625366194273088, guid: 55873847fc7d18046a0b23ab6d0759eb, type: 3}
-  m_PrefabInstance: {fileID: 6346445316316074737}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &6346445316316074739 stripped
+--- !u!114 &1131014612059324617 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6314382784314249784, guid: 55873847fc7d18046a0b23ab6d0759eb, type: 3}
   m_PrefabInstance: {fileID: 6346445316316074737}
@@ -11461,6 +11616,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ae177d3750347eeaa379c620e2da199, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Platform.PlatformController
+--- !u!4 &2084560306622867889 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4971625366194273088, guid: 55873847fc7d18046a0b23ab6d0759eb, type: 3}
+  m_PrefabInstance: {fileID: 6346445316316074737}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6501604022516245672
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11482,6 +11642,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 0.5
       objectReference: {fileID: 0}
@@ -11493,6 +11665,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -12227,6 +12403,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 0.5
       objectReference: {fileID: 0}
@@ -12250,6 +12438,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -13023,6 +13215,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: -18.5
       objectReference: {fileID: 0}
@@ -13046,6 +13250,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -13259,6 +13467,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 7.5
       objectReference: {fileID: 0}
@@ -13282,6 +13502,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -13431,6 +13655,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 10.5
       objectReference: {fileID: 0}
@@ -13454,6 +13690,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -14077,6 +14317,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: -0.5
       objectReference: {fileID: 0}
@@ -14096,6 +14348,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 1898878831244442852}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

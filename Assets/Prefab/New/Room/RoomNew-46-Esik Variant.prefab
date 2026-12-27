@@ -83,6 +83,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 22
       objectReference: {fileID: 0}
@@ -102,6 +114,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 3137458816886468533}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -474,11 +490,72 @@ PrefabInstance:
       propertyPath: m_LocalScale.x
       value: 3
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 6140653585582600661, guid: c574f2049d21c6240b42499420175487, type: 3}
+    - {fileID: 7740369899172635085, guid: c574f2049d21c6240b42499420175487, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5494189926547863978, guid: c574f2049d21c6240b42499420175487, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5129194114019058273}
+    - targetCorrespondingSourceObject: {fileID: 5494189926547863978, guid: c574f2049d21c6240b42499420175487, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4371194930919444144}
   m_SourcePrefab: {fileID: 100100000, guid: c574f2049d21c6240b42499420175487, type: 3}
+--- !u!4 &2369358199210766795 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1129081907656120306, guid: c574f2049d21c6240b42499420175487, type: 3}
+  m_PrefabInstance: {fileID: 3407791953045366329}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6644949130808236893 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8321933850878524772, guid: c574f2049d21c6240b42499420175487, type: 3}
+  m_PrefabInstance: {fileID: 3407791953045366329}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &7166810411967061907 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5494189926547863978, guid: c574f2049d21c6240b42499420175487, type: 3}
+  m_PrefabInstance: {fileID: 3407791953045366329}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5129194114019058273
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7166810411967061907}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca105aa132f3d5345b31545759861c88, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Platform.AcceleratingPingPongStrategy
+  startTransform: {fileID: 2369358199210766795}
+  endTransform: {fileID: 6644949130808236893}
+  forwardDuration: 4.5
+  returnDuration: 3.5
+  endDelay: 2
+  phaseOffset: 0
+  jumpBoostMultiplier: 0
+  playerStats: {fileID: 0}
+  trajectorySteps: 60
+  stepDeltaTime: 0.02
+--- !u!114 &4371194930919444144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7166810411967061907}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dace596250a353744aa9a7665b36c935, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Platform.TriggeredPlatformController
+  movementStrategy: {fileID: 5129194114019058273}
+  playerLayer:
+    serializedVersion: 2
+    m_Bits: 512
 --- !u!4 &7575863946442522260 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5073314494656092333, guid: c574f2049d21c6240b42499420175487, type: 3}
@@ -505,6 +582,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 8
       objectReference: {fileID: 0}
@@ -524,6 +613,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 3137458816886468533}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -12792,6 +12885,18 @@ PrefabInstance:
       propertyPath: previousRoomId
       value: 32
       objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: useRoomCameraOverride
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: cameraOverrideSettings.cameraSize
+      value: 13.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: cameraOverrideSettings.overrideZoom
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 9015806900958127803, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: m_Name
       value: RoomNew-46-Esik Variant
@@ -12893,6 +12998,10 @@ PrefabInstance:
     - target: {fileID: 6391434919105928940, guid: ab3eb6fdadbb2064d94d7b83f9d79d4f, type: 3}
       propertyPath: m_LocalPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6870390483277161219, guid: ab3eb6fdadbb2064d94d7b83f9d79d4f, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.05
       objectReference: {fileID: 0}
     - target: {fileID: 9166373750174525194, guid: ab3eb6fdadbb2064d94d7b83f9d79d4f, type: 3}
       propertyPath: m_LocalScale.x
@@ -13003,6 +13112,18 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spacing
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: settings
+      value: 
+      objectReference: {fileID: 11400000, guid: 7e6964522952fc9408aea9c9ce546ef2, type: 2}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: spikeHeight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 4961702302424209709, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: surfaceEnd.x
       value: 18
       objectReference: {fileID: 0}
@@ -13026,6 +13147,10 @@ PrefabInstance:
       propertyPath: surfaceTilemap
       value: 
       objectReference: {fileID: 3137458816886468533}
+    - target: {fileID: 8098720096633723277, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3b143d729b98fd849896eb496b9bdf66, type: 2}
     - target: {fileID: 9205486178803965965, guid: cfe42bf2b33fb4c42addbe8bbd39ce45, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

@@ -14042,12 +14042,24 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: useRoomCameraOverride
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: 'triggers.Array.data[1]'
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: neighborRooms.Array.size
       value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: cameraOverrideSettings.cameraSize
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: cameraOverrideSettings.overrideZoom
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: OnRoomEntered.m_PersistentCalls.m_Calls.Array.size

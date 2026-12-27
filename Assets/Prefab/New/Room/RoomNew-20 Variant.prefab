@@ -108,10 +108,6 @@ MonoBehaviour:
     blendTime: 0.5
     overrideZoom: 0
     cameraSize: 13
-    overrideFollowSpeed: 0
-    followLerpSpeed: 8
-    overrideLookAhead: 0
-    lookAheadMultiplier: 0.15
   exitMargin: 1
 --- !u!1 &8438993922738788561
 GameObject:

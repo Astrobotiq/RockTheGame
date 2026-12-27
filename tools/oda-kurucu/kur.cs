@@ -41,6 +41,8 @@ try{
 
  int n=0; foreach(var r in A("acid")){ var o=Add("Death/Acid","Acid"+(++n),F(r[0])+F(r[2])/2f,F(r[1])+F(r[3])/2f); o.transform.localScale=new UnityEngine.Vector3(F(r[2]),F(r[3]),1); Rec(o.transform); }
 
+ n=0; foreach(var r in A("death")){ var o=Add("Death/DeathArea","DeathArea"+(++n),F(r[0])+F(r[2])/2f,F(r[1])+F(r[3])/2f); var dc=o.GetComponent<UnityEngine.BoxCollider2D>(); dc.size=new UnityEngine.Vector2(F(r[2]),F(r[3])); Rec(dc); }
+
  n=0; foreach(var r in A("oneway")){ var o=Add("Platforms/OneWayPlatform/OneWayPlatform","Oneway"+(++n),F(r[0])+F(r[2])/2f,F(r[1])-0.1f); o.transform.localScale=new UnityEngine.Vector3(F(r[2]),0.2f,1); Rec(o.transform); }
 
  // hareketli kutular: hazard, hep giden, tetiklenen
@@ -69,7 +71,7 @@ try{
      ts.ApplyModifiedPropertiesWithoutUndo(); }
    return o; };
  int hz=0, orb=0;
- foreach(var d in A("haz")){
+ foreach(var d in A("haz")){ if(d["blok"]!=null) continue; // hareketli blogun dikeni: asagida Mov ile kurulur
    if((string)d["k"]=="box") Mover("Death/MovingDeath","Haz"+(++hz),d,"StartPos","EndPos",false);
    else {
      var o=Add("Death/RotatingDeath Variant","Orb"+(++orb),F(d["c"][0]),F(d["c"][1]));
@@ -81,6 +83,13 @@ try{
      foreach(var extra in new[]{"Circle","Circle (2)"}){ var t=death.Find(extra); t.gameObject.SetActive(false); Rec(t.gameObject); }
    } }
  n=0; foreach(var d in A("mov")) Mover("Platforms/MovingPlatform-Transform Variant","Mov"+(++n),d,"Start","End",false);
+ // hareketli blogun yuzundeki diken: Square olcekli oldugu icin ters olcekli ara nesnenin altinda durur, blokla birlikte gider
+ n=0; foreach(var d in A("haz")){ if(d["blok"]==null) continue; n++; int bi=(int)d["blok"]; var m=A("mov")[bi-1]; var f=(string)d["f"]; bool vert=f=="R"||f=="L";
+   var sq=content.Find("Mov"+bi+"/Square"); var tut=new UnityEngine.GameObject("Dikenler"+n).transform; tut.SetParent(sq,false); tut.localScale=new UnityEngine.Vector3(1f/F(m["w"]),1f/F(m["h"]),1f);
+   var lp=((UnityEngine.GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(Load("Death/SpikePath"),tut)).GetComponent<New_Scripts.Death.SpikePath>(); lp.name="BlokDiken"+n;
+   lp.shape=New_Scripts.Death.SpikePathShape.Line; lp.direction=New_Scripts.Death.SpikeDirection.Outward; lp.style=New_Scripts.Death.SpikeStyle.Quartz; lp.lineLength=F(vert?d["h"]:d["w"]); lp.taperLength=New_Scripts.Death.SpikePath.SurfaceTaperLength; lp.visibleRanges.Clear();
+   float yuz=(vert?F(m["w"]):F(m["h"]))/2f+lp.coreThickness*0.5f; if(f=="D"||f=="L") yuz=-yuz; float kay=vert?F(d["a"][1])-F(m["a"][1]):F(d["a"][0])-F(m["a"][0]);
+   lp.transform.localPosition=vert?new UnityEngine.Vector3(yuz,kay,0):new UnityEngine.Vector3(kay,yuz,0); lp.transform.localEulerAngles=new UnityEngine.Vector3(0,0,f=="U"?0:f=="D"?180:f=="R"?-90:90); Rec(lp.transform); lp.Rebuild(); Rec(lp); }
  n=0; foreach(var d in A("trig")) Mover("Platforms/MovingPlatform-Transform Variant","Trig"+(++n),d,"Start","End",true);
  // kesirli yukseklikli blok: karo 1 birimlik (RuleTile hucre donusumunu kayitta siliyor), ustte kalan dilim duran kati platform
  n=0; foreach(var r in A("solid")){ float frac=F(r[3])-(int)F(r[3]); if(frac<0.001f) continue;
@@ -277,6 +286,12 @@ try{
      lp.transform.localPosition=new UnityEngine.Vector3(a+F(d["len"])/2f,face-lp.coreThickness*0.5f,0); lp.transform.localEulerAngles=new UnityEngine.Vector3(0,0,180); Rec(lp.transform); lp.Rebuild(); Rec(lp); continue; }
    if(!ok){ UnityEngine.Object.DestroyImmediate(sp.gameObject); MakeLine(item.name,f,face,a,F(d["len"])); } }
 
+ // "diken":"sinir": goruntu oldurme bandinda biter (boy 0.2 x 1.25 = ayni 0.25 bant)
+ bool fit=(string)J["diken"]=="sinir"; string look2=fit?"Fit":"Tight";
+ // dar gorunus (hazards.md): goruntu oldurme bandina yakin; varsayilan 1 birimlik diken banttan cok uzun
+ var tightS=UnityEditor.AssetDatabase.LoadAssetAtPath<New_Scripts.Death.SpikePathSettingsSO>("Assets/Scripts/New-Scripts/Death/SO/SpikePathSettings"+look2+".asset"); var tightM=UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Material>("Assets/Material/Hazard/M_SpikePath"+look2+".mat");
+ if(tightS==null||tightM==null) return "dar diken ayari bulunamadi, kaydedilmedi";
+ foreach(var sp in content.GetComponentsInChildren<New_Scripts.Death.SpikePath>(true)){ sp.spikeHeight=fit?0.2f:0.35f; sp.spacing=fit?0.3f:0.5f; sp.settings=tightS; var mr=sp.GetComponent<UnityEngine.MeshRenderer>(); mr.sharedMaterial=tightM; sp.Rebuild(); Rec(sp); Rec(mr); foreach(var pc in sp.GetComponents<UnityEngine.PolygonCollider2D>()) Rec(pc); }
  bool saved; UnityEditor.PrefabUtility.SaveAsPrefabAsset(go,path,out saved);
  return "saved="+saved+" "+path+(fail==""?"":" SORUN:"+fail);
 } finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }

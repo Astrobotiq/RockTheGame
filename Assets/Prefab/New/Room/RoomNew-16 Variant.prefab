@@ -41546,6 +41546,18 @@ PrefabInstance:
       propertyPath: overrideDynamicZoom
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: useRoomCameraOverride
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: cameraOverrideSettings.cameraSize
+      value: 18
+      objectReference: {fileID: 0}
+    - target: {fileID: 8850922126676291584, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: cameraOverrideSettings.overrideZoom
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 9015806900958127803, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: m_Name
       value: RoomNew-16 Variant

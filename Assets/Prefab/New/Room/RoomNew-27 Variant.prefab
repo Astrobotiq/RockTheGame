@@ -384,6 +384,10 @@ PrefabInstance:
       propertyPath: acid
       value: 
       objectReference: {fileID: 277752138952072181}
+    - target: {fileID: 7549378296598593754, guid: 5a420cf2d5944e5419e9bd0785aeb183, type: 3}
+      propertyPath: useRoomCameraOverride
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8309399136245142177, guid: 5a420cf2d5944e5419e9bd0785aeb183, type: 3}
       propertyPath: acid
       value: 

@@ -10186,6 +10186,14 @@ PrefabInstance:
       propertyPath: m_Tiles.Array.data[303].second.m_TileObjectToInstantiateIndex
       value: 65535
       objectReference: {fileID: 0}
+    - target: {fileID: 1818624445994582587, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 30.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1818624445994582587, guid: c94ae89842712794f982969789550b43, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 5.6
+      objectReference: {fileID: 0}
     - target: {fileID: 5312682326426401755, guid: c94ae89842712794f982969789550b43, type: 3}
       propertyPath: m_LocalPosition.x
       value: -24.099998

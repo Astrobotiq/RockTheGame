@@ -21,7 +21,9 @@ Sayılar odanın sol alt köşesine göredir. `yerel = (x − w/2, y − h/2)`. 
 | `start` | `[x, zemin y]`: `Checkpoint1` merkezi (x, y + 1.5), `initialCheckpoint`. `cps` varsa ek checkpoint'ler aynı kuralla |
 | `solid` | `Ground` Tilemap, `GymGround` karosu. Dikdörtgenler üst üste binebilir; birleşimlerini boya |
 | `acid` | `Death/Acid.prefab`, merkez ve ölçek dikdörtgene göre; öldüren kutunun üstü `y + yükseklik`i geçmesin |
+| `death` | Görünmez ölüm alanı: `Death/DeathArea.prefab`, `BoxCollider2D.size` ile boyutlandır (ölçek 1). Uçurum için odanın dibinin altında durur: `[0, -2.2, w, 2]` |
 | `spikes` | `Death/SpikePath.prefab`, Duvar şekli, `style` = `Quartz`. `f` baktığı yön (R, L, U, D). R/L: yüz `x`, `y`den `len` kadar yukarı. U/D: yüz `y`, `x`ten `len` kadar sağa |
+| `diken` | `sinir`: dikenin görüntüsü öldüren sınırda biter (`SpikePathSettingsFit`, `M_SpikePathFit`, boy 0,2). Yoksa dar görünüş (`...Tight`, boy 0,35). Collider ikisinde de aynı |
 | `oneway` | `[x, üst yüz y, genişlik]`: `OneWayPlatform.prefab` |
 | `haz` `box` | `Death/MovingDeath.prefab`, `Square` ölçeği (w, h). `b` yoksa durur (başlangıç = bitiş). `T` gidiş dönüş süresi, `ph` faz (sn) |
 | `haz` `orb` | `Death/RotatingDeath Variant.prefab`'daki asit topu; merkez `c`, yarıçap `R`, top yarıçapı `r`, tur `T`, başlangıç açısı `ang`, `cw` 1 ise saat yönü, yoksa ters. Her `orb` tek toptur; prefab'ın fazla toplarını kapat |
@@ -47,7 +49,9 @@ Sayılar odanın sol alt köşesine göredir. `yerel = (x − w/2, y − h/2)`. 
 | `nodes` | `Node/Node-Normal.prefab` merkezleri |
 | `keys`, `door` | `Collectable-Keyshard` merkezleri, `Door.prefab` dikdörtgeni, `RoomKeyManager` (`Open`) hepsine bağlı |
 | `star` | `Collectable-Star.prefab` merkezi |
-| `rwall` | `RoomExitMarker`, mod `Wall`, kutu dikdörtgene göre. Odanın açık kenarlarını görünmez duvarla kapatır |
+| `shards` | Yıldız parçalarının merkezleri (oda 15, 14, 17, 26). Yalnız haritada gösterilir; `kur.cs` kurmuyor |
+| `rwall` | `RoomExitMarker`, mod `Wall`, kutu dikdörtgene göre. **Yeni odada kullanma** (kullanıcı kararı, 2026-12-26): açık tavan açık kalır, tavana değen duvar sınırın 6 birim üstüne uzar ve tepesini diken sarar, yan duvar gerçek zemindir, üstte başka oda varsa tavan zeminle kapanır |
+| `durum` | `taslak`: tasarımcı yazdı, henüz yargılanmadı. `hazir`: DENENMEYE HAZIR aldı. Çizim tahtası gösterir; kurma |
 | `yol`, `yolY`, `wr`, `exit` | Çözücü içindir, kurma |
 
 Dinamik objeler `DynamicContent` altındadır, `Checkpoint`'ler dahil. Şablonun örnek node'ları silinir.

@@ -6775,19 +6775,20 @@ PrefabInstance:
       value: RoomNew-9-New Variant
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 9066260917699666742, guid: c94ae89842712794f982969789550b43, type: 3}
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 5748724697517625441, guid: c94ae89842712794f982969789550b43, type: 3}
       insertIndex: 2
       addedObject: {fileID: 7407464918453719416}
     - targetCorrespondingSourceObject: {fileID: 5748724697517625441, guid: c94ae89842712794f982969789550b43, type: 3}
-      insertIndex: 5
+      insertIndex: 4
       addedObject: {fileID: 6015702302450641084}
     - targetCorrespondingSourceObject: {fileID: 5748724697517625441, guid: c94ae89842712794f982969789550b43, type: 3}
-      insertIndex: 6
+      insertIndex: 5
       addedObject: {fileID: 3667833126288692897}
     - targetCorrespondingSourceObject: {fileID: 5748724697517625441, guid: c94ae89842712794f982969789550b43, type: 3}
-      insertIndex: 7
+      insertIndex: 6
       addedObject: {fileID: 8870743942803681047}
     - targetCorrespondingSourceObject: {fileID: 5748724697517625441, guid: c94ae89842712794f982969789550b43, type: 3}
       insertIndex: -1

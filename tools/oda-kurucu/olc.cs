@@ -38,6 +38,7 @@ try{
 
  n=0; foreach(var r in A("acid")){ var t=T("Acid"+(++n)); expected++; if(!t) continue; var b=B(t.GetComponent<UnityEngine.BoxCollider2D>());
    N(t.name+".xmin",b[0],F(r[0])); N(t.name+".xmax",b[1],F(r[0])+F(r[2])); Ok(t.name+" ust "+b[3].ToString("0.###")+" > "+(F(r[1])+F(r[3])),b[3]<=F(r[1])+F(r[3])+0.05f); }
+ n=0; foreach(var r in A("death")){ var t=T("DeathArea"+(++n)); expected++; if(!t) continue; var dc=t.GetComponent<UnityEngine.BoxCollider2D>(); Box(t.name,B(dc),F(r[0]),F(r[0])+F(r[2]),F(r[1]),F(r[1])+F(r[3])); Ok(t.name+" oldurmuyor",dc.isTrigger&&t.GetComponent<New_Scripts.Death.DeathZone>()!=null); }
  n=0; foreach(var r in A("oneway")){ var t=T("Oneway"+(++n)); expected++; if(t) Box(t.name,B(t.GetComponent<UnityEngine.BoxCollider2D>()),F(r[0]),F(r[0])+F(r[2]),F(r[1])-0.2f,F(r[1])); }
 
  System.Action<string,Newtonsoft.Json.Linq.JToken,bool> Mover=(name,d,triggered)=>{ var t=T(name); expected++; if(!t) return;
@@ -52,12 +53,16 @@ try{
    if(d["acc"]!=null){ N(name+".gidis",st.FindProperty("forwardDuration").floatValue,F(d["acc"][0])); N(name+".bekleme",st.FindProperty("endDelay").floatValue,F(d["acc"][1])); N(name+".donus",st.FindProperty("returnDuration").floatValue,F(d["acc"][2])); N(name+".boost",st.FindProperty("jumpBoostMultiplier").floatValue,0); }
    var s=st.FindProperty("startTransform").objectReferenceValue as UnityEngine.Transform; var e=st.FindProperty("endTransform").objectReferenceValue as UnityEngine.Transform;
    Ok(name+" uc referansi yok",s&&e); if(s&&e){ Pt(name+".bas",s.position,F(a[0]),F(a[1])); Pt(name+".son",e.position,F(bb[0]),F(bb[1])); }
-   if(d["T"]!=null) N(name+".period",st.FindProperty("period").floatValue,F(d["T"])); N(name+".faz",st.FindProperty("phaseOffset").floatValue,d["ph"]!=null?F(d["ph"]):0f);
+   if(d["T"]!=null&&d["acc"]==null) N(name+".period",st.FindProperty("period").floatValue,F(d["T"])); N(name+".faz",st.FindProperty("phaseOffset").floatValue,d["ph"]!=null?F(d["ph"]):0f);
    var tc=sq.GetComponent<New_Scripts.Platform.TriggeredPlatformController>(); var pc=sq.GetComponent<New_Scripts.Platform.PlatformController>();
    if(triggered){ Ok(name+" tetik denetleyicisi yanlis",tc!=null&&pc==null); if(tc){ var ts=new UnityEditor.SerializedObject(tc); Ok(name+" strateji/layer bos",ts.FindProperty("movementStrategy").objectReferenceValue!=null && ts.FindProperty("playerLayer").intValue!=0); } }
    else Ok(name+" denetleyici yanlis",pc!=null&&tc==null); };
- int hz=0,orb=0;
+ var bag=new System.Collections.Generic.List<string>(); int hz=0,orb=0,bd=0;
  foreach(var d in A("haz")){
+   if(d["blok"]!=null){ bd++; var bt=content.Find("Mov"+(int)d["blok"]+"/Square/Dikenler"+bd+"/BlokDiken"+bd); if(!bt){ diffs.Add("EKSIK BlokDiken"+bd); continue; }
+     float bx0=1e9f,bx1=-1e9f,by0=1e9f,by1=-1e9f; foreach(var pc in bt.GetComponents<UnityEngine.PolygonCollider2D>()) if(pc.enabled) for(int i=0;i<pc.pathCount;i++) foreach(var q in pc.GetPath(i)){ var p=R(bt.TransformPoint(q+pc.offset)); bx0=UnityEngine.Mathf.Min(bx0,p.x); bx1=UnityEngine.Mathf.Max(bx1,p.x); by0=UnityEngine.Mathf.Min(by0,p.y); by1=UnityEngine.Mathf.Max(by1,p.y); }
+     bag.Add(bt.name+" olduren alan x "+bx0.ToString("0.##")+".."+bx1.ToString("0.##")+" y "+by0.ToString("0.##")+".."+by1.ToString("0.##")+" veri x "+(F(d["a"][0])-F(d["w"])/2f).ToString("0.##")+".."+(F(d["a"][0])+F(d["w"])/2f).ToString("0.##")+" y "+(F(d["a"][1])-F(d["h"])/2f).ToString("0.##")+".."+(F(d["a"][1])+F(d["h"])/2f).ToString("0.##")+" olcek "+bt.lossyScale);
+     Ok(bt.name+" oldurmuyor",bt.GetComponent<New_Scripts.Death.DeathZone>()!=null&&bx1>bx0); Ok(bt.name+" olcek",(bt.lossyScale-UnityEngine.Vector3.one).magnitude<0.01f); continue; }
    if((string)d["k"]=="box"){ Mover("Haz"+(++hz),d,false); continue; }
    var t=T("Orb"+(++orb)); expected++; if(!t) continue;
    var death=t.Find("Death"); var st=new UnityEditor.SerializedObject(death.GetComponent<New_Scripts.Platform.CircularMovementStrategy>());
@@ -75,7 +80,7 @@ try{
    N(t.name+".xmin",x0,F(d["x"])); N(t.name+".xmax",x1,F(d["x"])+cnt); N(t.name+".ust",y1,F(d["y"]));
    var ps=new UnityEditor.SerializedObject(t.GetComponent<New_Scripts.Platform.SegmentedBreakablePlatform>()); var l=ps.FindProperty("blocks"); bool filled=l.arraySize==cnt; for(int i=0;i<l.arraySize;i++) filled&=l.GetArrayElementAtIndex(i).objectReferenceValue!=null; Ok(t.name+" blok listesi",filled); }
  n=0; foreach(var p in A("pads")){ var t=T("Pad"+(++n)); expected++; if(!t) continue; var b=B(t.GetComponent<UnityEngine.BoxCollider2D>()); N(t.name+".xmin",b[0],F(p[0])); N(t.name+".xmax",b[1],F(p[0])+F(p[2])); N(t.name+".taban",b[2],F(p[1])); N(t.name+".aci",t.eulerAngles.z,0); }
- var zones=new System.Collections.Generic.List<New_Scripts.Gravity.GravityZone>(); New_Scripts.Gravity.GravityZone flipZone=null; var bag=new System.Collections.Generic.List<string>();
+ var zones=new System.Collections.Generic.List<New_Scripts.Gravity.GravityZone>(); New_Scripts.Gravity.GravityZone flipZone=null; 
  System.Func<UnityEngine.Object,string,UnityEditor.SerializedProperty> SP=(c,nm)=>new UnityEditor.SerializedObject(c).FindProperty(nm);
  System.Func<UnityEditor.SerializedProperty,string> EN=pr=>pr.enumNames[pr.enumValueIndex];
  n=0; foreach(var r in A("zones")){ var t=T("Zone"+(++n)); expected++; if(!t){ zones.Add(null); continue; } var z=t.GetComponent<New_Scripts.Gravity.GravityZone>(); zones.Add(z);
@@ -160,7 +165,7 @@ try{
    var line=t.Find("Chain").GetComponent<UnityEngine.LineRenderer>(); for(int i=0;i<line.positionCount;i++) s+=(i==0?" cizgi=":"")+R(line.transform.TransformPoint(line.GetPosition(i))).ToString("0.##"); bag.Add(s); }
  foreach(var sw in go.GetComponentsInChildren<New_Scripts.Platform.SwapBlockPair>(true)) foreach(UnityEngine.Transform f in sw.transform) if(f.name.StartsWith("Frame")){ var ln=UnityEngine.LayerMask.LayerToName(f.gameObject.layer); Ok(sw.name+" "+f.name+" katmani "+ln,ln=="Ground"); bag.Add(sw.name+"."+f.name+" katman="+ln+" kose="+R(f.position).ToString("0.##")); }
  foreach(var fn in go.GetComponentsInChildren<New_Scripts.Player.Nodes.Rotation.FullRotationNode>(true)) bag.Add(fn.name+" restrictionMode="+SP(fn,"restrictionMode").enumNames[SP(fn,"restrictionMode").enumValueIndex]);
- var hzn=0; foreach(var d in A("haz")) if((string)d["k"]=="box"){ var t=content.Find("Haz"+(++hzn)); if(!t) continue; var sq=t.Find("Square"); var st=sq.GetComponent<New_Scripts.Platform.TransformPingPongStrategy>(); var bx=B(sq.GetComponent<UnityEngine.BoxCollider2D>());
+ var hzn=0; foreach(var d in A("haz")) if((string)d["k"]=="box"&&d["blok"]==null){ var t=content.Find("Haz"+(++hzn)); if(!t) continue; var sq=t.Find("Square"); var st=sq.GetComponent<New_Scripts.Platform.TransformPingPongStrategy>(); var bx=B(sq.GetComponent<UnityEngine.BoxCollider2D>());
    bag.Add(t.name+" kutu x "+bx[0].ToString("0.##")+".."+bx[1].ToString("0.##")+" y "+bx[2].ToString("0.##")+".."+bx[3].ToString("0.##")+" a="+R(t.Find("StartPos").position).ToString("0.##")+" b="+R(t.Find("EndPos").position).ToString("0.##")+" T="+SP(st,"period").floatValue+" faz="+SP(st,"phaseOffset").floatValue); }
  foreach(var bp in go.GetComponentsInChildren<New_Scripts.Platform.SegmentedBreakablePlatform>(true)) bag.Add(bp.name+" blok="+SP(bp,"blockCount").intValue);
  if(A("wrap").Count>0){ var gsr=content.Find("Grid/Ground").GetComponent<UnityEngine.Tilemaps.TilemapRenderer>(); var wm=content.Find("Wrap1"); foreach(var sr in wm.GetComponentsInChildren<UnityEngine.SpriteRenderer>(true)) Ok(sr.name+" zeminin onunde",UnityEngine.SortingLayer.GetLayerValueFromID(sr.sortingLayerID)<UnityEngine.SortingLayer.GetLayerValueFromID(gsr.sortingLayerID)||(sr.sortingLayerID==gsr.sortingLayerID&&sr.sortingOrder<gsr.sortingOrder));
@@ -191,7 +196,7 @@ try{
    if(seg.Count==0||(seg.Count==1&&seg[0][0]==a0&&seg[0][1]==a0+len)) spikeList.Add(("Spike"+si,d));
    else for(int i=0;i<seg.Count;i++){ var c=(Newtonsoft.Json.Linq.JObject)d.DeepClone(); c[vert?"y":"x"]=seg[i][0]; c["len"]=seg[i][1]-seg[i][0]; spikeList.Add(("Spike"+si+(i>0?((char)('a'+i)).ToString():""),c)); } }
  foreach(var item in spikeList){ var d=item.d; expected++; var t=T(item.name); if(!t) continue; var sp=t.GetComponent<New_Scripts.Death.SpikePath>(); var f=(string)d["f"]; bool vert=f=="R"||f=="L"; bool pos=f=="R"||f=="U";
-   Ok(t.name+" stil "+sp.style,sp.style==New_Scripts.Death.SpikeStyle.Quartz); if(sp.shape==New_Scripts.Death.SpikePathShape.Line) { Ok(t.name+" cizgi disa ve yuzune donuk",sp.direction==New_Scripts.Death.SpikeDirection.Outward&&((f=="U"&&UnityEngine.Mathf.Abs(t.eulerAngles.z)<0.1f)||(f=="D"&&UnityEngine.Mathf.Abs(t.eulerAngles.z-180)<0.1f)||(f=="R"&&UnityEngine.Mathf.Abs(t.eulerAngles.z-270)<0.1f)||(f=="L"&&UnityEngine.Mathf.Abs(t.eulerAngles.z-90)<0.1f))); bag.Add(t.name+" duz cizgi"); } else Ok(t.name+" tilemap",sp.surfaceTilemap==g);
+   Ok(t.name+" stil "+sp.style,sp.style==New_Scripts.Death.SpikeStyle.Quartz); { bool fit=(string)J["diken"]=="sinir"; string look2=fit?"Fit":"Tight"; N(t.name+".boy",sp.spikeHeight,fit?0.2f:0.35f); Ok(t.name+" diken ayari",sp.settings!=null&&sp.settings.name=="SpikePathSettings"+look2&&sp.GetComponent<UnityEngine.MeshRenderer>().sharedMaterial.name=="M_SpikePath"+look2); } if(sp.shape==New_Scripts.Death.SpikePathShape.Line) { Ok(t.name+" cizgi disa ve yuzune donuk",sp.direction==New_Scripts.Death.SpikeDirection.Outward&&((f=="U"&&UnityEngine.Mathf.Abs(t.eulerAngles.z)<0.1f)||(f=="D"&&UnityEngine.Mathf.Abs(t.eulerAngles.z-180)<0.1f)||(f=="R"&&UnityEngine.Mathf.Abs(t.eulerAngles.z-270)<0.1f)||(f=="L"&&UnityEngine.Mathf.Abs(t.eulerAngles.z-90)<0.1f))); bag.Add(t.name+" duz cizgi"); } else Ok(t.name+" tilemap",sp.surfaceTilemap==g);
    float cmin=1e9f,cmax=-1e9f,tmin=1e9f,tmax=-1e9f; foreach(var col in sp.GetComponents<UnityEngine.PolygonCollider2D>()) for(int i=0;i<col.pathCount;i++) foreach(var q in col.GetPath(i)){ var w=R(sp.transform.TransformPoint(q)); float c=vert?w.x:w.y, u=vert?w.y:w.x; cmin=UnityEngine.Mathf.Min(cmin,c); cmax=UnityEngine.Mathf.Max(cmax,c); tmin=UnityEngine.Mathf.Min(tmin,u); tmax=UnityEngine.Mathf.Max(tmax,u); }
    float face=F(vert?d["x"]:d["y"]), a=F(vert?d["y"]:d["x"]), len=F(d["len"]);
    N(t.name+".bas",tmin,a); N(t.name+".son",tmax,a+len);

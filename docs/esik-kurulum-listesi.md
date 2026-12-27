@@ -66,7 +66,7 @@ Boş kalanlar: çıkış `x 52, y 12–18`; baca `x 44–48, y 18–36`.
 
 | Obje | Prefab | Değer |
 |---|---|---|
-| `Lift` | `Platforms/MovingPlatform-Transform Variant.prefab` | genişlik 3, kalınlık prefab'daki gibi; merkez x 22; **üst yüzü** başta y 4.5, sonda y 27; `period` 7, `phaseOffset` 0 |
+| `Lift` | `Platforms/MovingPlatform-Transform Variant.prefab` | genişlik 3, kalınlık prefab'daki gibi; merkez x 22; **üst yüzü** başta y 4.5, sonda y 27; basınca kalkar (`TriggeredPlatformController` + `AcceleratingPingPongStrategy`): 4,5 sn çıkış, 2 sn bekleme, 3,5 sn iniş, `jumpBoostMultiplier` 0 |
 | `Awning` | `Platforms/OneWayPlatform/OneWayPlatform.prefab` | x 6–9, üst yüzü y 12 |
 
 Asansör asit tavanın içinden geçer. Bu bilerek böyledir: platform zarar görmez, üstündeki oyuncu ölür.
@@ -93,7 +93,7 @@ Asansör asit tavanın içinden geçer. Bu bilerek böyledir: platform zarar gö
 |---|---|
 | Yeni oda sınırı | size (52, 38), offset (0, 0), `roomId` 46, `previousRoomId` 32 |
 | `Ground` hücreleri | tabloyla birebir, 590 |
-| `Lift` üst yüzü | başta 4.5, sonda 27; genişlik 3; `period` 7 |
+| `Lift` üst yüzü | başta 4.5, sonda 27; genişlik 3; basınca kalkar (`TriggeredPlatformController` + `AcceleratingPingPongStrategy`): 4,5 sn çıkış, 2 sn bekleme, 3,5 sn iniş, `jumpBoostMultiplier` 0 |
 | `AcidCeiling` collider'ı | x 12–34, y 18–20; başlangıç ve bitiş aynı |
 | `Pool` | x 14–30, üstü y 3'ü geçmiyor |
 | Dikenler | üçü de `Quartz`, doğru yüzde, çıkıntı en çok 0.45 |
@@ -106,7 +106,7 @@ Asansör asit tavanın içinden geçer. Bu bilerek böyledir: platform zarar gö
 2. Peşinden kurulunca giriş zemini Eşik'in çıkış zeminiyle (y 12, dünya y 204) aynı yükseklikte olmalı.
 3. `Rock The Game → Oda bağlantılarını denetle`'yi çalıştır.
 4. Gamepad'le oyna. Ayar yerleri:
-   - Normal akış aceleci: `period` 7 → 8.
+   - Yarış kolay ya da zor: `endDelay` 2 sn'yi kısalt ya da uzat.
    - Asansörü yukarıda yakalamak kolay ama yıldıza geçiş zor: yıldız bloğunu 31'den 30'a indir (aralık 1,1 sn → 1,5 sn).
    - Bacada dikene çok değiliyor: dikenleri 18–24'e kısalt.
 
@@ -114,6 +114,7 @@ Asansör asit tavanın içinden geçer. Bu bilerek böyledir: platform zarar gö
 
 | Geçiş | Pay |
 |---|---|
+| **Aşağıdaki asansör satırları eskidir** (2026-12-25'e kadar hep gidip gelen, `period` 7) | Yeni: basıştan tepeye en hızlı bulunan yol 4,3 sn, asansör 6,5. sn'ye kadar tepede |
 | Sol kıyı → asansör, dash'siz | 7 sn'de 1,0 sn |
 | Sol kıyı → asansör, dash ile | 7 sn'de 2,8 sn |
 | Asansör → sağ kıyı, dash'siz | 1,8 sn |

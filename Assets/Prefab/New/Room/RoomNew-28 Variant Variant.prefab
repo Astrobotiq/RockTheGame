@@ -72,6 +72,10 @@ PrefabInstance:
       propertyPath: m_LocalScale.y
       value: 0.44
       objectReference: {fileID: 0}
+    - target: {fileID: 7687777289321385611, guid: b4b3ea529bc7ec34883b07b1f50a77a7, type: 3}
+      propertyPath: phaseOffset
+      value: 2.7
+      objectReference: {fileID: 0}
     - target: {fileID: 8016881550571652347, guid: b4b3ea529bc7ec34883b07b1f50a77a7, type: 3}
       propertyPath: m_Name
       value: Node-Flower (1)
@@ -10306,7 +10310,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8526859875417697794, guid: f395424b0e64c534c85f2a644b0435a6, type: 3}
       propertyPath: cameraOverrideSettings.cameraSize
-      value: 14
+      value: 12.5
       objectReference: {fileID: 0}
     - target: {fileID: 8526859875417697794, guid: f395424b0e64c534c85f2a644b0435a6, type: 3}
       propertyPath: cameraOverrideSettings.overrideZoom

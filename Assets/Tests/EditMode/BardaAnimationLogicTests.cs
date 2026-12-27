@@ -535,6 +535,20 @@ namespace RockTheGame.Tests
         public void GhostReadsTheJumpKindFromThePose(bool fromGround, float speed, JumpKind expected) =>
             Assert.AreEqual(expected, JumpClipMath.PoseKind(fromGround, speed, 15f));
 
+        [TestCase(1f, 0f, false, 0)]
+        [TestCase(-1f, 0f, false, 0)]
+        [TestCase(1f, 1f, false, 1)]
+        [TestCase(-1f, 1f, false, 1)]
+        [TestCase(0f, 1f, false, 2)]
+        [TestCase(1f, -1f, false, -1)]
+        [TestCase(0f, -1f, false, -2)]
+        [TestCase(1f, -1f, true, 0, TestName = "GroundedDownDashSlidesForward")]
+        [TestCase(0f, -1f, true, 0, TestName = "GroundedStraightDownDashIsForward")]
+        [TestCase(1f, 1f, true, 1, TestName = "DashLeavingTheGroundPointsUp")]
+        [TestCase(0f, 0f, false, 2, TestName = "BlockedDashKeepsItsPose")]
+        public void DashPoseFollowsTheResolvedVelocity(float x, float up, bool grounded, int expected) =>
+            Assert.AreEqual(expected, DashAnimMath.Pose(x * 24f, up * 24f, grounded, 2));
+
         [Test]
         public void ControllerHasNoRestartingBoolTransitionAndNoBlending()
         {
@@ -542,7 +556,8 @@ namespace RockTheGame.Tests
             var machine = controller.layers[0].stateMachine;
             foreach (var t in machine.anyStateTransitions)
             {
-                bool trigger = t.destinationState.name is "Jump" or "Hop" or "Chain" or "ChainOther" or "Dash" or "SlingRelease";
+                bool trigger = t.destinationState.name is "Jump" or "Hop" or "Chain" or "ChainOther" or "SlingRelease"
+                    or "Dash" or "DashUp" or "DashUpForward" or "DashDown" or "DashDownForward";
                 Assert.AreEqual(trigger, t.canTransitionToSelf, t.destinationState.name);
                 Assert.AreEqual(0f, t.duration, t.destinationState.name);
             }

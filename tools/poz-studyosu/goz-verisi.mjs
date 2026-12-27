@@ -10,7 +10,7 @@ const { Poz, PozPresets, PozSprites } = globalThis;
 // preset anahtarı -> Assets/Sprites/Candy/PozStudyosu/barda-<ad>.png
 const NAMES = {
   run2: 'kosu-2', run: 'kosu', walk: 'yuruyus', idle: 'durma', jump: 'ziplama', hop: 'yerinde-ziplama',
-  chain: 'seri-ziplama', chainB: 'seri-ziplama-obur-ayak', fall: 'dusme', land: 'inis', dash: 'dash', crouch: 'comelme',
+  chain: 'seri-ziplama', chainB: 'seri-ziplama-obur-ayak', fall: 'dusme', land: 'inis', dash: 'dash', dashUF: 'dash-yukari-capraz', dashU: 'dash-yukari', dashDF: 'dash-asagi-capraz', dashD: 'dash-asagi', crouch: 'comelme',
   climb: 'tirmanma', swingF: 'sallanma-one', swingB: 'sallanma-geri', look: 'bekleme-bakinma', hat: 'bekleme-tac',
   yawn: 'bekleme-esneme', push: 'duvari-itme', skid: 'donus-kaymasi', tired: 'duvarda-yorulma', slide: 'duvardan-kayma',
   sling: 'sapan', edge: 'ucurum-kenari', flip: 'yercekimi-donusu',

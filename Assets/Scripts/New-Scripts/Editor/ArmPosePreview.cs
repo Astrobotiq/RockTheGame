@@ -26,7 +26,7 @@ namespace New_Scripts.Editor
         private const string PushStrip = "duvari-itme"; // duvar dibinde ama yerde
         private static readonly string[] AirStrips =
         {
-            "dash", "dusme", "ziplama", "seri-ziplama", "seri-ziplama-obur-ayak", "yerinde-ziplama", "sapan",
+            "dash", "dash-yukari-capraz", "dash-yukari", "dash-asagi-capraz", "dash-asagi", "dusme", "ziplama", "seri-ziplama", "seri-ziplama-obur-ayak", "yerinde-ziplama", "sapan",
             "sallanma-one", "sallanma-geri", "yercekimi-donusu"
         };
         private static readonly Color Background = new Color32(0x8C, 0xA0, 0xB4, 0xFF);

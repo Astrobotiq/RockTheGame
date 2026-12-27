@@ -30,6 +30,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private static readonly int IsWallClimbingHash = Animator.StringToHash("IsWallClimbing");
         private static readonly int IsWallSlidingHash = Animator.StringToHash("IsWallSliding");
         private static readonly int DashTriggerHash = Animator.StringToHash("DashTrigger");
+        private static readonly int DashPoseHash = Animator.StringToHash("DashPose");
         private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
         private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
         private static readonly int IsHopHash = Animator.StringToHash("IsHop");
@@ -72,6 +73,7 @@ namespace New_Scripts.Multiplayer.Ghost
         private Animator _animator;
         private bool _visible;
         private byte? _lastDashCount;
+        private int _dashPose;
         private JumpPoseDetector _jumpDetector;
         private bool _hop, _fromGround;
         private bool _jumpedThisPose;
@@ -612,8 +614,10 @@ namespace New_Scripts.Multiplayer.Ghost
             // Sapanda hız 0'dan fırlatış hızına ara değerle geçer: aradaki değer zıplama sanılmasın.
             _jumpedThisPose = _jumpDetector.Step(pose.Position, pose.Speed, upSpeed,
                 pose.IsDashing || pose.IsSwinging || _slingDetector.Gathering || _slingDetector.Launching, _jumpSpeed);
-            _landedUnseen = _jumpedThisPose && _fell && _footing != null
-                            && _footing.HasFooting(pose.Position, pose.GravityFlipped ? -1 : 1, TakeoffDepth);
+            // Zemin sorgusu yoksa (ekran) düşerken dik zıplama yerdendir: duvar zıplaması yataydır, tutunma _fell'i siler.
+            _landedUnseen = _jumpedThisPose && _fell && (_footing != null
+                ? _footing.HasFooting(pose.Position, pose.GravityFlipped ? -1 : 1, TakeoffDepth)
+                : JumpClipMath.PoseKind(false, pose.Speed, _jumpSpeed) != JumpKind.Wall);
             if (_jumpedThisPose || pose.IsGrounded || pose.IsDashing || pose.IsSwinging || pose.IsWallClimbing
                 || pose.IsWallSliding) _fell = false;
             else if (upSpeed < -1f) _fell = true;
@@ -623,7 +627,14 @@ namespace New_Scripts.Multiplayer.Ghost
             ApplySwingPhase(pose);
 
             // Dash sayacı değiştiyse dash başladı (kayıp paket olsa da sayaç farkı görülür).
-            if (_lastDashCount.HasValue && pose.DashCount != _lastDashCount.Value) _animator.SetTrigger(DashTriggerHash);
+            bool dashStarted = _lastDashCount.HasValue && pose.DashCount != _lastDashCount.Value;
+            if (dashStarted) _animator.SetTrigger(DashTriggerHash);
+            // Yön mesajda ayrı alan değil: oyuncu gibi hızdan (DashAnimMath). Dash bitince son yön kalır.
+            if (pose.IsDashing)
+            {
+                _dashPose = DashAnimMath.Pose(pose.Speed, upSpeed, pose.IsGrounded, dashStarted ? 0 : _dashPose);
+                _animator.SetInteger(DashPoseHash, _dashPose);
+            }
             _lastDashCount = pose.DashCount;
         }
 

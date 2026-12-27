@@ -70,8 +70,13 @@ namespace New_Scripts.Editor
             var rise = State(machine, "Rise", "yukselis");
             var fall = State(machine, "Fall", "dusme");
             var land = State(machine, "Land", "inis");
-            var dash = State(machine, "Dash", "dash-surus");
-            var dashExit = State(machine, "DashExit", "dash-cikis");
+            // DashPose sırasıyla (-2..2, DashAnimMath.Pose): aşağıdan yukarı. Sola gidiş sprite aynası.
+            var dashes = new[] { ("DashDown", "dash-asagi"), ("DashDownForward", "dash-asagi-capraz"), ("Dash", "dash"),
+                    ("DashUpForward", "dash-yukari-capraz"), ("DashUp", "dash-yukari") }
+                .Select((d, i) => (state: State(machine, d.Item1, d.Item2 + "-surus"),
+                    exit: State(machine, d.Item1 + "Exit", d.Item2 + "-cikis"),
+                    aims: new Condition(AnimatorConditionMode.Equals, "DashPose", i - 2)))
+                .ToArray();
             var swing = State(machine, "Swing", "sallanma-dongu");
             var flip = State(machine, "GravityFlip", "yercekimi-donusu");
             var climb = State(machine, "Climb", "tirmanma");
@@ -121,7 +126,7 @@ namespace New_Scripts.Editor
 
             // AnyState sırası öncelik sırası. Tetikler kendine geçebilir (baştan başlar), bool koşullular geçemez.
             Any(machine, flip, false, Is("IsGravityFlipping"));
-            Any(machine, dash, true, Is("DashTrigger"), Not("IsGravityFlipping"));
+            foreach (var dash in dashes) Any(machine, dash.state, true, Is("DashTrigger"), dash.aims, Not("IsGravityFlipping"));
             // Seri zıplama (BA11): ayağı JumpChain seçer. Çömelik zıplamada (küçük kutu) gövde çömelik kalır.
             var feet = new[] { chain, chainOther };
             for (int i = 0; i < feet.Length; i++)
@@ -188,17 +193,26 @@ namespace New_Scripts.Editor
             Then(land, ledge, Is("IsOnLedge"));
             Then(land, idle);
 
-            To(dash, dashExit, Not("IsDashing"));
+            foreach (var dash in dashes)
+            {
+                To(dash.state, dash.exit, Not("IsDashing"));
+                // Hit-stop'ta çevrilen stick, köşe ya da zemin dash'in yönünü sürerken değiştirebilir.
+                foreach (var other in dashes)
+                    if (other.state != dash.state) To(dash.state, other.state, Is("IsDashing"), other.aims);
+            }
 
             // Sallanma, taklanın ve dash çıkışının sonu: bulunduğu yere göre.
             Route(swing, new[] { Not("IsSwinging") }, idle, run, rise, fall, falling, rising, moving);
             Route(flip, new[] { Not("IsGravityFlipping"), Not("IsDashing") }, idle, run, rise, fall, falling, rising, moving);
-            To(flip, dash, Not("IsGravityFlipping"), Is("IsDashing"));
+            foreach (var dash in dashes) To(flip, dash.state, Not("IsGravityFlipping"), Is("IsDashing"), dash.aims);
             // Çıkış karesi tam oynar (exit time 1), sonra sırayla: düşme, yükselme, koşu, durma.
-            Then(dashExit, fall, falling);
-            Then(dashExit, rise, rising);
-            Then(dashExit, run, moving);
-            Then(dashExit, idle);
+            foreach (var dash in dashes)
+            {
+                Then(dash.exit, fall, falling);
+                Then(dash.exit, rise, rising);
+                Then(dash.exit, run, moving);
+                Then(dash.exit, idle);
+            }
 
             // Duvardan ayrılış; duvar durumları arasındaki geçişler AnyState'ten.
             Route(climb, new[] { Not("IsWallClimbing") }, idle, run, rise, fall, falling, rising, moving);
@@ -261,6 +275,7 @@ namespace New_Scripts.Editor
                 controller.AddParameter(name, AnimatorControllerParameterType.Bool);
             controller.AddParameter("IdleFidget", AnimatorControllerParameterType.Int);
             controller.AddParameter("JumpChain", AnimatorControllerParameterType.Int);
+            controller.AddParameter("DashPose", AnimatorControllerParameterType.Int);
             foreach (var name in new[] { "DashTrigger", "JumpTrigger", "SlingReleaseTrigger" })
                 controller.AddParameter(name, AnimatorControllerParameterType.Trigger);
         }

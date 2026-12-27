@@ -111,3 +111,11 @@ test('seri zıplama yere değerek başlar, zıplamanın son pozunda biter, taç 
   }
   assert.deepEqual(Poz.build(PozPresets.chain, PozSprites)[3].pose, Poz.build(PozPresets.jump, PozSprites)[4].pose);
 });
+test('yönlü dashler: kareden taşmaz, sürüşte bacaklar gidişin tersinde (aşağıda önde) kalır', () => {
+  const feet = (k) => { const f = Poz.build(PozPresets[k], PozSprites)[2], l = f.drape.legs; return (l.n.foot[0] + l.f.foot[0]) / 2 - f.pose.hx; };
+  for (const k of ['dashUF', 'dashU', 'dashDF', 'dashD']) {
+    const b = Poz.build(PozPresets[k], PozSprites); assert.equal(b.length, PozPresets.dash.frames, k);
+    for (const f of b) { assert.equal(f.pose.rot, 0, k); assert.ok(!f.pixels.slice(0, 64).some(Boolean), k + ' taç taşıyor'); }
+  }
+  assert.ok(feet('dashUF') < -5); assert.ok(Math.abs(feet('dashU')) < 2); assert.ok(feet('dashDF') > 5); assert.ok(Math.abs(feet('dashD')) < 2);
+});

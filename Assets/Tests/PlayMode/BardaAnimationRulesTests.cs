@@ -24,7 +24,7 @@ namespace RockTheGame.Tests.PlayMode
 
         private string Name()
         {
-            foreach (var n in new[] { "Idle", "Run", "Jump", "Hop", "Chain", "ChainOther", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid", "Ledge", "Push", "IdleLook", "IdleCrown", "IdleYawn" })
+            foreach (var n in new[] { "Idle", "Run", "Jump", "Hop", "Chain", "ChainOther", "Rise", "Fall", "Land", "Dash", "DashExit", "DashUp", "DashUpExit", "DashUpForward", "DashUpForwardExit", "DashDown", "DashDownExit", "DashDownForward", "DashDownForwardExit", "Swing", "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck", "DuckUp", "Skid", "Ledge", "Push", "IdleLook", "IdleCrown", "IdleYawn" })
                 if (Info.IsName(n)) return n;
             return "?";
         }
@@ -194,6 +194,8 @@ namespace RockTheGame.Tests.PlayMode
             float x = Player.PlayerRigidbody.position.x;
             SpawnWall(x + WallTouchOffset);
             SpawnWall(x - 4.5f);
+            // Işınlanan oyuncu bir adım eski zemininde sayılabilir: coyote bitmeden basılan zıplama duvardan olmaz.
+            yield return new WaitForSeconds(Player.Stats.CoyoteTimeDuration + 0.1f);
             yield return Expect("Fall", "dusme");
             yield return PressJump();
             yield return Expect("Jump", "ziplama");
@@ -352,6 +354,56 @@ namespace RockTheGame.Tests.PlayMode
             yield return Expect("DashExit", "dash");
             Assert.AreEqual(3, Frame);
             yield return Expect("Fall", "dusme");
+        }
+
+        private static readonly (Vector2 stick, string state, string strip)[] DashPoses =
+        {
+            (new Vector2(1f, 0f), "Dash", "dash"), (new Vector2(-1f, 0f), "Dash", "dash"),
+            (new Vector2(1f, 1f), "DashUpForward", "dash-yukari-capraz"), (new Vector2(-1f, 1f), "DashUpForward", "dash-yukari-capraz"),
+            (new Vector2(0f, 1f), "DashUp", "dash-yukari"),
+            (new Vector2(1f, -1f), "DashDownForward", "dash-asagi-capraz"), (new Vector2(-1f, -1f), "DashDownForward", "dash-asagi-capraz"),
+            (new Vector2(0f, -1f), "DashDown", "dash-asagi"),
+        };
+
+        /// <summary>Havada dash; sürerken görülen her kare ve çıkış karesi yönün kendi şeridinden olmalı.</summary>
+        private IEnumerator AssertDashPose(Vector2 stick, string state, string strip)
+        {
+            Input.LeftStick = stick.normalized;
+            yield return PressDash();
+            yield return Expect(state, strip);
+            var frames = new HashSet<string>();
+            float deadline = Time.unscaledTime + Timeout;
+            while (Player.CurrentState is DashState && Time.unscaledTime < deadline)
+            {
+                if (!Info.IsName(state + "Exit")) frames.Add(Body.sprite.name);
+                yield return null;
+            }
+            CollectionAssert.IsSubsetOf(frames, new[] { $"barda-{strip}_1", $"barda-{strip}_2" }, $"{stick}: {string.Join(",", frames)}");
+            yield return Expect(state + "Exit", strip);
+            Assert.AreEqual(3, Frame, stick.ToString());
+            if (stick.x != 0f) Assert.AreEqual(stick.x < 0f, Body.flipX ^ Player.GravitySign < 0, $"{stick} aynalama");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryDashDirectionPlaysItsOwnPose()
+        {
+            foreach (var (stick, state, strip) in DashPoses)
+            {
+                yield return ResetPlayerAt(Origin);
+                yield return AssertDashPose(stick, state, strip);
+            }
+        }
+
+        // Ters yerçekiminde ekranda aşağı, gövdenin yukarısı.
+        [UnityTest]
+        public IEnumerator FlippedGravitySwapsUpAndDownDashPoses()
+        {
+            yield return LandOnCeiling();
+            Input.LeftStick = Vector2.zero;
+            yield return AssertDashPose(new Vector2(0f, -1f), "DashUp", "dash-yukari");
+            yield return WaitForGround();
+            yield return Expect("Idle", "durma");
+            yield return AssertDashPose(new Vector2(1f, -1f), "DashUpForward", "dash-yukari-capraz");
         }
 
         [UnityTest]
@@ -589,7 +641,8 @@ namespace RockTheGame.Tests.PlayMode
             yield return LandOnFloor();
             yield return Expect("Idle", "durma");
             Input.LeftStick = Vector2.right;
-            yield return WaitFixedSteps(2);
+            // WaitFixedSteps değil: sonundaki kare araya fazladan fizik adımı sokabilir ve hız eşiği aşar.
+            for (int i = 0; i < 2; i++) yield return new WaitForFixedUpdate();
             Assert.Less(Player.Velocity.x, Player.Stats.MaxRun * SkidDetector.MinSpeedRatio);
             Input.LeftStick = Vector2.left;
             var samples = new List<(string state, int frame)>();

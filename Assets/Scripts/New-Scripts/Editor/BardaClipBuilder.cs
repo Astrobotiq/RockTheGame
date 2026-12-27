@@ -65,6 +65,14 @@ namespace New_Scripts.Editor
             // Dash sürdükçe yatık poz (son karede bekler), bitince toparlanma karesi.
             new SubClip("dash-surus", false, new Cut("dash", 1, 2)),
             new SubClip("dash-cikis", false, new Cut("dash", 3, 1)),
+            new SubClip("dash-yukari-capraz-surus", false, new Cut("dash-yukari-capraz", 1, 2)),
+            new SubClip("dash-yukari-capraz-cikis", false, new Cut("dash-yukari-capraz", 3, 1)),
+            new SubClip("dash-yukari-surus", false, new Cut("dash-yukari", 1, 2)),
+            new SubClip("dash-yukari-cikis", false, new Cut("dash-yukari", 3, 1)),
+            new SubClip("dash-asagi-capraz-surus", false, new Cut("dash-asagi-capraz", 1, 2)),
+            new SubClip("dash-asagi-capraz-cikis", false, new Cut("dash-asagi-capraz", 3, 1)),
+            new SubClip("dash-asagi-surus", false, new Cut("dash-asagi", 1, 2)),
+            new SubClip("dash-asagi-cikis", false, new Cut("dash-asagi", 3, 1)),
             // Yerinde zıplamanın havadaki kareleri (hazırlık ve iniş yok); kareyi JumpClipMath.HopPhase sürer.
             new SubClip("yerinde-hava", false, new Cut("yerinde-ziplama", 2, 6)),
             // Zıplama olmadan yükselme: zıplamanın son karesi.

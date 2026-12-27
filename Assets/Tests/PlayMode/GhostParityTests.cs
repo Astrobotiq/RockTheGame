@@ -38,6 +38,8 @@ namespace RockTheGame.Tests.PlayMode
         private static readonly string[] States =
         {
             "Idle", "Run", "Jump", "Hop", "Chain", "ChainOther", "Rise", "Fall", "Land", "Dash", "DashExit", "Swing",
+            "DashUp", "DashUpExit", "DashUpForward", "DashUpForwardExit", "DashDown", "DashDownExit", "DashDownForward",
+            "DashDownForwardExit",
             "GravityFlip", "Climb", "WallTired", "WallSlide", "SlingGather", "SlingFlight", "SlingRelease", "Duck",
             "DuckUp", "Skid", "Ledge", "Push", "IdleLook", "IdleCrown", "IdleYawn"
         };
@@ -88,7 +90,7 @@ namespace RockTheGame.Tests.PlayMode
 
         private static readonly string[] Scenarios =
         {
-            "idle", "run-skid", "running-jump", "hop-chain", "walk-off", "dash", "swing", "sling", "sling-ground", "wall",
+            "idle", "run-skid", "running-jump", "hop-chain", "walk-off", "dash", "dash-up", "dash-down", "swing", "sling", "sling-ground", "wall",
             "duck",
             "ledge", "gravity"
         };
@@ -472,6 +474,22 @@ namespace RockTheGame.Tests.PlayMode
                 case "walk-off":
                     yield return Stick(1f, 0f, 0.35f);
                     yield return Stick(0f, 0f, 1.2f);
+                    break;
+                case "dash-up":
+                    Input.LeftStick = new Vector2(1f, 1f).normalized;
+                    yield return PressDash();
+                    yield return Stick(0f, 0f, 1.3f);
+                    break;
+                case "dash-down":
+                    foreach (var aim in new[] { new Vector2(1f, -1f), new Vector2(0f, -1f) })
+                    {
+                        Input.LeftStick = Vector2.up;
+                        yield return PressJump();
+                        yield return new WaitForSeconds(0.2f);
+                        Input.LeftStick = aim.normalized;
+                        yield return PressDash();
+                        yield return Stick(0f, 0f, 1f);
+                    }
                     break;
                 case "dash":
                     Input.LeftStick = Vector2.right;

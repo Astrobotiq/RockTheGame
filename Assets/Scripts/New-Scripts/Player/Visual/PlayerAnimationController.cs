@@ -29,6 +29,7 @@ namespace New_Scripts.Player.Visual
         private static readonly int IsWallClimbingHash = Animator.StringToHash("IsWallClimbing");
         private static readonly int IsWallSlidingHash = Animator.StringToHash("IsWallSliding");
         private static readonly int DashTriggerHash = Animator.StringToHash("DashTrigger");
+        private static readonly int DashPoseHash = Animator.StringToHash("DashPose");
         private static readonly int IsGravityFlippingHash = Animator.StringToHash("IsGravityFlipping");
 
         private static readonly int JumpTriggerHash = Animator.StringToHash("JumpTrigger");
@@ -85,6 +86,7 @@ namespace New_Scripts.Player.Visual
         private int _ledgeDirection;
         private readonly IdleFidgetTimer _fidgets = new IdleFidgetTimer();
         private bool _wasDashing;
+        private int _dashPose;
         private float _jumpFixedTime = -1f;
         // Yerinde zıplama (BA8): sürdüğü havadaki durum (null = yok) ve kalkış platformunun verdiği yatay hız.
         private NormalState _hop;
@@ -302,6 +304,13 @@ namespace New_Scripts.Player.Visual
             else if (!isDashing && _wasDashing)
             {
                 animator.ResetTrigger(DashTriggerHash);
+            }
+            // Çıkış karesi de son yönde kalsın diye dash bitince yazılmaz. Gövde ekranda duruşuna göre (ShownSign) çizilir.
+            if (isDashing)
+            {
+                _dashPose = DashAnimMath.Pose(playerController.Velocity.x, playerController.Velocity.y * ShownSign,
+                    playerController.IsGrounded, _wasDashing ? _dashPose : 0);
+                animator.SetInteger(DashPoseHash, _dashPose);
             }
             _wasDashing = isDashing;
 

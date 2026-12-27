@@ -1,4 +1,6 @@
 // Oda cozucu: node coz.js oda.json [saniye] [--yok dash,node,duvar] [--hedef x,y,w,h]
+// rl=1: havada tutununca ip kisalmaz (NormalState: yalniz kenardan yuruyup dusunce kisalir; o durum burada yok).
+// Nisan ve hit-stop yok, tuslar kusursuz: 'gecti' yalniz bir yolun var oldugunu gosterir.
 // Go-Explore: rastgele tuslarla gezer, yeni bolgeleri saklar. Basitlestirilmis hareket (PlayerStats degerleri).
 const fs=require('fs');
 const txt=fs.readFileSync('Assets/Scripts/New-Scripts/Player/SO/PlayerStats.asset','utf8');const C={};
@@ -8,7 +10,7 @@ const opt=n=>{const i=arg.indexOf(n);return i<0?null:arg[i+1]};
 const NO=new Set((opt('--yok')||'').split(','));let seed=+(opt('--tohum')||1);
 const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const A=k=>R[k]||[],HB=.5,EX=opt('--hedef')?opt('--hedef').split(',').map(Number):R.exit;
-let kill=[...A('acid')];for(const s of A('spikes')){const t=.42,g=0;kill.push(s.f=='R'?[s.x,s.y+g,t,s.len-2*g]:s.f=='L'?[s.x-t,s.y+g,t,s.len-2*g]:s.f=='U'?[s.x+g,s.y,s.len-2*g,t]:[s.x+g,s.y-t,s.len-2*g,t])}
+let kill=[...A('acid'),...A('death')];for(const s of A('spikes')){const t=.42,g=0;kill.push(s.f=='R'?[s.x,s.y+g,t,s.len-2*g]:s.f=='L'?[s.x-t,s.y+g,t,s.len-2*g]:s.f=='U'?[s.x+g,s.y,s.len-2*g,t]:[s.x+g,s.y-t,s.len-2*g,t])}
 let solid=A('solid'),mov=A('mov'),trig=A('trig'),haz=A('haz'),onew=A('oneway'),pads=NO.has('ped')?[]:A('pads'),nodes=NO.has('node')?[]:A('nodes'),keys=A('keys'),brk=A('brk'),tpads=A('tpads'),cpads=NO.has('ped')?[]:A('cpads'),tdoors=A('tdoors'),star=R.star,door=R.door;
 const zones=A('zones');
 // akan bant: {a,b,w,h,v,n,pad?}; uca varan basa atlar. pad:1 ise parcalar yukari atan ped
@@ -57,7 +59,7 @@ function step(s,I){ // I:{dx,dy,j(yeni bas),jh,d,gr,h(node idx+1),rel} -> true y
  const wallAt=d=>{for(const r of S)if(s.y<r[1]+r[3]-.05&&s.y+hh()>r[1]+.05){const g=d>0?r[0]-(s.x+HB):(s.x-HB)-(r[0]+r[2]);if(g>-.05&&g<C.WallJumpCheckDistance)return g}return null};
  if(s.lk>0)s.lk-=DT;if(s.g){s.sl=1;s.dash=s.cd<=0?1:s.dash;s.st=C.ClimbMaxStamina;s.coy=C.CoyoteTimeDuration}else s.coy-=DT;
  // kanca
- if(I.h&&s.n<0&&s.dt<=0&&s.sd<=0&&s.lk<=0){const n=np(s,I.h-1),dx=n[0]-s.x,dy=n[1]-s.y-.5,L=Math.hypot(dx,dy);if(L<=9.9&&L>.6&&los(s.x,s.y+.5,n[0],n[1],M1)){s.n=I.h-1;s.ta=0;s.tf=0;s.sg=1;s.L=L;s.rl=0;s.dash=1;s.w=0;s.duck=0;s.nv=(s.vx*dy-s.vy*dx)/L}}
+ if(I.h&&s.n<0&&s.dt<=0&&s.sd<=0&&s.lk<=0){const n=np(s,I.h-1),dx=n[0]-s.x,dy=n[1]-s.y-.5,L=Math.hypot(dx,dy);if(L<=9.9&&L>.6&&los(s.x,s.y+.5,n[0],n[1],M1)){s.n=I.h-1;s.ta=0;s.tf=0;s.sg=1;s.L=L;s.rl=1;s.ls=0;s.lg=s.gs;s.dash=1;s.w=0;s.duck=0;s.nv=(s.vx*dy-s.vy*dx)/L}}
  if(s.n>=0){const n=np(s,s.n),n0=np({tt:s.tt.map(v=>v<0?v:Math.max(0,v-DT)),t:s.t-DT},s.n),nd=[n[0]-n0[0],n[1]-n0[1]];
   if(s.sa>0){s.sa-=DT;const L=Math.hypot(s.sx,s.sy);s.x+=nd[0];s.y+=nd[1];s.vx=-s.sx/L*C.SlingshotAnticipationSpeed;s.vy=-s.sy/L*C.SlingshotAnticipationSpeed;const ok=move(s,S,I);if(s.sa<=1e-6){s.sa=0;const a=n[0]-s.x,b=n[1]-s.y-.5,q=Math.hypot(a,b)||1;s.sx=a/q;s.sy=b/q;s.sd=C.SlingDashDuration;s.n=-1;s.w=0}return ok}
   if(I.sl&&s.sl&&!NO.has('sapan')){s.sl=0;s.sa=C.SlingshotAnticipationDuration;s.sx=n[0]-s.x;s.sy=n[1]-s.y-.5;s.g=0;s.coy=0;s.jh=0;s.hold=0;return post(s)}
@@ -66,16 +68,16 @@ function step(s,I){ // I:{dx,dy,j(yeni bas),jh,d,gr,h(node idx+1),rel} -> true y
   // cift kanca (yalniz "cift":1 odalarda): iki yay, dusuk yercekimi
   if(I.h&&s.m<0&&I.h-1!==s.n){const b=np(s,I.h-1),L=Math.hypot(b[0]-s.x,b[1]-s.y-.5);if(L<=9.9&&L>.6&&los(s.x,s.y+.5,b[0],b[1],M1)){s.m=I.h-1;s.La=Math.hypot(n[0]-s.x,n[1]-s.y-.5);s.Lb=L;s.dash=1;return post(s)}}
   if(s.m>=0){const b=np(s,s.m);if(I.rel){s.n=s.m=-1;s.g=0;s.coy=0;s.hold=0;s.jh=0;return post(s)}
-   if(I.r1){if(I.r1==1)s.n=s.m;s.m=-1;const q=np(s,s.n),dx=q[0]-s.x,dy=q[1]-s.y-.5,L=Math.hypot(dx,dy)||1;s.L=L;s.rl=0;s.ta=0;s.tf=0;s.sg=1;s.nv=(s.vx*dy-s.vy*dx)/L;return post(s)}
+   if(I.r1){if(I.r1==1)s.n=s.m;s.m=-1;const q=np(s,s.n),dx=q[0]-s.x,dy=q[1]-s.y-.5,L=Math.hypot(dx,dy)||1;s.L=L;s.rl=1;s.ls=0;s.lg=s.gs;s.ta=0;s.tf=0;s.sg=1;s.nv=(s.vx*dy-s.vy*dx)/L;return post(s)}
    s.vy-=C.SwingGravity*DT;s.vx+=I.dx*C.DualSwingForceMultiplier*DT;
    for(const [q,L0] of[[n,s.La],[b,s.Lb]]){const dx=q[0]-s.x,dy=q[1]-s.y-.5,L=Math.hypot(dx,dy)||1;if(L>L0){const f=((L-L0)*C.DualSpringStiffness-(s.vx*dx+s.vy*dy)/L*C.DualSpringDamping)*DT;s.vx+=dx/L*f;s.vy+=dy/L*f}}
    const x=s.x+s.vx*DT,y=s.y+s.vy*DT;if(hitS(x,y,1)){s.n=s.m=-1;s.g=0;return post(s)}s.x=x;s.y=y;s.g=0;return post(s)}
   if(I.rel){const Q=nodes[s.n];if(Q.spin&&s.nv*Q.spin*s.sg>=.5*(Q.v||32)){const q=Math.hypot(s.vx,s.vy)||1;s.vx*=1+C.SpiralExitBoost/q;s.vy*=1+C.SpiralExitBoost/q;s.bh=C.SpiralExitHoldTime}s.n=-1;s.vx+=nd[0]/DT;s.vy+=nd[1]/DT;s.g=0;s.coy=0;s.hold=0;s.jh=0}
   else{if(s.rl<1){const q=Math.min(1-s.rl,DT/C.TetherReelTime);s.rl+=q;s.L=Math.max(1,s.L-q)}
-   const sub=4,h=DT/sub;let x=s.x,y=s.y+.5;for(let i=0;i<sub;i++){let dx=n[0]-x,dy=n[1]-y,L=Math.hypot(dx,dy)||1;const tx=dy/L,ty=-dx/L;let f=I.dx*C.SwingForceMultiplier*h,p=s.nv+f;
+   {const sd=Math.sign(I.dx);if(!sd||sd!==s.ls)s.lg=s.gs;s.ls=sd}const lf=s.lg===s.gs?1:-1;const sub=4,h=DT/sub;let x=s.x,y=s.y+.5;for(let i=0;i<sub;i++){let dx=n[0]-x,dy=n[1]-y,L=Math.hypot(dx,dy)||1;const tx=dy/L,ty=-dx/L;let f=I.dx*lf*C.SwingForceMultiplier*h,p=s.nv+f;
      if(Math.abs(p)>C.MaxSwingSpeed&&Math.abs(p)>Math.abs(s.nv))p=Math.abs(s.nv)>C.MaxSwingSpeed?s.nv:Math.sign(p)*C.MaxSwingSpeed;
      const Q=nodes[s.n];if(Q.spin){const w=Q.spin*s.sg,st=I.dx*tx*w>.3?1:I.dx*tx*w<-.3?-1:I.dy*ty*w>.3?1:I.dy*ty*w<-.3?-1:0,tv=w*(Q.v||32)*(1+C.SpiralInputInfluence*st);p=s.nv-C.CoreGravity*ty*h;if(p*w<0)p+=w*C.SpiralOpposeAccel*h;else if(p*w<tv*w)p+=w*Math.min(C.SpiralDriveAccel*h,tv*w-p*w);s.nv=p}else s.nv=p-C.CoreGravity*ty*h;x+=s.nv*tx*h;y+=s.nv*ty*h;dx=x-n[0];dy=y-n[1];L=Math.hypot(dx,dy);x=n[0]+dx/L*s.L;y=n[1]+dy/L*s.L;s.vx=s.nv*(-dy/L);s.vy=s.nv*(dx/L);
-     if(hitS(x,y-.5,1)){if(s.cc)s.cc=0;s.n=-1;s.vx=0;s.vy=0;x=s.x;y=s.y+.5;break}}
+     if(hitS(x,y-.5,1)){if(s.cc)s.cc=0;s.n=-1;x=s.x;y=s.y+.5;break}}
    {const q=nodes[s.n];if(q&&q.rev){s.ta+=s.nv*DT/Math.max(.5,s.L);if(Math.abs(s.ta)>=2*Math.PI&&s.ta*q.spin*s.sg>0){s.sg=-s.sg;s.ta=0}}if(q&&q.turn){s.ta+=s.nv*DT/Math.max(.5,s.L);if(Math.abs(s.ta)>=2*Math.PI&&!s.tf){s.tf=1;if(q.turn=='flip')s.zf^=1;for(const i of q.open||[])s.od|=1<<i;for(const i of q.close||[])s.od&=~(1<<i)}}}
    s.x=x;s.y=y-.5;s.g=0;return post(s)}}
  if(s.sd>0){s.sd-=DT;s.w=0;s.duck=0;s.vx=s.sx*C.SlingDashSpeed;s.vy=s.sy*C.SlingDashSpeed;const px=s.x,py=s.y,ok=move(s,S,I);if(Math.hypot(s.x-px,s.y-py)<C.SlingDashSpeed*DT*.5){s.sd=0;s.lk=C.SlingshotGrappleLockout}else if(s.sd<=1e-6){s.sd=0;s.lk=C.SlingshotGrappleLockout;s.vx=s.sx*C.SlingEndSpeed;s.vy=s.sy*C.SlingEndSpeed*(s.sy>0?C.EndDashUpMult:1)}return ok}
@@ -103,7 +105,7 @@ function step(s,I){ // I:{dx,dy,j(yeni bas),jh,d,gr,h(node idx+1),rel} -> true y
  let dx=s.lock>0?s.ldx:I.dx;if(s.duck&&s.g)dx=0;
  {if(s.bh>0)s.bh=s.g?0:s.bh-DT;const am=s.g?1:C.AirMult,tg=C.MaxRun*dx,over=dx&&Math.abs(s.vx)>C.MaxRun&&Math.sign(s.vx)==dx;const acc=(over?C.RunReduce:s.duck&&s.g?C.DuckFriction:C.RunAccel)*am*DT;if(!(s.lock>0&&s.ldx)&&!(s.bh>0&&(!dx||over)))s.vx=Math.abs(tg-s.vx)<=acc?tg:s.vx+Math.sign(tg-s.vx)*acc}
  // dikey
- if(!s.g){let mf=C.MaxFall;const wd=I.dx&&wallAt(I.dx);if(I.dx&&wd!==null&&wd<.05&&s.vy<=0&&!NO.has('duvar')){s.slide+=DT;mf=C.WallSlideStartMax+(C.MaxFall-C.WallSlideStartMax)*Math.min(1,s.slide/C.WallSlideTime)}else if(I.dy<0&&s.vy<-C.MaxFall+1)mf=C.FastMaxFall;
+ if(!s.g){let mf=C.MaxFall;const wd=I.dx&&wallAt(I.dx);if(I.dx&&wd!==null&&wd<.05&&s.vy<=0&&!NO.has('duvar')){s.slide+=DT;mf=C.WallSlideStartMax+(C.MaxFall-C.WallSlideStartMax)*Math.min(1,s.slide/C.WallSlideTime)}else{const tg=I.dy<0&&s.vy<=-C.MaxFall+1e-6?C.FastMaxFall:C.MaxFall;s.mf=s.mf||C.MaxFall;s.mf+=Math.max(-C.FastMaxAccel*DT,Math.min(C.FastMaxAccel*DT,tg-s.mf));mf=s.mf}
   const half=I.jh&&Math.abs(s.vy)<C.HalfGravThreshold,g=C.CoreGravity*(half?.5:1)*DT;s.vy=s.vy>-mf?Math.max(-mf,s.vy-g):Math.min(-mf,s.vy+g);
   if(s.hold>0){if(I.jh||s.pd>0){s.vy=Math.max(s.vy,s.hs);s.hold-=DT}else s.hold=0}}
  else s.slide=0;

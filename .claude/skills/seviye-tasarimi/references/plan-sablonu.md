@@ -1,25 +1,32 @@
 # Oda planı şablonu
 
-Her alan doldurulur. Bilinmeyen alana "bilinmiyor" ve nasıl öğrenileceği yazılır.
+Bu şablon, kullanıcı üç fikirden birini seçtikten sonra doldurulur. Her alan doldurulur. Bilinmeyen alana "bilinmiyor" ve nasıl öğrenileceği yazılır.
 
 ```markdown
 ## <Oda adı> · <Kolay | Orta | Zor> · <genişlik × yükseklik>
 
 **Olay:** <tek cümle, fiillerle>
-**His:** <gergin ve yavaş | akış | keşif | nefes> 
-**Asıl an:** <odanın sınadığı tek şey>
+**His:** <gergin ve yavaş | akış | keşif | nefes>
+**Soru:** <odanın sorduğu tek şey>
+**İskelet:** <`kaliplar.md` → "İskeletler"; bir önceki odanınki neydi>
+**Büyüme:** <yalnız büyüyen tekrarda: 1. parça → 2. parça → 3. parça …; her okta değişen tek şey. Öteki iskeletlerde: hazırlık → an → nefes>
 **Önkoşul:** <mekanik → öğretildiği oda; ya da "bu oda öğretiyor">
 **Dizideki yeri:** <önceki oda ne bıraktı, sonraki oda ne ister>
+**Kamera:** <boy ve neden; varsayılan 12 = 43 × 24>
 
 ### Vuruşlar
-| # | Oyuncu ne yapar | Pay (olcu.py) | Güvenli yer | Hata olunca |
-|---|---|---|---|---|
+| # | Oyuncu ne yapar | Öncekinden farkı | Pay (yüzde / ms) | Küçük hata → nerede toparlanır | Büyük hata |
+|---|---|---|---|---|---|
+
+### Zincir
+<toparlanma noktaları arasında: kaç tuş, kaçı dar, hesaplanan başarı; en kötü varıştan sonraki pencere>
+<uyarı varsa (ikiden çok dar tuş, 50 ms altı): neden dar, nereden yeniden denenir, takılırsa hangi sayı gevşer>
 
 ### Yerleşim
 <zemin, node, tehlike, checkpoint, çıkış koordinatları; sol alt köşe (0, 0)>
 
 ### Yanlış yollar
-| Oyuncu şunu dener | Ne olur | Neden kafası karışmaz |
+| Oyuncu şunu dener | Ne olur | Kusur mu, usta kestirmesi mi |
 |---|---|---|
 
 ### Yıldız
@@ -35,22 +42,24 @@ Her alan doldurulur. Bilinmeyen alana "bilinmiyor" ve nasıl öğrenileceği yaz
 <betiğin ölçmediği geçişler, test edilmemiş mekanik davranışları>
 ```
 
-## Doldurulmuş örnek (kısaltılmış)
+## Doldurulmuş örnek (kısaltılmış, kullanıcının 31. odası)
 
-**Alçak Uçuş · Orta · 90 × 26**
+**31 · Zor · 37 × 52**
 
-- **Olay:** Asidin üstünden taş gibi sekersin; ikincisinde tavan o kadar alçalır ki yere yapışarak uçman gerekir.
-- **His:** akış. İki kısa patlama, arada bir nefes.
-- **Asıl an:** alçak tavanın altındaki ikinci boşluk. İlk boşluk bu yüzden açık, ada düz ve tehlikesiz.
-- **Önkoşul:** super ve hyper → onlara adanmış oda bulunamadı. Bu odadan önce asitsiz bir deneme odası gerekir.
+- **Olay:** Dikenli kuyuda iki yan arasında zikzak çıkarsın; her katta aynı sıçramanın önüne yeni bir şey girer.
+- **Soru:** zıpla, çapraz dash at, karşı tarafa in.
+- **İskelet:** büyüyen tekrar.
+- **Büyüme:** boş blok → rafta gezen küp → blokta dönen top → aynı ikisi, top ters yönde.
+- **Kamera:** boy 10. Dar kuyu, sıradaki raf görünür.
 - **Vuruşlar:**
 
-| # | Oyuncu ne yapar | Pay (olcu.py) | Güvenli yer | Hata olunca |
-|---|---|---|---|---|
-| 1 | Super ile 15 birim | %75, ORTA | ada, 16 birim düz | asit, girişten başlar |
-| 2 | Hyper ile 15 birim, tavan 3,5 yukarıda | %73, ORTA | çıkış zemini | asit, girişten başlar |
+| # | Oyuncu ne yapar | Öncekinden farkı | Pay | Küçük hata | Büyük hata |
+|---|---|---|---|---|---|
+| 1 | Raftan ilk bloğa | – | %71, 450 ms | alttaki rafa düşebilir (denenmedi) | diken |
+| 2 | Bloktan rafa | gezen küp | %68, 150 ms; küp 3 sn'nin 517 ms'sinde yol veriyor | bloğun üstünde bekle, ama blok kırılır | küp, diken |
+| 3 | Raftan ikinci bloğa | dönen top | %71, 217 ms | dash inişte geri gelir | top, diken |
+| 4–5 | Aynı ikisi, bir kat yukarıda | top ters döner | ölçülmedi | aynı | aynı |
+| 6 | Bloktan çıkışa | yalnız zıplama | %42, 250 ms | – | diken |
 
-- **Yanlış yol:** 1. boşlukta zıpla + ileri dash %99: çok iyi oyuncu geçer. Super bu yüzden zorunlu değil, önerilen hareket. 2. boşlukta super'in tepesi 3,8; tavan 2,5'te keser, oyuncu kısa düşer (hesaplandı).
-- **Yıldız:** yok. Oda tek nefeste akar; kolay bir yıldız akışı böler.
-- **Gamepad sorusu:** Oyuncu tavanı görünce hyper'ı kendisi mi deniyor, yoksa super'le çarpıp mı öğreniyor?
-- **Ölçülmeyen:** hyper'ın tavana sürtünmesi; betik tavanı bilmez.
+- **Yıldız:** yok.
+- **Gamepad sorusu:** Oyuncu topun ters döndüğünü sıçramadan önce fark ediyor mu?

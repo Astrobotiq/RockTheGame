@@ -19,6 +19,37 @@ Etiketler: **[C]** Celeste'te görüldü ya da yapımcısı anlattı, **[K]** ba
 | Zor başla, kolay bitir [C] | En zor an girişte, sonu akış | Uzun final odası |
 | Kaçıran aşağı düşer [C, zayıf kaynak] | Hata öldürmez, alt yola indirir | Yeni ve zor teknik |
 
+## İskeletler [kullanıcının odaları]
+
+Soruyu sorma biçimi. Sınıflama oda raporlarından Claude'un yorumudur, kullanıcı onaylamadı; bir oda iki satıra da girebilir.
+
+| İskelet | Nasıl çalışır | Örnek odalar | Ne zaman bozulur |
+|---|---|---|---|
+| Büyüyen tekrar | Aynı soru, her gelişinde tek değişiklik | 13, 31, 15, 16, 5-New bacası | Değişiklik biter, tekrar sürer (12 ve 13'ün ikinci yarısı) |
+| Tek an | Geniş hazırlık, bir dar an, hemen ardından nefes | 3 (kuyuda yatay dash), 2 (pencere), 11-New (yarık), 17 (tam tur), 18 (fırlatma) | An zayıf; ya da birden çok "tek an" dinlenmeden dizilir |
+| Okuma bulmacası | Hareket kolay, doğru yüzü ya da sırayı görmek zor | 4-New (temiz yüz arkada), 11 (kapı bir yeri açarken öbürünü kapatır), 14 (geri gitmek için ileri atıl) | Cevap yazıyla anlatılmak zorunda kalır |
+| Fiil dizisi | Bilinen hareketler birer kez, birbirini hazırlayarak | 12-New (dash → duvar → kanca → duvar), 10-New (sapan → kelebek → sapan), 6, 32 | Hareketlerden biri yeni ya da hepsi dar |
+| Aynı yer, ikinci anlam | Oyuncu geçtiği nesneye başka türlü döner | 9 (aynı node, önce kısa sonra uzun ip) | İkinci anlam ekranda görünmez |
+| Alışkanlığı tersine çevir | Hep yardım eden şey burada öldürür | 22 (pad tavana atar), 20 (düz yukarı sapan dikene çarpar) | Oyuncu önceden bilemez |
+| Topla ve çık | Parçalar rotayı zikzağa zorlar | 20 (üç anahtar) | Dolaşmak zorluğun yerini tutar |
+| Kolay yol, sert yan yol | Ana yol ısınma, zorluk isteyene | 3-New, 30 | Yan yol ana yol sanılır |
+| Nefes | Tehlike yok ya da çok az, kısa | 8, 10 | Uzun ya da art arda |
+
+## Büyütme yolları [kullanıcının odaları]
+
+Yalnız "büyüyen tekrar" iskeletinde kullanılır. Soru aynı kalır, her gelişinde **bir** satır oynar. Örneklerin ayrıntısı `ornek-odalar.md`'de.
+
+| Ne değişir | Örnek |
+|---|---|
+| Tehlike sayısı | 13: node'un çevresinde 1, 1, 2, 3 top |
+| Tehlikenin yönü | 13 ve 31: moladan ya da kattan sonra top ters döner |
+| Boş hali, sonra tehlikeli hali | 31: boş blok → küp → top; 5-New: dikensiz baca → dikenli baca |
+| Hedefin yeri | 15: aynı duvar, delik her seferinde başka yükseklikte |
+| Aynı tehlike, başka hareket | 16: preslerin arasından önce node'la, sonra koşarak |
+| Sayı ve tempo | 16: tek pres → sırayla kapanan beş çift |
+
+Son parçadan sonra yeni bir ders açma. Büyüyecek bir şey kalmadıysa oda biter; ayna görüntüsüyle uzatma.
+
 ## Kanca kalıpları [Ç]
 
 - **Sallanma:** yükselen basamak (her node daha geç bırakış ister); sütun yüzünden önce kısa, sonra uzun ip; alçakta güvenli, yüksekte hızlı zincir; bir node'u eksik zincir, boşluğu dash ya da pad kapatır.
@@ -49,11 +80,11 @@ Etiketler: **[C]** Celeste'te görüldü ya da yapımcısı anlattı, **[K]** ba
 
 ## A → B → C zorlaştırma [C]
 
-Nesne aynı kalır. Güvenli yüzey azalır (bloğun üstüne diken), zemin yerini hak yenileyen nesneye bırakır, nesneler zincirlenir, oda uzar, gerekirse yeni teknik eklenir. Yalnız uzatmak zorlaştırma sayılmaz.
+Nesne aynı kalır. Güvenli yüzey azalır (bloğun üstüne diken), zemin yerini hak yenileyen nesneye bırakır, nesneler zincirlenir, oda uzar, gerekirse yeni teknik eklenir. Yalnız uzatmak zorlaştırma sayılmaz; aynı soruyu değiştirerek tekrarlamak ise zorlaştırmanın yollarından biridir ("Büyütme yolları").
 
 ## Sık hatalar
 
-Checkpoint'siz uzun oda · yalnız parça parça denenmiş oda · işareti olmayan ana yol · mümkün görünen sahte yol · kameranın hedefi saklaması · uzun süren ölüm düşüşü · hatırlatmasız istenen teknik · nefes aldırmayan tuş yoğunluğu · arka plandan ayrılmayan nesne · yalnız yapanın becerisine göre ayar · ana yol sanılan zor yan yol.
+Zayıf bir fikri bir kez sorup bırakmak · her odayı aynı iskeletle kurmak · her parçadan sonra güvenli ada · dar tuşları dinlenmeden dizmek · her yüzü dikenlemek · checkpoint'siz uzun oda · yalnız parça parça denenmiş oda · işareti olmayan ana yol · mümkün görünen sahte yol · kameranın hedefi saklaması · uzun süren ölüm düşüşü · hatırlatmasız istenen teknik · nefes aldırmayan tuş yoğunluğu · arka plandan ayrılmayan nesne · yalnız yapanın becerisine göre ayar · ana yol sanılan zor yan yol.
 
 ## Oda biçimleri
 

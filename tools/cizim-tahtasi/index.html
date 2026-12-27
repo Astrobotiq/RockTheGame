@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#15121a">
+<title>Çizim tahtası</title>
+<style>
+:root{--kagit:#f4efe2;--ink:#15121a;--sari:#ffb000;--mavi:#2343c8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overscroll-behavior:none;background:var(--kagit);color:var(--ink);font:16px/1.4 system-ui,"Roboto",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:48px;border:2px solid var(--ink);background:#fff;border-radius:0;padding:0 14px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:active{background:var(--sari)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--mavi);outline-offset:2px}
+button:disabled{opacity:.35}
+.ana{background:var(--ink);color:#fff}
+#liste{padding:28px 24px 60px;max-width:1300px;margin:auto}
+h1{font-size:44px;line-height:1;margin:0 0 24px;letter-spacing:-.02em}
+h2{font-size:22px;margin:36px 0 12px}
+.yeni{display:flex;flex-wrap:wrap;gap:12px;align-items:end;background:var(--sari);border:3px solid var(--ink);padding:18px}
+.yeni label{display:grid;gap:4px;font-weight:700}
+input,textarea{border:2px solid var(--ink);background:#fff;min-height:48px;padding:8px 10px;border-radius:0}
+.yeni input[type=number]{width:92px}
+.kutular{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.kutu{display:grid;grid-template-rows:130px auto;padding:0;text-align:left;border-width:3px}
+.kutu canvas,.kutu img{width:100%;height:130px;object-fit:contain;background:#aad8ee;border-bottom:2px solid var(--ink)}
+.kutu span{padding:9px 11px}
+.kutu small{display:block;font-weight:400}
+#tahta{position:fixed;inset:0;display:grid;grid-template:56px 1fr/auto 1fr;background:#cfc8b6}
+#ust{grid-column:1/3;display:flex;gap:8px;align-items:center;background:var(--kagit);border-bottom:3px solid var(--ink);padding:0 8px}
+#ust button{min-height:42px}
+#baslik{flex:1;font-weight:800;font-size:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 8px}
+#kalemler{background:var(--kagit);border-right:3px solid var(--ink);overflow-y:auto;display:grid;grid-template-columns:92px;align-content:start}
+#kalemler.iki{grid-template-columns:74px 74px}
+#kalemler button{border:0;border-bottom:2px solid var(--ink);padding:7px 2px;min-height:64px;font-size:13px;display:grid;justify-items:center;align-content:center;gap:4px;background:none}
+#kalemler i{width:24px;height:24px;background:var(--r);border:2px solid var(--ink)}
+#kalemler .cizgi i{height:7px}
+#kalemler .damga i{border-radius:50%}
+#kalemler [aria-pressed=true]{background:var(--ink);color:#fff}
+#kalemler [aria-pressed=true] i{border-color:#fff}
+#alan{position:relative;overflow:hidden;touch-action:none}
+#alan canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
+#konum{position:absolute;right:8px;bottom:8px;background:var(--ink);color:#fff;padding:4px 9px;font-variant-numeric:tabular-nums;font-size:14px;pointer-events:none}
+#konum:empty{display:none}
+dialog{border:3px solid var(--ink);background:var(--kagit);padding:22px;width:min(560px,92vw)}
+dialog::backdrop{background:#15121a99}
+dialog h2{margin:0 0 12px}
+dialog label{display:grid;gap:4px;font-weight:700;margin-bottom:14px}
+.sira{display:flex;gap:10px;justify-content:flex-end}
+#mesaj{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;font-weight:700;max-width:90vw;z-index:9}
+@media(max-width:760px){#ust button{padding:0 9px;font-size:14px}#baslik{font-size:14px}#kalemler{grid-template-columns:72px}}
+</style>
+</head>
+<body>
+<main id="liste">
+  <h1>Çizim tahtası</h1>
+  <form class="yeni" id="yeni">
+    <label>Yeni odanın adı<input id="yAd" maxlength="40" placeholder="Adsız oda"></label>
+    <label>Genişlik<input id="yW" type="number" min="10" max="300" value="44" required></label>
+    <label>Yükseklik<input id="yH" type="number" min="10" max="200" value="24" required></label>
+    <button class="ana">Boş kâğıt aç</button>
+    <button type="button" id="resimAc">Resim üstüne çiz</button><input type="file" id="dosya" accept="image/*" hidden>
+  </form>
+  <div id="kutular"></div>
+</main>
+<div id="tahta" hidden>
+  <div id="ust">
+    <button id="geri">Odalar</button><span id="baslik"></span>
+    <button id="al" aria-label="Geri al">↶</button><button id="ver" aria-label="Yinele">↷</button>
+    <button id="parmak">Parmak: çizer</button><button id="sigdir">Sığdır</button><button id="menzil" aria-pressed="false">Menzil</button><button id="temizle">Temizle</button>
+    <button id="gonder" class="ana">Gönder</button>
+  </div>
+  <div id="kalemler" role="toolbar" aria-label="Kalemler"></div>
+  <div id="alan"><canvas id="zemin"></canvas><canvas id="canli"></canvas>
+    <span id="konum"></span></div>
+</div>
+<dialog id="gonderKutu"><form method="dialog"><h2>Claude'a gönder</h2>
+  <label>Odanın adı<input id="gAd" maxlength="40"></label>
+  <label>Eklemek istediğin (boş kalabilir)<textarea id="gNot" rows="4" placeholder="Ör. ikinci node'dan sonra akış kopuyor"></textarea></label>
+  <div class="sira"><button value="yok" formnovalidate>Vazgeç</button><button value="gonder" class="ana" id="gOnay">Gönder</button></div></form></dialog>
+<div id="mesaj" role="status" hidden></div>
+<script src="harita.js"></script>
+<script src="cizim.js"></script>
+</body>
+</html>

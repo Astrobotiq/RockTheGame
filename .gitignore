@@ -88,5 +88,8 @@ docs/.obsidian/workspace.json
 /docs/**/*.blend
 /docs/**/*.blend1
 
+# Çizim tahtası erişim anahtarı
+/tools/cizim-tahtasi/.anahtar
+
 # Tester'lardan gelen playtest kayıtları ve raporu (docs/playtest-kaydi-plani.md)
 /playtest-verisi/

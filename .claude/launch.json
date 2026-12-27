@@ -42,6 +42,12 @@
       "runtimeExecutable": "C:/Anaconda3/python.exe",
       "runtimeArgs": ["-m", "http.server", "8770", "--bind", "127.0.0.1", "--directory", "tools/efekt-studyosu"],
       "port": 8770
+    },
+    {
+      "name": "cizim-tahtasi",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/cizim-tahtasi/server.js"],
+      "port": 5318
     }
   ]
 }

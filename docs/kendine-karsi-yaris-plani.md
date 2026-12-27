@@ -8,6 +8,8 @@
 
 Bu **multiplayer hayaleti değil.** Ağ yok, rakip yok, ceza yok. Multiplayer yarışında da **açık** (kullanıcı kararı); o zaman ekranda iki hayalet olabilir, bu yüzden ikisinin de üstünde **hangisi olduğunu söyleyen bir gösterge** olmalı (KR5/KR6).
 
+**Oyundaki yeri (2026-12-26):** `OyunSirasi.unity`'de oda 24'ün hemen arkasında oda 25, sonra 29. Sahnedeki `roomId` 63 ve 64.
+
 ## Kararlar
 
 Kullanıcının verdiği (2026-12-06):

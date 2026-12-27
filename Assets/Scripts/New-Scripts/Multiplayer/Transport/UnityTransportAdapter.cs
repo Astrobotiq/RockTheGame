@@ -14,11 +14,11 @@ namespace New_Scripts.Multiplayer.Transport
         public int ConnectTimeoutMS;
         public int MaxConnectAttempts;
 
-        /// <summary>Oyun ayarları: kopma 5 sn'de algılanır (UTP varsayılanı 30 sn).</summary>
+        /// <summary>Oyun ayarları: kopma 15 sn'de algılanır (UTP varsayılanı 30 sn). Oyun sahnesi yüklenirken ana thread ~6 sn donuyor; süre bundan uzun olmalı.</summary>
         public static UnityTransportSettings Default => new UnityTransportSettings
         {
             Port = 7777,
-            DisconnectTimeoutMS = 5000,
+            DisconnectTimeoutMS = 15000,
             HeartbeatTimeoutMS = 500,
             ConnectTimeoutMS = 1000,
             MaxConnectAttempts = 10
@@ -96,7 +96,7 @@ namespace New_Scripts.Multiplayer.Transport
             if (_connection.IsCreated)
             {
                 _driver.Disconnect(_connection);
-                // Kopma paketi ScheduleFlushSend ile değil, sürücü güncellemesiyle gider; yoksa karşı uç 5 sn bekleyip Timeout görür.
+                // Kopma paketi ScheduleFlushSend ile değil, sürücü güncellemesiyle gider; yoksa karşı uç 15 sn bekleyip Timeout görür.
                 _driver.ScheduleUpdate().Complete();
             }
 

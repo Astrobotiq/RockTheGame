@@ -43,7 +43,7 @@ namespace New_Scripts.Multiplayer.Dev
             var go = new GameObject(ObjectName);
             if (Application.isPlaying)
             {
-                // İki pencereden yalnız biri odakta olur; diğerinin oyun döngüsü durursa 5 sn'de bağlantı kopar.
+                // İki pencereden yalnız biri odakta olur; diğerinin oyun döngüsü durursa 15 sn'de bağlantı kopar.
                 // Yalnız bu Play oturumu için: PlayerSettings.runInBackground değişmez.
                 Application.runInBackground = true;
             }

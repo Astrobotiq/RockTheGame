@@ -211,7 +211,7 @@ namespace New_Scripts.Multiplayer.Lobby
 
         private MultiplayerSession BeginSession()
         {
-            // İki pencere ya da iki bilgisayar: odakta olmayan oyun durursa bağlantı 5 sn'de kopar.
+            // İki pencere ya da iki bilgisayar: odakta olmayan oyun durursa bağlantı 15 sn'de kopar.
             Application.runInBackground = true;
             IRaceTransport transport = _useInvite
                 ? _invites.CreateTransport()

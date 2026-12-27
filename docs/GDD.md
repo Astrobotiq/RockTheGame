@@ -131,7 +131,7 @@ Her odanın kendi checkpoint'i ve gerekirse kendi kamera ayarı (yakınlık/uzak
 - **Tetiklenen platformlar**: üstüne basınca hareket eder.
 - **Kırılan platformlar**: üstüne çıkınca titrer ve parçalanır; basılan yerden başlayarak dalga hâlinde kırılır, bir süre sonra yeniden oluşur.
 - **Tek yönlü platformlar**: aşağıdan geçilir, üstünde durulur.
-- **Fırlatma pedleri (launch pad)**: üstüne basınca belirli bir yönde fırlatır. Hareketli ve döngüsel versiyonları var.
+- **Fırlatma pedleri (launch pad)**: üstüne basınca belirli bir yönde fırlatır. Pad'e doğru dash atılarak girilirse daha güçlü fırlatır ([`dash-pad-plani.md`](dash-pad-plani.md)). Hareketli ve döngüsel versiyonları var.
 - **Takas blokları**: eş boyutlu pembe ve mavi iki çerçeve; dash'in süpürdüğü kısım karşı çerçevede aynı yerde belirir (bloğun tamamı değil), böylece tünel, merdiven ya da köprü kurulur.
 
 **Yerçekimi** (ayrıntı: [`systems/gravity.md`](systems/gravity.md))
@@ -254,7 +254,7 @@ Bunlar için Play Mode'da oyun içi kameradan (oyuncu ve HUD dahil, `source=scre
 - **Sinyaller:** Sistemler arası iletişim olay kanallarıyla (ScriptableObject) yapılır.
 - **Aktif kod:** `Assets/Scripts/New-Scripts/` (`RockTheGame.Runtime` ve `RockTheGame.Editor` assembly'leri). `Assets/Scripts/` altındaki diğer dosyalar eski prototiptir ve kullanılmaz.
 - **Test ve doğrulama:** `Assets/Tests/EditMode/` altında EditMode testleri; `unity command run_tests --mode EditMode`. Ajan oturumları, C# değişikliğinden sonra derleme + test kanıtı vermeden bitemez (`.claude/hooks/check-compile.sh`). Oyun hissi bu testlerin dışındadır, bkz. `docs/feel-notlari.md`.
-- **Ana sahne:** `NewScene.unity` (build'deki tek sahne, 23 oda prefab'ı).
+- **Ana sahne:** `OyunSirasi.unity` (88 oda, sıralı; tek kişilik ve yarış). Build'de ayrıca `MainMenu` (ilk), `MultiplayerLobby` ve eski `NewScene` var.
 
 ---
 

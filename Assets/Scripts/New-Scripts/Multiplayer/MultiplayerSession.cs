@@ -29,7 +29,7 @@ namespace New_Scripts.Multiplayer
     public sealed class MultiplayerSession : MonoBehaviour
     {
         public const string ObjectName = "[MP Session]";
-        public const string GameSceneName = "NewScene";
+        public const string GameSceneName = "OyunSirasi";
         public const string LobbySceneName = "MultiplayerLobby";
         /// <summary>Lobideki rakip varış animasyonu (~1 sn) görünsün diye oyun sahnesi yüklemesinin beklemesi (saniye).</summary>
         public const float LobbyArrivalHoldSeconds = 1f;

@@ -2,6 +2,9 @@
 
 *Tasarım planı: [`../swing-tutorial-plani.md`](../swing-tutorial-plani.md). Son kod doğrulaması: 2026-12-12 (assisted mod: nişan adımı öğretilen kolun gerçek hedefiyle, `TryCastGrapple(arm, stick)`, sayılır; stick ipucu gösterilmez, baştan tetik ipucu; `SwingTutorialTests` 5/5, `SwingTutorialHintsTests` 10/10, gamepad yok). Önceki: 2026-12-10 (kanca yeniden yazımı KY13: akış yeni sarkaca ve gevşek ipe göre gözden geçirildi, kod değişmedi; `SwingTutorialTests` PlayMode 4/4 eklendi; gamepad yok). Önceki: 2026-12-05 (ateş ipuçları nişan ipuçlarının yüksekliğine taşındı; Play Mode'da 16:9 ekran görüntüsü, sahte girdi, gamepad yok). Önceki: 2026-11-30 (zaman yazımı ve ipucu yayı ortak yardımcılara taşındı, davranış aynı: `SwingTutorialFlowTests` 30/30, `SwingTutorialHintsTests` 5/5, PlayMode 212/212). Önceki: 2026-11-15 (oda 5'te Play Mode ölçümü ve ekran görüntüsü; gamepad denemesi yapılmadı, ST-4).*
 
+**Oda 8** (`RoomNew-8-New Variant`) artık sallanmayı yazılı ipuçlarıyla değil üç hayalet ekranıyla gösterir
+(2026-12-26, [`ghost-screen.md`](ghost-screen.md)); `SwingTutorial` akışı bundan etkilenmez.
+
 ## Tasarım niyeti
 
 Oda 5 kancanın tanıtıldığı oda. Eskiden node'un altında statik iki satır vardı ("Move Right Arm", "Right Grapple"); oyuncu ikisini birden okuyup havadayken aynı anda yapmak zorundaydı ve çoğu kişi asidin içine düşüyordu. Şimdi oyuncu **kendisi zıplar**; node menzile girince zaman yavaşlar ve tepede durur. Önce kolu node'a çevirmeyi, sonra ateşlemeyi öğrenir. Tutununca zaman `RampOutDuration` (0.3 sn) içinde normale döner; sarkaç dünya yerçekimiyle (`CoreGravity` 128.6, bkz. [`grapple.md`](grapple.md)) çalışır, yani rampadan sonra hızlı sallanır. Akış oyuncuyu cezalandırmaz: beklenmedik durumda zamanı bırakıp başa döner.

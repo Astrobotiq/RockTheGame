@@ -14,7 +14,7 @@ namespace RockTheGame.Tests.PlayMode
     /// <summary>
     /// Oda 10 sapan tutorial'ı (docs/systems/slingshot-tutorial.md): odanın gerçek geometrisi ve node'ları, gerçek oyuncu, sahte girdi.
     /// Her test odanın kendi tutorial bileşenini kapatıp taze bir tane kurar. Asıl korunan şey zamanın her çıkışta geri gelmesi,
-    /// kelebeğin ve N3'ün başta gizli olması ve uçtan uca akıştır.
+    /// sütundan sonra hiç durmaması ve dash'in kelebeğe ulaşmasıdır.
     /// </summary>
     public class SlingshotTutorialTests : PlayerRuleTestBase
     {
@@ -24,6 +24,7 @@ namespace RockTheGame.Tests.PlayMode
         private Fairy _fairy;
         private Transform _n1;
         private Transform _n2;
+        private Transform _n3;
         private readonly List<SlingshotTutorialStep> _steps = new List<SlingshotTutorialStep>();
 
         private static Transform FindIn(Transform root, string name)
@@ -63,7 +64,7 @@ namespace RockTheGame.Tests.PlayMode
             SetField(_tutorial, "player", Player);
             SetField(_tutorial, "node1", _n1);
             SetField(_tutorial, "node2", _n2);
-            SetField(_tutorial, "node3", FindIn(root, "Circle (2)"));
+            _n3 = FindIn(root, "Circle (2)");
             SetField(_tutorial, "fairy", _fairy);
             _tutorial.StepChanged += s => _steps.Add(s);
             go.SetActive(true);
@@ -146,10 +147,10 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         /// <summary>
-        /// Sütunun sağ kenarından zıplayıp N2'ye sapan atar (ipucusuz); Freeze3'te durur.
+        /// Sütunun sağ kenarından zıplayıp N2'ye sapan atar ve kelebek dash menziline girene kadar uçar; zaman hiç durmaz.
         /// <paramref name="throwAtX"/> verilirse tepe beklenmez: oyuncu yükselirken o x'te atar.
         /// </summary>
-        private IEnumerator ReachFreeze3(float jumpAtX = 738.5f, float? throwAtX = null)
+        private IEnumerator FlyToFairyRange(float jumpAtX = 738.5f, float? throwAtX = null)
         {
             yield return ReachColumn();
             Input.Clear();
@@ -176,65 +177,65 @@ namespace RockTheGame.Tests.PlayMode
             Input.IsJumpHeld = false;
             AimBothArmsAt(_tutorial.Node2Position);
             yield return WaitForStep(SlingshotTutorialStep.Sling2);
-            Assert.AreEqual(1f, Time.timeScale, "N2'de zaman durmamalı");
-            yield return WaitForStep(SlingshotTutorialStep.Freeze3);
+            deadline = Time.unscaledTime + 3f;
+            while (Time.unscaledTime < deadline && (Player.CurrentState is SlingshotState || FairyDistance() > Player.Stats.DashDistance))
+            {
+                AssertTimeFlows();
+                yield return null;
+            }
             ReleaseArms();
-            Input.LeftStick = Vector2.zero;
+            Assert.LessOrEqual(FairyDistance(), Player.Stats.DashDistance + 0.8f,
+                $"Uçuş kelebeğin dash menzilinden geçmeli: {Player.PlayerRigidbody.position}");
+            Assert.AreEqual(SlingshotTutorialStep.Sling2, _tutorial.Step);
         }
+
+        private float FairyDistance() => Vector2.Distance(_tutorial.FairyPosition, Player.PlayerRigidbody.position);
+
+        private static void AssertTimeFlows() => Assert.AreEqual(1f, Time.timeScale, "İkinci kısımda zaman durmamalı");
 
         [UnityTest]
-        public IEnumerator FullFlow_Node1_Node2_Fairy_RestoresTime()
+        public IEnumerator SecondPart_DashReachesFairy_ThenNode3_WithoutStopping()
         {
-            yield return ReachFreeze3();
-
-            yield return WaitForStep(SlingshotTutorialStep.AimFairy);
-            Assert.AreEqual(0f, Time.timeScale, "Kelebek adımında zaman durmalı");
-            yield return DashToFairy();
-        }
-
-        /// <summary>AimFairy'den: nişan, dash, kelebek, N3 sapanı ve Done; sonunda zaman 1.</summary>
-        private IEnumerator DashToFairy()
-        {
-            Vector2 fairyPos = _tutorial.FairyPosition;
-            float distance = Vector2.Distance(fairyPos, Player.PlayerRigidbody.position);
-            Assert.Less(distance, Player.Stats.DashDistance + 0.8f, "Kelebek donan oyuncudan dash menzilinde olmalı");
-            Assert.Greater(distance, 2f, "Kelebek oyuncunun içinde durmamalı, ulaşılacak bir nokta olmalı");
-
-            // Nişan: kelebeğe yönel (yuvarlanmamış, 10° sapmayla), dash tuşuna bas; dash kelebeğe yardım eder.
-            Vector2 toFairy = fairyPos - Player.PlayerRigidbody.position;
-            float a = Mathf.Atan2(toFairy.y, toFairy.x) + 10f * Mathf.Deg2Rad;
-            Input.LeftStick = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-            yield return WaitForStep(SlingshotTutorialStep.DashFairy);
-            Input.IsDashPressed = true;
-            float deadline = Time.unscaledTime + 1f;
-            while (!(Player.CurrentState is DashState) && Time.unscaledTime < deadline) yield return null;
-            Input.IsDashPressed = false;
-            Assert.IsInstanceOf<DashState>(Player.CurrentState, "Zaman 0'dayken dash başlamalı");
-            Input.LeftStick = Vector2.zero;
-
-            yield return WaitForStep(SlingshotTutorialStep.Hold4, 3f);
-            Assert.IsTrue(Player.CanSlingshot, "Kelebek hakkı yenilemeli");
-            float hold = Time.unscaledTime + 0.5f;
-            while (Time.unscaledTime < hold) yield return null;
-            Assert.AreEqual(0f, Time.timeScale, "N3'te zaman durmalı");
-
-            AimBothArmsAt(_tutorial.Node3Position);
-            yield return WaitForStep(SlingshotTutorialStep.Done);
-            deadline = Time.unscaledTime + 1f;
-            while (Time.timeScale < 1f && Time.unscaledTime < deadline) yield return null;
-            ReleaseArms();
-            Assert.AreEqual(1f, Time.timeScale);
-            Assert.AreEqual(_baseFixedDt, Time.fixedDeltaTime, 1e-6f);
-            Assert.IsFalse(Player.DashAssistPoint.HasValue, "Dash yardımı bitince kalkmalı");
+            yield return FlyToFairyRange();
+            yield return DashToFairyThenNode3();
         }
 
         [UnityTest]
         public IEnumerator EarlyThrow_WhileRising_StillReachesFairy()
         {
-            yield return ReachFreeze3(jumpAtX: 737f, throwAtX: 739f);
-            yield return WaitForStep(SlingshotTutorialStep.AimFairy);
-            Assert.AreEqual(0f, Time.timeScale, "Kelebek adımında zaman durmalı");
-            yield return DashToFairy();
+            yield return FlyToFairyRange(jumpAtX: 737f, throwAtX: 739f);
+            yield return DashToFairyThenNode3();
+        }
+
+        /// <summary>Uçarken kabaca (30° sapmayla) kelebeğe dash, hak yenilenince N3'e sapan; zaman her karede akar.</summary>
+        private IEnumerator DashToFairyThenNode3()
+        {
+            Assert.IsFalse(Player.CanSlingshot, "İkinci sapandan sonra hak bitmiş olmalı");
+            Vector2 toFairy = _tutorial.FairyPosition - Player.PlayerRigidbody.position;
+            Input.LeftStick = Quaternion.Euler(0f, 0f, 30f) * toFairy.normalized;
+            yield return null;
+            Input.IsDashPressed = true;
+            float deadline = Time.unscaledTime + 1f;
+            while (!(Player.CurrentState is DashState) && Time.unscaledTime < deadline) { AssertTimeFlows(); yield return null; }
+            Input.IsDashPressed = false;
+            Assert.IsInstanceOf<DashState>(Player.CurrentState, "Uçuşta dash başlamalı");
+
+            deadline = Time.unscaledTime + 1.5f;
+            while (!Player.CanSlingshot && Time.unscaledTime < deadline) { AssertTimeFlows(); yield return null; }
+            Assert.IsTrue(Player.CanSlingshot, $"Dash kelebeğe ulaşıp hakkı yenilemeli: {Player.PlayerRigidbody.position}");
+
+            deadline = Time.unscaledTime + 2f;
+            while (!(Player.CurrentState is SlingshotState) && Time.unscaledTime < deadline)
+            {
+                AssertTimeFlows();
+                AimBothArmsAt(_n3.position);
+                yield return null;
+            }
+            Assert.IsInstanceOf<SlingshotState>(Player.CurrentState, $"N3'e durmadan sapan atılabilmeli: {Player.PlayerRigidbody.position}");
+            AssertTimeFlows();
+            ReleaseArms();
+            Assert.AreEqual(_baseFixedDt, Time.fixedDeltaTime, 1e-6f);
+            Assert.IsFalse(Player.DashAssistPoint.HasValue, "Dash yardımı bitince kalkmalı");
         }
 
         [UnityTest]
@@ -254,10 +255,9 @@ namespace RockTheGame.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator DeathAtFreeze3_RestoresTime_RestartsFromColumn()
+        public IEnumerator DeathInSecondFlight_RestartsFromColumn()
         {
-            yield return ReachFreeze3();
-            yield return WaitForStep(SlingshotTutorialStep.AimFairy);
+            yield return FlyToFairyRange();
 
             Player.GetComponent<PlayerHealth>().Kill();
 

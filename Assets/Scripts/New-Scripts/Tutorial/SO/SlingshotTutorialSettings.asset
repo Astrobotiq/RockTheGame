@@ -15,14 +15,4 @@ MonoBehaviour:
   slowScale: 0.1
   holdScale: 0
   rampInDuration: 0.15
-  rampOutDuration: 0.3
-  freeze3Duration: 0.15
-  freeze4Duration: 0.08
-  aimConfirmTime: 0.2
-  aimLostGrace: 0.3
-  aimToleranceDeg: 20
-  fairyOffset: 4.5
-  fairyArriveDuration: 0.6
-  fairyStartDistance: 22
-  nodeDropDuration: 0.7
-  nodeDropHeight: 16
+  aimToleranceDeg: 45

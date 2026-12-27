@@ -101,7 +101,9 @@ namespace New_Scripts.SelfRace
         /// <summary>İki kare arasında bundan büyük sıçrama ışınlanmadır (respawn): ara değer yok.</summary>
         public const float TeleportDistance = 3f;
 
-        public static bool TrySample(GhostRecording recording, float runTime, out GhostPose pose)
+        /// <param name="teleportDistance">30 Hz'den seyrek kayıtta büyütülür: hızlı hareket kareler arasında daha çok yol alır.</param>
+        public static bool TrySample(GhostRecording recording, float runTime, out GhostPose pose,
+            float teleportDistance = TeleportDistance)
         {
             pose = default;
             if (recording == null || recording.Frames.Count == 0) return false;
@@ -120,7 +122,7 @@ namespace New_Scripts.SelfRace
             pose = ToPose(a);
 
             // Ölüm/respawn ya da büyük sıçrama: hayalet iki nokta arasında kaymaz, eski karede durup yenide belirir.
-            if (a.IsHidden != b.IsHidden || Vector2.Distance(a.Position, b.Position) > TeleportDistance) return true;
+            if (a.IsHidden != b.IsHidden || Vector2.Distance(a.Position, b.Position) > teleportDistance) return true;
 
             float t = index - older;
             pose.Position = Vector2.Lerp(a.Position, b.Position, t);

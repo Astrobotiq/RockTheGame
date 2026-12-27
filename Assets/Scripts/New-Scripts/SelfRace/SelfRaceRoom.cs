@@ -181,7 +181,11 @@ namespace New_Scripts.SelfRace
                     _racing = false;
                     _ghost.SetVisible(false);
                     Debug.Log($"[SelfRace] {courseId}: hayalet önce bitirdi ({_ghostRecording.Duration:0.00} sn); oda baştan.", this);
-                    if (_health != null) _health.Kill();
+                    if (_health != null)
+                    {
+                        _health.NoteCause(PlayerHealth.CauseGhostWon);
+                        _health.Kill();
+                    }
                     break;
                 default:
                     ApplyGhost();

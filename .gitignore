@@ -87,3 +87,6 @@ docs/.obsidian/workspace.json
 /docs/**/*.mp4
 /docs/**/*.blend
 /docs/**/*.blend1
+
+# Tester'lardan gelen playtest kayıtları ve raporu (docs/playtest-kaydi-plani.md)
+/playtest-verisi/

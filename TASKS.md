@@ -142,6 +142,16 @@
 - [ ] **HZ4: Hayalet efektleri doğrulama ve belgeler** #test - hayalet EditMode testleri, `GhostParityTests`, `PlayerEffectTests`, dash ve sapan testleri (Play Mode izinle); `multiplayer.md`, `movement-core.md`
 - [ ] **HZ5: Hayalet efektleri gözle ve gamepad testi** #test - kayıt yarışı ve iki pencere MP: hareket izinden tanınıyor mu, üst üste gelince kimin izi olduğu karışıyor mu, cyan iz mavi zeminde seçiliyor mu, yanlış efekt çıkıyor mu; `feel-notlari.md`
 
+### Playtest kaydı: uzaktaki tester'ın oturumu dosyaya (docs/playtest-kaydi-plani.md; yalnız playtest build'i, exe'nin yanına yazar, dosya elle istenir; sıra PK1 → PK2 → PK3 → PK6, PK4 ve PK5 PK1'den sonra, PK7 en son)
+
+- [ ] **PK1: Dosya biçimi ve ölüm nedeni** #code - `events.jsonl` + `moves.bin` yazıcı/okuyucu, ölümden önceki 10 saniyeyi kesme, `PlayerHealth.NoteCause` (Retry, güneş, hayalet kazandı); EditMode testli
+- [ ] **PK2: Oyundaki kaydedici** #code - oturum boyu saniyede 15 kare hareket (`PlayerFrameReader`), oda ve ölüm olayları, 5 sn'de bir diske; yazılamazsa oyun sürer; sahne ve `Player.prefab` değişmez
+- [ ] **PK3: Playtest build'i** #code - `Rock The Game/Build/Windows (playtest)`, `PLAYTEST_LOG` tanımı, `playtest-build.json` (commit, oda özetleri), OKU-BENI; build almadan önce sor
+- [ ] **PK4: Playtest raporu** #code - `playtest-verisi/` → `rapor.md`: oda başına oyuncu başı ölüm, geçme oranı ve süresi, bırakılan oda, ölüm kümeleri
+- [ ] **PK5: Ölümleri izleme aracı ve belge** #code - Scene view'da ölüm noktaları, Play'de son 10 saniye hayaletle (kaydırıcı, yavaş oynatma), oda değiştiyse uyarı; `docs/systems/playtest-kaydi.md`
+- [ ] **PK6: Kayıt testi** #test - playtest build'inde 10 dk oyna (ölüm, Retry, Alt+F4): takılma var mı, dosyalar oluşuyor mu, yollamak kolay mı
+- [ ] **PK7: Rapor ve izleme testi** #test - PK6 kaydında ölümler hatırladığın yerde mi, 10 saniye olanı anlatıyor mu, rapor okunuyor mu; sonra ilk gerçek tester
+
 ## Waiting On
 
 ### Options ekranı (karar → veri → sekmeler → bağlama → test)

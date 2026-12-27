@@ -22,6 +22,22 @@ namespace New_Scripts.Death
 
         public void NoteKiller(Transform killer) => LastKiller = killer;
 
+        public const string CauseHazard = "hazard";
+        public const string CauseRetry = "retry";
+        public const string CauseSun = "sun";
+        public const string CauseGhostWon = "ghost-won";
+        public const string CauseUnknown = "unknown";
+
+        private string _cause;
+
+        /// <summary>
+        /// Bu ölümün nedeni (Cause* sabitleri, playtest kaydına yazılır). Tehlike olmayan ölümler Kill()'den önce
+        /// <see cref="NoteCause"/> ile bildirir. <see cref="LastKiller"/> gibi yalnız <see cref="OnDeath"/> sırasında geçerli.
+        /// </summary>
+        public string LastCause => _cause ?? (LastKiller != null ? CauseHazard : CauseUnknown);
+
+        public void NoteCause(string cause) => _cause = cause;
+
         [Header("VFX Settings")]
         [Tooltip("Eski ölüm partikülü. DeathBurst ayarı atanmışsa kullanılmaz.")]
         [SerializeField] private GameObject deathParticlePrefab;
@@ -54,7 +70,11 @@ namespace New_Scripts.Death
 
             gameObject.SetActive(false);
             try { OnDeath?.Invoke(); }
-            finally { LastKiller = null; }
+            finally
+            {
+                LastKiller = null;
+                _cause = null;
+            }
         }
 
         /// <summary>

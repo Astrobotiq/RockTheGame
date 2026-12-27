@@ -113,5 +113,25 @@ namespace RockTheGame.Tests.Multiplayer
 
             Assert.IsNull(seen);
         }
+
+        [Test]
+        public void PlayerHealth_LastCause_NotedHazardOrUnknown_ThenCleared()
+        {
+            var health = Make("Player").AddComponent<PlayerHealth>();
+            var hazard = Make("Hazard").transform;
+            string seen = null;
+            health.OnDeath += () => seen = health.LastCause;
+
+            health.NoteCause(PlayerHealth.CauseRetry);
+            health.Kill();
+            Assert.AreEqual(PlayerHealth.CauseRetry, seen);
+
+            health.NoteKiller(hazard);
+            health.Kill();
+            Assert.AreEqual(PlayerHealth.CauseHazard, seen, "önceki ölümün nedeni taşınmaz");
+
+            health.Kill();
+            Assert.AreEqual(PlayerHealth.CauseUnknown, seen);
+        }
     }
 }

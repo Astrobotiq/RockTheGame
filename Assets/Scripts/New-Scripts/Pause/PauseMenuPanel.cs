@@ -295,7 +295,11 @@ namespace New_Scripts.Pause
                 case Action.Retry:
                     // Mevcut ölüm/respawn akışı: son checkpoint'te doğar, ölüm sayılır.
                     var health = FindFirstObjectByType<PlayerHealth>();
-                    if (health != null) health.Kill();
+                    if (health != null)
+                    {
+                        health.NoteCause(PlayerHealth.CauseRetry);
+                        health.Kill();
+                    }
                     break;
             }
         }

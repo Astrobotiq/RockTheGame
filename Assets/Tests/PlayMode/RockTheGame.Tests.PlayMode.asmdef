@@ -6,6 +6,7 @@
         "RockTheGame.Multiplayer",
         "RockTheGame.GhostScreen",
         "RockTheGame.SelfRace",
+        "RockTheGame.Playtest",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

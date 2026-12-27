@@ -150,7 +150,7 @@ namespace New_Scripts.Editor
             Handles.color = color;
         }
 
-        private static void Stroke(float alpha, float width, params Vector3[] points)
+        internal static void Stroke(float alpha, float width, params Vector3[] points)
         {
             Handles.color = new Color(Casing.r, Casing.g, Casing.b, alpha);
             Handles.DrawAAPolyLine(width + CasingExtra, points);
@@ -158,7 +158,7 @@ namespace New_Scripts.Editor
             Handles.DrawAAPolyLine(width, points);
         }
 
-        private static void DrawCross(float alpha, Vector3 center)
+        internal static void DrawCross(float alpha, Vector3 center)
         {
             float half = HandleUtility.GetHandleSize(center) * CrossSize;
             var a = new Vector3(half, half);

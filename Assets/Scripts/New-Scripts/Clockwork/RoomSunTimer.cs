@@ -60,7 +60,11 @@ namespace New_Scripts.Clockwork
 
             bool sunSet = _clock.Tick(room.IsCurrent, hasControl, Time.deltaTime, daySeconds);
             _machine.SetSunProgress(_clock.Progress(daySeconds));
-            if (sunSet) _health.Kill();
+            if (sunSet)
+            {
+                _health.NoteCause(PlayerHealth.CauseSun);
+                _health.Kill();
+            }
         }
 
         public void ResetToDefault()

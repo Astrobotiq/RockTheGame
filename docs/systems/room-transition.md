@@ -1,6 +1,6 @@
 # Oda ve geçiş sistemi
 
-*Son kod doğrulaması: 2026-12-12*
+*Son kod doğrulaması: 2026-12-27 (KM9: kamera tek yol; yalnız kamera satırları). Önceki: KM1 (geçiş süresi, respawn snap'i). Önceki: 2026-12-12*
 
 ## Tasarım niyeti
 
@@ -27,7 +27,9 @@ Yarış sıralaması ve ceza "ana yol = kimlik − 1" kuralına dayanır; numara
 - `RoomManager`: odaları `Awake`'te kendisi bulur, komşuları grafikten yazar, `CurrentRoom` sahibi. `RoomTracker`'ı yoksa ekler.
 - `RoomTracker`: her `FixedUpdate`'te oyuncunun collider merkezini (`transform` üzerinden) sorar. Güncel odanın içindeyse hiçbir şey olmaz; dışında ve başka odanın içindeyse `RoomTransitionCoordinator.ExecuteTransition`. Geçiş sürerken, oyuncu donukken ya da respawn'da karar vermez. Aday yoksa (üstü açık oda, slingshot) ne geçiş ne ölüm.
 - Checkpoint: hedef odada giriş noktasına en yakın olan; checkpoint yoksa respawn noktası değişmez.
-- Respawn başka odaya taşıyorsa kamera kaymadan snap olur (`RespawnManager`).
+- Geçişte kamera pan'i 0,6 sn sürer (`CameraManager.prefab`, `transitionDuration`). Geçiş titreşimi kendi süresini kullanır (`TransitionVibrationSettings`, 1 sn).
+- Respawn'da kamera kaymadan snap olur (`RespawnManager`); başka odaya taşıyorsa oda da değişir.
+- Pan bitince ve snap'te `CameraRig` kameranın bulunduğu yere oturur; takip oradan başlar ([`camera.md`](camera.md)).
 
 ## Çıkış işareti (`RoomExitMarker`)
 

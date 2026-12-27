@@ -52,7 +52,7 @@ Prefab: `StarPieceManager` (+ `Collectable-Star-Piece Variant` parçaları; par�
 4. Ölünce, hedef yıldız kalıcı değilse bütün bulmaca başa döner.
 5. Hedef yıldız zaten toplanmış ya da kalıcıysa yönetici `Start`'ta kendini kapatır.
 
-"Yere basmak" = `PlayerController.IsGrounded`, yani FSM state'i değil, fiziksel zemin sensörü (`KinematicPhysicsHandler`). Kancada sallanırken ya da yere çok yakın tırmanırken sensör zemini görürse bu da yere basmak sayılır. Tek yönlü platformlar da zemindir.
+"Yere basmak" = `PlayerController.IsGrounded`, yani FSM state'i değil, fiziksel zemin sensörü (`KinematicPhysicsHandler`). Kancada sallanırken ya da yere çok yakın tırmanırken sensör zemini görürse bu da yere basmak sayılır. Tek yönlü platformlar da zemindir. Launch pad'in collider'ı da katı zemindir: parçalar eksikken pad'e basmanın onları geri uçurması beklenir (koddan okundu, oyunda denenmedi). Oda 15'te üçüncü parça bu yüzden pad'den önce, direkten zıpla + yukarı dash ile alınır.
 
 ## Yıldızın görünümü ve geri bildirimi
 

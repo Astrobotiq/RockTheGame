@@ -11,6 +11,10 @@
 - [ ] **HE8: Hayalet ekranı gözle ve gamepad testi** #test - hareket yazısız anlaşılıyor mu, siluet okunuyor mu, öndeki oyuncu CRT'li mi, ölüm/oda geçişi/pause doğru örtüyor mu, dikkat dağıtıyor mu
 - [ ] **HE12: İkinci ekran gözle ve gamepad testi** #test - "hakkım bitti, kelebek yeniliyor" yazısız anlaşılıyor mu, iki satırlı tuşlar doğru okunuyor mu, sütunda hangi ekrana bakılacağı belli mi
 
+### Tutorial ekranları: oda 2, 4, 6, 8 (docs/tutorial-ekranlari-plani.md; onaylı taslak docs/ui-research/tutorial-ekranlari/; sıra TE1 → TE6)
+
+- [ ] **TE6: Tutorial ekranları gözle ve gamepad testi** #test - yazısız anlaşılıyor mu, "basılı tut" okunuyor mu, taşma var mı, oda 6 ve 8 kalabalık mı
+
 ### Ulaşım yolları: seviye tasarımı için ölçülmüş zıplama/dash izleri (docs/ulasim-yollari-plani.md; gerçek koddan otomatik ölçüm, formül değil)
 
 - [ ] **RP6: Ulaşım yolları belgesi ve yeniden ölçme menüsü** #code - `docs/systems/reach-paths.md` + asset'ten üretilmiş ölçü tablosu, README/movement-core/wall-movement linkleri; `Rock/Ulaşım yollarını yeniden ölç` menüsü (`TestRunnerApi`)
@@ -118,6 +122,16 @@
 
 - [ ] **SZ9: Duvar dikeni gamepad testi** #test - oda 24/25: köşe ve uçlarda durulabilen yer kaldı mı, U3 ucu adil mi, CRT'de okunurluk; `feel-notlari.md`; ayrıca (plan §10): oda 24/25 bant ~1 → ~0.4 sıkı geçit hissi, oda 4 girinti tavan/tabanı artık dikenli, oda 7 sol blok ve yay buluşması, oda 31 arena köşeleri, oda 23 `SpikePath (4)` artık tek yönlü; SZ6 tutamaç sürükleme ve "yeniden otur" elle denemesi
 
+### Yönlü diken: uzaklaşırken öldürmez (tasarım docs/superpowers/specs/2026-12-27-yonlu-diken-design.md, mockup `ui-research/yonlu-diken/index.html`; spike path ve karo dikenler; sıra YD1 → YD3, YD7, YD4 → YD6)
+
+- [ ] **YD1: Yön kuralı ve testleri** #code - `SpikeDirectionRule`, saf hesap: dikene göre hız ve yüz yönünden ölür/yaşar; EditMode testleri
+- [ ] **YD2: Spike path dokunulan yüzü bilsin** #code - yay, köşe, içe bakan ve dönük yol; hareketli diken için adım başındaki poz; geometri testleri
+- [ ] **YD3: Kuralı ölüme bağla** #code - `PlayerController` adım bilgisi, `DeathZone` giriş + içeride kalma, `DirectionalSpikes` ve `SpikeAwaySpeed` ayarı, yol başına `alwaysKills`; dokuz PlayMode testi
+- [ ] **YD7: Karo dikenlere aynı kural** #code - `Spike` Tilemap'i: yön karonun türünden (`Idle`, `down-Idle`, `left-Idle`, `right-Idle`), zemin karosu hep öldürür; iki PlayMode testi
+- [ ] **YD4: Tek yönlü dikenlerin kestirme kontrolü** #level - oda 2, 9, 11-New, 24 (25 varyantı), 69, 70, 90, 95, 98'deki 16 yol; oda 5-New, 7-New, 11, 12, 14, 20'de arkası boş 62 karo; arkasından geçiş odanın sorusunu siliyorsa `alwaysKills` ya da düzen, oda oda onay
+- [ ] **YD5: Yönlü diken gamepad testi** #test - haksız ölüm azaldı mı, "ölmem gerekirdi" anı var mı, tek yönlü diken anlaşılıyor mu; iki diken türünde de bak; sonra karar: tek yönlü diken oda fikri
+- [ ] **YD6: Yönlü diken belgeleri** #code - `hazards.md`, `death-respawn.md`
+
 ### Gövde animasyonları: yeni sprite'ları oyuna bağlama (25 şerit `Assets/Sprites/Candy/PozStudyosu/`, tasarım docs/superpowers/specs/2026-12-23-poz-studyosu-design.md; Kol animasyonlarından (KL) önce; sıra BA1 → BA2, sonrası serbest)
 
 - [ ] **BA10: Gövde animasyonları gözle ve gamepad testi** #test - geçişlerde sıçrama, gözlerin kafayla oynaması, hızlı girdide gecikme hissi, ters yerçekimi ve sola bakış, CRT'de okunurluk, ezme/uzama efektiyle üst üste binme; seri zıplamada ritim: ayaklar sırayla değişiyor mu, düşüş pozunda takılma var mı
@@ -128,19 +142,20 @@
 
 ### Uçan eller: boştaki kollar kalkar, eller süzülür (plan `docs/ucan-eller-plani.md`; sıra UE1 → UE5, UE2 ile UE3 arka arkaya)
 
-- [ ] **UE1: El sprite'ları ve ayar alanları** #code - `docs/ui-research/kollar/el-sprite/` içinden kullanılan 8 el `Assets/Sprites/Arm/`'a (48 PPU, point), `ArmVisualSettingsSO`'ya yeni alanlar; oyunda görünüm değişmez
-- [ ] **UE2: Süzülen eller ve kol görünürlüğü** #code - boşta kol yok, eller gövdenin iki yanında; nişanda, duvarda ve animasyon pozunda ince kol; kancada bugünkü kalın kol ve büyük yumruk; hareket ve kanca kuralları değişmez
-- [ ] **UE3: Animasyon pozlarını küçük ellere uyarla** #code - `ArmClipPoses` konumları bilekten elin ortasına çevrilir, `duvari-itme` elle yazılır (`Behind` alanı); 8 klip önizleme PNG'siyle kontrol edilir
-- [ ] **UE4: Hayalet, belgeler ve bütün testler** #code - rakip, kayıt ve ekran hayaletinde yeni eller; `grapple.md`, `movement-core.md`, `feel-notlari.md`; bütün PlayMode takımı
 - [ ] **UE5: Uçan eller gözle ve gamepad testi** #test - eller koşu ve dash'te geride kalıyor mu, 720×540 CRT'de pozlar ve kontur okunuyor mu, kancaya geçiş sert mi, ince kol işe yarıyor mu, sapan hakkının bittiği yalnız pelerinden anlaşılıyor mu, sola bakış, ters yerçekimi, hayalet
 
 ### Hayalet toz ve izleri: tek renk "Önerilen" (docs/hayalet-efekt-plani.md; mockup `efekt-studyosu.cmd` → Hayalet; MP rakibi ve kayıt hayaleti; ağ mesajı, kayıt biçimi ve `Player.prefab` değişmez; HZ1 ve HZ2 bağımsız, HZ3 ikisini bekler)
 
-- [ ] **HZ1: Düz renk iz ve toz çizimi** #code - önce stencil denemesi (kesişimler koyulaşmasın), sonra düz renk iz shader'ı, `GhostInk`'te mürekkep çizgi yerine boşluk, `PaperTrail` düz seçeneği, `GhostVisualSettings`'e boy 0,75 ve süre 0,65; siteyle yan yana karşılaştırma, oyuncunun izleri aynı kalır
-- [ ] **HZ2: Hayaletin hareketinden efekt bulma** #code - saf `GhostEffectDetector` ve EditMode testleri (20 ve 30 Hz): dash, sallanma, sapan, hyper, hızlı düşüş, launch pad, duvar zıplaması; emin değilse hiçbir şey çizmez; wallbounce yok
-- [ ] **HZ3: Yeni efektleri hayalete bağlama** #code - `GhostDust` ve `GhostDashFx` yerine geçer, toz havuzu oyuncuyla ortak, ışınlanma ve ölümde iz silinir; eski görünümü sınayan `GhostViewTests` değişikliği kullanıcı onayına sunulur
-- [ ] **HZ4: Hayalet efektleri doğrulama ve belgeler** #test - hayalet EditMode testleri, `GhostParityTests`, `PlayerEffectTests`, dash ve sapan testleri (Play Mode izinle); `multiplayer.md`, `movement-core.md`
 - [ ] **HZ5: Hayalet efektleri gözle ve gamepad testi** #test - kayıt yarışı ve iki pencere MP: hareket izinden tanınıyor mu, üst üste gelince kimin izi olduğu karışıyor mu, cyan iz mavi zeminde seçiliyor mu, yanlış efekt çıkıyor mu; `feel-notlari.md`
+
+### Dash'li pad zıplaması: B "Çift halka" (docs/dash-pad-plani.md; mockup docs/ui-research/bounce-pad/dash-ziplama.html; sıra DP1 → DP6, görsel DP2'deki his kararını bekler)
+
+- [ ] **DP6: Dash'li pad görsel, ses ve okunabilirlik testi** #test - normal zıplamadan ayrılıyor mu, ikinci dalga CRT'de ve arka planda okunuyor mu, oktav ve titreşim yerinde mi
+
+### Kamera yenilemesi: hareketi çerçeveleyen kamera (docs/kamera-yenileme-plani.md; oda önerileri docs/ui-research/kamera/odalar.html; KM1–KM10 ve KM12–KM14 bitti 2026-12-27 → Done; zemin kilidi ve yön kilidi istenmedi)
+
+- [ ] **KM11: Kamera ayarı ve oda testi** #test - sarsıntı %0/%50/%100, sakin kamera, çekim bölgeleri, değişen yakınlıklar
+- [ ] **KM15: Karar noktası denetimi testi** #test - üç odada çizilen alan oyundakiyle uyuşuyor mu, uyarılar işe yarıyor mu
 
 ### Playtest kaydı: uzaktaki tester'ın oturumu dosyaya (docs/playtest-kaydi-plani.md; yalnız playtest build'i, exe'nin yanına yazar, dosya elle istenir; sıra PK1 → PK2 → PK3 → PK6, PK4 ve PK5 PK1'den sonra, PK7 en son)
 
@@ -235,6 +250,7 @@
 
 ### Yeni mekanik ve sistemler
 
+- [ ] **Dürbün: kamerayı karakterden bağımsız kaydırma** #code - çok oyunculu öncelikli: geniş odada rakibi görmek; tek kişilikte çok geniş odalarda önünü görmek. Açılacak: nereden açılır, yarışta bedeli, tehlikede kapanma, rakibe kayma, komşu oda. Kamera hazırlığı KM2'de
 - [ ] **Yalnızca odayı gösterme araştırması** #code - Celeste gibi; bazı seviyelerde yan oda görünmesin, gösterilmek istenmeyen yerler karanlık kalsın (komşu odalar şu an aktif kalıyor)
 - [ ] **Astro düdüğü** #code - mağazadan alınan öğe; oyuncu odadayken öttürerek Astro'yu (kediyi) çağırır, karşılık veriyor mu diye dinler (ses yönü/uzaklık ipucu); Astro seviyesine bağlı, `AudioCueSO` + event channel deseni
 - [ ] **Alev tehlikesi / alevli kapı** #code - teleport blok barikatının asıl hedefi; yeni tehlike tasarımı, önce `hazards.md` (docs/teleport-platform-plani.md "Sonraya")
@@ -242,6 +258,52 @@
 - [ ] **KH9: Demo dash** #code - çömelikken yatay dash, küçük kutu dash boyunca korunur (Celeste `DashBegin` köşe düzeltmesi); KH6'dan sonra (docs/karakter-hissi-plani.md §7)
 
 ## Done
+
+### Kamera yenilemesi: hareketi çerçeveleyen kamera (docs/kamera-yenileme-plani.md; kalanlar Active'te)
+
+- [x] ~~**KM1: Kameradaki bağımsız hatalar** #code~~ (2026-12-27) - sapandaki geriye sıçrama kalktı, aynı odada respawn'da kamera ve zoom oturuyor, spiral zoom'a 0,5 birim pay, oda geçişi 1 → 0,6 sn; geçiş titreşimi hâlâ 1 sn (commit edilmedi)
+- [x] ~~**KM2: `CameraRig` hesabı ve testleri** #code~~ (2026-12-27) - tek yay, saf hesap; değerler `CameraFeel.asset`, `CameraRigTests` (commit edilmedi)
+- [x] ~~**KM3: Yeni kamerayı bağla, eskisi anahtarla dursun** #code~~ (2026-12-27) - `useRig` varsayılan açık; `Rock The Game > Kamera: eski - yeni takip`; tam paket: PlayMode 540/540, EditMode 2172/2172 (commit edilmedi)
+- [x] ~~**KM4: Sapanın varışını kameraya bildir** #code~~ (2026-12-27) - `SlingCameraTarget` ve yön; engelde kısalır, sapanın hareketi değişmedi (commit edilmedi)
+- [x] ~~**KM5: Sarsıntı ve sakin kamera ayarı** #code~~ (2026-12-27) - sarsıntı %0–100 (varsayılan %50), sakin kamera (varsayılan kapalı); şimdilik Editör menüsünden, options satırları ON8'de (commit edilmedi)
+- [x] ~~**KM6: Sıradaki hedefe çekim bölgeleri** #level~~ (2026-12-27) - ölçüldü, şimdilik hiçbir odaya konmadı (48 ve 34'te yetmiyor, 65'te gereksiz); özellik kodda hazır, KM10'da eksik hissedilen yere eklenir (commit edilmedi)
+- [x] ~~**KM7: Çalışmayan ve yanlış kamera bölgeleri** #level~~ (2026-12-27) - 3, 13, 33, 65 yıldızı çerçeveliyor, dokunulmadı (3 ve 65 Play Mode'da doğrulandı); 48'in (`RoomNew-20`) çerçevesi 9 → 10,5 yapılmıştı, odanın dışını gösterdiği için geri alındı; 79'da boy 13 açıldı (commit edilmedi)
+- [x] ~~**KM8: En sert 6 yakınlık farkı** #level~~ (2026-12-27) - `RoomNew-16` 22 → 18, `RoomNew-15` 10 → 12, `RoomNew-10` 14,08 → 12, `RoomNew-28 Variant Variant` 14 → 12,5, `RoomNew-19` 16 → 14; sahnedeki üç override'ı kullanıcı geri aldı (commit edilmedi)
+- [x] ~~**KM9: Eski kamera yolunu sil, belgeler** #code~~ (2026-12-27) - eski takip, `useRig` ve geçiş menüsü silindi, ölçüm aynı; tam PlayMode 586/586 (commit edilmedi)
+- [x] ~~**KM10: Kamera gamepad testi** #test~~ (2026-12-27) - kullanıcı denedi: yeni kamera iyi, değerler kaldı
+- [x] ~~**KM12: Karar noktası denetimi** #code~~ (2026-12-27) - Scene view'da "Karar noktası" paneli, `DecisionPointMath` + testler; Prefab Mode ve çizim gözle denenmedi (KM15) (commit edilmedi)
+- [x] ~~**KM13: Kör düşüşler** #level~~ (2026-12-27) - çoğu yeni kamerayla düzeldi; `RoomNew-88-Zar`, `RoomNew-80-Direk` ve `RoomNew-69-Yukari-Bedava` bilerek zor bırakıldı, hiçbir oda değişmedi; `RoomNew-82-Son-Nefes`'in ilk kuyusu ölçülemedi
+- [x] ~~**KM14: Oda tasarım kurallarına kamera ölçüleri** #level~~ (2026-12-27) - dört kural `seviye-tasarimi` skill'inde (`olculer.md`); kamera odanın dışını göstermez (commit edilmedi)
+
+### Tutorial ekranları: oda 2, 4, 6, 8 (docs/tutorial-ekranlari-plani.md; TE6 Active'te)
+
+- [x] ~~**TE1: Tırmanma, duvar zıplaması ve "basılı tut" kod desteği** #code~~ (2026-12-26) - `Climb`/`WallJump` adımları, bitiş zamanı, bumper ikonları, basılı tut çizgisi; oda 10 değişmez (commit edilmedi)
+- [x] ~~**TE2: Eski yazıları kaldır, siyah bloğu kırmızı yap** #level~~ (2026-12-26) - oda 2, 4, 6, 8 yazıları; oda 4 `Bauhaus_Kare_Ink` → `Bauhaus_Kare_Red` (commit edilmedi)
+- [x] ~~**TE3: 10 panoyu yerleştir** #level~~ (2026-12-26) - Jump 2, Climb 2, Dash 3, Swing 3; kenarlar zeminle aynı hizada, taşma yok (commit edilmedi)
+- [x] ~~**TE4: 10 hareketi kaydet ve kırp** #level~~ (2026-12-26) - Play Mode'da sanal gamepad ile gerçek kayıt; önce kullanıcıya sorulur (commit edilmedi)
+- [x] ~~**TE5: Tutorial ekranları doğrulama ve belge** #code~~ (2026-12-26) - testler, oyun çekimleri, üç ekranlı odada kare süresi, `ghost-screen.md` (commit edilmedi)
+
+### Dash'li pad zıplaması: B "Çift halka" (docs/dash-pad-plani.md; DP6 Active'te)
+
+- [x] ~~**DP1: Dash'li pad mekaniği** #code~~ (2026-12-26) - pad'e doğru dash ya da biteli en çok 0,1 sn olmuş dash 45 hızla fırlatır (`LaunchPadDashMultiplier` 1,25), 0,05 sn donma; pad hyper'dan önce çalışır, gizmo dash'li yolu da çizer; EditMode ve PlayMode testleri, belgeler (commit edilmedi)
+- [x] ~~**DP2: Dash'li pad gamepad testi** #test~~ (2026-12-27) - 1,25 hız, 0,1 sn tolerans ve 0,05 sn donma doğru mu, yatay dash istemeden tetikliyor mu, oda 12'nin akan pad'lerinde donma rahatsız ediyor mu (kullanıcı denedi; değerler kaldı: 1,25 / 0,1 sn / 0,05 sn)
+- [x] ~~**DP3: Çift halka görseli** #code~~ (2026-12-26) - ikinci dalga (fırlatmadan 0,09 sn sonra, hız 9,5, simetri 6), kalınlaşıp ters dönen çerçeve, karakter ezilmesi, `LaunchPadDashTrail`; ikinci dalga flaş sınırından ayrı izin alır; mockup'la aynı anlarda kare karşılaştırması (commit edilmedi)
+- [x] ~~**DP4: Dash'li pad sesi ve titreşimi** #code~~ (2026-12-26) - aynı nota bir oktav üstten ikinci dalgayla birlikte, yeni `LaunchPadDashProfile`; normal zıplamanın sesi ve titreşimi değişmez (commit edilmedi)
+- [x] ~~**DP5: Pad'li odalarda kestirme kontrolü** #level~~ (2026-12-26) - 19 oda (liste planda) ve `RoomNew-GravityTest`: 16,9 birimlik tepe odayı atlatıyor mu; oda başına sonuç yazılır, pad'e özel hız eklenmez (16 temiz, 3 kestirme (7, 14, 23), 1 belirsiz (75); kullanıcı kararı: sorun yok; `docs/dash-pad-oda-kontrolu.md`; commit edilmedi)
+
+### Hayalet toz ve izleri: tek renk "Önerilen" (docs/hayalet-efekt-plani.md; HZ5 Active'te)
+
+- [x] ~~**HZ1: Düz renk iz ve toz çizimi** #code~~ (2026-12-25) - önce stencil denemesi (kesişimler koyulaşmasın), sonra düz renk iz shader'ı, `GhostInk`'te mürekkep çizgi yerine boşluk, `PaperTrail` düz seçeneği, `GhostVisualSettings`'e boy 0,75 ve süre 0,65; siteyle yan yana karşılaştırma, oyuncunun izleri aynı kalır (`7e5d33c`)
+- [x] ~~**HZ2: Hayaletin hareketinden efekt bulma** #code~~ (2026-12-25) - saf `GhostEffectDetector` ve EditMode testleri (20 ve 30 Hz): dash, sallanma, sapan, hyper, hızlı düşüş, launch pad, duvar zıplaması; emin değilse hiçbir şey çizmez; wallbounce yok (`7e5d33c`)
+- [x] ~~**HZ3: Yeni efektleri hayalete bağlama** #code~~ (2026-12-25) - `GhostDust` ve `GhostDashFx` yerine geçer, toz havuzu oyuncuyla ortak, ışınlanma ve ölümde iz silinir; eski görünümü sınayan `GhostViewTests` değişikliği kullanıcı onayına sunulur (`7e5d33c`)
+- [x] ~~**HZ4: Hayalet efektleri doğrulama ve belgeler** #test~~ (2026-12-25) - hayalet EditMode testleri, `GhostParityTests`, `PlayerEffectTests`, dash ve sapan testleri (Play Mode izinle); `multiplayer.md`, `movement-core.md` (sonuçlar planda)
+
+### Uçan eller: boştaki kollar kalkar, eller süzülür (docs/ucan-eller-plani.md; UE5 Active'te)
+
+- [x] ~~**UE1: El sprite'ları ve ayar alanları** #code~~ (2026-12-24) - `docs/ui-research/kollar/el-sprite/` içinden kullanılan 8 el `Assets/Sprites/Arm/`'a (48 PPU, point), `ArmVisualSettingsSO`'ya yeni alanlar; oyunda görünüm değişmez (`ff623b7`)
+- [x] ~~**UE2: Süzülen eller ve kol görünürlüğü** #code~~ (2026-12-24) - boşta kol yok, eller gövdenin iki yanında; nişanda, duvarda ve animasyon pozunda ince kol; kancada bugünkü kalın kol ve büyük yumruk; hareket ve kanca kuralları değişmez (`5060fd1`, `98fd0a3`, `e0f5e3e`)
+- [x] ~~**UE3: Animasyon pozlarını küçük ellere uyarla** #code~~ (2026-12-24) - `ArmClipPoses` konumları bilekten elin ortasına çevrilir, `duvari-itme` elle yazılır (`Behind` alanı); 8 klip önizleme PNG'siyle kontrol edilir (`04a083e`, `c4cc6d8`)
+- [x] ~~**UE4: Hayalet, belgeler ve bütün testler** #code~~ (2026-12-24) - rakip, kayıt ve ekran hayaletinde yeni eller; `grapple.md`, `movement-core.md`, `feel-notlari.md`; bütün PlayMode takımı (`79e2001`, `6e59ce3`, `7dc764a`)
 
 ### Kol animasyonları: yeni gövde hareketlerine eller (branch `feature/govde-animasyonlari`; KL8 Active'te)
 

@@ -27,7 +27,7 @@ Yeni bir özellik üzerinde çalışmaya başlamadan önce ilgili dosyayı oku; 
 | [`ui-motion.md`](ui-motion.md) | UI hareket kuralları ve kontrol listesi: yay, poz, kayan imleç, giriş; UI donuk bırakılmaz | UI |
 | [`room-title-card.md`](room-title-card.md) | Odaya girişte çıkan başlık kartı: levha, kiriş, ekstrüde numara, şerit; tetik, zamanlama, tunable'lar | UI |
 | [`npc-dialogue.md`](npc-dialogue.md) | NPC diyalog levhası: köşede küçük beton levha, harf harf yazım, oyuncuyu kapatınca köşe değiştirme/soluklaşma; tetik ve satır seçimi | §7, UI |
-| [`camera.md`](camera.md) | Takip, öne bakış, oda override'ı, konumla algılanan bölgeler, `FrameArea` çerçevesi, blend ve confiner, editör araçları | — |
+| [`camera.md`](camera.md) | Takip (`CameraRig`), oda override'ı, konumla algılanan bölgeler, `FrameArea` çerçevesi, blend ve confiner, editör araçları | — |
 | [`touch-animation.md`](touch-animation.md) | Dekorda temasta tek seferlik animasyon (`TouchAnimationTrigger`): tabela, zincir vb. için tekrar kullanılan bileşen | — |
 | [`background.md`](background.md) | Seviye arka planı: tarama ve şekil shader'ları, kameraya bağlı quad, ayarlar | — |
 | [`player-outline.md`](player-outline.md) | Oyuncu konturu: birleşik siluet maskesi, kâğıt + mürekkep halkası, `PlayerOutline` rendering layer kuralı | UI |

@@ -1,6 +1,6 @@
 # Temel hareket: koşma, zıplama, dash
 
-*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-25 (HZ3: hayaletin iz ve tozu satırları; EditMode). Önceki: 2026-12-24 (oyuncunun tek vuruşluk efektleri ve kâğıt izleri (dash, sallanma, hızlı düşüş, launch pad), sapan kurdelesi ve hyper fırçası bağlandı; yalnız görünüm, gamepad denemesi bekliyor). Önceki: 2026-12-24 (UE1–UE4: uçan eller, pozlar küçük ellere uyarlandı; yalnız görünüm). Önceki: 2026-12-23 (KL1–KL7: kol pozları). Önceki: 2026-12-23 (BA11: seri zıplama). Önceki: 2026-12-23 (BA8: yerinde zıplama). Önceki: 2026-12-23 (BA2–BA7: gövde animasyon durumları ve bekleme hareketleri). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
+*GDD §5.1, §5.2. Son kod doğrulaması: 2026-12-26 (dash'li pad: karakter ezilmesi ve izi, DP3). Önceki: 2026-12-26 (dash'li pad: dash kaydı ve havaya giriş bayrağı, DP1). Önceki: 2026-12-25 (yönlü dash pozları; EditMode ve ilgili PlayMode testleri, gamepad denemesi bekliyor). Önceki: 2026-12-25 (HZ3: hayaletin iz ve tozu satırları; EditMode). Önceki: 2026-12-24 (oyuncunun tek vuruşluk efektleri ve kâğıt izleri (dash, sallanma, hızlı düşüş, launch pad), sapan kurdelesi ve hyper fırçası bağlandı; yalnız görünüm, gamepad denemesi bekliyor). Önceki: 2026-12-24 (UE1–UE4: uçan eller, pozlar küçük ellere uyarlandı; yalnız görünüm). Önceki: 2026-12-23 (KL1–KL7: kol pozları). Önceki: 2026-12-23 (BA11: seri zıplama). Önceki: 2026-12-23 (BA8: yerinde zıplama). Önceki: 2026-12-23 (BA2–BA7: gövde animasyon durumları ve bekleme hareketleri). Önceki: 2026-12-14 (KH1 gövde esnemesi, KH3/KH4 dash geri bildirimi, KH6 çömelme; TB2: hareket cast kısaltması ayrıldı, dash köşe düzeltmesi eşiği `skinWidth` oldu). Önceki: 2026-12-10 (KY15: havaya giriş tablosu kanca v3'e göre: kancadan yalnız tetikle çıkış, sapan çıkışı, çift kanca satırı kalktı; CM20: Celeste hareket yeniden yazımından sonra baştan yazıldı; geçmiş için git geçmişi ve [`../hareket-yeniden-yazim-plani.md`](../hareket-yeniden-yazim-plani.md)).*
 
 ## Tasarım niyeti
 
@@ -69,7 +69,7 @@ Havaya her geçiş (`new NormalState(context, hız, AirEntry.X())` ya da yerden 
 | Wallbounce | `Wallbounce` | var, `SuperWallJumpVarTime` (0.25) | | HY10 |
 | Swing'i tetikle bırakma (kancadan tek çıkış; zıplama tuşu bir şey yapmaz) | `SwingRelease` | yok | taşınan hız (sönümlü) | S9–S11 |
 | Slingshot çıkışı (büyük dash bitince, `SlingEndSpeed`) | `SlingshotLaunch` | yok | taşınan hız (sönümlü), slingshot kanca kilidi | L5, L7 |
-| Launch pad | `LaunchPad` | var (AutoJump) | çapraz atışta yatay kilit | H2, L5 |
+| Launch pad | `LaunchPad` | var (AutoJump) | çapraz atışta yatay kilit; dash'li girişte `IsDashLaunch`, hız × `LaunchPadDashMultiplier` ([`platforms.md`](platforms.md)) | H2, L5, PD |
 | Spiral node'dan tetikle bırakış | `SpiralRelease` | yok | `SpiralExitHoldTime` boyunca havada fren yok | SP5, SP8 |
 | Dash sonu, kanca kopması (duvara çarpma, hareketli node), çiçeğin bırakması, respawn | `Fall` (çiçek: `SwingRelease`) | yok | | H2 |
 | Duvardan bırakma, dayanıklılık bitmesi | `WallDrop` | yok | duvarın hızı taşınır, coyote yok, kilit yok | W9, W12 |
@@ -131,6 +131,7 @@ Yalnızca görsel: `Player/Visual/Squash` objesi (pivotu ayak hizasında) ölçe
 | Zıplama, coyote, duvar/tırmanma zıplaması, super/hyper, wallbounce | 0.6, 1.4 | `AirEntry.Kind`; coyote `HandleCoyoteJump` |
 | Seri zıplama (yukarıdakinin yerine) | `SeriesJump` 0.85, 1.15 | `PlayerAnimationController.OnJumped`; iniş ezmesinin üstüne yazar |
 | Launch pad dikey / yana | 0.5, 1.5 / 1.5, 0.5 | hızın baskın ekseni |
+| Dash'li launch pad | temas ve donmada `DashLaunchContact` 1.4, 0.6; donma bitince üstteki pad ölçeği | `AirEntry.IsDashLaunch`, `PlayerSquash.Squash(temas, bırakış)` |
 | Kanca bırakışı (salınım, spiral, sapan) yukarı / yana | 0.6, 1.4 / 1.4, 0.6 | hız ≥ MaxRun; aşağı ağırlıklıysa yok (Celeste'te yok) |
 | Yere iniş | `Lerp(1, (1.6, 0.4), düşüş / FastMaxFall)` | `NormalState.OnLand` |
 | Hızlı düşüş | (MaxFall+FastMaxFall)/2'den FastMaxFall'a `1 → (0.5, 1.5)` | `NormalState.ApplyCustomGravity` |
@@ -150,7 +151,8 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 | Rise | `yukselis` (zıplamanın son karesi) | zıplamadan havalanıp yerçekimine karşı hız > 0,5 (launch pad, kanca bırakışı) |
 | Fall | `dusme` | havada, yerçekimine karşı hız < 0,1 |
 | Land | `inis` | yere değince ve yatay hız < 0,5; koşu varsa doğrudan Run |
-| Dash / DashExit | `dash-surus` (kare 1–2) / `dash-cikis` (kare 3) | `DashState` boyunca / bitince bir kare |
+| Dash / DashExit | `dash-surus` (kare 1–2) / `dash-cikis` (kare 3) | `DashState` boyunca / bitince bir kare; ileri yön |
+| DashUpForward, DashUp, DashDownForward, DashDown (ve `…Exit`) | `dash-yukari-capraz`, `dash-yukari`, `dash-asagi-capraz`, `dash-asagi` (`-surus` / `-cikis`) | aynı düzen, `DashPose` seçer (aşağıda) |
 | Swing | `sallanma-dongu` (öne 0–6 + geri 1–5) | süre `SwingPhase`'den: `SwingAnimMath` (açı + teğet hız, bakış yönüne göre; 0..0,5 öne, 0,5..1 geri) |
 | Climb | `tirmanma` | tırmanırken; kare `ClimbPhase`'den (duvarda gidilen yol), ayrıntı [`wall-movement.md`](wall-movement.md) |
 | WallTired | `duvarda-yorulma` | tutunurken duruyor ve dayanıklılık uyarısı açık |
@@ -165,6 +167,8 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 | IdleLook / IdleCrown / IdleYawn | `bekleme-bakinma` / `bekleme-tac` / `bekleme-esneme` | uzun süre girdi yokken biri bir kez oynar (aşağıda) |
 | GravityFlip | `yercekimi-donusu` | takla sürdükçe; hız `GravityFlipVisualDuration`'a göre (kurucu hesaplar, değer değişirse yeniden kur) |
 
+**Dash yönü:** 8 yön 5 çizimle oynar, sola gidenler sprite aynasıdır. `DashAnimMath.Pose` (saf; oyuncu ve hayalet) çarpışma çözülmüş hızdan `DashPose`'u verir: -2 aşağı … 0 ileri … 2 yukarı, yukarı = yerçekimine karşı (ters yerçekiminde ekranda aşağı dash `dash-yukari` oynar). Yön sürerken değişirse poz da değişir: hit-stop'ta çevrilen stick, duvara çarpınca yukarı kayma. Yerdeyken aşağı poz yok, gövde ileri pozda kayar. Engele dayanınca ve çıkış karesinde son poz kalır. Mesaja ve kayda alan eklenmedi, hız zaten var.
+
 **Yerinde zıplama (BA8):** seçim `JumpClipMath.Pick` (saf; yeni zıplama klibi buraya eklenir): yerden ya da coyote zıplaması, çömelik değil, stick yatayda boş (`MoveXThreshold`), zemine göre yatay hız < 0,5 b/sn. Koşarken ve duvara basarken normal zıplama. Platformun zıplama boost'u sayılmaz: platforma göre yerinde zıplanmıştır (boost stick boşken havada sönerek sürer, poz değişmez). Kare yerçekimine karşı hız / `JumpSpeed` sınırlarından (0,8 · 0,45 · 0,15 · −0,15 · −0,5): hazırlık karesi (1) atlanır, iniş kareleri (8–9) kullanılmaz, iniş var olan `Land`. Havada stick'le yatay hız ≥ 0,5 olunca `ziplama` son karesi / `dusme`'ye geçer ve geri dönmez. Dash, kanca, duvar, sapan, launch pad ve yerçekimi dönüşü anında keser. Bilinen: fırlama karesi zıplama esnemesiyle (0.6, 1.4) üst üste binince gövde çok incelir (normal zıplamadaki kadar).
 
 **Seri zıplama (BA11):** karar `JumpChain` (saf; oyuncu ve hayalet). Yerden / coyote zıplaması: önceki zıplamadan sonra yerde en çok 0,1 sn (`MaxContactSeconds`, zıplama tamponu kadar) kalındıysa. Duvar zıplaması: önceki de duvar zıplaması ve arada yere basılmadıysa. İlk zıplama her zaman normal (ya da yerinde); yüksekten düşüp zıplamak seri değil. Ayaklar sırayla değişir. Seriyi ve ayak sırasını bitirenler: yerde ya da duvara tutunarak (`ClimbState`) 0,1 sn'den uzun kalmak, tırmanma / hyper / super / wallbounce zıplaması, çömelik zıplama, dash, kanca, sapan, launch pad, yerçekimi dönüşü, oda geçişi, respawn. Duvarda kayma (tutunmadan) bitirmez. Yatay hız aranmaz: yerinde art arda zıplamada seri klibi `Hop`'tan önce gelir.
@@ -175,7 +179,7 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 
 **Bekleme hareketleri (BA7):** yerde, `NormalState`, hareketsiz, çömelik ve uçurum kenarında değil, itmiyor, girdi yokken `IdleFidgetTimer` (saf, rastgelelik dışarıdan) sayar: ilki 6 sn sonra, sonrakiler bir öncekinin bitiminden 5–9 sn sonra. Aynısı art arda gelmez; esneme ilk sırada gelmez ve ağırlığı 0,4 (ötekiler 1). Süre klipten okunur. Herhangi bir girdi (stick'ler 0,15 üstü, zıplama, dash, tetikler, bumper'lar) aynı karede keser; pause, hit-stop, respawn/dondurma (yarış sayacı dahil), oda geçişi ve ölüm de sayacı sıfırlar; `timeScale` 0'da ilerlemez. Hareketli platformda taşınırken oynar. Kollar için: `PlayerAnimationController.CurrentFidget`, `FidgetProgress`.
 
-**Klibin gözleri:** her klip `EyePose` noktasına (Animator altında boş çocuk) stüdyonun `look` / `gaze` (x, y; piksel/24, gaze ters çevrilir) ve `lid` (z) verisini basamaklı eğri olarak yazar. `PlayerEyesController` sıfırdan farklıysa ya da bekleme hareketi oynuyorsa bunu uygular: göz bebeği `maxPupilOffset` içinde kalır, kapak kırpma şeridinin en yakın karesidir (açık, ince, yarım, kapalı), rastgele kırpma ve hıza göre bakış susar. Bitince gözler aynı karede normale döner. Sola bakış ve ters yerçekimi ek hesap istemez (göz kökü aynalanır). Bekleme dışında yalnız `duvari-itme` verisi var (1 px ileri, kapak 0,35–0,5).
+**Klibin gözleri:** her klip `EyePose` noktasına (Animator altında boş çocuk) stüdyonun `look` / `gaze` (x, y; piksel/24, gaze ters çevrilir) ve `lid` (z) verisini basamaklı eğri olarak yazar. `PlayerEyesController` sıfırdan farklıysa ya da bekleme hareketi oynuyorsa bunu uygular: göz bebeği `maxPupilOffset` içinde kalır, kapak kırpma şeridinin en yakın karesidir (açık, ince, yarım, kapalı), rastgele kırpma ve hıza göre bakış susar. Bitince gözler aynı karede normale döner. Sola bakış ve ters yerçekimi ek hesap istemez (göz kökü aynalanır). Bekleme dışında `duvari-itme` (1 px ileri, kapak 0,35–0,5) ve yönlü dash'lerde (gidilen yöne bakış) veri var.
 
 **Hayalette bekleme yok:** mesaj ve kayıt stick ya da tetik taşımıyor; yerinde durup nişan alan rakip esniyor görünürdü, rastgele seçim de eşitlenemez. Hayaletin `IdleFidget` parametresi hep 0, `EyePose`'u yok (itmede göz kısılmaz).
 
@@ -185,7 +189,7 @@ Dash'te esneme yok (Celeste'te de yok). Climb hop, kenardan düşme, yukarı oda
 
 **Hayalette yerinde zıplama:** stick bilinmiyor; zıplama yerden kalkmışsa (arada düşüş, duvar, dash yok), çömelik değilse ve pozdaki yatay hız < 0,5 ise `Hop`. Farkları: duvara basarak zıplayan rakip de yerinde zıplar görünür; boost'lu yatay platformda pozdaki hız boost'u içerdiği için normal zıplama görünür. Ağ mesajı ve kayıt biçimi değişmedi.
 
-**Hayalette seri zıplama:** aynı `JumpChain`. Tür pozdan (`JumpClipMath.PoseKind`): zemin bayrağı açıksa ya da yerden ayrılalı 0,1 sn olmadıysa yerden, değilse yatay hızlı olan duvar, dik olan tırmanma zıplaması. Ayak sırası rakiple birebir tutmayabilir.
+**Hayalette seri zıplama:** aynı `JumpChain`. Tür pozdan (`JumpClipMath.PoseKind`): zemin bayrağı açıksa ya da yerden ayrılalı 0,1 sn olmadıysa yerden, değilse yatay hızlı olan duvar, dik olan tırmanma zıplaması. Ayak sırası rakiple birebir tutmayabilir. Tek karelik yer teması poza düşmemişse zemin sorgusu karar verir; sorgusu olmayan hayalet ekranında düşerken yapılan dik zıplama yerden sayılır.
 
 **Hayalette çömelme ve kayma:** mesajda ve kayıtta çömelme alanı yok. Gönderen (`LocalPlayerBroadcaster`, `PlayerFrameReader`) çömelikken gövde ölçeği yerine `GhostBodyScale.DuckMarker` (1.15, 0.6) yazar; `GhostView` bunu çömelme pozuna çevirip ölçeği 1, 1 yapar. Eski kayıtlardaki sabit çömelik ölçek aynı değer olduğu için onlar da iki kez ezilmez (eski giriş/kalkış esnemesinin ~0,2 sn'lik kareleri kayıtta olduğu gibi kalır). Hayalette çömelik zıplamanın esnemesi yoktur. Kayma konum farkı ve bakış yönünden bulunur (yaklaşık: bakış gönderenin stick'ini 0,3 eşiği olmadan izler); seyrek örnekler yüksek hızı atlamasın diye son koşu hızı kısa süre hatırlanır, anchor varken ve sapanda kayma yoktur.
 
@@ -222,14 +226,14 @@ Yerde stick aşağıda (`MoveXThreshold`, 0.3) → `PlayerController.Duck()`: `B
 |---|---|---|
 | Dash başlangıcı | Hit-stop + kamera sarsıntısı (`DashImpactMultiplier`) + `HighImpact` ve `Dash` titreşimi + ses | `DashState.EnterState` → `PlayerController.NotifyImpact` |
 | Dash süresince | Kâğıt kesik iz: dişli, üç renkli şerit, dünyada sabit; hit-stop'ta donar. Ayarı `PlayerEffectSettings.asset` → `DashTrail`. `TrailMaterial` boşsa eski çizgi ve gövde kopyaları geri gelir. | `PlayerVFXManager.HandlePaperTrails`, `PaperTrail` |
-| Sallanma (tek, çift, spiral çıkış freni), hızlı düşüş (MaxFall üstü), launch pad yükselişi | Aynı kâğıt iz, kendi renk ve ölçüsüyle: `SwingTrail`, `FastFallTrail`, `LaunchPadTrail`. Sallanma ve pad'de düz renkli gövde kopyaları da çıkar (`CopyInterval`, `CopyLimit`; `TrailCopyMaterial` boşsa çıkmaz) | `PlayerVFXManager.CurrentTrailStyle`, `PaperCopy`, `PaperSilhouette.shader` |
+| Sallanma (tek, çift, spiral çıkış freni), hızlı düşüş (MaxFall üstü), launch pad yükselişi | Aynı kâğıt iz, kendi renk ve ölçüsüyle: `SwingTrail`, `FastFallTrail`, `LaunchPadTrail`; dash'li pad yükselişinde (`NormalState.IsDashLaunchFlight`) `LaunchPadDashTrail`: aynı renkler, 0.24 sn, yarı genişlik 0.6, 4 gövde kopyası (kopyalar izin arkasında çizilir, büyük ölçüde örtülür; rakip hayalet normal pad izini çizer). Sallanma ve pad'de düz renkli gövde kopyaları da çıkar (`CopyInterval`, `CopyLimit`; `TrailCopyMaterial` boşsa çıkmaz) | `PlayerVFXManager.CurrentTrailStyle`, `PaperCopy`, `PaperSilhouette.shader` |
 | Sapan fırlatışı ve uçuşu (hız `SlingshotSwapMinSpeed` altına inene kadar); hyper (yatay hız `MaxRun` üstündeyken, yere inene kadar) | Sapanda üç telli kurdele (`SlingshotTrail`), hyper'da kuruyan fırça izi ve iki gövde kopyası (`HyperTrail`). Çizimi `PaperTrailStyle.Shape` seçer. Wallbounce'un izi yok, kendi patlaması var | `PlayerVFXManager.CurrentTrailStyle`, `PaperTrail` |
 | Zıplama / iniş | Ses, `Jump` / `Land` titreşimi, toz (aşağıdaki satır) | `NormalState`, `PlayerController.PlayJumpFeedback` |
 | Tek vuruşluk efektler | Koşu, ani dönüş, zıplama, yumuşak/sert iniş, duvar zıplaması, wallbounce, dash, kanca bırakma, sapan çıkışı ve çarpması, yeniden doğma. Prefab'lar ve zamanlama `PlayerEffectSettings.asset`'te; `HardLandSpeed` (28) `MaxFall` ile `FastMaxFall` arasında, yani sert iniş yalnız hızlı düşüşte çıkar. Efekt dünyada çıktığı yerde kalır | `PlayerVFXManager` (`PlayAirEntry`, `PlayLand`, `HandleGroundDust` …) |
 | Hayaletin izi ve tozu | Rakip ve kayıt hayaleti aynı efektleri tek renk, küçük ve silik çizer ([`multiplayer.md`](multiplayer.md)) | `GhostEffects`, `GhostEffectDetector` |
 | Dash harcandı | Taç rengi griye döner | `PlayerColorController.SetDashExhausted` |
 
-**Hit-stop** oyuncuyu ve hareketli platformları/tehlikeleri durdurur. `HitStopManager` `Time.timeScale`'e dokunmaz; `HitStopEvents.IsActive` bayrağı true iken `PlayerController` durum güncellemesini ve `FixedUpdate`'i atlar (yalnızca zıplama buffer'ı yazılır), `PlatformController`, `TriggeredPlatformController` ve `WrappingPlatformManager` yerinde bekler. Durmayanlar: `LaunchPad` cooldown'u, kırılan platform sayaçları, animasyonlar ve parçacıklar.
+**Hit-stop** (dash, sapan ve dash'li pad fırlatışı) oyuncuyu ve hareketli platformları/tehlikeleri durdurur. `HitStopManager` `Time.timeScale`'e dokunmaz; `HitStopEvents.IsActive` bayrağı true iken `PlayerController` durum güncellemesini ve `FixedUpdate`'i atlar (yalnızca zıplama buffer'ı yazılır), `PlatformController`, `TriggeredPlatformController` ve `WrappingPlatformManager` yerinde bekler. Durmayanlar: `LaunchPad` cooldown'u, kırılan platform sayaçları, animasyonlar ve parçacıklar.
 
 ## Tunable'lar (`PlayerStats.asset`)
 
@@ -251,6 +255,8 @@ Asset'teki gerçek değerler; koddaki varsayılanlar farklı olabilir, asset esa
 | `HitStopDuration` / `DashImpactMultiplier` | 0.05 / 0.5 | dash ve slingshot ortak |
 | `HyperEnabled` / `HyperSpeedX` / `HyperJumpYMultiplier` | açık / 46.4 / 0.5 | `SuperJumpH × DuckSuperJumpXMult` / `DuckSuperJumpYMult` |
 | `HyperRefillDelay` / `HyperMinAxis` | 0.08 / 0.3 | |
+| `LaunchPadSpeed` / `LaunchPadDashMultiplier` | 36 / 1.25 | |
+| `LaunchPadDashGrace` / `LaunchPadDashFreeze` | 0.1 / 0.05 | |
 | `SuperJumpH` | 37.1 | 260 px |
 | `SuperWallJumpH` / `SuperWallJumpSpeed` / `SuperWallJumpVarTime` | 24.3 / 22.9 / 0.25 | 170 / 160 px / 0.25 sn |
 | `WallSpeedRetentionTime` | 0.06 | |
@@ -267,7 +273,7 @@ Asset'teki gerçek değerler; koddaki varsayılanlar farklı olabilir, asset esa
 ## Bilinen kenar durumlar ve GDD ile farklar
 
 1. ~~Dar bir durumda taç rengi yanlış kalıyordu~~ (`DualSwingingState` sıfırlamıyordu). Çift kanca KY10'da (2026-12-10) kalktı; zincirdeki her tutunuş `SwingingState` girişinde `ResetDash` çağırır.
-2. **Hit-stop yalnızca dash başlangıcında ve slingshot fırlatışında var**; çarpma tabanlı hit-stop yok (GDD 2026-12-10'da buna göre düzeltildi).
+2. **Hit-stop yalnızca dash başlangıcında, slingshot fırlatışında ve dash'li pad fırlatışında var**; çarpma tabanlı hit-stop yok (GDD 2026-12-10'da buna göre düzeltildi).
 3. **Tek yönlü platformdan aşağı inilemiyor.** "Drop through" yok.
 4. **Basma girdileri `Update`'te tüketiliyor** (zıplama ve dash buffer'ları sayesinde kaybolmuyor). Yeni bir basma girdisi fizik adımında okunacaksa ayrı mandal gerekir.
 5. **Ulaşım yolları eski fizikle ölçülmüştü** (`ReachPaths.asset`, 2026-12-06). 32 oda yeni fizikle otomatik ölçülmedi; geliştirici oynayarak kontrol ediyor (CM17).

@@ -1,6 +1,6 @@
 # Oda kurma araçları
 
-*Son kod doğrulaması: 2026-12-17 (SZ7: DikenCebi kuralı; 2026-12-14: palette Bauhaus grupları).*
+*Son kod doğrulaması: 2026-12-27 (KM12: karar noktası denetimi; derleme, `DecisionPointMathTests`, oda 48 ve 61 Play Mode karşılaştırması; çizim ve prefab düzenleme gözle denenmedi. 2026-12-17 SZ7: DikenCebi kuralı; 2026-12-14: palette Bauhaus grupları).*
 
 ## Tasarım niyeti
 
@@ -51,6 +51,28 @@ Kod: `Editor/PlayFromHere.cs`, `Editor/PlayFromHereLogic.cs`, `LevelChange/Level
 - Koni (stick yönü) ve görüş engeli hesaba katılmaz; daire "en fazla nereden" sorusunun cevabıdır ([`grapple.md`](grapple.md) → Hedef seçimi).
 
 Kod: `Editor/NodeRangeGizmos.cs`, `Editor/NodeRangeMath.cs`. Testler: `Assets/Tests/EditMode/LevelTools/NodeRangeMathTests.cs`.
+
+## Karar noktası denetimi (KM12)
+
+Oyuncunun bir node'dan ya da platformdan göreceği alanı odayı oynamadan gösterir. Scene view overlay'i **Karar noktası**:
+
+| Düğme | Ne yapar |
+|---|---|
+| `Göster` | Çizimi açar/kapatır (varsayılan kapalı) |
+| `İmleci izle` | Seçim yerine imlecin altı: node'a 1 birimden yakınsa o node, değilse altındaki ilk zeminin üstünde duran oyuncu |
+| `İp boyu` | Node'da asılı oyuncunun ip boyu (varsayılan 8) |
+
+- `İmleci izle` kapalıyken seçili node ya da platform kullanılır. Tilemap'te tek platform seçilemediği için zemin üstü noktalar imleçle denetlenir.
+- Cam göbeği dikdörtgen kameranın alanıdır (16:9). Kırmızı: menzilde (`DetectionRadius`) olup kadraj dışında kalan node ve düşüş çizgisinde kadraj dışında kalan ilk zemin ya da diken.
+- Kadraj `CameraRig` ile hesaplanır (node çerçevesi ya da duran oyuncu), oda sınırına eksen eksen kenetlenir; odanın override'ı ya da noktayı içeren `CameraOverrideZone` varsa o kullanılır.
+- Uyarı bilgidir, hata değil: araç hangi node'un rotanın devamı olduğunu bilmez.
+- Hiçbir şeye yazmaz.
+
+**Oyunla farkı** (2026-12-27): oda 48'de duran oyuncu ve 3 node'da merkez farkı ≤0,01 birim, ortho aynı. Oda 61'de duran iki noktada oyun kamerası 0,97 birim yukarıdaydı: oyuncu checkpoint'ten 1 birim indi, kamera serbest pencere yüzünden yerinde kaldı ([`camera.md`](camera.md)). Araç oturmuş, ortalanmış kadrajı çizer.
+
+Yaklaşık kaldığı yerler: hızla gelen oyuncunun öne bakışı ve sapan varışı hesaba katılmaz; kutu olmayan ya da birden çok alanlı odada sınır, noktanın alanıdır.
+
+Kod: `Editor/DecisionPointGizmos.cs`, `Editor/DecisionPointMath.cs`. Testler: `Assets/Tests/EditMode/DecisionPointMathTests.cs`.
 
 ## Mekanik paleti (OA5)
 

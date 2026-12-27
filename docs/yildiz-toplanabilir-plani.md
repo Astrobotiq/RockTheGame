@@ -20,7 +20,7 @@
 
 ## Parça sayısı değişken (kullanıcı, 2026-12-11)
 
-Bulmacalar her zaman 5 parçalı olmayacak. Bugün: oda 15 → 2 parça, oda 14 ve 17 → 3 (prefab varsayılanı), oda 26 → 4. Yıldız, bulmacanın `shards` listesinin uzunluğuna (`n`) göre kendiliğinden bölünür:
+Bulmacalar her zaman 5 parçalı olmayacak. Bugün: oda 15 → 3 parça (2026-12-25'e kadar 2), oda 14 ve 17 → 3 (prefab varsayılanı), oda 26 → 4. Yıldız, bulmacanın `shards` listesinin uzunluğuna (`n`) göre kendiliğinden bölünür:
 
 - Yıldız **10 dilime** ayrılır: her kol, merkezden ucuna giden çizgiyle ikiye. Dilim sınırları sırayla **vadi** (merkez → iç köşe) ve **sırt** (merkez → uç) çizgileridir.
 - **n ≤ 5:** kesikler yalnızca vadilerden geçer, kollar bölünmez. 5 kol, sıralı `n` gruba olabildiğince eşit dağıtılır (n=2 → 3+2 kol, n=3 → 2+2+1, n=4 → 2+1+1+1, n=5 → 1'er). Kırılmış bir çıkartma gibi, parçalar eşit olmak zorunda değil.
@@ -135,7 +135,7 @@ Hepsi `feature/star-collectible` dalında. Sahne ya da prefab kaydı ve Play Mod
 
 - Play Mode, oyun kamerası (ortho ≥ 12), `Shapes` ve `Hatch` arka planlarında: yıldız uzaktan okunuyor mu; node, peri, oyuncu ve dikenle karışıyor mu.
 - Parıltı: kamera kayarken ve dururken nasıl; üç parıltı tipini karşılaştır, birini seç.
-- Bulmacalar: oda 15 (2 parça), 14 ve 17 (3), 26 (4): parçalar okunuyor mu, birleşme yuvaya oturuyor mu, erken iniş, ölüm, checkpoint sonrası kalıcılık.
+- Bulmacalar: oda 15, 14 ve 17 (3 parça), 26 (4): parçalar okunuyor mu, birleşme yuvaya oturuyor mu, erken iniş, ölüm, checkpoint sonrası kalıcılık.
 - Boy (1.6) ve collider (≈ 1) doğru mu.
 
 ### YS11 · Ses ve titreşim gamepad/kulak testi (#test)

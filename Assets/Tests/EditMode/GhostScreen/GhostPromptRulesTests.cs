@@ -96,6 +96,52 @@ namespace RockTheGame.Tests
             CollectionAssert.AreEqual(Icons(all), Icons(rows[0]));
         }
 
+        private static List<GhostCue> ClimbThenWallJump() => new List<GhostCue>
+        {
+            new GhostCue { Time = 0.3f, Step = GhostInputStep.Climb, AimDegrees = 90f, EndTime = 1f },
+            new GhostCue { Time = 1f, Step = GhostInputStep.WallJump, AimDegrees = 0f }
+        };
+
+        [Test]
+        public void Climb_IsBumpersThenStickUp_WallJumpIsStickThenA_InBothModes([Values] NodeAimMode aim)
+        {
+            var row = GhostPromptRules.Build(ClimbThenWallJump(), aim);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                UIAnimations.LB_Button, UIAnimations.RB_Button, UIAnimations.LS_All, UIAnimations.LS_All, UIAnimations.A_Button
+            }, Icons(row));
+            CollectionAssert.AreEqual(new float?[] { null, null, 90f, 0f, null }, row.Select(p => p.AimDegrees).ToArray());
+            CollectionAssert.AreEqual(new[] { true, false, false, false, false }, row.Select(p => p.SlashAfter).ToArray());
+            CollectionAssert.AreEqual(new[] { false, true, false, false, false }, row.Select(p => p.GapAfter).ToArray());
+            CollectionAssert.AreEqual(new[] { false, false, true, false, false }, row.Select(p => p.ArrowAfter).ToArray());
+            CollectionAssert.AreEqual(new[] { true, true, false, false, false }, row.Select(p => p.Hold).ToArray(),
+                "basılı tutulan yalnız bumper; stick'in çizgisi yok");
+            CollectionAssert.AreEqual(new[] { 1f, 1f, 1f, 0f, 0f }, row.Select(p => p.EndTime).ToArray());
+        }
+
+        [Test]
+        public void Climb_WithOneBumper_HasNoSlash([Values(GhostClimbButton.Left, GhostClimbButton.Right)] GhostClimbButton button)
+        {
+            var row = GhostPromptRules.Build(ClimbThenWallJump(), NodeAimMode.Classic, button);
+
+            Assert.AreEqual(button == GhostClimbButton.Left ? UIAnimations.LB_Button : UIAnimations.RB_Button, row[0].Icon);
+            Assert.AreEqual(UIAnimations.LS_All, row[1].Icon);
+            Assert.AreEqual(4, row.Count);
+            Assert.IsFalse(row.Any(p => p.SlashAfter));
+            Assert.IsTrue(row[0].GapAfter);
+        }
+
+        [Test]
+        public void Grab_TriggerIsHeld_AndStickEndsWithIt()
+        {
+            var row = GhostPromptRules.Build(
+                new[] { new GhostCue { Time = 0.5f, Step = GhostInputStep.GrabRight, EndTime = 0.9f } }, NodeAimMode.Classic);
+
+            CollectionAssert.AreEqual(new[] { false, true }, row.Select(p => p.Hold).ToArray());
+            CollectionAssert.AreEqual(new[] { 0.9f, 0.9f }, row.Select(p => p.EndTime).ToArray());
+        }
+
         [Test]
         public void NoCues_EmptyRow()
         {

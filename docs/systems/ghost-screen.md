@@ -1,6 +1,8 @@
 # Hayalet ekranı
 
-*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8). Son kod doğrulaması: 2026-12-19 (HE7: oda 10 ekranı ve ilk
+*Plan: [`../hayalet-ekran-plani.md`](../hayalet-ekran-plani.md) (HE1–HE8), [`../tutorial-ekranlari-plani.md`](../tutorial-ekranlari-plani.md) (TE1–TE6).
+Son kod doğrulaması: 2026-12-26 (TE1–TE5: oda 2, 4, 6, 8 ekranları; gerçek kayıtlar `OyunSirasi` Play Mode'da sanal
+gamepad ile; elde gamepad ve gözle onaylanmadı, TE6). Önceki: 2026-12-19 (HE7: oda 10 ekranı ve ilk
 gerçek kayıt; Play Mode'da `NewScene`, sanal gamepad; oda denetimi oda 10 için uyarısız, EditMode 1896/1896, PlayMode
 378/378; ekran artık tutorial zaman durdururken de oynuyor: Play Mode ölçümü ve çekimi, EditMode 1896/1896,
 `SlingshotTutorialTests` 4/4). Elde gamepad ile ve gözle onaylanmadı (HE8).*
@@ -8,7 +10,7 @@ gerçek kayıt; Play Mode'da `NewScene`, sanal gamepad; oda denetimi oda 10 içi
 ## Tasarım niyeti
 
 Öğretici odada arka planda duran ekran CRT filtresinden **geçmez**; önünden geçen oyuncu, iris ve pause geçer.
-Oda 10'da iki ekran var (bkz. "Odadaki ekranlar").
+Oda 2, 4, 6, 8 ve 10'da ekran var (bkz. "Odadaki ekranlar"); öğretici odalarda eski yazılı ipuçlarının yerini aldı.
 
 ## Odadaki ekranlar
 
@@ -60,6 +62,34 @@ N2'den sapan → hak biter (kollar söner) → kelebeğe dash → N3'ten sapan.
 - N2 ve N3'teki iki tutunma 0,03–0,07 sn arayla: tuşlar neredeyse aynı anda yanar, sırayı yalnız soldan sağa dizilim verir.
 - Son sapanın yalnız başı gösterilir (dik yükselir, kadrajdan çıkar).
 - Çekimler: [`../ui-research/hayalet-ekran/he11/`](../ui-research/hayalet-ekran/he11/).
+
+**Oda 2, 4, 6, 8** (`RoomNew-N-New Variant.prefab`, `DynamicContent/GhostScreen-<ad>`, demo
+`Tutorial/SO/GhostDemo-<ad>.asset`). Dikdörtgenler, `promptRows`, `nodes` ve `activeArea` plandaki tablolarla aynı.
+
+| Ekran | Oda | Gösterilen | `trimStart` / `trimEnd` | Süre (sn) | `slowWindow` |
+|---|---|---|---|---|---|
+| Jump-1 | 2 | zıpla, zıpla | 3,30 / 0 | 1,75 | yok |
+| Jump-2 | 2 | zıpla, zıpla | 6,55 / 0 | 1,45 | yok |
+| Climb-1 | 4 | zıpla, tırman | 3,30 / 0 | 2,52 | yok |
+| Climb-2 | 4 | zıpla, tırman (yalnız LB), duvar zıplaması | 5,50 / 0 | 2,50 | yok |
+| Dash-1 | 6 | zıpla, dash sağa | 3,62 / 0 | 1,47 | 0,65 … 0,85 |
+| Dash-2 | 6 | zıpla, dash çapraz | 6,90 / 0 | 1,10 | 0,75 … 0,95 |
+| Dash-3 | 6 | dash sağa (yeşil tehlikenin üstünden; zıplama kırpılır) | 7,35 / 0,07 | 0,58 | 0,09 … 0,29 |
+| Swing-1 | 8 | zıpla, sağ kanca | 3,30 / 0 | 1,43 | 0,65 … 0,86 |
+| Swing-2 | 8 | zıpla, sol kanca | 7,02 / 0 | 0,98 | 0,43 … 0,64 |
+| Swing-3 | 8 | havadan sağ kanca | 7,05 / 0,07 | 0,88 | 0,07 … 0,28 |
+
+- `showHolds` Climb ve Swing demolarında açık; `climbButton` Climb-2'de `Left` (satır sığsın), ötekilerde `Both`.
+- **Sallanmada bırakma geçtir.** x ≈ 522,5'te bırakınca üçüncü node menzile girmez, oyuncu aside düşer. Kayıtta
+  ikinci node'dan x ≈ 525,6'da bırakılır, x ≈ 532,6'da sağ kanca atılır, x ≈ 543'te bırakılır. Oyuncuya kalan pay
+  gamepad ile bakılmadı (TE6).
+- Koşunun pano dışında kalan başı kırpıldığı için bazı ekranlarda hazırlık payı kısadır (en kısa Dash-3 ve Swing-3).
+- Bilinen görüntü sınırları: Jump-1'de hayalet panonun basamağında bir an kesilir; Climb-2 tuş satırı başlangıç
+  noktasından bakınca kameranın sağından taşar; Swing-3 orta platformdan bakınca büyük oranda kadraj dışındadır;
+  Swing-1 tuş satırı alttaki yaklaşma platformundan görünmez.
+- Kare süresi (Editör Play Mode, ana iş parçacığı, üç ekran kapalı → açık): oda 6 ≈ 10,3 → 11,5 ms, oda 8 ≈ 10,4 →
+  12,0 ms. Build'de ölçülmedi.
+- Çekimler: [`../ui-research/tutorial-ekranlari/oyun/`](../ui-research/tutorial-ekranlari/oyun/).
 
 ## CRT: ekran filtrenin dışında nasıl kalıyor
 
@@ -145,7 +175,8 @@ eklentileri değiştirir. Hayalet ikinci bir oyuncu sanılmasın: dolu renk yok,
 ## Kayıt verisi ve oynatma
 
 **`GhostDemoSO`** (`Rock The Game/Ghost Screen/Ghost Demo`): `GhostRecordingCodec` baytları, `trimStart`/`trimEnd`,
-`slowWindow` + `slowScale` (0,25), `poseInterval` 0,10, `poseFade` 0,60, `waitSeconds` 1,60, `cues`.
+`slowWindow` + `slowScale` (0,25), `poseInterval` 0,10, `poseFade` 0,60, `waitSeconds` 1,60, `cues`, `showHolds`
+(varsayılan kapalı), `climbButton` (`Both` / `Left` / `Right`).
 `Recording` çözülür ve önbellekte tutulur; veri yoksa ya da bozuksa `null`, `Length` 0 (ekran yalnız panoyu çizer).
 
 - **Zaman tabanları:** `slowWindow`, `GhostDemoClock.SampleTime` ve izin yaşı **kırpılmış** kayıt zamanında;
@@ -154,6 +185,9 @@ eklentileri değiştirir. Hayalet ikinci bir oyuncu sanılmasın: dolu renk yok,
 - `GhostCueExtractor.Extract`: yerden yukarı hızla (> 1 b/sn, dash değilken) ayrılma `Jump`; kancanın boştan doluya
   geçmesi `GrabRight`/`GrabLeft`; dash sayacının değişmesi `Dash`. Ölüm karesiyle komşu kareler sayılmaz.
   Tutunmada `GhostCue.AimDegrees` o karedeki oyuncu konumundan kanca ucuna yöndür (derece).
+  Tırmanmaya giriş `Climb` (yön 90); tırmanma biterken yukarı hız > 1 ve 0,2 sn içinde duvardan uzaklaşma `WallJump`
+  (yön duvarın tersi, 0 ya da 180). Duvardayken `Jump` yazılmaz. `Climb` ve tutunma cue'ları bırakılan anı
+  `GhostCue.EndTime`'da taşır (0 = bitmedi).
 
 **`GhostScreen`** (`GhostScreenPanel` ve `GhostScreenPrompts` ile aynı nesnede, odanın altında; alanlar `demo`, `rects`
 oda yerelinde, `nodes`, `promptRows`, `refills`, `activeArea`):
@@ -190,6 +224,10 @@ Ekranda hangi tuşlara basıldığı: ikonlar sönük durur, hayalet o tuşa bas
 - **Sıra** (`GhostPromptRules.Build`, saf): `Jump` → A, `Dash` → X (`Classic`'te önünde sol stick ve dash yönü oku), `GrabRight`/`GrabLeft` → RT/LT. `Classic` modda
   her tetikten önce o kolun stick'i (sağ/sol) gelir, ikisi aynı anda yanar; stick'in yanında atış yönünü gösteren ok
   durur (`AimDegrees`). `Auto` (assisted) modda nişan alınmadığı için stick ve yön oku yoktur. Adımlar arasında `>`.
+  `Climb` → `LB` `/` `RB` (ya da `climbButton`'daki tek tuş), ardından yukarı oklu sol stick. `WallJump` → oklu sol
+  stick + A. İkisinde stick her iki nişan modunda da gösterilir (karakteri hareket ettirir, nişan değildir).
+- **Basılı tut** (`showHolds`): tırmanma ve tetik ikonlarının altında bir çizgi durur (sönük, yanınca sarı); ikon,
+  stick ve çizgi `EndTime`'da söner, iz sönene kadar beklemez. Kapalıyken davranış eskisi gibidir (oda 10).
 - **Zaman:** cue'lar kırpılmamış zamandan `trimStart` çıkarılarak çevrilir; kırpılan kısımda kalanlar sıraya girmez.
   İkon, saat cue'ya gelince yanar, iz sönene kadar (`Length + poseFade`) yanık kalır, beklemede söner. Her tekrar ve
   her kapat-aç baştan başlar.

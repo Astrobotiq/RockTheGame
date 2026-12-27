@@ -189,6 +189,59 @@ namespace RockTheGame.Tests
             Assert.AreEqual(0, Subscriptions());
         }
 
+        private IEnumerable<SpriteRenderer> Parts(string name) =>
+            RowRoot.GetComponentsInChildren<SpriteRenderer>().Where(r => r.name == name);
+
+        private void ClimbDemo(bool showHolds)
+        {
+            _demo.showHolds = showHolds;
+            _demo.cues = new List<GhostCue>
+            {
+                new GhostCue { Time = 0.5f, Step = GhostInputStep.Climb, AimDegrees = 90f, EndTime = 1.0f },
+            };
+            _screen.Configure(_demo, new[] { new Rect(0f, 0f, 20f, 12f) }, Array.Empty<Transform>(), new[] { new Vector2(1f, 11f) });
+        }
+
+        [Test]
+        public void ShowHolds_LineUnderEachBumper_LightsWithIt_AndBothGoOutAtRelease()
+        {
+            ClimbDemo(true);
+            Run(0.1f);
+
+            var lines = Parts("Hold").ToArray();
+            Assert.AreEqual(2, lines.Length, "LB ve RB; stick'in çizgisi yok");
+            Assert.AreEqual(1, Parts("Slash").Count());
+            for (int i = 0; i < lines.Length; i++)
+            {
+                Assert.AreEqual(1.1f, lines[i].bounds.size.x, 1e-3f);
+                Assert.AreEqual(0.13f, lines[i].bounds.size.y, 1e-3f);
+                Assert.AreEqual(_prompts.Icons[i].bounds.center.x, lines[i].bounds.center.x, 1e-3f);
+                Assert.AreEqual(11f - 0.88f, lines[i].bounds.max.y, 1e-3f);
+                Assert.AreEqual(0.35f, lines[i].color.a, 1e-2f);
+                foreach (var icon in _prompts.Icons) Assert.AreNotSame(icon.sharedMaterial, lines[i].sharedMaterial);
+                foreach (var arrow in Parts("Aim")) Assert.AreNotSame(arrow.sharedMaterial, lines[i].sharedMaterial);
+            }
+
+            Run(0.4f); // tutuluyor (saat 0.5)
+            CollectionAssert.AreEqual(new[] { 1f, 1f, 1f }, Alphas);
+            Assert.IsTrue(Parts("Hold").All(l => l.color == (Color)new Color32(0xff, 0xdf, 0x3a, 0xff)));
+
+            Run(0.5f); // bırakıldı (saat 1.0, cue 0.8'de biter)
+            CollectionAssert.AreEqual(new[] { 0.32f, 0.32f, 0.32f }, Alphas);
+            Assert.IsTrue(Parts("Hold").All(l => Mathf.Abs(l.color.a - 0.35f) < 1e-2f));
+        }
+
+        [Test]
+        public void WithoutShowHolds_NoLine_AndStaysLit()
+        {
+            ClimbDemo(false);
+
+            Run(1f);
+
+            Assert.IsEmpty(Parts("Hold"));
+            CollectionAssert.AreEqual(new[] { 1f, 1f, 1f }, Alphas);
+        }
+
         [Test]
         public void Playback_CreatesNoNewObjects()
         {

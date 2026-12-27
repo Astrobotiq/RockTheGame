@@ -126,6 +126,8 @@ MonoBehaviour:
   rightStickIcon: {fileID: 1063239035, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
   leftTriggerIcon: {fileID: 39779109, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
   rightTriggerIcon: {fileID: -1834339717, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
+  leftBumperIcon: {fileID: 1335697983, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
+  rightBumperIcon: {fileID: -188312708, guid: 25d334ad7f3dde149862961f37f4fef9, type: 3}
   arrowColor: {r: 0.38431373, g: 1, b: 0.6039216, a: 1}
   litAimColor: {r: 1, g: 0.8745098, b: 0.22745098, a: 1}
 --- !u!114 &3131723914910908669

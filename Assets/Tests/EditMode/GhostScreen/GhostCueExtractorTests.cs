@@ -107,6 +107,76 @@ namespace RockTheGame.Tests
             CollectionAssert.IsEmpty(Steps(Record(dead, new RecordedFrame { VerticalVelocity = 5f, RightAnchor = Vector2.one })));
         }
 
+        private static RecordedFrame Climb(float x, float y = 0f, bool facingRight = true, float up = 0f) => new RecordedFrame
+        {
+            IsWallClimbing = true, FacingRight = facingRight, VerticalVelocity = up, Position = new Vector2(x, y)
+        };
+
+        private static RecordedFrame Air(float x, float up, float y = 0f) => new RecordedFrame
+        {
+            VerticalVelocity = up, Position = new Vector2(x, y)
+        };
+
+        [Test]
+        public void Climb_StartsAndEndsWithTheClimbing()
+        {
+            var cues = GhostCueExtractor.Extract(Record(Air(0f, -2f), Climb(0f), Climb(0f, 0.5f, up: 6f), Air(0f, -3f), Air(0f, -5f)));
+
+            Assert.AreEqual(GhostInputStep.Climb, cues.Single().Step);
+            Assert.AreEqual(0.1f, cues[0].Time, 1e-4f);
+            Assert.AreEqual(0.3f, cues[0].EndTime, 1e-4f);
+            Assert.AreEqual(90f, cues[0].AimDegrees, 1e-3f);
+        }
+
+        [Test]
+        public void ClimbingUpFromTheGround_IsNotJump_AndUnfinishedClimbHasNoEnd()
+        {
+            var cues = GhostCueExtractor.Extract(Record(Ground(), Climb(0f, up: 6f), Climb(0f, 0.6f, up: 6f)));
+
+            Assert.AreEqual(GhostInputStep.Climb, cues.Single().Step);
+            Assert.AreEqual(0f, cues[0].EndTime);
+        }
+
+        [Test]
+        public void LeavingTheWallUpwardsAndAway_IsWallJumpToThatSide([Values] bool wallOnRight)
+        {
+            float away = wallOnRight ? -1f : 1f;
+            var cues = GhostCueExtractor.Extract(Record(Air(0f, -2f), Climb(0f, facingRight: wallOnRight),
+                Air(0f, 15f), Air(away * 0.5f, 15f)));
+
+            CollectionAssert.AreEqual(new[] { GhostInputStep.Climb, GhostInputStep.WallJump }, cues.Select(c => c.Step));
+            Assert.AreEqual(0.2f, cues[1].Time, 1e-4f);
+            Assert.AreEqual(wallOnRight ? 180f : 0f, cues[1].AimDegrees, 1e-3f);
+            Assert.AreEqual(0.2f, cues[0].EndTime, 1e-4f);
+        }
+
+        [Test]
+        public void ClimbHop_TowardsTheWall_IsNoButton()
+        {
+            CollectionAssert.AreEqual(new[] { GhostInputStep.Climb },
+                Steps(Record(Air(0f, -2f), Climb(0f), Air(0f, 17f, 0.5f), Air(0.4f, 10f, 1f), Air(-1f, 2f, 1.2f))));
+        }
+
+        [Test]
+        public void LettingGoAndFalling_IsNoButton()
+        {
+            CollectionAssert.AreEqual(new[] { GhostInputStep.Climb },
+                Steps(Record(Air(0f, -2f), Climb(0f), Air(0f, -3f), Air(-0.5f, -6f))));
+        }
+
+        [Test]
+        public void Grab_EndsWhenThatArmLetsGo()
+        {
+            var right = new RecordedFrame { RightAnchor = Vector2.one };
+            var both = new RecordedFrame { RightAnchor = Vector2.one, LeftAnchor = Vector2.one };
+            var left = new RecordedFrame { LeftAnchor = Vector2.one };
+
+            var cues = GhostCueExtractor.Extract(Record(new RecordedFrame(), right, both, both, left, left));
+
+            Assert.AreEqual(0.4f, cues[0].EndTime, 1e-4f);
+            Assert.AreEqual(0f, cues[1].EndTime, "bırakılmayan kanca");
+        }
+
         [Test]
         public void EmptyOrMissingRecording_NoCues()
         {

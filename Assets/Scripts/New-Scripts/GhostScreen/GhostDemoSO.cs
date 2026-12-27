@@ -5,7 +5,11 @@ using UnityEngine;
 
 namespace New_Scripts.GhostScreens
 {
-    public enum GhostInputStep { Jump, GrabRight, GrabLeft, Dash }
+    // Sıra seri veride: yeni değerler sona eklenir.
+    public enum GhostInputStep { Jump, GrabRight, GrabLeft, Dash, Climb, WallJump }
+
+    /// <summary>Tırmanmada hangi bumper gösterilir.</summary>
+    public enum GhostClimbButton { Both, Left, Right }
 
     /// <summary>Bir tuşun basıldığı an: kırpılmamış kayıt zamanı (kırpma sonradan değişebilir).</summary>
     [Serializable]
@@ -13,8 +17,10 @@ namespace New_Scripts.GhostScreens
     {
         public float Time;
         public GhostInputStep Step;
-        /// <summary>Tutunmada ve dash'te: atılan yön (derece, +x'ten saat yönünün tersine).</summary>
+        /// <summary>Stick'li adımlarda yön (derece, +x'ten saat yönünün tersine).</summary>
         public float AimDegrees;
+        /// <summary>Tutunmada ve tırmanmada: bırakıldığı an, kırpılmamış kayıt zamanı; 0 = bırakılmadı.</summary>
+        public float EndTime;
     }
 
     /// <summary>
@@ -37,6 +43,10 @@ namespace New_Scripts.GhostScreens
         [Min(0.01f)] public float poseFade = 0.60f;
         [Tooltip("İki tekrar arası bekleme")]
         [Min(0f)] public float waitSeconds = 1.60f;
+        [Tooltip("Basılı tutulan tuşun altında çizgi; bırakılınca tuş, stick ve çizgi söner")]
+        public bool showHolds;
+        [Tooltip("Tırmanmada gösterilen bumper")]
+        public GhostClimbButton climbButton;
         public List<GhostCue> cues = new List<GhostCue>();
         [Tooltip("Sapan hakkının havada yenilendiği anlar (kırpılmamış kayıt zamanı)")]
         public List<float> refillTimes = new List<float>();

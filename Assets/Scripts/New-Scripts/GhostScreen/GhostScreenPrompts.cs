@@ -26,6 +26,17 @@ namespace New_Scripts.GhostScreens
         private const float AimStep = 0.98f;       // yön okunun eklediği yer
         private const float SeparatorOffset = -0.04f;
         private const float SeparatorStep = 1.16f;
+        private const float SlashOffset = -0.1f;
+        private const float SlashStep = 1.0f;
+        private const float SlashLength = 0.95f;
+        private const float SlashWidth = 0.09f;
+        private const float SlashAngle = -18.4f;
+        private const float SlashAlpha = 0.6f;
+        private const float GroupGap = 0.35f;
+        private const float HoldWidth = 1.1f;
+        private const float HoldHeight = 0.13f;
+        private const float HoldDrop = 0.88f;      // ikon merkezinden çizginin üstüne
+        private const float HoldAlpha = 0.35f;
 
         private const float DimAlpha = 0.32f;
         private const float ArrowAlpha = 0.45f;
@@ -42,6 +53,8 @@ namespace New_Scripts.GhostScreens
         [SerializeField] private Sprite rightStickIcon;
         [SerializeField] private Sprite leftTriggerIcon;
         [SerializeField] private Sprite rightTriggerIcon;
+        [SerializeField] private Sprite leftBumperIcon;
+        [SerializeField] private Sprite rightBumperIcon;
         [SerializeField] private Color arrowColor = new Color32(0x62, 0xff, 0x9a, 0xff);
         [SerializeField] private Color litAimColor = new Color32(0xff, 0xdf, 0x3a, 0xff);
 
@@ -49,7 +62,9 @@ namespace New_Scripts.GhostScreens
         {
             public SpriteRenderer Icon;
             public SpriteRenderer Aim;
+            public SpriteRenderer Line;
             public float LitTime;
+            public float EndTime;
             public Vector3 Center; // atlas sprite'larının pivotu altta: büyürken merkez sabit kalsın
             public float Scale;
             public bool Lit;
@@ -60,7 +75,9 @@ namespace New_Scripts.GhostScreens
         // ortak olunca toplu çizim dokuları karıştırıyor (ikonlar beyaz kare ya da görünmez çıkıyor).
         private static Material _iconMaterial;
         private static Material _arrowMaterial;
+        private static Material _barMaterial;
         private static Sprite _arrow;
+        private static Sprite _bar;
 
         private readonly List<Item> _items = new List<Item>();
         private List<GhostPrompt> _row = new List<GhostPrompt>();
@@ -88,6 +105,8 @@ namespace New_Scripts.GhostScreens
             rightStickIcon = Find(100);
             leftTriggerIcon = Find(427);
             rightTriggerIcon = Find(429);
+            leftBumperIcon = Find(435);
+            rightBumperIcon = Find(437);
         }
 #endif
 
@@ -152,8 +171,9 @@ namespace New_Scripts.GhostScreens
             }
         }
 
-        // İz sönene kadar yanık kalır, beklemede söner.
-        private bool IsLit(Item item) => _time >= item.LitTime && _time < _demo.Length + _demo.poseFade;
+        // İz sönene kadar yanık kalır, beklemede söner; basılı tutma gösteriliyorsa bırakılınca söner.
+        private bool IsLit(Item item) => _time >= item.LitTime && _time < _demo.Length + _demo.poseFade
+                                         && !(item.EndTime > 0f && _time >= item.EndTime);
 
         private void Paint(Item item)
         {
@@ -164,6 +184,12 @@ namespace New_Scripts.GhostScreens
             {
                 Vector3 pivotToCenter = item.Icon.sprite.bounds.center * scale;
                 item.Icon.transform.position = item.Center - pivotToCenter;
+            }
+            if (item.Line != null)
+            {
+                Color line = item.Lit ? litAimColor : arrowColor;
+                line.a = item.Lit ? 1f : HoldAlpha;
+                item.Line.color = line;
             }
             if (item.Aim == null) return;
             Color color = item.Lit ? litAimColor : arrowColor;
@@ -209,10 +235,11 @@ namespace New_Scripts.GhostScreens
                 {
                     GhostCue moved = cue;
                     moved.Time = cue.Time - _demo.trimStart;
+                    if (cue.EndTime > 0f) moved.EndTime = cue.EndTime - _demo.trimStart;
                     if (moved.Time > -1e-3f && moved.Time <= length + 1e-3f) trimmed.Add(moved);
                 }
             }
-            _row = GhostPromptRules.Build(trimmed, GameplaySettingsSO.Instance.NodeAimMode);
+            _row = GhostPromptRules.Build(trimmed, GameplaySettingsSO.Instance.NodeAimMode, _demo.climbButton);
 
             var rows = GhostPromptRules.SplitRows(_row, _origins.Length);
             for (int i = 0; i < rows.Count; i++) BuildRow(rows[i], _origins[i]);
@@ -229,6 +256,7 @@ namespace New_Scripts.GhostScreens
                     Icon = Add(prompt.Icon.ToString(), sprite, origin + new Vector3(x, 0f), ref _iconMaterial),
                     Center = origin + new Vector3(x, 0f),
                     LitTime = prompt.LitTime,
+                    EndTime = _demo.showHolds ? prompt.EndTime : 0f,
                     Scale = sprite != null ? IconSize / sprite.bounds.size.y : 1f
                 };
                 if (prompt.AimDegrees is float degrees)
@@ -238,7 +266,24 @@ namespace New_Scripts.GhostScreens
                     item.Aim.transform.localRotation = Quaternion.Euler(0f, 0f, degrees);
                     x += AimStep;
                 }
+                if (_demo.showHolds && prompt.Hold)
+                {
+                    Vector3 at = item.Center + new Vector3(0f, -HoldDrop - HoldHeight * 0.5f);
+                    item.Line = Add("Hold", Bar(), at, ref _barMaterial);
+                    item.Line.transform.localScale = new Vector3(HoldWidth, HoldHeight, 1f);
+                }
                 x += IconStep;
+                if (prompt.GapAfter) x += GroupGap;
+                if (prompt.SlashAfter)
+                {
+                    SpriteRenderer slash = Add("Slash", Bar(), origin + new Vector3(x + SlashOffset, 0f), ref _barMaterial);
+                    slash.transform.localRotation = Quaternion.Euler(0f, 0f, SlashAngle);
+                    slash.transform.localScale = new Vector3(SlashWidth, SlashLength, 1f);
+                    Color color = arrowColor;
+                    color.a = SlashAlpha;
+                    slash.color = color;
+                    x += SlashStep;
+                }
                 if (prompt.ArrowAfter)
                 {
                     Color color = arrowColor;
@@ -278,8 +323,30 @@ namespace New_Scripts.GhostScreens
                 case UIAnimations.RS_All: return rightStickIcon;
                 case UIAnimations.LT_Button: return leftTriggerIcon;
                 case UIAnimations.RT_Button: return rightTriggerIcon;
+                case UIAnimations.LB_Button: return leftBumperIcon;
+                case UIAnimations.RB_Button: return rightBumperIcon;
                 default: return null;
             }
+        }
+
+        // 1 x 1 birimlik beyaz kare: çizgi ve "/" ölçekle biçimlenir.
+        private static Sprite Bar()
+        {
+            if (_bar != null) return _bar;
+            const int size = 4;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            var pixels = new Color32[size * size];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, 255);
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            _bar = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size, 0,
+                SpriteMeshType.FullRect);
+            _bar.hideFlags = HideFlags.HideAndDontSave;
+            return _bar;
         }
 
         // Mockup'taki arrow(): 22 x 22 px, sağa bakar, dönme merkezi soldan 9 px. Gövde x 0–10, uç x 10–22.

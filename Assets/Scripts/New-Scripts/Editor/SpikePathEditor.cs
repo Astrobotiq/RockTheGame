@@ -283,6 +283,7 @@ namespace New_Scripts.Editor
             {
                 // Duvar şeklinde diken daima dışa ve incelme sabit (0.8): yön ve uç incelmesi gösterilmez.
                 if (!surface) EnumToolbar("direction", line ? LineDirectionNames : DirectionNames, 24f);
+                EditorGUILayout.PropertyField(Prop("alwaysKills"), new GUIContent("Her temasta öldür"));
                 Slider(Prop("spikeHeight"), "Diken boyu", 0f, 2f, 0f);
                 Slider(Prop("spacing"), "Diken aralığı", 0.2f, 2f, 0.05f);
                 Slider(Prop("coreThickness"), "Gövde kalınlığı", 0f, 2f, 0f);

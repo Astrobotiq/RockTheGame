@@ -68,6 +68,79 @@ namespace New_Scripts.Death
         }
 
         /// <summary>
+        /// Bandın yol boyunca bir kesiti. <see cref="Build"/> poligonu ve dokunma testi (<see cref="SpikePath"/>) aynı
+        /// kesitleri kullanır.
+        /// </summary>
+        public struct CrossSection
+        {
+            public Vector2 Position, Outer, Inner;
+            /// <summary>Yüzün baktığı yön: bu kesite gelen ve bu kesitten giden dilim için. İç köşe miter'ında yüz normalidir.</summary>
+            public Vector2 FacingIn, FacingOut;
+            public float S;
+            /// <summary>Yol örneğinin <see cref="PathSample.Slide"/> değeri; ara kesitte 0.</summary>
+            public float Slide;
+        }
+
+        /// <summary>Yolun kesitlerini (incelen kısımdaki ara kesitlerle birlikte) <paramref name="result"/> sonuna ekler.</summary>
+        public static void AddCrossSections(SubPath path, in Profile p, List<CrossSection> result)
+        {
+            var samples = path.Samples;
+            if (samples == null || samples.Count < 2) return;
+
+            int last = samples.Count - 1;
+            Vector2 facingIn = samples[0].Normal.normalized;
+            for (int i = 0; i <= last; i++)
+            {
+                PathSample a = samples[i];
+                PathSample b = i < last ? samples[i + 1] : a;
+                Facings(a, b, out Vector2 from, out Vector2 to);
+                result.Add(Cross(path, p, a.Position, a.Normal, a.S, a.Slide, facingIn, from));
+                if (i == last) break;
+                facingIn = to;
+
+                float ds = b.S - a.S;
+                if (ds <= 1e-6f || !TaperActive(path, p, a.S, b.S)) continue;
+
+                int steps = Mathf.CeilToInt(ds / TaperStep);
+                for (int j = 1; j < steps; j++)
+                {
+                    float t = (float)j / steps;
+                    Vector2 facing = Vector2.Lerp(from, to, t).normalized;
+                    result.Add(Cross(path, p, Vector2.Lerp(a.Position, b.Position, t), Vector2.Lerp(a.Normal, b.Normal, t),
+                        Mathf.Lerp(a.S, b.S, t), 0f, facing, facing));
+                }
+            }
+        }
+
+        // Miter normali (iki yüzün toplamı) yön olarak kullanılamaz: dilimin öteki ucunun ya da kirişin normali alınır.
+        private static void Facings(in PathSample a, in PathSample b, out Vector2 from, out Vector2 to)
+        {
+            bool miterA = a.Slide != 0f, miterB = b.Slide != 0f;
+            from = a.Normal.normalized;
+            to = b.Normal.normalized;
+            if (miterA && miterB)
+            {
+                Vector2 chord = (b.Position - a.Position).normalized;
+                var perpendicular = new Vector2(-chord.y, chord.x);
+                if (perpendicular == Vector2.zero) return; // iç köşenin kendisi: dilim değil
+                from = to = Vector2.Dot(perpendicular, a.Normal) >= 0f ? perpendicular : -perpendicular;
+            }
+            else if (miterA) from = to;
+            else if (miterB) to = from;
+        }
+
+        private static CrossSection Cross(SubPath path, in Profile p, Vector2 position, Vector2 normal, float s, float slide,
+            Vector2 facingIn, Vector2 facingOut)
+        {
+            Section(p, Taper(EdgeDistance(path, s), p.TaperLength), out float lo, out float hi);
+            return new CrossSection
+            {
+                Position = position, Outer = position + normal * hi, Inner = position + normal * lo,
+                FacingIn = facingIn, FacingOut = facingOut, S = s, Slide = slide
+            };
+        }
+
+        /// <summary>
         /// Alt yolun bant poligonları: açık yolda tek kapalı çevre, kapalı yolda iki halka (dış ve iç; iç delik sayılır).
         /// Geriye çizilebilir bir şey kalmazsa boş liste.
         /// </summary>
@@ -79,24 +152,12 @@ namespace New_Scripts.Death
 
             var outer = new List<Vector2>();
             var inner = new List<Vector2>();
-            int last = samples.Count - 1;
-            for (int i = 0; i <= last; i++)
+            var sections = new List<CrossSection>();
+            AddCrossSections(path, p, sections);
+            foreach (CrossSection c in sections)
             {
-                AddPoint(path, p, samples[i].Position, samples[i].Normal, samples[i].S, outer, inner);
-                if (i == last) break;
-
-                PathSample a = samples[i];
-                PathSample b = samples[i + 1];
-                float ds = b.S - a.S;
-                if (ds <= 1e-6f || !TaperActive(path, p, a.S, b.S)) continue;
-
-                int steps = Mathf.CeilToInt(ds / TaperStep);
-                for (int j = 1; j < steps; j++)
-                {
-                    float t = (float)j / steps;
-                    AddPoint(path, p, Vector2.Lerp(a.Position, b.Position, t), Vector2.Lerp(a.Normal, b.Normal, t),
-                        Mathf.Lerp(a.S, b.S, t), outer, inner);
-                }
+                outer.Add(c.Outer);
+                inner.Add(c.Inner);
             }
 
             Dedupe(outer);
@@ -127,14 +188,6 @@ namespace New_Scripts.Death
             bool start = path.StartOpen && s0 < p.TaperLength;
             bool end = path.EndOpen && s1 > path.Length - p.TaperLength;
             return start || end;
-        }
-
-        private static void AddPoint(SubPath path, in Profile p, Vector2 position, Vector2 normal, float s,
-            List<Vector2> outer, List<Vector2> inner)
-        {
-            Section(p, Taper(EdgeDistance(path, s), p.TaperLength), out float lo, out float hi);
-            outer.Add(position + normal * hi);
-            inner.Add(position + normal * lo);
         }
 
         // İç köşede aynı konumda iki örnek var; sıfır uzunluklu kenar poligonu bozar.

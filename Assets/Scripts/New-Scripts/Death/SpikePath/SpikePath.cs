@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -11,7 +12,7 @@ namespace New_Scripts.Death
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
-    public class SpikePath : MonoBehaviour
+    public class SpikePath : MonoBehaviour, IDirectionalHazard
     {
         private const float MinSize = 0.01f;
         // Şerit iç tarafta merkeze en çok yarıçapın bu oranı kadar yaklaşır.
@@ -20,6 +21,10 @@ namespace New_Scripts.Death
         public const float SurfaceTaperLength = 0.8f;
         // Shader _Dir: 0 iki yana, 1 dışa, 2 içe, 3 duvar (dışa diken, gövde yüzeyden tam kalınlıkla dışarıda).
         private const float SurfaceDirValue = 3f;
+        /// <summary>Diken bir adımda bundan fazla yer değiştirirse sıçramıştır: hareketi bilinmiyor sayılır.</summary>
+        public const float MaxHazardStep = 2f;
+        // Fizik motoru teması geometriden bu kadar önce bildirebilir; kesin kesişim yoksa kutu bu payla genişletilir.
+        private const float ContactSlack = 0.03f;
 
         private static readonly int StyleId = Shader.PropertyToID("_Style");
         private static readonly int SpikeHeightId = Shader.PropertyToID("_SpikeHeight");
@@ -56,6 +61,8 @@ namespace New_Scripts.Death
         public SpikeStyle style = SpikeStyle.Soft;
         [Tooltip("Duvar şeklinde yok sayılır: diken daima dışa.")]
         public SpikeDirection direction = SpikeDirection.Both;
+        [Tooltip("Açıkken uzaklaşan oyuncu da ölür: kestirme açan tek yönlü yolu eski kurala döndürür.")]
+        public bool alwaysKills;
         [Min(0f)] public float spikeHeight = 1.0f;
         [Min(0.05f)] public float spacing = 0.6f;
         [Min(0f)] public float coreThickness = 0.16f;
@@ -72,6 +79,31 @@ namespace New_Scripts.Death
         private readonly List<SubPath> _subPaths = new List<SubPath>();
         private Mesh _mesh;
         private MaterialPropertyBlock _block;
+
+        // Dokunma testi için bant dilimleri (yerel uzay); collider'larla birlikte kurulur, tetikleyicide bellek ayrılmaz.
+        private readonly List<Slice> _slices = new List<Slice>();
+        private readonly List<SpikeKillBand.CrossSection> _sections = new List<SpikeKillBand.CrossSection>();
+        private PieceHit[] _hits = new PieceHit[0];
+        private readonly Vector2[] _box = new Vector2[4];
+        private readonly Vector2[] _quad = new Vector2[4];
+        private Matrix4x4 _stepStartPose;
+        private bool _hasStepStartPose;
+        private Rigidbody2D _body;
+        private static readonly WaitForFixedUpdate EndOfStep = new WaitForFixedUpdate();
+
+        // Parça: iç köşeler arasındaki yol bölümü; her parça tek yön verir.
+        private struct Slice
+        {
+            public SpikeKillBand.CrossSection A, B;
+            public int Piece;
+        }
+
+        private struct PieceHit
+        {
+            public bool Hit;
+            public float Distance, Alignment;
+            public Vector2 Point, Facing;
+        }
 
         public IReadOnlyList<SubPath> SubPaths => _subPaths;
 
@@ -116,9 +148,174 @@ namespace New_Scripts.Death
             }
         }
 
+        public bool IsDirectional => EffectiveDirection != SpikeDirection.Both && !alwaysKills;
+
+        public bool TryGetContact(Bounds playerBox, List<Vector2> facings, out Vector2 hazardStep)
+        {
+            facings.Clear();
+            hazardStep = Vector2.zero;
+            Vector2 localPoint = Vector2.zero;
+            Matrix4x4 correction = PhysicsCorrection();
+            Matrix4x4 toTransform = correction.inverse;
+            if (FindContacts(playerBox, toTransform, 0f) || FindContacts(playerBox, toTransform, ContactSlack))
+            {
+                float nearest = float.PositiveInfinity;
+                float sign = EffectiveDirection == SpikeDirection.Inward ? -1f : 1f;
+                foreach (PieceHit hit in _hits)
+                {
+                    if (!hit.Hit) continue;
+                    AddFacing(facings, ((Vector2)correction.MultiplyVector(transform.TransformDirection(hit.Facing * sign))).normalized);
+                    if (hit.Distance >= nearest) continue;
+                    nearest = hit.Distance;
+                    localPoint = hit.Point;
+                }
+            }
+
+            return _hasStepStartPose &&
+                   TryHazardStep(_stepStartPose, correction * transform.localToWorldMatrix, localPoint, out hazardStep);
+        }
+
+        // Interpolation açık gövdenin transform'u kare arasında ara değerlenir, fizik adımının pozunu vermez:
+        // transform pozundan gövdenin fizik pozuna düzeltme. Gövde yoksa birim matris.
+        private Matrix4x4 PhysicsCorrection()
+        {
+            if (_body == null || _body.interpolation == RigidbodyInterpolation2D.None) return Matrix4x4.identity;
+            Transform t = _body.transform;
+            Vector2 position = _body.position;
+            return Matrix4x4.TRS(new Vector3(position.x, position.y, t.position.z), Quaternion.Euler(0f, 0f, _body.rotation), Vector3.one)
+                   * Matrix4x4.TRS(t.position, t.rotation, Vector3.one).inverse;
+        }
+
+        /// <summary>
+        /// Yerel noktanın iki poz arasındaki dünya yer değiştirmesi. <see cref="MaxHazardStep"/>'ten büyükse false
+        /// (başa saran platform gibi sıçrama) ve sıfır.
+        /// </summary>
+        public static bool TryHazardStep(in Matrix4x4 previous, in Matrix4x4 current, Vector2 localPoint, out Vector2 step)
+        {
+            step = current.MultiplyPoint3x4(localPoint) - previous.MultiplyPoint3x4(localPoint);
+            if (step.sqrMagnitude <= MaxHazardStep * MaxHazardStep) return true;
+            step = Vector2.zero;
+            return false;
+        }
+
+        private static void AddFacing(List<Vector2> facings, Vector2 facing)
+        {
+            foreach (Vector2 f in facings)
+                if (Vector2.Dot(f, facing) > 0.9999f) return;
+            facings.Add(facing);
+        }
+
+        // Oyuncunun dünya kutusu yerelde dönük bir dörtgendir; dokunulan her parçada kutu merkezine en yakın nokta tutulur.
+        private bool FindContacts(Bounds box, in Matrix4x4 toTransform, float slack)
+        {
+            Vector3 min = box.min, max = box.max;
+            float z = transform.position.z;
+            _box[0] = transform.InverseTransformPoint(toTransform.MultiplyPoint3x4(new Vector3(min.x - slack, min.y - slack, z)));
+            _box[1] = transform.InverseTransformPoint(toTransform.MultiplyPoint3x4(new Vector3(max.x + slack, min.y - slack, z)));
+            _box[2] = transform.InverseTransformPoint(toTransform.MultiplyPoint3x4(new Vector3(max.x + slack, max.y + slack, z)));
+            _box[3] = transform.InverseTransformPoint(toTransform.MultiplyPoint3x4(new Vector3(min.x - slack, max.y + slack, z)));
+            Vector2 center = (_box[0] + _box[2]) * 0.5f;
+
+            for (int i = 0; i < _hits.Length; i++) _hits[i] = default;
+            bool any = false;
+            foreach (Slice slice in _slices)
+            {
+                _quad[0] = slice.A.Outer;
+                _quad[1] = slice.B.Outer;
+                _quad[2] = slice.B.Inner;
+                _quad[3] = slice.A.Inner;
+                if (!PolygonOverlap.Overlaps(_box, _quad)) continue;
+
+                Vector2 a = slice.A.Position, ab = slice.B.Position - a;
+                float lengthSq = ab.sqrMagnitude;
+                // Gövdesiz yelpazede orta çizgi tek noktadır: merkeze bakan uç seçilir.
+                float t = lengthSq > 1e-10f
+                    ? Mathf.Clamp01(Vector2.Dot(center - a, ab) / lengthSq)
+                    : Vector2.Dot(slice.A.FacingOut, center - a) >= Vector2.Dot(slice.B.FacingIn, center - a) ? 0f : 1f;
+                Vector2 point = a + ab * t;
+                Vector2 facing = Vector2.Lerp(slice.A.FacingOut, slice.B.FacingIn, t).normalized;
+                float distance = Vector2.Distance(center, point);
+                float alignment = Mathf.Abs(Vector2.Dot(facing, (center - point).normalized));
+
+                PieceHit best = _hits[slice.Piece];
+                // Ortak uçta iki dilim eşit uzaklıktaysa normali merkeze daha çok bakan kazanır.
+                bool better = !best.Hit || distance < best.Distance - 1e-5f ||
+                              (distance < best.Distance + 1e-5f && alignment > best.Alignment);
+                if (better)
+                    _hits[slice.Piece] = new PieceHit { Hit = true, Distance = distance, Alignment = alignment, Point = point, Facing = facing };
+                any = true;
+            }
+
+            return any;
+        }
+
+        private void AddSlices(SubPath path, in SpikeKillBand.Profile profile, ref int pieceCount)
+        {
+            _sections.Clear();
+            SpikeKillBand.AddCrossSections(path, profile, _sections);
+
+            int first = _slices.Count, corners = 0;
+            float cornerS = 0f;
+            for (int i = 0; i + 1 < _sections.Count; i++)
+            {
+                SpikeKillBand.CrossSection a = _sections[i], b = _sections[i + 1];
+                // İç köşe: aynı konumda iki miter örneği (duvara dayanan uçta tek örnek var, köşe sayılmaz).
+                if (a.Slide != 0f && b.Slide != 0f && (a.Position - b.Position).sqrMagnitude < 1e-8f)
+                {
+                    corners++;
+                    cornerS = a.S;
+                    continue;
+                }
+
+                if ((a.Outer - b.Outer).sqrMagnitude < 1e-8f && (a.Inner - b.Inner).sqrMagnitude < 1e-8f) continue;
+                _slices.Add(new Slice { A = a, B = b, Piece = corners });
+            }
+
+            if (path.Closed && corners > 0)
+            {
+                // Kapalı halkada son parça baştan sona sarar. Tek iç köşede parçanın iki ucu aynı köşededir:
+                // köşenin iki yüzü de oy versin diye halka ortasından ikiye bölünür.
+                for (int i = first; i < _slices.Count; i++)
+                {
+                    Slice slice = _slices[i];
+                    if (corners == 1)
+                        slice.Piece = Mathf.Repeat((slice.A.S + slice.B.S) * 0.5f - cornerS, path.Length) < path.Length * 0.5f ? 0 : 1;
+                    else if (slice.Piece == corners)
+                        slice.Piece = 0;
+                    _slices[i] = slice;
+                }
+            }
+
+            for (int i = first; i < _slices.Count; i++)
+            {
+                Slice slice = _slices[i];
+                slice.Piece += pieceCount;
+                _slices[i] = slice;
+            }
+
+            pieceCount += corners + 1;
+        }
+
+        // Adımın başı = bir önceki adımın sonu: dikeni FixedUpdate'te de Update'te de taşıyan hareket bu aralıkta kalır.
+        // WaitForFixedUpdate tetikleyici geri çağrılarından sonra döner; geri çağrılar önceki pozu görür.
+        private IEnumerator TrackStepPose()
+        {
+            while (true)
+            {
+                _stepStartPose = PhysicsCorrection() * transform.localToWorldMatrix;
+                _hasStepStartPose = true;
+                yield return EndOfStep;
+            }
+        }
+
+        private void OnDisable() => StopAllCoroutines();
+
         private void OnEnable()
         {
+            _hasStepStartPose = false;
+            _body = GetComponentInParent<Rigidbody2D>();
             Rebuild();
+            if (Application.isPlaying) StartCoroutine(TrackStepPose());
             if (Application.isPlaying && settings == null)
                 Debug.LogWarning($"{name}: SpikePathSettingsSO atanmamış, diken yolu öldürmüyor.", this);
         }
@@ -269,6 +466,8 @@ namespace New_Scripts.Death
             var colliders = GetComponents<PolygonCollider2D>();
             var legacy = GetComponents<EdgeCollider2D>();
             int used = 0;
+            int pieces = 0;
+            _slices.Clear();
 
             if (settings != null)
             {
@@ -277,6 +476,7 @@ namespace New_Scripts.Death
                 {
                     var loops = SpikeKillBand.Build(path, profile);
                     if (loops.Count == 0) continue;
+                    AddSlices(path, profile, ref pieces);
 
                     var poly = used < colliders.Length ? colliders[used] : gameObject.AddComponent<PolygonCollider2D>();
                     used++;
@@ -287,6 +487,8 @@ namespace New_Scripts.Death
                     for (int i = 0; i < loops.Count; i++) poly.SetPath(i, loops[i]);
                 }
             }
+
+            _hits = new PieceHit[pieces];
 
             // DeathZone son Collider2D'nin silinmesine izin vermez: hiç alan kalmadıysa birini kapalı tut.
             int keep = 0;

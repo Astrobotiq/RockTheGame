@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yönlü diken: neyi değiştirir</title>
+<style>
+:root{--paper:#f3eee2;--ink:#17171c;--soft:#5b584f;--cobalt:#2343c8;--red:#c9281c;--line:#cfc7b4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:clamp(32px,5vw,54px);line-height:1.05;margin:0 0 14px;max-width:18ch;text-wrap:balance}
+h2{font-size:28px;line-height:1.15;margin:64px 0 6px;padding-top:18px;border-top:4px solid var(--ink)}
+h3{font-size:20px;margin:0 0 4px}
+p{margin:0 0 10px;max-width:66ch}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;margin:18px 0 0;font-size:15px}
+.key span{display:flex;align-items:center;gap:8px}
+.key i{width:22px;height:14px;flex:none}
+.scene{margin:30px 0 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+figure{margin:0;min-width:0}
+canvas{display:block;width:100%;background:#bcd3dc}
+figcaption{display:flex;justify-content:space-between;gap:8px;padding:8px 0 0;font-size:16px}
+.dies{color:var(--red);font-weight:700}.lives{color:var(--cobalt);font-weight:700}
+.count{font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums;margin-top:4px}
+.small{display:grid;grid-template-columns:1fr 1fr;gap:34px 28px;margin-top:26px}
+.small .scene{margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 10px}
+button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
+#stat{font-variant-numeric:tabular-nums}
+#play{touch-action:none}
+@media(max-width:720px){.small{grid-template-columns:1fr}.pair{gap:8px}figcaption{flex-direction:column;gap:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Dikenden uzaklaşıyorsan ölmezsin</h1>
+<p>Aynı tuşlar, aynı oda, iki kural. Solda bugünkü oyun, sağda yeni kural. Temas anı ağır çekim oynar.</p>
+<div class="key">
+<span><i style="background:rgba(201,40,28,.38)"></i>öldürme alanı</span>
+<span><i style="background:#2343c8"></i>oyuncunun gittiği yön</span>
+<span><i style="background:#17171c"></i>dikenin baktığı yön</span>
+</div>
+<div class="bar"><button id="pause" aria-pressed="false">Durdur</button></div>
+
+<h2>Artık yaşayacağın anlar</h2>
+<p>Üçü de duvar dikeninin ucunda olur: dikene yandan girersin ama o sırada zaten uzaklaşıyorsundur.</p>
+<div id="fix"></div>
+
+<h2>Yeni oda fikri: tek yönlü diken</h2>
+<p>Havada asılı, tek yana bakan diken bir kapıya dönüşür. Arkasından geçersin, geri dönemezsin.</p>
+<div id="new"></div>
+
+<h2>Değişmeyenler</h2>
+<p>Bunlarda iki kural aynı sonucu verir.</p>
+<div id="same" class="small"></div>
+
+<h2>Kendin dene</h2>
+<p>Gamepad: sol stick ve A. Klavye: ok tuşları ve boşluk (önce alana tıkla). Yeni kuralda, bugün öleceğin her yere mavi çarpı konur.</p>
+<div class="bar">
+<button id="rNew" aria-pressed="true">Yeni kural</button><button id="rOld" aria-pressed="false">Bugünkü kural</button><button id="reset">Baştan</button>
+<span id="stat"></span></div>
+<canvas id="play" tabindex="0" aria-label="Oynanabilir deneme alanı"></canvas>
+
+<h2>Bu sayfa neyi göstermez</h2>
+<p>Koşu, zıplama, yerçekimi ve diken ölçüleri oyunun ayarlarından alındı, ama hareket sadeleştirildi: kanca, dash, sapan ve tırmanma yok. Deneme sayıları, başlangıç yeri ve tuş zamanı değiştirilerek yapılan simülasyonlardır; oyundaki ölümlerin oranı değildir.</p>
+</main>
+<script src="sim.js"></script>
+<script>
+const FL={x:-30,y:-1,w:80,h:1},WALL={x:-6,y:0,w:6,h:18},R=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1)),K=[1,2,3,4,5,6,7,8,10,12,16];
+const SC=[
+{to:'fix',t:'Duvardan kayarken bırakmak',d:'Temiz duvarda kayıyorsun, altı dikenli. Tam zamanında açılıyorsun ama kutunun köşesi dikenin üst ucuna sürtüyor.',
+ a:[.458,8],ps:R(0,1.5,60),view:[2.2,4.6,9],mk:(p,k)=>({p:[.5,6+p],solids:[WALL,FL],spikes:[{f:'R',x:0,y:0,len:6}],frames:50,in:i=>({x:i<k?-1:1,j:false})})},
+{to:'fix',t:'Dikenin altından zıplayıp açılmak',d:'Duvarın dibinden yükseliyorsun, üstü dikenli. Dışarı açılırken alt ucuna değiyorsun.',
+ a:[2.915,8],ps:R(2,5,60),view:[2.2,4.6,9],mk:(p,k)=>({p:[.5,p],v:[0,15],held:1,hold:.1,solids:[WALL,FL],spikes:[{f:'R',x:0,y:6,len:8}],frames:50,in:i=>({x:i<k?0:1,j:true})})},
+{to:'fix',t:'Yanı dikenli bloktan inmek',d:'Kenardan yavaşça düşüp sonra dışarı basıyorsun.',
+ a:[.24,3],ps:R(0,.45,60),view:[1.6,4.6,9],mk:(p,k)=>({p:[p,6],g:1,solids:[{x:-20,y:0,w:20,h:6},FL],spikes:[{f:'R',x:0,y:0,len:6}],frames:50,in:i=>({x:i<3||i>k+3?1:0,j:false})})},
+{to:'new',t:'Altından geç, üstüne düşme',d:'Bugün her yönden öldürüyor. Yeni kuralda alttan geçilir; üstüne geri düşen yine ölür.',
+ a:[.186,6],ps:R(-1,1,60),view:[1,2.6,9],mk:(p,k)=>({g:1,p:[p,0],solids:[FL],spikes:[{f:'U',x:-1,y:2,len:2}],frames:70,in:i=>({x:i>k+14?1:0,j:i>0&&i<30})})},
+{to:'same',t:'Yerde koşarken geç zıplamak',d:'Yerdeyken yukarı gitmiyorsun, dikenden uzaklaşmış sayılmazsın.',
+ view:[0,1.9,8],mk:()=>({g:1,p:[-4,0],solids:[FL],spikes:[{f:'U',x:0,y:0,len:2.5}],frames:40,in:i=>({x:1,j:i>=20})})},
+{to:'same',t:'Dikene doğru düşmek',d:'Üstüne gelen ölür.',
+ view:[0,1.9,8],mk:()=>({p:[-1.5,4],solids:[FL],spikes:[{f:'U',x:-1,y:0,len:3}],frames:40,in:i=>({x:i<12?1:0,j:false})})},
+{to:'same',t:'Arkandan yetişen hareketli diken',d:'Kaçıyorsun ama diken daha hızlı. Yön, dikene göre hesaplanır; yetişirse öldürür.',
+ view:[4.2,1.9,11],mk:()=>{const m=t=>[17*t,0];return{g:1,p:[-1.5,0],v:[12.857,0],solids:[FL,{x:-6.5,y:0,w:2,h:2.4,move:m}],spikes:[{f:'R',x:-4.5,y:0,len:2.4,o0:0,move:m}],frames:40,in:()=>({x:1,j:false})}}},
+{to:'same',t:'Hareketli ölümcül top',d:'Top, asit ve benzerleri yönsüz kalır; her temas öldürür.',
+ view:[0,1.9,8],mk:()=>({g:1,p:[1,0],solids:[FL],balls:[{x:-4,y:1.1,r:.9,move:t=>[9*t,0]}],frames:45,in:i=>({x:0,j:false})})}
+];
+const COL={ground:'#d9793a',edge:'#17171c',spike:'#e9ecef',me:'#ef6a9b'};
+function fit(cv,asp){const w=cv.clientWidth,d=Math.min(2,devicePixelRatio||1);cv.width=w*d;cv.height=w*asp*d;cv.style.aspectRatio=1/asp;return cv.getContext('2d')}
+// view: orta x, orta y, genişlik (birim)
+function draw(g,w,v,s,o={}){
+ const W=g.canvas.width,H=g.canvas.height,z=W/v[2],X=x=>(x-v[0])*z+W/2,Y=y=>H/2-(y-v[1])*z,t=s.t;
+ g.fillStyle='#bcd3dc';g.fillRect(0,0,W,H);g.lineWidth=Math.max(2,z*.05);g.lineJoin='round';
+ for(const r of w.solids){const f=offs(r,t);g.fillStyle=COL.ground;g.fillRect(X(r.x+f[0]),Y(r.y+f[1]+r.h),r.w*z,r.h*z);g.strokeStyle=COL.edge;g.strokeRect(X(r.x+f[0]),Y(r.y+f[1]+r.h),r.w*z,r.h*z)}
+ for(const k of w.spikes||[]){const f=offs(k,t),n=N[k.f],h=horiz(k),P=(u,e)=>{const x=k.x+f[0]+(h?u:0)+n[0]*e,y=k.y+f[1]+(h?0:u)+n[1]*e;return[X(x),Y(y)]};
+  const c=Math.round(k.len/.4);g.beginPath();g.moveTo(...P(0,0));for(let i=0;i<c;i++){const m=(i+.5)*k.len/c;g.lineTo(...P(i*k.len/c,.12));g.lineTo(...P(m,Math.max(.2,hiAt(k,m)+.03)))}g.lineTo(...P(k.len,.12));g.lineTo(...P(k.len,0));g.closePath();g.fillStyle=COL.spike;g.fill();g.strokeStyle=COL.edge;g.stroke();
+  g.beginPath();g.moveTo(...P(0,0));for(let u=0;u<=k.len+1e-6;u+=k.len/60)g.lineTo(...P(u,hiAt(k,u)));g.lineTo(...P(k.len,0));g.closePath();g.fillStyle='rgba(201,40,28,.38)';g.fill()}
+ for(const b of w.balls||[]){const f=offs(b,t);g.beginPath();g.arc(X(b.x+f[0]),Y(b.y+f[1]),b.r*z,0,7);g.fillStyle='#6fd02c';g.fill();g.strokeStyle=COL.edge;g.stroke()}
+ if(o.trail){g.beginPath();o.trail.forEach((q,i)=>g[i?'lineTo':'moveTo'](X(q.x),Y(q.y+.5)));g.strokeStyle='rgba(23,23,28,.45)';g.setLineDash([z*.1,z*.12]);g.stroke();g.setLineDash([])}
+ for(const m of o.marks||[]){const c=z*.16;g.strokeStyle='#2343c8';g.lineWidth=z*.08;g.beginPath();g.moveTo(X(m[0])-c,Y(m[1])-c);g.lineTo(X(m[0])+c,Y(m[1])+c);g.moveTo(X(m[0])+c,Y(m[1])-c);g.lineTo(X(m[0])-c,Y(m[1])+c);g.stroke()}
+ const px=X(s.x-.5),py=Y(s.y+1);g.lineWidth=Math.max(2,z*.06);
+ if(s.dead){g.strokeStyle='#c9281c';g.fillStyle='rgba(243,238,226,.75)';g.fillRect(px,py,z,z);g.strokeRect(px,py,z,z);g.beginPath();g.moveTo(px+z*.25,py+z*.25);g.lineTo(px+z*.75,py+z*.75);g.moveTo(px+z*.75,py+z*.25);g.lineTo(px+z*.25,py+z*.75);g.lineWidth=z*.12;g.stroke()}
+ else{g.fillStyle=COL.me;g.fillRect(px,py,z,z);g.strokeStyle=COL.edge;g.strokeRect(px,py,z,z)}
+ if(o.near){const A=(x,y,dx,dy,c)=>{const l=Math.hypot(dx,dy);if(l<.05)return;const a=Math.atan2(-dy,dx),ex=X(x+dx),ey=Y(y+dy),q=z*.22;g.strokeStyle=g.fillStyle=c;g.lineWidth=z*.09;g.beginPath();g.moveTo(X(x),Y(y));g.lineTo(ex,ey);g.stroke();g.beginPath();g.moveTo(ex+q*Math.cos(a),ey+q*Math.sin(a));g.lineTo(ex+q*Math.cos(a+2.4),ey+q*Math.sin(a+2.4));g.lineTo(ex+q*Math.cos(a-2.4),ey+q*Math.sin(a-2.4));g.fill()};
+  const l=Math.hypot(o.near.vx,o.near.vy);if(l>.1)A(s.x,s.y+.5,o.near.vx/l*1.2,o.near.vy/l*1.2,'#2343c8');
+  const k=(w.spikes||[])[0];if(k){const f=offs(k,t),n=N[k.f],h=horiz(k),u=h?k.len-.25:Math.max(.5,Math.min(k.len-.5,s.y+.5-k.y-f[1]));A(k.x+f[0]+(h?u:0)+n[0]*.45,k.y+f[1]+(h?0:u)+n[1]*.45,n[0]*.7,n[1]*.7,'#17171c')}}
+}
+const views=[];
+for(const c of SC){const w=c.mk(...(c.a||[])),A=run(w,'eski'),B=run(w,'yeni'),el=document.createElement('section');el.className='scene';
+ const lab=(n,tr)=>`<figure><canvas role="img" aria-label="${c.t}, ${n}: ${tr.at(-1).dead?'ölür':'yaşar'}"></canvas><figcaption><span>${n}</span><span class="${tr.at(-1).dead?'dies':'lives'}">${tr.at(-1).dead?'Ölür':'Yaşar'}</span></figcaption></figure>`;
+ let cnt='';if(c.ps){let e=0,y=0,m=0;for(const p of c.ps)for(const k of K){m++;const q=c.mk(p,k);e+=run(q,'eski').at(-1).dead;y+=run(q,'yeni').at(-1).dead}c.n=[m,e,y];cnt=`<p class="count">${m} denemede ölüm: bugün ${e}, yeni kuralda ${y}.</p>`}
+ el.innerHTML=`<h3>${c.t}</h3><p>${c.d}</p><div class="pair">${lab('Bugün',A)}${lab('Yeni kural',B)}</div>${cnt}`;
+ document.getElementById(c.to).append(el);
+ const hit=A.findIndex(s=>s.dead),first=hit<0?20:hit;
+ views.push({c,w,tr:[A,B],cv:[...el.querySelectorAll('canvas')],first,f:Math.max(0,first-14),hold:0,vis:true});}
+const io=new IntersectionObserver(es=>es.forEach(e=>{const v=views.find(v=>v.cv[0]==e.target);if(v)v.vis=e.isIntersecting}),{rootMargin:'80px'});views.forEach(v=>io.observe(v.cv[0]));
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;if(paused)views.forEach(v=>v.f=v.first);
+const pb=document.getElementById('pause');const setP=()=>{pb.setAttribute('aria-pressed',paused);pb.textContent=paused?'Oynat':'Durdur'};setP();pb.onclick=()=>{paused=!paused;setP()};
+function paint(v){v.cv.forEach((cv,i)=>{if(!v.g||v.wd!=cv.clientWidth){v.g=v.g||[]}if(cv.dataset.w!=cv.clientWidth){v.g[i]=fit(cv,.72);cv.dataset.w=cv.clientWidth}
+ const T=v.tr[i],a=Math.min(T.length-1,Math.floor(v.f)),b=Math.min(T.length-1,a+1),u=v.f-a,p=T[a],q=T[b],L=(m,n)=>m+(n-m)*Math.min(1,Math.max(0,u));
+ const s=p.dead||q.dead&&u<.5?p:{...q,x:L(p.x,q.x),y:L(p.y,q.y),t:L(p.t,q.t)};
+ draw(v.g[i],v.w,v.c.view,s,{trail:T.slice(0,a+1),near:Math.abs(v.f-v.first)<5?T[Math.min(a,v.first)]:null})})}
+
+// --- Deneme alanı ---
+const PW={p:[-13,0],g:1,solids:[{x:-40,y:-3,w:90,h:3},{x:-9,y:2.2,w:2.2,h:7},{x:-2,y:0,w:4,h:4},{x:12,y:0,w:3,h:10},{x:-17,y:0,w:2,h:12},{x:20,y:0,w:2,h:12}],
+ spikes:[{f:'L',x:-9,y:4.6,len:4.4},{f:'R',x:-6.8,y:2.2,len:3.6},{f:'R',x:2,y:0,len:4},{f:'U',x:5,y:2,len:3},{f:'L',x:12,y:3,len:4},{f:'U',x:16,y:0,len:2.4}]};
+const pc=document.getElementById('play'),keys={};let pg,ps=start(PW),rule='yeni',marks=[],deaths=0,saved=0,was=false,wait=0,acc=0;
+const stat=()=>document.getElementById('stat').textContent=`Ölüm: ${deaths} · Yeni kuralın kurtardığı: ${saved}`;stat();
+const setR=r=>{rule=r;rNew.setAttribute('aria-pressed',r=='yeni');rOld.setAttribute('aria-pressed',r=='eski')};
+rNew.onclick=()=>setR('yeni');rOld.onclick=()=>setR('eski');reset.onclick=()=>{ps=start(PW);marks=[];deaths=saved=0;wait=0;was=false;stat()};
+const KEY={ArrowLeft:'l',ArrowRight:'r',Space:'j',ArrowUp:'j'};
+pc.onkeydown=e=>{const k=KEY[e.code];if(k){keys[k]=1;e.preventDefault()}};pc.onkeyup=e=>{const k=KEY[e.code];if(k)keys[k]=0};pc.onblur=()=>{for(const k in keys)keys[k]=0};pc.onpointerdown=()=>pc.focus();
+function input(){let x=(keys.r?1:0)-(keys.l?1:0),j=!!keys.j;for(const p of navigator.getGamepads?.()||[])if(p){const a=p.axes[0]||0;if(Math.abs(a)>=.3)x=Math.sign(a);if(p.buttons[14]?.pressed)x=-1;if(p.buttons[15]?.pressed)x=1;if(p.buttons[0]?.pressed)j=true}return{x,j}}
+function playStep(){if(wait>0){if(--wait==0){ps=start(PW);was=false}return}
+ step(PW,ps,input(),rule);if(ps.dead){deaths++;wait=36;stat()}
+ else if(ps.hitting&&!was){saved++;marks.push([ps.x,ps.y+.5]);if(marks.length>40)marks.shift();stat()}was=ps.hitting}
+let last=0;
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;
+ for(const v of views){if(!v.vis)continue;if(!paused){const near=v.f>v.first-3&&v.f<v.first+5;v.f+=dt*60*(near?.09:.45);if(v.f>=v.tr[0].length-1){v.f=v.tr[0].length-1;v.hold+=dt;if(v.hold>1.1){v.hold=0;v.f=Math.max(0,v.first-14)}}}paint(v)}
+ acc+=dt;while(acc>=DT){acc-=DT;playStep()}
+ if(pc.dataset.w!=pc.clientWidth){pg=fit(pc,.42);pc.dataset.w=pc.clientWidth}draw(pg,PW,[2.5,5,39],ps,{marks});
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

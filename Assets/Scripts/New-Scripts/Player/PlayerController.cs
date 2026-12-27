@@ -323,8 +323,29 @@ namespace New_Scripts.Player
         /// <summary>Durum bu adımın hızını belirledikten sonra, hareket çözülmeden hemen önce.</summary>
         public event Action BeforeMove;
 
+        // Bir adımda bundan uzun yer değiştirme ışınlanmadır (oda yerleştirme gibi), hareket sayılmaz.
+        private const float MaxFixedStep = 2f;
+        private Vector2 _stepStart;
+        private bool _hasStepStart;
+
+        /// <summary>
+        /// Son fizik adımında gövdenin gerçek yer değiştirmesi; fizik adımından sonra (tetikleyici geri çağrılarında)
+        /// anlamlıdır. false: bilinmiyor (hit-stop, respawn, oda geçişi, ışınlanma).
+        /// </summary>
+        public bool TryGetFixedStep(out Vector2 step)
+        {
+            step = PlayerRigidbody.position - _stepStart;
+            if (_hasStepStart && CurrentState is not PlayerTransitionState && step.sqrMagnitude <= MaxFixedStep * MaxFixedStep)
+                return true;
+            step = Vector2.zero;
+            return false;
+        }
+
         private void FixedUpdate()
         {
+            // Durum mantığından önce: sallanma ve tırmanma gövde konumunu kendileri de yazar.
+            _stepStart = PlayerRigidbody.position;
+            _hasStepStart = !_isPaused && CurrentState is not PlayerTransitionState;
             if (_isPaused) return;
 
             // Bu adımdaki durum mantığı buffer'ı hâlâ görür; süre kare hızından bağımsız.
@@ -352,27 +373,6 @@ namespace New_Scripts.Player
             float dashCorrection = isDashing ? Stats.DashCornerCorrection : 0f;
             BeforeMove?.Invoke();
             Velocity = physicsHandler.Move(Velocity * Time.fixedDeltaTime, ceilingCorrection, dashCorrection);
-        }
-
-        public void TransitionToState(IPlayerState newState)
-        {
-            CurrentState?.ExitState();
-            CurrentState = newState;
-            CurrentState?.EnterState();
-        }
-
-        // --- Grapple & Core Actions ---
-
-        public bool TryCastGrapple(Vector2 direction, out Vector2 hitPoint)
-        {
-            return TryCastGrapple(direction, out hitPoint, out _);
-        }
-
-        public bool TryCastGrapple(Vector2 direction, out Vector2 hitPoint, out Transform node)
-        {
-            return nodeDetector.TryFindBestNode(direction, PlayerRigidbody.position, out hitPoint, out node);
-        }
-
             // Adımın sonunda: bu adımda biten dash sıradaki adımda bir adım eski okunur; hit-stop'ta sayılmaz.
             _sinceDashEnd += Time.fixedDeltaTime;
         }
@@ -404,12 +404,33 @@ namespace New_Scripts.Player
             direction = _endedDashDirection;
             sinceEnd = _sinceDashEnd;
             return !float.IsPositiveInfinity(sinceEnd);
+        }
+
+        public void TransitionToState(IPlayerState newState)
+        {
+            // Kanca, sapan, duvar, dash, oda geçişi: normal hareketten çıkmak biten dash'in kaydını siler.
+            if (newState is not NormalState) ClearDashRecord();
+            CurrentState?.ExitState();
+            CurrentState = newState;
+            CurrentState?.EnterState();
+        }
+
+        // --- Grapple & Core Actions ---
+
+        public bool TryCastGrapple(Vector2 direction, out Vector2 hitPoint)
+        {
+            return TryCastGrapple(direction, out hitPoint, out _);
+        }
+
+        public bool TryCastGrapple(Vector2 direction, out Vector2 hitPoint, out Transform node)
+        {
+            return nodeDetector.TryFindBestNode(direction, PlayerRigidbody.position, out hitPoint, out node);
+        }
+
         // --- Assisted nişan (docs/otomatik-nisan-plani.md) ---
 
         /// <summary>Oyuncu assisted modu seçti mi.</summary>
         public bool IsAssistedAim => GameplaySettingsSO.Instance.NodeAimMode == NodeAimMode.Auto;
-            // Kanca, sapan, duvar, dash, oda geçişi: normal hareketten çıkmak biten dash'in kaydını siler.
-            if (newState is not NormalState) ClearDashRecord();
 
         /// <summary>
         /// Assisted modda boştaki kolun tutunacağı nokta; normal modda, iki kol bağlıyken ya da aday yokken null.
@@ -800,9 +821,11 @@ namespace New_Scripts.Player
         public void OnStartRespawn(){
             _isPaused = true;
             _isRespawning = true;
+            _hasStepStart = false;
             // Ölüm hit-stop'unda yazılan zıplama ya da dash doğunca tetiklenmesin.
             ConsumeJumpBuffer();
             ConsumeDashBuffer();
+            ClearDashRecord();
             _dashRefillCooldownTimer = 0f;
             Velocity = Vector2.zero;
             HasDashCharge = true; // respawn yenilemesi parlamaz (ResetDash değil)
@@ -820,12 +843,13 @@ namespace New_Scripts.Player
             // Spiraldeyken ölünce SwingingState ancak OnEndRespawn'da çıkar; geçiş boyunca yön kilidi ve döngü sesi sürmesin.
             SpiralFacingSign = 0;
             SpiralCameraAnchor = null;
+            SlingCameraTarget = null;
+            SlingCameraDirection = null;
             if (Audio != null) Audio.StopSpiralLoop();
         }
         
         public void OnEndRespawn(){
             // Işınlanılan konumun yerçekimi, havaya geçmeden önce.
-            ClearDashRecord();
             _gravityTracker.Recompute();
             TransitionToState(new NormalState(this, Vector2.zero, AirEntry.Fall()));
             _isPaused = false;
@@ -877,8 +901,6 @@ namespace New_Scripts.Player
                 case TransitionDirection.Down:
                     TransitionToState(new NormalState(this, _preTransitionVelocity, AirEntry.Fall()));
                     break;
-            SlingCameraTarget = null;
-            SlingCameraDirection = null;
             }
         }
         

@@ -63,6 +63,7 @@ GameObject:
   - component: {fileID: 7888531262728438181}
   - component: {fileID: 897498546919937393}
   - component: {fileID: 7727286526414516704}
+  - component: {fileID: 1834069073420705620}
   m_Layer: 8
   m_Name: Spike
   m_TagString: Untagged
@@ -303,6 +304,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 90787b1168ca4462b222ea15f232e4c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::New_Scripts.Death.DeathZone
+--- !u!114 &1834069073420705620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1802258869578212927}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5859114d245539042bb08210ade8b24a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RockTheGame.Runtime::New_Scripts.Death.SpikeTileFacings
+  tileFacings:
+  - tile: {fileID: 11400000, guid: 8e52928e619b79048aa74a6d67bc613e, type: 2}
+    facing: {x: 0, y: 1}
+  - tile: {fileID: 11400000, guid: e4b83d1fa00fd984bac6b24e2d24684e, type: 2}
+    facing: {x: 0, y: -1}
+  - tile: {fileID: 11400000, guid: 776c8df0816540b40831949d512ffe11, type: 2}
+    facing: {x: -1, y: 0}
+  - tile: {fileID: 11400000, guid: 992f74e59b5984443a45096daa92632d, type: 2}
+    facing: {x: 1, y: 0}
 --- !u!1 &2035845407430601498
 GameObject:
   m_ObjectHideFlags: 0
@@ -1507,11 +1529,9 @@ MonoBehaviour:
   roomId: 0
   roomTitle: 
   roomBounds: {fileID: 5314622837256575218}
-  triggers:
-  - {fileID: 0}
   initialCheckpoint: {fileID: 3737469179278243865}
+  previousRoomId: 0
   dynamicContent: {fileID: 2035845407430601498}
-  neighborRooms: []
   useRoomCameraOverride: 0
   cameraOverrideSettings:
     focusType: 0

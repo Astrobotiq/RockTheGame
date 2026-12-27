@@ -298,5 +298,11 @@ namespace New_Scripts.Player
         [Tooltip("Teğet hız / hedef hız bu oranın altındaysa (ya da spinin tersineyse) çıkış hızı verilmez.")]
         public float SpiralExitMinSpeedRatio = 0.5f;
 
+        [Header("Directional Spikes")]
+        [Tooltip("Tek yönlü dikenden uzaklaşan oyuncu ölmez. Kapalıyken her temas öldürür (docs/superpowers/specs/2026-12-27-yonlu-diken-design.md).")]
+        public bool DirectionalSpikes = true;
+        [Tooltip("Yönlü dikende yaşamak için aşılması gereken uzaklaşma hızı (birim/sn).")]
+        public float SpikeAwaySpeed = 0.05f;
+
     }
 }

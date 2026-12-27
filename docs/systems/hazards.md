@@ -1,17 +1,68 @@
 # Tehlikeler
 
-*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-12-25 (boyanan diken uçları ve asit kabarcığı: derleme, EditMode testleri, kare görüntüleri); 2026-12-17 (SZ8: odalar Duvar şekline taşındı; SZ7: oda denetimi `DikenCebi` kuralı; SZ6: Duvar editörü; SZ5: uç kapağı, köşe dikenleri, Duvar görünümü; SZ4: öldürme bandı PolygonCollider2D, uca kadar; 2026-12-09: batan saatin güvenli alanı; 2026-12-08: asite batan saat; 2026-12-05: diken yolu inspector kaydırıcıları, Kuvars kristal omurga; 2026-12-04: diken yolu Hedefe otur ve override temizliği; 2026-12-03: diken yolu; 2026-11-30: asit çekimi ve köprü; 2026-11-18: asit temas tepkisi).*
+*GDD §2 (sütun 3), §5.3, §6.2 "Tehlikeler". Son kod doğrulaması: 2026-12-27 (yönlü diken: derleme, EditMode 2234/2234, PlayMode 585/586, kalan tek test koşu çakışması; gamepad denenmedi; sınırda diken görünüşü: collider önce/sonra aynı); 2026-12-25 (boyanan diken uçları ve asit kabarcığı: derleme, EditMode testleri, kare görüntüleri); 2026-12-17 (SZ8: odalar Duvar şekline taşındı; SZ7: oda denetimi `DikenCebi` kuralı; SZ6: Duvar editörü; SZ5: uç kapağı, köşe dikenleri, Duvar görünümü; SZ4: öldürme bandı PolygonCollider2D, uca kadar; 2026-12-09: batan saatin güvenli alanı; 2026-12-08: asite batan saat; 2026-12-05: diken yolu inspector kaydırıcıları, Kuvars kristal omurga; 2026-12-04: diken yolu Hedefe otur ve override temizliği; 2026-12-03: diken yolu; 2026-11-30: asit çekimi ve köprü; 2026-11-18: asit temas tepkisi).*
 
 ## Tasarım niyeti
 
-Düşman yok; tehlike her zaman ortamdan gelir. Tek temas öldürür, bu yüzden her tehlike **okunur** ve **öngörülebilir** olmalı (zor ama adil). GDD §6.3'e göre en sık kullanılan üçlü: launch pad + hareketli/dönen ölümcül tuzak + tek yönlü platform.
+Düşman yok; tehlike her zaman ortamdan gelir. Tek temas öldürür (tek yönlü dikenden uzaklaşmak dışında, aşağıda "Yönlü diken"), bu yüzden her tehlike **okunur** ve **öngörülebilir** olmalı (zor ama adil). GDD §6.3'e göre en sık kullanılan üçlü: launch pad + hareketli/dönen ölümcül tuzak + tek yönlü platform.
 
 ## Nasıl öldürür
 
-Bütün tehlikeler aynı tek bileşene dayanır: **trigger** bir collider üzerinde `DeathZone`. Oyuncu trigger'a girince `IKillable.Kill()` çağrılır. Sonrası [`death-respawn.md`](death-respawn.md).
+Bütün tehlikeler aynı tek bileşene dayanır: **trigger** bir collider üzerinde `DeathZone`. Oyuncu trigger'a girince `IKillable.Kill()` çağrılır; tek istisna yönlü dikendir (aşağıda). Sonrası [`death-respawn.md`](death-respawn.md).
 
-- Tehlikeler **katı değildir**: oyuncu üstlerinde duramaz, onlara tutunamaz, içlerine girer ve ölür.
+- Tehlikeler **katı değildir**: oyuncu üstlerinde duramaz, onlara tutunamaz, içlerine girer ve ölür (yönlü dikende uzaklaşarak çıkabilir).
 - Diken, asit ve `MovingDeath`'in öldürücü collider'ı `Death` katmanında (8). Bu katmanın tek kod etkisi, kenardan çıkmanın tehlikeli bir yüzeye tırmanmayı reddetmesi ([`wall-movement.md`](wall-movement.md)). Öldüren katman değil, `DeathZone`. Yeni bir tehlikeyi `Death` katmanına koymayı unutmak öldürmeyi bozmaz, ama kenardan çıkma onu güvenli zemin sanabilir.
+
+### Yönlü diken (27 Aralık 2026)
+
+Oyuncu tek yönlü dikenden **uzaklaşıyorsa** yaşar. Kural yalnız ölüm eksiltir. Niyet ve gerekçe: [`../superpowers/specs/2026-12-27-yonlu-diken-design.md`](../superpowers/specs/2026-12-27-yonlu-diken-design.md). **Gamepad ile henüz denenmedi.**
+
+**Kural.** Göreli adım = oyuncunun son fizik adımındaki yer değiştirmesi − dikenin temas noktasındaki yer değiştirmesi. Göreli adımın, dokunulan **her** yönde `SpikeAwaySpeed`'den hızlı uzaklaşması gerekir (`SpikeDirectionRule`). `Velocity` kullanılmaz.
+
+| Durum | Sonuç |
+|---|---|
+| Dikenden uzaklaşmak | Yaşar |
+| Dikene doğru gitmek, paralel gitmek, durmak | Ölür |
+| Uzaklaşırken girip içeride geri dönmek | O adımda ölür |
+| Hareketli diken arkadan yetişir | Ölür |
+| Hareketli diken uzaklaşır, oyuncu durur | Yaşar |
+| Diken ve oyuncu aynı platformda birlikte gider | Ölür (göreli hız 0) |
+| İç köşe: dokunulan yüzlerden biri öldürüyor | Ölür |
+| Diken karosu ile zemin karosuna birlikte dokunmak | Ölür |
+| Yerçekimi ters | Aynı; yalnız dikenin yönüne bakılır |
+
+**Hangi tehlikeler yönlü.**
+
+| Yönlü | Her temasta öldürür |
+|---|---|
+| Dışa ya da içe `SpikePath`; Duvar şekli (daima dışa) | İki yana bakan `SpikePath` (dash tuzağı dahil) |
+| `Spike` Tilemap'inin dört diken karosu | `alwaysKills` açık yol; listede olmayan karo (zemin karosu) |
+| | Asit, `MovingDeath` ve öbür hareketli nesneler |
+
+- **`SpikePath`:** yol iç köşelerde parçalara ayrılır. Dokunulan her parça, kutu merkezine en yakın noktasının yönünü verir. Dış köşe ve yayda bu yüzden tek yön vardır. İçe bakan yolda yön normalin tersidir.
+- **Karo dikeni (`SpikeTileFacings`, `RoomNew.prefab`'daki `Spike` objesi):** karo → yön listesi (`Idle` yukarı, `down-Idle` aşağı, `left-Idle` sola, `right-Idle` sağa). Dokunulan **bütün** diken karoları oy verir. Karo şekilleri hücre hücre sınanır, çünkü `CompositeCollider2D` hangi karo olduğunu söylemez. **Yeni bir diken karosu listeye yazılmazsa hep öldürür.**
+- **Zemin karoları bilerek ölümcül:** 5, 8-New, 12, 13, 18 ve 28. odaların `Spike` katmanında zemin karoları var. Listede değiller, her yönden öldürürler. Oda 13'ün açık tabanı (üstünde asit yok) dahil. Değiştirilmeyecek.
+
+**Hareketin bilinmediği anlar.** Hit-stop, respawn, oda geçişi, ışınlanma (oyuncu ya da diken bir adımda 2 birimden fazla yer değiştirirse) ve yolun henüz poz saklamadığı ilk an.
+- Banda **yeni giriş** öldürür.
+- **Zaten içerideyken** karar ertelenir; hareket bilinen ilk adımda verilir.
+
+**`DeathZone` akışı.** Aynı objede `IDirectionalHazard` yoksa, `IsDirectional` kapalıysa, `DirectionalSpikes` kapalıysa ya da giren oyuncu değilse eski yol çalışır.
+- `OnTriggerEnter2D`: hareket biliniyor ve kural "yaşar" diyorsa bir şey yapmaz, yoksa öldürür.
+- `OnTriggerStay2D`: yalnız yönlü tehlikede; yalnız kural "ölür" diyorsa öldürür.
+- İki yol da aynı `Die` sırasını kullanır. Stay oyuncu dururken de gelmeli: `Player.prefab` gövdesi "Never Sleep" kalmalı.
+
+**Adım bilgisi.** Oyuncu: `PlayerController.TryGetFixedStep`; başlangıç noktası `FixedUpdate`'in başında, durum mantığından önce okunur. Hareketli diken: `SpikePath` her fizik adımının sonunda (`WaitForFixedUpdate` coroutine'i) pozunu saklar; tetikleyici o pozla şimdiki pozun temas noktasındaki farkını alır. Dönen ebeveyn de böylece hesaba girer. Interpolation açık gövdede transform değil gövdenin fizik pozu kullanılır. Karo dikeni durağan sayılır (adım 0).
+
+**Ayarlar.**
+
+| Ayar | Yer | Değer | Anlamı |
+|---|---|---|---|
+| `DirectionalSpikes` | `PlayerStatsSO` | açık | Kapatınca bütün dikenler her temasta öldürür |
+| `SpikeAwaySpeed` | `PlayerStatsSO` | 0,05 birim/sn | Yaşamak için aşılması gereken uzaklaşma hızı |
+| `alwaysKills` | `SpikePath`, yol başına | kapalı | Inspector'da **"Her temasta öldür"**; tek yolu eski kurala döndürür |
+
+Karo dikeninde yol başına ayar yoktur.
 
 **Görünüm efektleri (2026-12-25):**
 
@@ -22,7 +73,7 @@ Bütün tehlikeler aynı tek bileşene dayanır: **trigger** bir collider üzeri
 
 | Tür | Prefab | Kurulum | Hareket |
 |---|---|---|---|
-| **Diken** | `RoomNew.prefab` içindeki `Spike` Tilemap'i | Tilemap + trigger `CompositeCollider2D` + `DeathZone`, her odada bir tane | Sabit; odaya boyanır |
+| **Diken** | `RoomNew.prefab` içindeki `Spike` Tilemap'i | Tilemap + trigger `CompositeCollider2D` + `DeathZone` + `SpikeTileFacings`, her odada bir tane | Sabit; odaya boyanır |
 | **Diken yolu** | `Death/SpikePath.prefab` ya da `GameObject > RockTheGame > Diken Yolu` | `SpikePath` + `DeathZone` + üretilen `PolygonCollider2D` bantları | Kendisi hareket etmez; hareketli objenin child'ı olursa onunla gider |
 | **Asit** | `Death/Acid.prefab` | `AcidHazard` + `DeathZone` | Sabit |
 | **Akan asit** | `Death/FlowingAcid.prefab` (`FX_AcidFog` varyantı) | `AcidHazard` + `DeathZone` + sis efekti | Sabit; akış görsel |
@@ -52,6 +103,10 @@ Node ve blokların etrafına yay, yuvarlatılmış kutu ya da çizgi boyunca, sh
 **Kristal omurga (Kuvars, 5 Aralık 2026).** Gövde 0.28'den kalınsa düz koyu şerit yerine yol boyunca dizili, sırayla parlayan üç tonlu kristaller çizilir; kristal boyu gövdeyle büyür, tek yönlü dikende yarım şeridin ortasına oturur. Yalnız görsel: mesh ve öldürme bandı aynı. Yumuşak stil değişmedi. Seçenekler: `docs/ui-research/spike-core/preview.html`.
 
 **Cömert öldürme bandı.** Yalnız gövde ve dikenlerin dibi öldürür; uçlar ve aralardaki boşluklar öldürmez. Bandın yarı kalınlığı `gövde/2 + diken boyu × killFraction`: Yumuşak 0.55, Kuvars 0.25. Band alt yol başına bir `PolygonCollider2D` trigger (`SpikeKillBand`): **her açık uca kadar gider, uç kısaltması yok** (`endInset` kaldırıldı). Uca yaklaşırken dikenin görsel incelmesiyle (`EffectiveTaperLength`, shader ile aynı smoothstep) dış kenar daralır, en az 0.12; yüzeyi/gövdeyi hep kaplar. Duvar şeklinde `Wall` ucunda ve kapalı yolda incelme yok. Kapalı yol dış + iç halka (delik) olur. Eski sürümün `EdgeCollider2D`si `Rebuild`de silinir. Değerler `New-Scripts/Death/SO/SpikePathSettings.asset`. Ayar atanmamışsa collider üretilmez (Play Mode'da uyarı).
+
+**Dar görünüş (Oda 45–95, 25 Aralık 2026).** Bu odalardaki Kuvars dikenler görselce öldürme bandına yaklaştırıldı: diken boyu 0.35, aralık 0.5, `SpikePathSettingsTight.asset` (Kuvars killFraction 0.714) ve `M_SpikePathTight.mat` (kontur 0.07). Band değişmedi (0.35 × 0.714 = eski 1 × 0.25); en uzun uç banttan yaklaşık 0.25 birim taşar. Boyu değiştirirken killFraction = 0.25 / boy.
+
+**Sınırda görünüş (Oda 68, 69, 70, 72, 97; 27 Aralık 2026).** Görüntü ile collider bir: diken boyu 0.2, aralık 0.3, `SpikePathSettingsFit.asset` (Kuvars killFraction 1.25) ve `M_SpikePathFit.mat` (kontur 0.05). Band yine aynı (0.2 × 1.25 = 0.25, yüzeyden 0.41); ölçülen en uzun uç 0.44, dar görünüşte 0.67. killFraction 1'i bilerek aşıyor: inspector kaydırıcısı 1'de biter, oynatılırsa band daralır. Oda verisinde `"diken": "sinir"`.
 
 **Denetim (SZ7, 17 Aralık 2026).** Oda denetimi (`Rock The Game/Oda bağlantılarını denetle`) her etkin diken yolunun bandına 0.6 içinde, oyuncunun dikene değmeden basabildiği ya da tutunabildiği 2 karodan kısa alanları `DikenCebi` uyarısı olarak verir (oda, yol, konum, tür, uzunluk). Kural ve önizleme taraması: [`../spikepath-zemin-uyumu-plani.md`](../spikepath-zemin-uyumu-plani.md) §6.5 ve §9, [`level-tools.md`](level-tools.md).
 
@@ -163,6 +218,7 @@ Hareketli tehlikeler `PlatformController` / `WrappingPlatformManager` üzerinden
 ## Kod
 
 - Asitte kalan kafalar: `Death/AcidHeadHost.cs` (sabit asitte Pool, hareketli tehlikelerde Blob), `AcidHeadPool.cs`; ayrıntı [`death-respawn.md`](death-respawn.md)
+- Yönlü diken: `Death/SpikeDirectionRule.cs`, `Death/IDirectionalHazard.cs`, `Death/SpikeTileFacings.cs`, `Death/SpikePath/SpikePath.cs`, `Player/PlayerController.cs` (`TryGetFixedStep`)
 - `Death/DeathZone.cs`, `Death/AcidHazard.cs`, `Death/AcidReaction.cs`, `Death/AcidImpactMath.cs`, `Death/AcidReactionSettingsSO.cs`, `Death/IKillable.cs`, `Death/PlayerHealth.cs`, `Death/HazardCoreVisual.cs`
 - Görünüş: `Assets/Shader/HazardAcid.shader`, `Assets/Shader/HazardCore.shader`, `Assets/Sprites/Hazard/`, `Assets/Prefab/New/Death/HazardCore/`
 - Hareket: `Platform/PlatformController.cs`, `WrappingPlatformManager.cs`, stratejiler

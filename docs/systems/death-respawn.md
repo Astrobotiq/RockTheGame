@@ -1,14 +1,15 @@
 # Ölüm ve yeniden doğma
 
-*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-12-25 (taç mührü: derleme, EditMode 2126/2126, kare görüntüsü; PlayMode denenmedi). Önceki: 2026-12-17 (sahte sıfırlama bağlantısı; önceki: 2026-12-01 (ölüm sarsıntısı; önceki: 2026-11-29 güneş saati ölümü, 2026-11-23 `PlayerHealth.LastKiller`, 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`)).*
+*GDD §2 (sütun 3), §5.3. Son kod doğrulaması: 2026-12-27 (KM9: `SnapToRoomBounds` içindeki tekrar silindi; derleme, EditMode, `PenaltyFlowTests`; yalnız kamera satırı. Önceki: yönlü diken: derleme, EditMode 2234/2234, PlayMode 585/586, kalan tek test koşu çakışması; gamepad denenmedi. Önceki: KM1: aynı odada da kamera snap'i; derleme, PlayMode denenmedi). Önceki: 2026-12-25 (taç mührü: derleme, EditMode 2126/2126, kare görüntüsü; PlayMode denenmedi). Önceki: 2026-12-17 (sahte sıfırlama bağlantısı; önceki: 2026-12-01 (ölüm sarsıntısı; önceki: 2026-11-29 güneş saati ölümü, 2026-11-23 `PlayerHealth.LastKiller`, 2026-11-19 ölüm efekti `DeathBurst`, `AcidHeadPool`)).*
 
 ## Tasarım niyeti
 
-Can barı yok, tek temas öldürür. Ölüm hızlı ve ucuz olmalı ki "bir daha dene" hissi kopmasın. Ölünce oda başlangıç durumuna döner. Checkpoint'ten sonra toplananlar ölünce kaybolur, checkpoint'e ulaşınca kalıcı olur.
+Can barı yok, tek temas öldürür (tek yönlü dikenden uzaklaşmak dışında). Ölüm hızlı ve ucuz olmalı ki "bir daha dene" hissi kopmasın. Ölünce oda başlangıç durumuna döner. Checkpoint'ten sonra toplananlar ölünce kaybolur, checkpoint'e ulaşınca kalıcı olur.
 
 ## Ölüm anı
 
 1. Oyuncu bir **trigger** collider'a girer ve o collider'da `DeathZone` vardır. `DeathZone`, girenin `IKillable` olup olmadığına bakar; oyuncuda bu `PlayerHealth`'tir.
+   - Yönlü dikende (`IDirectionalHazard`) dikenden uzaklaşan oyuncu ölmez; içeride kaldıkça `OnTriggerStay2D` de sorar. Hareket bilinmiyorsa (hit-stop, respawn, oda geçişi) yeni giriş öldürür, içerideki karar ertelenir. Ayrıntı ve ayarlar: [`hazards.md`](hazards.md) "Yönlü diken". Gamepad ile henüz denenmedi.
    - Önce `DeathZone.Killing` yayınlanır: oyuncunun hızı ve konumu hâlâ geçerli (asit tepkisi burada okur, [`hazards.md`](hazards.md)). Dinleyici hata atsa da `Kill()` çağrılır (`try/finally`).
    - `Kill()`'den sonra `DeathZone.Killed` yayınlanır (asit titreşimi genel `Death` titreşimini burada ezer).
 2. `PlayerHealth.Kill()` (`DeathZone` bundan önce `PlayerHealth.NoteKiller`/`LastKiller` ile öldüreni yazar; yalnızca `OnDeath` dinleyicileri sırasında okunabilir, ardından null; multiplayer rakibe bildirmek için kullanır): `Death` titreşimi, ölüm efekti ([aşağıda](#ölüm-efekti-blok-çözülme)), oyuncu objesi **devre dışı** (`SetActive(false)`), `OnDeath` olayı.
@@ -62,7 +63,7 @@ Asit öldürünce kafa asitte kalır, ölümler arasında birikir.
 | `PlayerController.OnStartRespawn`: hız sıfır, iki anchor bırakılır, dash + slingshot + dayanıklılık dolar, sürekli titreşim durur | — |
 | İris kapanır, merkez ölüm noktası (`TransitionManager`) | `_transitionDuration` 0.5 sn |
 | `LevelResetManager.ResetAll()` | — |
-| Oyuncu respawn noktasına taşınır ve tekrar aktif edilir (hâlâ donuk) | — |
+| Oyuncu respawn noktasına taşınır, kamera oraya (oda sınırına kenetli) ve oda zoom'una oturtulur, takip oradan sıfır hızla başlar (`SnapToRespawnRoom` → `SnapToRoomBounds`; başka odadaysa o odaya geçilir), oyuncu tekrar aktif edilir (hâlâ donuk) | — |
 | Kameranın yetişmesi beklenir | `_cameraCatchUpDelay` 0.3 sn |
 | İris açılır, merkez respawn noktası | 0.5 sn |
 | `OnEndRespawn`: havaya geçilir (`NormalState`, `AirEntry.Fall`), kontrol oyuncuda | — |
@@ -98,6 +99,7 @@ Asit öldürünce kafa asitte kalır, ölümler arasında birikir.
 ## Kod
 
 - `Death/PlayerHealth.cs` (`IKillable`), `DeathZone.cs`, `AcidHazard.cs`
+- `Death/IDirectionalHazard.cs`, `SpikeDirectionRule.cs`, `SpikeTileFacings.cs`, `SpikePath/SpikePath.cs` (yönlü diken)
 - `Death/DeathBurst.cs`, `DeathBurstMath.cs`, `DeathBurstSettingsSO.cs`, `AcidHeadHost.cs`, `AcidHeadPool.cs`, `GroundHeadPool.cs`, `GroundHeadBody.cs`; ayar `Death/SO/DeathBurstSettings.asset`
 - `Death/RespawnManager.cs`, `TransitionManager.cs` (iris, `M_IrisTransition.mat`)
 - `Death/Checkpoint.cs`, `TransformEventChannelSO.cs`

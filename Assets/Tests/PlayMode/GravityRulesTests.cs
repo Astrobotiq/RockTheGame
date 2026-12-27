@@ -40,8 +40,10 @@ namespace RockTheGame.Tests.PlayMode
         [UnityTest]
         public IEnumerator G1b_FlippedGravity_CeilingSensorIsGround()
         {
+            // SetUp'tan buraya oyuncu kare zamanlamasına göre birkaç adım düşmüş olabilir; sensör payı dar, baştan yerleştirilir.
+            Teleport(Origin);
+            EnterAir(Vector2.zero, AirEntry.Fall());
             SpawnCeiling(Origin.y + 0.53f);
-            Physics2D.SyncTransforms();
 
             Player.SetGravitySign(-1);
             bool groundedSeen = false;

@@ -97,10 +97,10 @@ namespace RockTheGame.Tests.PlayMode
         [UnityTest]
         public IEnumerator SP2b_GroundGrabAgainstSpin_ReversesAfterJump()
         {
-            // Zemin oyuncunun 0.4 sağında biter: yerden atılan ipin boyu yerdeki mesafedir, düz zeminde salınımın dibi
+            // Zemin oyuncunun 0.1 sağında biter (0.4'te dönüş köşeyi sıyırıp bazen takılıyordu): yerden atılan ipin boyu yerdeki mesafedir, düz zeminde salınımın dibi
             // zemine değer (S1). Kenardan zıplayınca dip boşlukta kalır.
             float topY = Player.PlayerRigidbody.position.y - 1f;
-            SpawnBox("Ledge", new Vector2(Player.PlayerRigidbody.position.x + 0.4f - 15f, topY - 0.5f), new Vector2(30f, 1f), 0f);
+            SpawnBox("Ledge", new Vector2(Player.PlayerRigidbody.position.x + 0.1f - 15f, topY - 0.5f), new Vector2(30f, 1f), 0f);
             yield return WaitForGround();
             yield return WaitForHitStopEnd();
             // S12 (kanca v3): yerden kanca sıçramasız, ip gevşek. Node yukarıda, kenarın ötesinde; oyuncu sağa zıplar,

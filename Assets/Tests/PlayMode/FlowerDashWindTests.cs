@@ -40,7 +40,8 @@ namespace RockTheGame.Tests.PlayMode
             Track(fx);
             Track(root);
             root.SetActive(true);
-            for (int i = 0; i < 30; i++) yield return null;   // yapraklar açılsın
+            yield return new WaitForSeconds(0.5f);   // yapraklar açılsın: kare değil süre (hızlı karede açılmadan dash atılıyordu)
+            yield return ResetPlayerAt(Origin);      // beklerken düşen oyuncu çiçeğin hizasına dönsün
 
             Input.RightStick = Vector2.right;
             Input.LeftStick = Vector2.right;

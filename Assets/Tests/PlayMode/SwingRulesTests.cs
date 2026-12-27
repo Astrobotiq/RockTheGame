@@ -42,7 +42,12 @@ namespace RockTheGame.Tests.PlayMode
 
             StartSwingFrom(SwingAnchor);
             // Yere inmek hakki yenilerdi: hak harcanmis kalirsa karakter inmemis demektir.
-            if (spendDash) Player.UseDash();
+            if (spendDash)
+            {
+                Player.UseDash();
+                // D2 beklemesi iniş anındaki yenilemeyi bir adım sonraya atar; burada sınanan o kural değil.
+                SetField(Player, "_dashRefillCooldownTimer", 0f);
+            }
             yield return WaitWhileState<SwingingState>();
         }
 

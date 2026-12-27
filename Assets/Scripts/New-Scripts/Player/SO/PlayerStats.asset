@@ -75,7 +75,7 @@ MonoBehaviour:
   - 0.5
   - 0.75
   - 1
-  SwingGearDefault: 4
+  SwingGearDefault: 3
   MaxWallAngle: 45
   WallSpeedRetentionTime: 0.06
   DashDistance: 5

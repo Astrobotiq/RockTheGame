@@ -4,6 +4,8 @@
 
 > **For agentic workers:** Görevleri sırayla uygula (SK1 → SK2 → SK3). Adımlar `- [ ]` kutularıyla izlenir. Play Mode'a girmeden/çıkmadan ve kullanıcının sahnesini/prefab'ını kaydetmeden önce kullanıcıya sor (Editor onun canlı oturumu).
 
+> **Not (2026-12-27, KM9):** aşağıdaki 1. ve 2. kök neden, `CameraController`'ın o gün de çalışmayan koduna dayanıyordu (`docs/kamera-yenileme-plani.md`). Takip kodu artık `CameraRig`; spiral çerçevesi onda sabit odak olarak duruyor. Buradaki satır numaraları ve uygulama adımları tarihsel.
+
 ## Sorun ve niyet
 
 Spiral node'a tutunan oyuncu çapanın etrafında sabit yarıçapta, ~32 u/s ile sürekli döner. Kamera her karede oyuncuyu kovaladığı için kamera da daire çizer; büyük odada (confiner devreye girmiyor) bu rahatsız edici. Kök nedenler (`Assets/Scripts/New-Scripts/Player/CameraController.cs`):

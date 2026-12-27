@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>RoomNew-88-Zar: şimdi ve sonra</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,500..900&family=Archivo:wght@400..700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f1e4;color:#14131a;font:18px/1.5 Archivo,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:auto;padding:28px max(3vw,16px) 48px}
+h1{font-size:clamp(26px,3.6vw,42px);font-weight:850;font-stretch:112%;line-height:1.08;margin:0 0 8px}h2{font-size:clamp(20px,2.2vw,27px);font-weight:800;margin:0 0 8px}p{margin:0 0 16px;max-width:68ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}canvas{display:block;width:100%;aspect-ratio:16/9;border:3px solid #14131a}
+.two p{margin:10px 0 0;font-weight:600}button{font:650 17px/1 Archivo,"Segoe UI",sans-serif;min-height:46px;padding:0 18px;border:2px solid #14131a;background:none;color:inherit;cursor:pointer}button:hover{background:#e6dfcc}:focus-visible{outline:3px solid #2343c8;outline-offset:2px}
+section{border-top:3px solid #14131a;margin-top:34px;padding-top:20px}img{display:block;width:100%;border:3px solid #14131a}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>RoomNew-88-Zar: kamera düşerken aşağı bakacak</h1>
+<p>Odanın girişinden aşağı atlayınca dikenli rafa düşülüyor. İki tarafta da aynı düşüş var. Kamera uzaklaşmıyor, yalnız düşerken aşağı kayıyor.</p>
+<div class="two">
+<div><h2>Şimdi</h2><canvas id="a" width="960" height="540" role="img" aria-label="Bugünkü yakın kamerayla düşüş"></canvas><p>Diken son anda görünüyor. Kaçmaya az zaman kalıyor.</p></div>
+<div><h2>Değişirse</h2><canvas id="b" width="960" height="540" role="img" aria-label="Aşağı bakan kamerayla düşüş"></canvas><p>Karakter ekranın üstünde kalıyor, altı daha çok görünüyor. Diken daha erken çıkıyor.</p></div>
+</div>
+<button id="p">Durdur</button> <button id="s">Oyun hızında oynat</button>
+<section><h2>Odanın dışı görünmüyor</h2><p>Kamera aynı yakınlıkta kalıyor ve oda sınırının dışına çıkmıyor. Bedeli: düşerken yukarısı daha az görünüyor.</p></section><section><h2>Başka ne değişiyor?</h2><p>Hiçbir şey. Duvarlar, dikenler, düşüş hızı ve diğer odalar aynı kalıyor.</p><p style="font-size:16px">Bu sayfadaki oda basitleştirilmiş bir çizim. Düşüş ve kamera, oyundaki ölçümlere göre ayarlandı.</p></section>
+</main><script src="kamera.js"></script><script>
+const K=KAM,R={x0:0,y0:0,x1:44,y1:98},DT=1/120,PULL=[null,{x0:7.7,x1:31.5,y0:56,y1:85.5,x:24,y:50,w:.45}];
+// duvarlar: x0,y0,x1,y1 (oda sol alt köşesinden)
+const W=[[-5,0,7.7,83.5],[-5,83.5,15.7,86.2],[-5,91.5,2,130],[31.5,13,43.5,130],[-5,-20,60,6.5],[7.7,53,20.7,55.2],[7.7,31,21.7,33.2]];
+const SP=[[7.7,20.7,55.2],[7.7,21.7,33.2]];
+function track(pull){const size=12,opt={...K.OPT,pull};const p={x:8,y:87.2,vx:0,vy:0,mode:'run',face:1,ground:true,groundY:86.2,node:null},c=new K.NewCam(p,opt,R);c.size=size;const s=c.conf(p.x,p.y);c.x=s[0];c.y=s[1];c.fx=c.fy=0;
+ const f=[];let t=0,seen=null,hit=null;for(let i=0;i<120;i++)c.update(p,DT);
+ while(t<6){if(t>.5&&p.ground&&p.mode==='run'){p.vx=9}p.x+=p.vx*DT;if(p.x>16.6&&p.ground){p.ground=false;p.mode='air'}
+  if(!p.ground){p.vx*=Math.exp(-DT*9);p.vy=Math.max(p.vy-75*DT,-32);p.y+=p.vy*DT;}
+  c.update(p,DT);const vis=c.y-size<=55.7;if(vis&&seen===null&&!p.ground)seen=t;
+  f.push({x:p.x,y:p.y,cx:c.x,cy:c.y,vis});t+=DT;if(p.y<=56.2){hit=t;break}}
+ return {f,seen,hit,size};}
+const T=PULL.map(track);window.DBG=T.map(t=>({onceden:t.hit-t.seen,hit:t.hit}));
+function draw(cv,fr,size,o={}){const g=cv.getContext('2d'),u=cv.height/(2*size),X=x=>(x-fr.cx)*u+cv.width/2,Y=y=>cv.height/2-(y-fr.cy)*u,rc=(a,b,c,d,col)=>{g.fillStyle=col;g.fillRect(X(a),Y(d),(c-a)*u,(d-b)*u)};
+ g.fillStyle='#fdf6e2';g.fillRect(0,0,cv.width,cv.height);
+ [[12,76,3.5],[25,64,3],[13,60,2.4],[14,45,3.2],[26,30,2.6],[-9,70,3],[-8,50,2.5],[48,75,3],[49,58,2.4],[22,92,2.5]].forEach(([x,y,r],i)=>{g.strokeStyle=i%2?'#e9b8a6':'#b9ab98';g.lineWidth=.14*u;g.beginPath();g.arc(X(x),Y(y),r*u,0,7);g.stroke()});
+ rc(7.7,69,31.5,72,'#f9dfb8');for(let x=9;x<31;x+=3.6){g.fillStyle='#f0a48f';g.beginPath();g.moveTo(X(x),Y(69.3));g.lineTo(X(x+1.2),Y(71.6));g.lineTo(X(x+2.4),Y(69.3));g.fill()}
+ ['#f59a80','#2ea3a0','#fdf3cf','#928a10','#ffb400','#ff4b10','#ffe92e'].forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.arc(X(26),Y(49),(7.4-i*1.08)*u,0,7);g.fill()});
+ for(const w of W)rc(...w,'#eb9f5a');[[-5,85.4,15.7,86.2],[7.7,54.4,20.7,55.2],[7.7,32.4,21.7,33.2],[7.7,5.7,60,6.5]].forEach(w=>rc(...w,'#ff62ad'));
+ for(const [a,b,y] of SP){g.fillStyle=fr.vis&&y>50&&!o.still?'#c8102e':'#2b2670';for(let x=a;x<b-.1;x+=1){g.beginPath();g.moveTo(X(x),Y(y));g.lineTo(X(x+.5),Y(y+1.1));g.lineTo(X(x+1),Y(y));g.fill()}}
+ g.fillStyle='#ffc21c';g.strokeStyle='#14131a';g.lineWidth=.12*u;g.beginPath();for(let i=0;i<10;i++){const r=i%2?.45:1,a=-Math.PI/2+i*Math.PI/5;g.lineTo(X(30)+Math.cos(a)*r*u,Y(74)+Math.sin(a)*r*u)}g.closePath();g.fill();g.stroke();
+ g.fillStyle='#f0329b';g.lineWidth=.16*u;g.beginPath();g.ellipse(X(fr.x),Y(fr.y),.75*u,1*u,0,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(X(fr.x+.25),Y(fr.y+.25),.28*u,0,7);g.fill();g.fillStyle='#14131a';g.beginPath();g.arc(X(fr.x+.32),Y(fr.y+.25),.13*u,0,7);g.fill();
+ if(o.out){g.fillStyle='#2343c855';g.fillRect(0,0,Math.max(0,X(-5)),cv.height);g.fillRect(X(43.5),0,cv.width,cv.height)}
+ if(fr.vis&&!o.still){g.font='800 34px Archivo,"Segoe UI",sans-serif';const m='Diken göründü',w=g.measureText(m).width;g.fillStyle='#c8102e';g.fillRect(16,16,w+32,54);g.fillStyle='#fff';g.fillText(m,32,54)}}
+const cv=['a','b'].map(i=>document.getElementById(i));let t=0,last=0,run=!matchMedia('(prefers-reduced-motion:reduce)').matches,rate=.35;const len=Math.max(...T.map(x=>x.hit))+.45;
+function paint(){T.forEach((k,i)=>draw(cv[i],k.f[Math.min(k.f.length-1,Math.floor(t/DT))],k.size))}
+function loop(n){const d=Math.min(.05,(n-last)/1000);last=n;if(run){t+=d*(t<.9?1:rate);if(t>len)t=0;paint()}requestAnimationFrame(loop)}
+const P=document.getElementById('p'),S=document.getElementById('s');P.textContent=run?'Durdur':'Oynat';P.onclick=()=>{run=!run;P.textContent=run?'Durdur':'Oynat'};S.onclick=()=>{rate=rate<1?1:.35;S.textContent=rate<1?'Oyun hızında oynat':'Yavaş çekimde oynat'};
+if(!run)t=T[1].seen+.02;paint();requestAnimationFrame(loop);
+</script></body></html>

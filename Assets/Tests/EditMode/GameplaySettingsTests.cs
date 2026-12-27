@@ -12,6 +12,10 @@ namespace RockTheGame.Tests
         private int _savedSwing;
         private bool _hadConfirmedKey;
         private int _savedConfirmed;
+        private bool _hadShakeKey;
+        private float _savedShake;
+        private bool _hadCalmKey;
+        private int _savedCalm;
         private GameplaySettingsSO _settings;
 
         // Geliştiricinin kayıtlı seçimi testten etkilenmesin.
@@ -27,6 +31,12 @@ namespace RockTheGame.Tests
             _hadConfirmedKey = PlayerPrefs.HasKey(GameplaySettingsSO.ModeConfirmedKey);
             _savedConfirmed = PlayerPrefs.GetInt(GameplaySettingsSO.ModeConfirmedKey);
             PlayerPrefs.DeleteKey(GameplaySettingsSO.ModeConfirmedKey);
+            _hadShakeKey = PlayerPrefs.HasKey(GameplaySettingsSO.CameraShakeKey);
+            _savedShake = PlayerPrefs.GetFloat(GameplaySettingsSO.CameraShakeKey);
+            PlayerPrefs.DeleteKey(GameplaySettingsSO.CameraShakeKey);
+            _hadCalmKey = PlayerPrefs.HasKey(GameplaySettingsSO.CalmCameraKey);
+            _savedCalm = PlayerPrefs.GetInt(GameplaySettingsSO.CalmCameraKey);
+            PlayerPrefs.DeleteKey(GameplaySettingsSO.CalmCameraKey);
             _settings = ScriptableObject.CreateInstance<GameplaySettingsSO>();
         }
 
@@ -40,7 +50,62 @@ namespace RockTheGame.Tests
             else PlayerPrefs.DeleteKey(GameplaySettingsSO.SwingStickModeKey);
             if (_hadConfirmedKey) PlayerPrefs.SetInt(GameplaySettingsSO.ModeConfirmedKey, _savedConfirmed);
             else PlayerPrefs.DeleteKey(GameplaySettingsSO.ModeConfirmedKey);
+            if (_hadShakeKey) PlayerPrefs.SetFloat(GameplaySettingsSO.CameraShakeKey, _savedShake);
+            else PlayerPrefs.DeleteKey(GameplaySettingsSO.CameraShakeKey);
+            if (_hadCalmKey) PlayerPrefs.SetInt(GameplaySettingsSO.CalmCameraKey, _savedCalm);
+            else PlayerPrefs.DeleteKey(GameplaySettingsSO.CalmCameraKey);
             PlayerPrefs.Save();
+        }
+
+        [Test]
+        public void Camera_Defaults_HalfShakeCalmOff()
+        {
+            _settings.Load();
+            Assert.AreEqual(0.5f, _settings.CameraShake);
+            Assert.IsFalse(_settings.CalmCamera);
+        }
+
+        [Test]
+        public void Camera_SavedValues_AreLoaded()
+        {
+            _settings.CameraShake = 0f;
+            _settings.CalmCamera = true;
+            var other = ScriptableObject.CreateInstance<GameplaySettingsSO>();
+            other.Load();
+            Assert.AreEqual(0f, other.CameraShake);
+            Assert.IsTrue(other.CalmCamera);
+            Object.DestroyImmediate(other);
+        }
+
+        [TestCase(-1f, 0f)]
+        [TestCase(3f, 1f)]
+        [TestCase(float.NaN, 0.5f)]
+        [TestCase(0.25f, 0.25f)]
+        public void Camera_Shake_IsClamped(float input, float expected)
+        {
+            _settings.CameraShake = input;
+            Assert.AreEqual(expected, _settings.CameraShake);
+            Assert.AreEqual(expected, GameplaySettingsSO.ParseCameraShake(input));
+        }
+
+        [Test]
+        public void Camera_Change_RaisesChangedOnce()
+        {
+            int calls = 0;
+            _settings.Changed += () => calls++;
+            _settings.CameraShake = 1f;
+            _settings.CameraShake = 1f;
+            _settings.CalmCamera = true;
+            _settings.CalmCamera = true;
+            Assert.AreEqual(2, calls);
+        }
+
+        [Test]
+        public void Camera_Settings_DoNotCountAsChosenMode()
+        {
+            _settings.CameraShake = 1f;
+            _settings.CalmCamera = true;
+            Assert.IsFalse(_settings.HasChosenMode);
         }
 
         [Test]

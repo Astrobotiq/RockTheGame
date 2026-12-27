@@ -118,7 +118,7 @@ namespace New_Scripts.Death
         }
         
         /// <summary>
-        /// Respawn noktası güncel odanın dışındaysa kamera kaymadan o odaya geçilir
+        /// İris kapalıyken kamerayı respawn noktasına ve oda zoom'una oturtur. Nokta güncel odanın dışındaysa o odaya da geçilir
         /// (LevelBootstrapper.SetupLevel sırası: kamera snap, sonra TransitionToRoom).
         /// </summary>
         private static void SnapToRespawnRoom(Vector2 point)
@@ -127,11 +127,16 @@ namespace New_Scripts.Death
             if (manager == null) return;
 
             Room room = manager.FindRoomAt(point);
-            if (room == null || room == manager.CurrentRoom) return;
+            if (room == null) return;
 
             if (CameraController.Instance is ICameraTransitionHandler camera && room.RoomBounds != null)
                 camera.SnapToRoomBounds(room.RoomBounds, point, room.OverrideCameraSize, room.OverrideDynamicZoom);
-            manager.TransitionToRoom(room);
+
+            // Aynı odada TransitionToRoom çağrılmaz (OnRoomEntered yeniden tetiklenmesin); snap'in sildiği oda override'ı geri konur.
+            if (room != manager.CurrentRoom)
+                manager.TransitionToRoom(room);
+            else if (room.IsActive && CameraController.Instance != null)
+                CameraController.Instance.RegisterOverride(room);
         }
 
         public void OverrideInitialSpawnPoint(Transform newSpawnPoint)

@@ -24,6 +24,13 @@ namespace New_Scripts.Player
         public static float Distance(float speed, float duration) => speed * duration;
 
         /// <summary>
+        /// Kameranın göstereceği varış: fırlatışın tam yolu; yolda <paramref name="hitDistance"/> ötede bir yüzey
+        /// varsa orada kısalır (yoksa <see cref="float.PositiveInfinity"/>).
+        /// </summary>
+        public static Vector2 LandingPoint(Vector2 start, Vector2 direction, float speed, float duration, float hitDistance) =>
+            start + direction * Mathf.Min(Distance(speed, duration), hitDistance);
+
+        /// <summary>
         /// L7: fırlatış sonu hızı. Yön × <paramref name="endSpeed"/>; yerçekimine karşı bileşen <paramref name="upMult"/>
         /// katı (dash'teki EndDashUpMult gibi), aşağı ve yatay bileşenler aynen.
         /// </summary>

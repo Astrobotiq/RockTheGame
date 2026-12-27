@@ -51,6 +51,7 @@ MonoBehaviour:
   confiner: {fileID: 0}
   cameraFollowTarget: {fileID: 0}
   minOrthoSize: 12
+  cameraFeel: {fileID: 11400000, guid: e9ffd3c84742fed47bc7ca33fd0470f1, type: 2}
   zoomLerpSpeed: 3
   swingFocusWeight: 0.3
   followLerpSpeed: 5
@@ -146,7 +147,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e1b1d088f8234697b95bfa8791cac9ed, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomTransitionCoordinator
-  transitionDuration: 1
+  transitionDuration: 0.6
   physicsCooldownDelay: 0.3
   roomManager: {fileID: 0}
   sfxPlayChannel: {fileID: 11400000, guid: 6571b9cd03672e642a4a3f74f0194215, type: 2}

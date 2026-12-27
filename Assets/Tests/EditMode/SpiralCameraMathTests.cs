@@ -29,15 +29,23 @@ namespace RockTheGame.Tests
         public void MaxOrthoInBounds_WideRoom_LimitedByHeight()
         {
             float max = SpiralCameraMath.MaxOrthoInBounds(new Rect(0f, 0f, 100f, 20f), Aspect);
-            Assert.That(max, Is.EqualTo(10f).Within(1e-4f));
+            Assert.That(max, Is.EqualTo(9.5f).Within(1e-4f));
         }
 
         [Test]
         public void MaxOrthoInBounds_TallRoom_LimitedByWidth()
         {
-            // 20 / 2 / 1.777 = 5.625
+            // 20 / 2 / 1.777 = 5.625, kilit payı 0.5
             float max = SpiralCameraMath.MaxOrthoInBounds(new Rect(0f, 0f, 20f, 100f), Aspect);
-            Assert.That(max, Is.EqualTo(5.625f).Within(1e-4f));
+            Assert.That(max, Is.EqualTo(5.125f).Within(1e-4f));
+        }
+
+        [Test]
+        public void TargetOrtho_LockMarginNeverPushesBelowBase()
+        {
+            // Sınır 24.4 birim yüksek: üst sınır 11.7, taban 12 korunur
+            float max = SpiralCameraMath.MaxOrthoInBounds(new Rect(0f, 0f, 100f, 24.4f), Aspect);
+            Assert.That(SpiralCameraMath.TargetOrtho(12f, 1.1f, 16.4f, max), Is.EqualTo(12f).Within(1e-4f));
         }
 
         [Test]

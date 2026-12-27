@@ -23,6 +23,7 @@ namespace New_Scripts.Player.States
 
         private SlingshotPhase currentPhase;
         private float stateTimer;
+        private readonly RaycastHit2D[] landingHits = new RaycastHit2D[4];
 
         /// <summary>Gerilme bitti, sapan fırlatışı sürüyor.</summary>
         public bool IsLaunching => currentPhase == SlingshotPhase.Launch;
@@ -78,6 +79,8 @@ namespace New_Scripts.Player.States
                 stateTimer += Time.fixedDeltaTime;
                 if (context.LeftAnchor.HasValue && context.RightAnchor.HasValue)
                     midpoint = (context.LeftAnchor.Value + context.RightAnchor.Value) / 2f;
+                // Gerilmede her adım yazılır (hareketli node); fırlatışta StartLaunch sabitler.
+                ReportSlingTarget(SlingMath.Direction(midpoint - context.PlayerRigidbody.position));
                 ApplyAnticipationPhysics();
             }
             else
@@ -88,6 +91,30 @@ namespace New_Scripts.Player.States
 
         public void ExitState()
         {
+            context.SlingCameraTarget = null;
+            context.SlingCameraDirection = null;
+        }
+
+        /// <summary>Kamera için varış ve yön; harekete etkisi yok. Yoldaki zemine oyuncu kutusuyla bakılır.</summary>
+        private void ReportSlingTarget(Vector2 direction)
+        {
+            var box = context.PlayerCollider;
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(context.GroundLayerMask);
+            float distance = SlingMath.Distance(stats.SlingDashSpeed, stats.SlingDashDuration);
+
+            // Kutu biraz küçültülür: üstünde durulan zemin ya da yaslanılan duvar 0 uzaklıkta çarpmış sayılmasın.
+            int count = Physics2D.BoxCast(box.bounds.center, (Vector2)box.bounds.size - Vector2.one * 0.1f, 0f, direction,
+                filter, landingHits, distance);
+            float hitDistance = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                if (landingHits[i].collider != box) hitDistance = Mathf.Min(hitDistance, landingHits[i].distance);
+            }
+
+            context.SlingCameraTarget = SlingMath.LandingPoint(context.PlayerRigidbody.position, direction,
+                stats.SlingDashSpeed, stats.SlingDashDuration, hitDistance);
+            context.SlingCameraDirection = direction;
         }
 
         private void HandleArmRouting()
@@ -123,6 +150,7 @@ namespace New_Scripts.Player.States
                                  * (0.5f * stats.MovingNodeLaunchMultiplier);
             context.LeftAnchor = null;
             context.RightAnchor = null;
+            ReportSlingTarget(launchDirection);
 
             currentPhase = SlingshotPhase.Launch;
             stateTimer = 0f;

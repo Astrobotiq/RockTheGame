@@ -32,6 +32,9 @@ namespace New_Scripts.Player
         public const string SwingStickModeKey = "Gameplay_SwingStickMode";
         /// <summary>Mod ekranı en az bir kez onaylandı (docs/mod-ekrani-kumanda-plani.md, ME9).</summary>
         public const string ModeConfirmedKey = "Gameplay_ModeConfirmed";
+        public const string CameraShakeKey = "Gameplay_CameraShake";
+        public const string CalmCameraKey = "Gameplay_CalmCamera";
+        public const float DefaultCameraShake = 0.5f;
         private const string ResourcePath = "Settings/GameplaySettings";
 
         private static GameplaySettingsSO _instance;
@@ -39,6 +42,10 @@ namespace New_Scripts.Player
         [NonSerialized] private NodeAimMode _nodeAimMode;
 
         [NonSerialized] private SwingStickMode _swingStickMode;
+
+        [NonSerialized] private float _cameraShake = DefaultCameraShake;
+
+        [NonSerialized] private bool _calmCamera;
 
         public event Action Changed;
 
@@ -68,6 +75,8 @@ namespace New_Scripts.Player
             {
                 settings._nodeAimMode = default;
                 settings._swingStickMode = default;
+                settings._cameraShake = DefaultCameraShake;
+                settings._calmCamera = false;
                 settings.Changed = null;
             }
         }
@@ -100,6 +109,35 @@ namespace New_Scripts.Player
             }
         }
 
+        /// <summary>Kamera sarsıntısı çarpanı, 0..1 (0 = kapalı). Değiştirmek kaydeder ve <see cref="Changed"/> tetikler.</summary>
+        public float CameraShake
+        {
+            get => _cameraShake;
+            set
+            {
+                value = ParseCameraShake(value);
+                if (Mathf.Approximately(_cameraShake, value)) return;
+                _cameraShake = value;
+                PlayerPrefs.SetFloat(CameraShakeKey, value);
+                PlayerPrefs.Save();
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>Sakin kamera (öne bakışsız, pencereli takip). Değiştirmek kaydeder ve <see cref="Changed"/> tetikler.</summary>
+        public bool CalmCamera
+        {
+            get => _calmCamera;
+            set
+            {
+                if (_calmCamera == value) return;
+                _calmCamera = value;
+                PlayerPrefs.SetInt(CalmCameraKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+                Changed?.Invoke();
+            }
+        }
+
         /// <summary>
         /// Oyuncu mod ekranından bir kez seçim yaptı mı. Ayar anahtarlarına bakmak yetmez: değeri değiştirmeden
         /// onaylamak onları yazmaz. Eskiden kayıtlı bir ayarı olan da seçmiş sayılır.
@@ -117,11 +155,20 @@ namespace New_Scripts.Player
         {
             NodeAimMode aim = Parse(PlayerPrefs.GetInt(NodeAimModeKey, (int)NodeAimMode.Classic));
             SwingStickMode swing = ParseSwingStick(PlayerPrefs.GetInt(SwingStickModeKey, (int)SwingStickMode.EachArm));
-            if (aim == _nodeAimMode && swing == _swingStickMode) return;
+            float shake = ParseCameraShake(PlayerPrefs.GetFloat(CameraShakeKey, DefaultCameraShake));
+            bool calm = PlayerPrefs.GetInt(CalmCameraKey, 0) == 1;
+            if (aim == _nodeAimMode && swing == _swingStickMode && Mathf.Approximately(shake, _cameraShake)
+                && calm == _calmCamera) return;
             _nodeAimMode = aim;
             _swingStickMode = swing;
+            _cameraShake = shake;
+            _calmCamera = calm;
             Changed?.Invoke();
         }
+
+        /// <summary>0..1'e kırpılır; NaN varsayılana düşer.</summary>
+        public static float ParseCameraShake(float stored) =>
+            float.IsNaN(stored) ? DefaultCameraShake : Mathf.Clamp01(stored);
 
         /// <summary>Kayıtlı sayıdan mod; tanınmayan değer Classic.</summary>
         public static NodeAimMode Parse(int stored) =>

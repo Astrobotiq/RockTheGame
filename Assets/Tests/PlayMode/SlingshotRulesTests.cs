@@ -35,6 +35,39 @@ namespace RockTheGame.Tests.PlayMode
             Assert.IsFalse(Player.CanSlingshot);
         }
 
+        /// <summary>Kamera sinyali: gerilmede dolu, vazgeçince boş (kamera-yenileme-plani.md KM4).</summary>
+        [UnityTest]
+        public IEnumerator CameraTarget_SetWhilePulling_ClearedOnCancel()
+        {
+            yield return GrabWithLeft(NodePosition);
+            yield return AimSecondHookAtSameNode();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(Player.SlingCameraTarget.HasValue);
+            Assert.IsTrue(Player.SlingCameraDirection.HasValue);
+
+            Input.IsLeftTriggerHeld = false;
+            Input.IsRightTriggerHeld = false;
+            yield return WaitForAir();
+
+            Assert.IsFalse(Player.SlingCameraTarget.HasValue);
+            Assert.IsFalse(Player.SlingCameraDirection.HasValue);
+        }
+
+        /// <summary>Kamera sinyali fırlatışta dolu kalır ve sapandan sonra boşalır.</summary>
+        [UnityTest]
+        public IEnumerator CameraTarget_HeldDuringLaunch_ClearedAfter()
+        {
+            yield return GrabWithLeft(NodePosition);
+            yield return AimSecondHookAtSameNode();
+            while (Player.CurrentState is SlingshotState { IsLaunching: false })
+                yield return null;
+            Assert.IsTrue(Player.SlingCameraTarget.HasValue);
+
+            yield return WaitForAir();
+
+            Assert.IsFalse(Player.SlingCameraTarget.HasValue);
+        }
+
         [UnityTest]
         public IEnumerator L2_Landing_RefillsSlingshot()
         {

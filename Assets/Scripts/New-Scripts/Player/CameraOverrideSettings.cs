@@ -46,16 +46,5 @@ namespace New_Scripts.Player
 
         [ConditionalField(nameof(overrideZoom))]
         public float cameraSize = 8f;
-
-        [Header("Follow Settings")]
-        public bool overrideFollowSpeed;
-
-        [ConditionalField(nameof(overrideFollowSpeed))]
-        public float followLerpSpeed = 8f;
-
-        public bool overrideLookAhead;
-
-        [ConditionalField(nameof(overrideLookAhead))]
-        public float lookAheadMultiplier = 0.15f;
     }
 }

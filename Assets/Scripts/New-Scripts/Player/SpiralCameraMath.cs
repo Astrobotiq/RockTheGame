@@ -11,6 +11,7 @@ namespace New_Scripts.Player
     public static class SpiralCameraMath
     {
         private const float DefaultAspect = 16f / 9f;
+        private const float ConfinerLockMargin = 0.5f;
 
         /// <summary>
         /// Dairenin (yarıçap + pay) çapı ekranın kısa kenarının en fazla <paramref name="screenFill"/> kadarını
@@ -23,11 +24,14 @@ namespace New_Scripts.Player
             return (Mathf.Max(radius, 0f) + Mathf.Max(margin, 0f)) / screenFill / Mathf.Min(1f, aspect);
         }
 
-        /// <summary>Görüş alanı sınır dikdörtgeninden taşmayacak en büyük ortho boyu: min(h/2, w/2/aspect).</summary>
+        /// <summary>
+        /// Görüş alanı sınır dikdörtgeninden taşmayacak en büyük ortho boyu: min(h/2, w/2/aspect) − kilit payı.
+        /// Boy sınıra eşit olursa Cinemachine confiner kamerayı iki eksende de oda ortasına kilitler.
+        /// </summary>
         public static float MaxOrthoInBounds(Rect bounds, float aspect)
         {
             aspect = ValidAspect(aspect);
-            return Mathf.Min(Mathf.Abs(bounds.height) * 0.5f, Mathf.Abs(bounds.width) * 0.5f / aspect);
+            return Mathf.Min(Mathf.Abs(bounds.height) * 0.5f, Mathf.Abs(bounds.width) * 0.5f / aspect) - ConfinerLockMargin;
         }
 
         /// <summary>

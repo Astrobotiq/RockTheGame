@@ -1,6 +1,7 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using New_Scripts.LevelChange;
+using New_Scripts.Player.States;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -26,6 +27,13 @@ namespace New_Scripts.Player
 
         [SerializeField] private float zoomLerpSpeed = 3f;
 
+        [Header("Camera Rig")]
+        [SerializeField] private CameraFeelSO cameraFeel;
+
+        private CameraRig rig;
+        private Transform ropeNode;
+        private float ropeLength;
+
         private CinemachineImpulseSource impulseSource;
         private float targetOrthoSize;
         private bool isTransitioning;
@@ -33,9 +41,6 @@ namespace New_Scripts.Player
         private bool isZoomOverridden;
         private float currentOverrideSize;
         private float previousOrthoSize;
-
-        [Header("Swing Focus Settings")]
-        [SerializeField, Range(0f, 1f)] private float swingFocusWeight = 0.3f;
 
         private PlayerController playerController;
 
@@ -68,9 +73,46 @@ namespace New_Scripts.Player
                 playerController = targetRigidbody.GetComponent<PlayerController>();
             }
 
+            if (cameraFeel == null)
+            {
+                Debug.LogError("CameraController: cameraFeel atanmamış, varsayılan kamera değerleriyle çalışılıyor.", this);
+                cameraFeel = ScriptableObject.CreateInstance<CameraFeelSO>();
+            }
+
+            rig = new CameraRig(cameraFeel);
+            if (cameraFollowTarget != null) rig.Snap(cameraFollowTarget.position);
+
             if (virtualCamera != null)
             {
                 previousOrthoSize = virtualCamera.Lens.OrthographicSize;
+                ConfigureForRig();
+            }
+        }
+
+        /// <summary>
+        /// Konumu yalnız rig yazar: composer yumuşatmasız ve ölü bölgesiz izler, confiner yumuşatmasız sınırlar.
+        /// Çalışma anında bir kez uygulanır; prefab değerleri değişmez.
+        /// </summary>
+        private void ConfigureForRig()
+        {
+            var composer = virtualCamera.GetComponent<CinemachinePositionComposer>();
+            if (composer != null)
+            {
+                LookaheadSettings lookahead = composer.Lookahead;
+                lookahead.Enabled = false;
+                ScreenComposerSettings composition = composer.Composition;
+                composition.DeadZone.Enabled = false;
+                composition.HardLimits.Enabled = false;
+
+                composer.Damping = Vector3.zero;
+                composer.Lookahead = lookahead;
+                composer.Composition = composition;
+            }
+
+            if (confiner != null)
+            {
+                confiner.Damping = 0f;
+                confiner.SlowingDistance = 0f;
             }
         }
 
@@ -123,13 +165,11 @@ namespace New_Scripts.Player
         private void OnEnable()
         {
             Player.PlayerController.OnHighImpact += TriggerShake;
-            PlayerController.OnSlingshotLaunch += SnapToTarget;
         }
 
         private void OnDisable()
         {
             Player.PlayerController.OnHighImpact -= TriggerShake;
-            PlayerController.OnSlingshotLaunch -= SnapToTarget;
         }
 
         private void LateUpdate()
@@ -138,8 +178,114 @@ namespace New_Scripts.Player
 
             EvaluateZones();
             UpdateFrameCamera();
-            UpdateFollowTarget();
-            ClampFollowTargetToBounds();
+
+            if (virtualCamera != null) UpdateRig();
+        }
+
+        // --- Takip (CameraRig) ---
+        // Kutu odada sınırı rig uygular ve confiner kapalıdır; diğer şekillerde confiner açık kalır.
+
+        private void UpdateRig()
+        {
+            CameraOverrideSettings settings = GetHighestPriorityOverride(true)?.Settings;
+            CameraFocusType focus = settings != null ? settings.focusType : CameraFocusType.Player;
+            Vector2 playerPos = targetRigidbody.transform.position;
+            float ortho = NormalOrthoSize(settings);
+
+            var input = new CameraRigInput
+            {
+                FollowPoint = playerPos,
+                Calm = GameplaySettingsSO.Instance.CalmCamera,
+                Aspect = Camera.main != null ? Camera.main.aspect : 16f / 9f
+            };
+
+            if (focus == CameraFocusType.StaticPosition)
+            {
+                input.FollowPoint = settings.staticFocusPosition;
+                input.ExactFocus = true;
+            }
+            else if (focus == CameraFocusType.TargetTransform && settings.targetFocusTransform != null)
+            {
+                input.FollowPoint = settings.targetFocusTransform.position;
+                input.ExactFocus = true;
+            }
+            else if (focus == CameraFocusType.Player && playerController != null && playerController.SpiralCameraAnchor.HasValue)
+            {
+                ComputeSpiralFraming(playerPos, ortho, out input.FollowPoint, out ortho);
+                input.ExactFocus = true;
+            }
+            else
+            {
+                FillPlayerInput(ref input);
+                if (focus == CameraFocusType.PlayerAndTransform && settings.targetFocusTransform != null)
+                {
+                    input.PullPoint = settings.targetFocusTransform.position;
+                    input.PullWeight = settings.focusWeight;
+                }
+            }
+
+            // Önce zoom: oda sınırı bu karedeki ortho ile hesaplanır.
+            ApplyZoom(ortho);
+            input.OrthoSize = virtualCamera.Lens.OrthographicSize;
+
+            // Kutu odada sınırı rig uygular (dar eksen tek başına ortalanır); diğer şekillerde confiner.
+            Collider2D shape = confiner != null ? confiner.BoundingShape2D : null;
+            if (shape != null)
+            {
+                Bounds b = shape.bounds;
+                bool box = shape is BoxCollider2D && b.size.x > 0f;
+                if (box) input.RoomBounds = Rect.MinMaxRect(b.min.x, b.min.y, b.max.x, b.max.y);
+                confiner.enabled = !box;
+            }
+
+            rig.Step(input, Time.deltaTime);
+            cameraFollowTarget.position = new Vector3(rig.Position.x, rig.Position.y, cameraFollowTarget.position.z);
+        }
+
+        private void FillPlayerInput(ref CameraRigInput input)
+        {
+            if (playerController == null) return;
+
+            input.Velocity = playerController.Velocity;
+            input.GravitySign = playerController.GravitySign;
+            input.Burst = playerController.CurrentState is DashState
+                          || playerController.CurrentState is SlingshotState { IsLaunching: false };
+            input.MaxRun = playerController.Stats.MaxRun;
+            input.NodeA = playerController.LeftAnchor;
+            input.NodeB = playerController.RightAnchor;
+            input.SlingTarget = playerController.SlingCameraTarget;
+            input.SlingDirection = playerController.SlingCameraDirection ?? Vector2.zero;
+
+            // İp boyu tutunma anında alınır: her kare ölçmek gevşek ipte odağı oyuncuyla oynatırdı.
+            Vector2? anchor = input.NodeA ?? input.NodeB;
+            if (!anchor.HasValue)
+            {
+                ropeNode = null;
+                ropeLength = 0f;
+                return;
+            }
+
+            ActiveArm arm = input.NodeA.HasValue ? ActiveArm.Left : ActiveArm.Right;
+            Transform node = arm == ActiveArm.Left ? playerController.LeftAnchorNode : playerController.RightAnchorNode;
+            if (node != ropeNode || ropeLength <= 0f)
+            {
+                ropeNode = node;
+                ropeLength = playerController.ArmRopeLength(arm) ?? Vector2.Distance(input.FollowPoint, anchor.Value);
+            }
+
+            input.RopeLength = ropeLength;
+        }
+
+        private void ApplyZoom(float target)
+        {
+            float newSize = Mathf.Lerp(virtualCamera.Lens.OrthographicSize, target, Time.deltaTime * zoomLerpSpeed);
+            virtualCamera.Lens.OrthographicSize = newSize;
+
+            if (confiner != null && Mathf.Abs(newSize - previousOrthoSize) > 0.001f)
+            {
+                confiner.InvalidateLensCache();
+            }
+            previousOrthoSize = newSize;
         }
 
         /// <summary>Kayıtlı konum-bazlı bölgelere oyuncunun merkezini sorar; aktiflik buradan gelir.</summary>
@@ -313,16 +459,6 @@ namespace New_Scripts.Player
         }
 
 
-        [Header("Follow Settings")]
-        [SerializeField] private float followLerpSpeed = 8f;        // Normal takip hızı
-        [SerializeField] private float lookAheadMultiplier = 0.15f; // 65 * 0.15 = ~9.75 birim öne bakış
-        [SerializeField] private float lookAheadLerpSpeed = 10f;    // Offset'in tepki hızı
-
-        [Tooltip("Öne bakış mesafesi ve takip hızı bu hıza göre normalize edilir (oyuncunun pratikteki üst hızı).")]
-        [SerializeField] private float speedNormalizationReference = 70f;
-
-        private Vector2 _currentLookAheadOffset;
-
         [Header("Spiral Camera")]
         [Tooltip("Spiral dönüş dairesi ekranın kısa kenarının en fazla bu oranını kaplar (docs/spiral-kamera-plani.md).")]
         [SerializeField, Range(0.3f, 1f)] private float spiralScreenFill = 0.7f;
@@ -330,126 +466,6 @@ namespace New_Scripts.Player
         [SerializeField] private float spiralMinZoomFactor = 1.1f;
         [Tooltip("Dönüş dairesinin çevresine eklenen pay (birim).")]
         [SerializeField] private float spiralFrameMargin = 1.5f;
-
-        private void UpdateFollowTarget()
-        {
-            // Çerçeve bölgesi ayrı bir kamerayla gösterilir (UpdateFrameCamera); oyuncu kamerası altta normal takibe devam eder,
-            // böylece çerçeveden çıkış blend'i hazır ve güncel bir kameraya yapılır.
-            ICameraOverrideProvider activeOverride = GetHighestPriorityOverride(true);
-            CameraOverrideSettings settings = activeOverride?.Settings;
-
-            Vector2 velocity = targetRigidbody.linearVelocity;
-            float speed = velocity.magnitude;
-            Vector2 playerPos = targetRigidbody.position;
-
-            // Spiral: kamera çapaya bakar, dönüş dairesini sığdırır; odanın/bölgenin kendi odağı varsa o kazanır.
-            bool spiralFraming = playerController != null && playerController.SpiralCameraAnchor.HasValue
-                && (settings == null || settings.focusType == CameraFocusType.Player);
-            Vector2 spiralFocus = playerPos;
-            float spiralOrtho = 0f;
-            if (spiralFraming)
-            {
-                ComputeSpiralFraming(playerPos, NormalOrthoSize(settings), out spiralFocus, out spiralOrtho);
-            }
-
-            // 1. Look-Ahead Calculation
-            bool useLookAhead = !spiralFraming && (settings == null || settings.focusType == CameraFocusType.Player || settings.focusType == CameraFocusType.PlayerAndTransform);
-            Vector2 targetLookAhead = Vector2.zero;
-
-            if (useLookAhead)
-            {
-                float activeLookAheadMultiplier = (settings != null && settings.overrideLookAhead)
-                    ? settings.lookAheadMultiplier
-                    : lookAheadMultiplier;
-
-                float dynamicMaxDistance = Mathf.Lerp(2f, 12f, speed / speedNormalizationReference);
-                targetLookAhead = Vector2.ClampMagnitude(velocity * activeLookAheadMultiplier, dynamicMaxDistance);
-            }
-
-            _currentLookAheadOffset = Vector2.Lerp(
-                _currentLookAheadOffset,
-                targetLookAhead,
-                Time.deltaTime * lookAheadLerpSpeed);
-
-            // 2. Focus Center Position Calculation
-            Vector2 focusCenterPos = playerPos;
-
-            if (spiralFraming)
-            {
-                focusCenterPos = spiralFocus;
-            }
-            else if (settings != null && settings.focusType != CameraFocusType.Player)
-            {
-                if (settings.focusType == CameraFocusType.StaticPosition)
-                {
-                    focusCenterPos = settings.staticFocusPosition;
-                }
-                else if (settings.focusType == CameraFocusType.TargetTransform)
-                {
-                    focusCenterPos = settings.targetFocusTransform != null
-                        ? (Vector2)settings.targetFocusTransform.position
-                        : playerPos;
-                }
-                else if (settings.focusType == CameraFocusType.PlayerAndTransform)
-                {
-                    Vector2 targetPos2 = settings.targetFocusTransform != null
-                        ? (Vector2)settings.targetFocusTransform.position
-                        : playerPos;
-                    focusCenterPos = Vector2.Lerp(playerPos, targetPos2, settings.focusWeight);
-                }
-            }
-            else
-            {
-                // Default player follow with swing focus helper
-                if (playerController != null)
-                {
-                    bool hasLeft = playerController.LeftAnchor.HasValue;
-                    bool hasRight = playerController.RightAnchor.HasValue;
-
-                    if (hasLeft && hasRight)
-                    {
-                        Vector2 anchorMidpoint = (playerController.LeftAnchor.Value + playerController.RightAnchor.Value) * 0.5f;
-                        focusCenterPos = Vector2.Lerp(playerPos, anchorMidpoint, swingFocusWeight);
-                    }
-                    else if (hasLeft)
-                    {
-                        focusCenterPos = Vector2.Lerp(playerPos, playerController.LeftAnchor.Value, swingFocusWeight);
-                    }
-                    else if (hasRight)
-                    {
-                        focusCenterPos = Vector2.Lerp(playerPos, playerController.RightAnchor.Value, swingFocusWeight);
-                    }
-                }
-            }
-
-            Vector2 targetPos = focusCenterPos + _currentLookAheadOffset;
-
-            // 3. Follow Speed Calculation
-            float dynamicFollowSpeed = (settings != null && settings.overrideFollowSpeed)
-                ? settings.followLerpSpeed
-                : Mathf.Lerp(followLerpSpeed, followLerpSpeed * 4f, speed / speedNormalizationReference);
-
-            cameraFollowTarget.position = Vector3.Lerp(
-                cameraFollowTarget.position,
-                targetPos,
-                Time.deltaTime * dynamicFollowSpeed);
-
-            // 4. Zoom (Orthographic Size) Calculation
-            if (virtualCamera != null)
-            {
-                float normalOrthoSize = spiralFraming ? spiralOrtho : NormalOrthoSize(settings);
-
-                float currentSize = virtualCamera.Lens.OrthographicSize;
-                float newSize = Mathf.Lerp(currentSize, normalOrthoSize, Time.deltaTime * zoomLerpSpeed);
-                virtualCamera.Lens.OrthographicSize = newSize;
-
-                if (confiner != null && Mathf.Abs(newSize - previousOrthoSize) > 0.001f)
-                {
-                    confiner.InvalidateLensCache();
-                }
-                previousOrthoSize = newSize;
-            }
-        }
 
         /// <summary>
         /// Spiral dönüş dairesi için odak ve ortho boyu (SpiralCameraMath): en az %10 açılır, daire sığsın diye
@@ -489,35 +505,12 @@ namespace New_Scripts.Player
             return isZoomOverridden ? currentOverrideSize : minOrthoSize;
         }
 
-        private void ClampFollowTargetToBounds()
-        {
-            if (confiner == null || confiner.BoundingShape2D == null) return;
-
-            Vector2 currentPos = cameraFollowTarget.position;
-            Vector2 clamped = confiner.BoundingShape2D.ClosestPoint(currentPos);
-
-            cameraFollowTarget.position = new Vector3(
-                clamped.x, clamped.y,
-                cameraFollowTarget.position.z);
-        }
-
-        public void SnapToTarget()
-        {
-            if (isTransitioning) return;
-            cameraFollowTarget.position = targetRigidbody.position;
-        }
-
-        private void HandleStaticZoom()
-        {
-            virtualCamera.Lens.OrthographicSize = Mathf.Lerp(
-                virtualCamera.Lens.OrthographicSize,
-                currentOverrideSize,
-                Time.deltaTime * zoomLerpSpeed);
-        }
-
         private void TriggerShake(Vector3 velocity)
         {
-            impulseSource.GenerateImpulseWithVelocity(velocity);
+            // Oyuncunun sarsıntı ayarı tek yerde uygulanır; 0'da impulse hiç üretilmez.
+            float strength = GameplaySettingsSO.Instance.CameraShake;
+            if (strength <= 0f) return;
+            impulseSource.GenerateImpulseWithVelocity(velocity * strength);
         }
 
         /// <summary>Dışarıdan kısa kamera sarsıntısı (ölüm efekti). Yön ve şiddet velocity ile verilir.</summary>
@@ -626,6 +619,7 @@ namespace New_Scripts.Player
             // Takip hedefi pan'in bittiği yerde kalır; oyuncuya LateUpdate'te yumuşakça kayar.
             // Oyuncuya ışınlamak, pan kapı merkezine gittiği için son karede sıçrama yapıyordu.
             virtualCamera.PreviousStateIsValid = false;
+            rig?.Snap(cameraFollowTarget.position);
 
             isTransitioning = false;
 
@@ -636,11 +630,10 @@ namespace New_Scripts.Player
 
         public void SnapToRoomBounds(Collider2D newBounds, Vector2 targetPosition, float targetSize, bool isOverridden)
         {
-            // Işınlama (ceza, kayıtlı yarışa devam): eski odanın kamera override'ı ve öne bakış kalıntısı yeni odaya taşınmasın.
+            // Işınlama (ceza, kayıtlı yarışa devam): eski odanın kamera override'ı yeni odaya taşınmasın.
             // Normal geçiş aynısını PrepareForTransition'da yapar; yeni odanınki SetAsCurrent'te yeniden kaydolur.
             ClearRoomOverrides();
             DeactivateFrameCamera(true);
-            _currentLookAheadOffset = Vector2.zero;
             frameSnapPending = true; // bölgeler bir sonraki LateUpdate'te değerlendirilir (oda henüz uyuyor olabilir)
 
             confiner.BoundingShape2D = newBounds;
@@ -654,23 +647,33 @@ namespace New_Scripts.Player
             Vector2 confinedPos = CalculateConfinedPosition(targetPosition, newBounds, currentOverrideSize);
 
             cameraFollowTarget.position = confinedPos;
+            rig?.Snap(confinedPos);
             virtualCamera.transform.position =
                 new Vector3(confinedPos.x, confinedPos.y, virtualCamera.transform.position.z);
 
             virtualCamera.PreviousStateIsValid = false;
 
-            if (virtualCamera != null)
-            {
-                virtualCamera.PreviousStateIsValid = false;
-                virtualCamera.transform.position = new Vector3(targetRigidbody.position.x, targetRigidbody.position.y,
-                    virtualCamera.transform.position.z);
-                confiner.InvalidateBoundingShapeCache();
-            }
-
             isTransitioning = false;
         }
 
 #if UNITY_EDITOR
+        [UnityEditor.MenuItem("Rock The Game/Kamera: sarsıntı 0 - 50 - 100")]
+        private static void CycleShakeMenu()
+        {
+            var settings = GameplaySettingsSO.Instance;
+            float shake = settings.CameraShake;
+            settings.CameraShake = shake < 0.25f ? 0.5f : shake < 0.75f ? 1f : 0f;
+            Debug.Log($"Kamera sarsıntısı: %{settings.CameraShake * 100f:0}");
+        }
+
+        [UnityEditor.MenuItem("Rock The Game/Kamera: sakin kamera aç - kapat")]
+        private static void ToggleCalmMenu()
+        {
+            var settings = GameplaySettingsSO.Instance;
+            settings.CalmCamera = !settings.CalmCamera;
+            Debug.Log("Sakin kamera: " + (settings.CalmCamera ? "AÇIK" : "KAPALI"));
+        }
+
         private void OnDrawGizmos()
         {
             if (!isDrawingTransitionGizmos) return;

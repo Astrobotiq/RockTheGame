@@ -246,6 +246,12 @@ namespace New_Scripts.Player
         /// <summary>Spiral motoru çalışırken ip uzunluğu (dönüş dairesinin yarıçapı); kamera için.</summary>
         public float SpiralCameraRadius { get; set; }
 
+        /// <summary>Sapan gerilmesinde ve fırlatışında kameranın göstereceği varış noktası; sapan yoksa null.</summary>
+        public Vector2? SlingCameraTarget { get; set; }
+
+        /// <summary>Sapanın birim fırlatış yönü (<see cref="SlingCameraTarget"/> ile birlikte dolu).</summary>
+        public Vector2? SlingCameraDirection { get; set; }
+
         // Yönü bölgelerden türetir; sahneye elle eklenmesi gerekmesin diye Awake'te kurulur.
         private GravityZoneTracker _gravityTracker;
 
@@ -837,6 +843,8 @@ namespace New_Scripts.Player
                 case TransitionDirection.Down:
                     TransitionToState(new NormalState(this, _preTransitionVelocity, AirEntry.Fall()));
                     break;
+            SlingCameraTarget = null;
+            SlingCameraDirection = null;
             }
         }
         

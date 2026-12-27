@@ -40,5 +40,20 @@ namespace RockTheGame.Tests.EditMode
             Assert.IsTrue(SlingMath.IsBlocked(Vector2.right, 55f, new Vector2(10f, 0f)));
             Assert.IsTrue(SlingMath.IsBlocked(Vector2.right, 55f, Vector2.zero));
         }
+
+        [Test]
+        public void LandingPoint_NoObstacle_FullDistance()
+        {
+            Vector2 p = SlingMath.LandingPoint(new Vector2(1f, 2f), Vector2.right, 70f, 0.3f, float.PositiveInfinity);
+            Assert.That(p.x, Is.EqualTo(22f).Within(1e-4f));
+            Assert.That(p.y, Is.EqualTo(2f).Within(1e-4f));
+        }
+
+        [Test]
+        public void LandingPoint_Obstacle_StopsAtHit()
+        {
+            Vector2 p = SlingMath.LandingPoint(Vector2.zero, Vector2.up, 70f, 0.3f, 5f);
+            Assert.That(p.y, Is.EqualTo(5f).Within(1e-4f));
+        }
     }
 }

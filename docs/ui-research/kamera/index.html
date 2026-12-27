@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Kamera karşılaştırması</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,500..900&family=Archivo:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6f1e4;--ink:#14131a;--blue:#2343c8;--red:#c8401a;--mute:#5a5661;--line:#14131a}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Archivo,"Segoe UI",sans-serif;overflow-x:clip}
+section,header{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}section>*,header>*{max-width:1240px;margin-inline:auto}
+h1,h2{font-weight:850;font-stretch:112%;line-height:1.05;letter-spacing:-.01em}h1{font-size:clamp(30px,4.4vw,50px);margin-block:0 10px}h2{font-size:clamp(25px,3vw,36px);margin-block:0 8px}
+h3{margin:0;font-size:18px;font-weight:750;line-height:1.25}p{margin-block:0 12px}p.lead{padding-right:max(0px,100% - 70ch);font-size:17px;margin-bottom:18px}a{color:inherit}
+header{padding-bottom:28px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button,.chk{font:600 15px/1 Archivo,"Segoe UI",sans-serif;min-height:44px;padding:0 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}button:hover{background:#e6dfcc}button[aria-pressed=true]:hover{background:#2c2a36}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}input{accent-color:var(--blue);width:20px;height:20px}input[type=range]{width:130px}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.views.one{grid-template-columns:minmax(0,1fr)}.views.one #figA{display:none}
+figure{margin:0}canvas{display:block;width:100%;aspect-ratio:16/9;background:#2a4bd0}figcaption{display:flex;justify-content:space-between;gap:8px;font-weight:750;padding:7px 0;font-size:16px}
+#chart{aspect-ratio:auto;height:130px;background:transparent;border-bottom:2px solid var(--ink)}
+.met{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:18px}.met b{display:block;font-size:15px;margin-bottom:4px}
+.bar{display:grid;grid-template-columns:52px minmax(0,1fr) 74px;gap:6px;align-items:center;font-size:14px;margin:3px 0}.bar i{height:12px;display:block;min-width:2px;background:var(--red)}.bar.n i{background:var(--blue)}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.blue{background:var(--blue);color:#fff}.dark{background:var(--ink);color:var(--paper)}.blue a,.dark a{color:inherit}
+.items{border-top:3px solid currentColor}.it{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,4fr) minmax(0,4fr);gap:8px 28px;padding:16px 0;border-bottom:1px solid currentColor}.it p{margin:0;font-size:16px}
+.it small{display:block;font-size:14px;margin-top:4px;opacity:.85}
+.num{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:20px auto 24px}.num strong{display:block;font-size:clamp(34px,5vw,60px);line-height:1;font-weight:850;font-stretch:112%}
+fieldset{border:0;border-top:3px solid var(--ink);margin:0 auto;padding:14px 0 18px}legend{float:left;width:100%;font-weight:750;font-size:18px;padding:0;margin-bottom:6px}fieldset p{clear:both;margin:0 0 6px;color:var(--mute)}label.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 0;cursor:pointer}label.opt input{flex:none;margin:2px 0 0}
+.demo{border-top:3px solid currentColor;padding:18px 0 30px}.demo h3{font-size:clamp(21px,2.2vw,27px);font-weight:800;line-height:1.1}
+.demo .top{display:grid;gap:6px 20px;align-items:start;margin-bottom:10px}.demo .top p{margin:4px 0 0;max-width:75ch}.demo canvas{border:2px solid #fff}.demo figcaption{padding:0 0 6px}.demo .tag{font-weight:600;font-size:15px}
+.blue button,.blue .chk{border-color:#fff;color:#fff}.blue button:hover{background:#1a35a3}.blue button[aria-pressed=true]{background:#fff;color:var(--ink)}.blue .chk input{accent-color:#fff}.blue :focus-visible{outline-color:#fff}
+.res{margin:10px 0 0;font-weight:650}.res+p{margin:4px 0 0;font-size:15px}
+.note{font-size:15px;color:var(--mute);padding-right:max(0px,100% - 80ch)}.hint{font-size:15px}
+@media(max-width:820px){.it{grid-template-columns:minmax(0,1fr)}.met,.num{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.views{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header>
+<h1>Kamera oyuncuyu kovalamasın, hareketi çerçevelesin</h1>
+<p class="lead">İki görüntüde aynı oyuncu aynı hareketi yapıyor, yalnızca kamera farklı. Soldaki bugünkü kameranın kodundan ve sahnedeki ayarlarından hesaplandı.</p>
+<div class="row" id="mode"><button data-m="watch" aria-pressed="true">İzle</button><button data-m="play" aria-pressed="false">Gamepad'le oyna</button></div>
+<div class="row" id="tabs"></div>
+<p class="hint" id="help" hidden><b>Gamepad:</b> sol stick yürü, A zıpla, X dash, LT basılı tut: node'a tutun, sallanırken RT: sapan, RB basılı tut: çift kanca, <b>Y: kamerayı değiştir</b>. <b>Klavye:</b> ok tuşları, boşluk, Shift, J, K, L ve C.</p>
+<div class="views" id="views">
+<figure id="figA"><figcaption>Şimdiki kamera<span id="sa"></span></figcaption><canvas id="ca"></canvas></figure>
+<figure><figcaption><span id="capB">Önerilen kamera</span><span id="sb"></span></figcaption><canvas id="cb"></canvas></figure></div>
+<div class="row" style="margin-top:12px"><button id="pause">Durdur</button><button id="slow" aria-pressed="false">Yavaş çekim</button><button id="trail" aria-pressed="true">İzleri göster</button>
+<label class="chk" for="shake">Sarsıntı <input type="range" id="shake" min="0" max="100" value="100"><span id="shv">%100</span></label></div>
+<div class="row" id="opts"><b>Önerinin parçaları:</b></div>
+<div id="data"><b>Kameranın hızı (birim/sn)</b><canvas id="chart"></canvas><div class="met" id="met"></div>
+<p class="note" id="say" style="margin-top:12px"></p></div>
+</header>
+
+<section class="dark"><h2>Bugünkü kameranın zayıf yönleri</h2><p class="lead">Rahatsızlık verme sırasına göre. Kodda okunanlar kesin; "hesaplandı" yazan sayılar oyunda ölçülmedi.</p><div class="items" id="weak"></div></section>
+
+<section><h2>Odalar kameradan ne istiyor</h2><p class="lead">OyunSirasi sahnesindeki 88 oda, 16:9 ekran için ölçüldü.</p>
+<div class="num"><div><strong>43</strong>odada kamera yatayda görüşün en çok %10'u kadar kayabiliyor. Bu pay bilgi vermiyor, yalnızca salınım üretiyor.</div><div><strong>45/95</strong>node'da en yakın öbür node ekranda görünmüyor. Çoğu kanca menzilinin dışında: sorun sıradaki hedefi görememek.</div><div><strong>37/98</strong>komşu geçişinde yakınlık %25'ten fazla değişiyor. En sert olanı 44 ile 87 arası, 3,2 kat.</div><div><strong>46</strong>kenardan düşerken tehlike ekranın altında, görünmüyor. 22 odaya dağılmış.</div></div>
+<div class="items" id="rooms"></div></section>
+
+<section class="blue" id="eklemeler"><h2>Neler ekleyebiliriz</h2><p class="lead">Her gösterimde solda o parça yok, sağda var. Kameranın geri kalanı ve oyuncunun hareketi iki tarafta aynı. Sarı işaretler yalnızca bu sayfa için, oyunda görünmeyecek.</p>
+<div class="row"><button id="dpause">Hepsini durdur</button><button id="dslow" aria-pressed="false">Yavaş çekim</button><button id="dtrail" aria-pressed="false">Kamera izini göster</button></div>
+<div id="adds"></div></section>
+
+<section><h2>Bilerek almadıklarım</h2><div class="items" id="avoid"></div></section>
+
+<section style="padding-top:0"><h2>Kararların</h2><div class="items" id="dec"></div></section>
+
+<section class="dark"><h2>Uygulama sırası</h2><div class="items" id="plan"></div>
+<p style="margin-top:18px;padding-right:max(0px,100% - 80ch)">Bu sayfadaki oyuncu fiziği yaklaşık: hızlar oyundan, geri kalanı sadeleştirildi. Sarsıntı, oda geçişi ve yakınlaştırma karşılaştırmaya dahil değil. Sayılar kameranın daha sakin olduğunu gösterir, daha iyi hissettirdiğini kanıtlamaz. Son sözü gamepad testi söyler.</p></section>
+
+<script src="kamera.js"></script>
+<script>{
+const $=i=>document.getElementById(i),A=KAM.ASPECT,H=12,W=H*A,RED='#c8401a',INK='#14131a',PAPER='#f6f1e4';
+const TXT={swing:'Tek node: bugün kamera da sarkaçla birlikte sallanıyor. Öneride node ve yay kadrajda duruyor, oyuncu yayın içinde geziyor.',
+chain:"Node'dan node'a: kamera ileri doğru tek akış hâlinde gidiyor. Bedeli var: oyuncu kenara daha yakın, önünde görünen pay bugünkünden az. Menzildeki node iki kamerada da hep görünür.",
+dual:"Çift kanca: kamera iki node'un ortasını çerçeveliyor.",
+sling:'Sapan: bugün fırlatma karesinde kamera geriye sıçrıyor. Öneride varış noktası gerilme başlarken bilindiği için kamera oraya önden gidiyor.',
+hop:'Koş ve zıpla: zemin kilidi yok, senin kararın. Kamera ortadaki küçük serbest pencere sayesinde bugünkünden sakin.',zig:'Sağa sola dön: yön kilidi yok, kamera oyuncuyla birlikte döner ama daha yumuşak.',fall:'Yüksekten düş: en zayıf hareket. Kamera bugünkünden biraz daha hızlı hareket ediyor, önünde görünen süre de biraz daha az.'};
+const OP=[['swing','Node çerçevesi'],['sling','Sapanın varışını göster']];
+const opt={...KAM.OPT};let scene='swing',mode='watch',t=0,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,slow=false,trail=true,shake=1,A0,B0,mA,mB;
+const HZ=120,f1=(v,d=1)=>v.toFixed(d).replace('.',',');
+const fit=c=>{const r=devicePixelRatio||1,w=c.clientWidth*r|0,h=c.clientHeight*r|0;if(c.width!==w||c.height!==h){c.width=w;c.height=h}return c.getContext('2d')};
+function draw(c,f,tr,i){const g=fit(c),s=c.width/(2*W),X=x=>(x-f.cx+W)*s,Y=y=>(f.cy+H-y)*s;
+ g.fillStyle='#2a4bd0';g.fillRect(0,0,c.width,c.height);
+ g.fillStyle='#3558dc';for(let k=-3;k<12;k++)for(let j=-1;j<5;j++){const x=k*22+(j&1)*11+f.cx*.45,y=j*17+4+f.cy*.45;g.beginPath();g.arc(X(x),Y(y),4.6*s,0,7);g.fill()}
+ for(const [x,y,w,h] of KAM.SOLIDS){g.fillStyle='#e8662a';g.fillRect(X(x),Y(y+h),w*s,h*s);g.fillStyle='#ffd9a8';g.fillRect(X(x),Y(y+h),w*s,.22*s)}
+ g.fillStyle=PAPER;for(const [x,y,w] of KAM.SPIKES)for(let k=0;k<w;k++){g.beginPath();g.moveTo(X(x+k),Y(y));g.lineTo(X(x+k+.5),Y(y+1.1));g.lineTo(X(x+k+1),Y(y));g.fill()}
+ for(const [x,y] of KAM.NODES){g.fillStyle=PAPER;g.beginPath();g.arc(X(x),Y(y),.85*s,0,7);g.fill();g.fillStyle=INK;g.beginPath();g.arc(X(x),Y(y),.45*s,0,7);g.fill()}
+ if(tr&&trail){for(const [a,b,col] of [['x','y','#ffffffaa'],['cx','cy','#ffd23f']]){g.strokeStyle=col;g.lineWidth=.16*s;g.beginPath();for(let k=Math.max(0,i-200);k<=i;k+=2)g.lineTo(X(tr[k][a]),Y(tr[k][b]));g.stroke()}
+  g.strokeStyle='#ffd23f';g.lineWidth=.12*s;g.beginPath();g.moveTo(c.width/2-.7*s,c.height/2);g.lineTo(c.width/2+.7*s,c.height/2);g.moveTo(c.width/2,c.height/2-.7*s);g.lineTo(c.width/2,c.height/2+.7*s);g.stroke()}
+ g.lineCap='round';for(const n of [f.node,f.node2])if(n){for(const [w,col] of [[.5,PAPER],[.26,INK]]){g.strokeStyle=col;g.lineWidth=w*s;g.beginPath();g.moveTo(X(f.x),Y(f.y));g.lineTo(X(n[0]),Y(n[1]));g.stroke()}}
+ g.fillStyle=PAPER;g.beginPath();g.ellipse(X(f.x),Y(f.y),.85*s,1.12*s,0,0,7);g.fill();g.fillStyle=f.mode==='sling'||f.mode==='dash'?RED:INK;g.beginPath();g.ellipse(X(f.x),Y(f.y),.65*s,.92*s,0,0,7);g.fill();
+ g.fillStyle=PAPER;g.beginPath();g.arc(X(f.x+(f.face||1)*.25),Y(f.y+.35),.2*s,0,7);g.fill()}
+function shakeAt(tr,i,z=shake){let x=0,y=0;for(let k=Math.max(1,i-24);k<=i;k++){const m=tr[k].mode,q=tr[k-1].mode;if(m!==q&&(m==='dash'||m==='sling')){const u=(i-k)/HZ/.2,l=Math.hypot(tr[k].vx,tr[k].vy)||1,a=(m==='sling'?1:.5)*Math.cos(u*9)*Math.max(0,1-u);x+=tr[k].vx/l*a;y+=tr[k].vy/l*a}}return[x*z,y*z]}
+const speed=tr=>tr.map((f,i)=>i?Math.hypot(f.cx-tr[i-1].cx,f.cy-tr[i-1].cy)*HZ:0);let sA,sB;
+function calc(){A0=KAM.run(scene,KAM.OldCam,HZ);B0=KAM.run(scene,KAM.NewCam,HZ,{...opt});mA=KAM.metrics(A0,HZ);mB=KAM.metrics(B0,HZ);sA=speed(A0);sB=speed(B0);
+ const bar=(a,b,u,d)=>{const m=Math.max(a,b)||1;return `<div class="bar"><span>Şimdi</span><i style="width:${a/m*100}%"></i><span>${f1(a,d)} ${u}</span></div><div class="bar n"><span>Öneri</span><i style="width:${b/m*100}%"></i><span>${f1(b,d)} ${u}</span></div>`};
+ let h=`<div><b>Kameranın hızlanması, ortalama (az iyi)</b>${bar(mA.arms,mB.arms,'',0)}</div><div><b>En yüksek kamera hızı (az iyi)</b>${bar(mA.vmax,mB.vmax,'',0)}</div><div><b>Kameranın aldığı yol (az iyi)</b>${bar(mA.path,mB.path,'',0)}</div>`;
+ h+=mA.seen!==null&&mB.seen!==null?`<div><b>Sapanın varışı kaç sn önce göründü (çok iyi)</b>${bar(mA.seen,mB.seen,'sn',2)}</div>`:`<div><b>Önünde görünen süre, en az (çok iyi)</b>${bar(mA.ahead,mB.ahead,'sn',2)}</div>`;$('met').innerHTML=h;$('say').textContent=TXT[scene];}
+function chart(i){const c=$('chart'),g=fit(c),n=sA.length,mx=60,r=devicePixelRatio||1;g.clearRect(0,0,c.width,c.height);for(const [s,col] of [[sA,RED],[sB,'#2343c8']]){g.strokeStyle=col;g.lineWidth=2.5*r;g.beginPath();s.forEach((v,k)=>g.lineTo(k/n*c.width,c.height-Math.min(v,mx)/mx*(c.height-20*r)-2));g.stroke()}
+ const pk=Math.max(...sA);if(pk>mx){const k=sA.indexOf(pk);g.fillStyle=RED;g.font=`700 ${14*r}px Archivo,sans-serif`;g.textAlign=k>n/2?'right':'left';g.fillText(`Tek karede ${f1(pk/HZ)} birim sıçrama`,k/n*c.width+(k>n/2?-8:8)*r,14*r)}
+ g.fillStyle=INK;g.fillRect(i/n*c.width,0,2*r,c.height)}
+// --- Oyna ---
+let P,CO,CN,useNew=true,acc=0,keys={},padPrev={},sh=[0,0,9],trP=[];
+function reset(){P=KAM.player(4,7);CO=new KAM.OldCam(P);CN=new KAM.NewCam(P,opt);acc=0;trP=[]}
+addEventListener('keydown',e=>{if(mode!=='play')return;keys[e.code]=1;if(/Arrow|Space/.test(e.code)&&!/INPUT|BUTTON/.test(document.activeElement.tagName))e.preventDefault();if(e.code==='KeyC'&&!e.repeat)swap()});addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>keys={});
+function swap(){useNew=!useNew;$('capB').textContent=useNew?'Önerilen kamera':'Şimdiki kamera'}
+function input(){const q=[...(navigator.getGamepads?.()||[])].find(Boolean),b=k=>q?.buttons[k]?.value>.4,k=keys;if(b(3)&&!padPrev[3])swap();padPrev[3]=b(3);const dz=v=>Math.abs(v)<.25?0:v;
+ return{x:dz(q?.axes[0]||0)||(k.ArrowRight?1:0)-(k.ArrowLeft?1:0),y:-dz(q?.axes[1]||0)||(k.ArrowUp?1:0)-(k.ArrowDown?1:0),jump:!!(b(0)||k.Space),dash:!!(b(2)||k.ShiftLeft||k.ShiftRight),grab:!!(b(6)||k.KeyJ),sling:!!(b(7)||k.KeyK),dual:!!(b(5)||k.KeyL)}}
+function play(dt){const inp=input();acc+=dt;while(acc>=KAM.FIX){acc-=KAM.FIX;if(P.mode==='normal')P.prev.grab=false;KAM.step(P,inp,(e,x,y)=>{const a=e==='sling'?1:.5;sh=[x*a,y*a,0];if(e==='sling')CO.snap(P)});
+  if(KAM.SPIKES.some(([x,y,w])=>P.x>x-.3&&P.x<x+w+.3&&P.y-1<y+.8&&P.y>y))return reset()}
+ const a=acc/KAM.FIX,x=KAM.lerp(P.px,P.x,a),y=KAM.lerp(P.py,P.y,a);if(dt>0){CO.update(P,dt);CN.update({...P,x,y},dt)}const c=useNew?CN:CO;sh[2]+=dt/.2;const e=sh[2]<1?Math.cos(sh[2]*9)*(1-sh[2])*shake:0;
+ draw($('cb'),{x,y,cx:c.x+sh[0]*e,cy:c.y+sh[1]*e,node:P.node,node2:P.node2,mode:P.mode,face:P.face})}
+let last=0;function loop(now){const rd=Math.min(.05,(now-last)/1000),dt=rd*(slow?.3:1);last=now;demos(rd);
+ if(mode==='play')play(paused?0:dt);else{if(!paused)t+=dt;const T=A0.length/HZ;if(t>T+.5)t=0;const i=Math.min(A0.length-1,t*HZ|0);
+  for(const [c,tr] of [['ca',A0],['cb',B0]]){const[x,y]=shakeAt(tr,i);draw($(c),{...tr[i],cx:tr[i].cx+x,cy:tr[i].cy+y},tr,i)}$('sa').textContent=f1(sA[i],0)+' birim/sn';$('sb').textContent=f1(sB[i],0)+' birim/sn';chart(i)}
+ requestAnimationFrame(loop)}
+const press=(box,b)=>box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+$('tabs').innerHTML=Object.entries(KAM.SCENES).filter(([,x])=>!x.gizli).map(([k,s])=>`<button data-s="${k}" aria-pressed="${k===scene}">${s.ad}</button>`).join('');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){scene=b.dataset.s;press($('tabs'),b);t=0;calc()}};
+$('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;press($('mode'),b);const pl=mode==='play';$('views').classList.toggle('one',pl);$('help').hidden=!pl;$('data').hidden=$('tabs').hidden=pl;$('tabs').style.display=pl?'none':'';$('sb').textContent='';if(pl){reset();paused=false;$('pause').textContent='Durdur';b.blur()}else{useNew=true;$('capB').textContent='Önerilen kamera'}};
+$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Devam et':'Durdur';e.target.blur()};if(paused)$('pause').textContent='Devam et';
+$('slow').onclick=e=>{slow=!slow;e.target.setAttribute('aria-pressed',slow);e.target.blur()};$('trail').onclick=e=>{trail=!trail;e.target.setAttribute('aria-pressed',trail);e.target.blur()};
+$('shake').oninput=e=>{shake=e.target.value/100;$('shv').textContent='%'+e.target.value};
+$('opts').insertAdjacentHTML('beforeend',OP.map(([k,a])=>`<label class="chk" for="o-${k}"><input type="checkbox" id="o-${k}" checked>${a}</label>`).join(''));$('opts').onchange=e=>{opt[e.target.id.slice(2)]=e.target.checked;e.target.blur();calc()};
+const rows=(id,a)=>$(id).innerHTML=a.map(r=>`<div class="it"><h3>${r[0]}</h3><p>${r[1]}</p><p>${r[2]}</p></div>`).join('');
+rows('weak',[
+['Sapanda kamera tek karede geriye sıçrıyor','Fırlatma anında kamera hedefi oyuncuya ışınlanıyor. Sistem bunu çok yüksek bir hız sanıp ters yöne savruluyor.<small>Işınlama kodda var; sıçrama hesaplandı: 3,6 ile 7 birim arası</small>','Işınlama kalkar. Kamera varış noktasına gerilme anında yönelir.'],
+['Kamera kancanın değil, sarkacın peşinde','Tek node\'da sallanırken kamera da yayla birlikte gidip geliyor. Node\'a yalnızca %30 bakıyor.<small>Kodda okundu, salınım hesaplandı</small>','Node ve yay çerçevelenir. Onayladığın spiral kamerasıyla aynı fikir.'],
+['Öne bakış yazılmış ama hiç çalışmıyor','Oyuncunun hızı fizik bileşeninden okunuyor, o değer hep sıfır. Hızla artan takip de bu yüzden devreye girmiyor.<small>Kodda ve editörde doğrulandı</small>','Tek bir öne bakış kalır, oyuncunun gerçek hızını okur.'],
+['Üst üste dört yumuşatma','Takip, kamera sönümü, ölü bölge ve kenar yavaşlatması zincirleme çalışıyor. Koşarken kamera oyuncunun 3,4 birim gerisinde kalıyor.<small>Kodda okundu, gecikme hesaplandı</small>','Tek yay. Kamera hızını tutarak döner, ani yön değişimi olmaz.'],
+['Kenar yavaşlatması monitöre göre değişiyor','Oda kenarında kamera saniye yerine kare başına ilerliyor. 144 Hz ekranda 60 Hz\'den iki kat hızlı.<small>Cinemachine kaynağında okundu</small>','Kenar hesabı tek yayın içine alınır, her ekranda aynı olur.'],
+['Her zıplama kamerayı oynatıyor','Zemine kilitlenme yok. 4 birimlik zıplamada kamera yaklaşık 2,5 birim inip çıkıyor.<small>Hesaplandı</small>','Ortadaki küçük pencerede oyuncu gezerken kamera beklemeye başlar. Zemin kilidi istemediğin için küçük bir oynama kalır.'],
+['Uzakta ölünce dünya kayıyor','Aynı odada yeniden doğunca kamera yerine oturtulmuyor. Ekran açılırken hâlâ kayıyor olabilir.<small>Kodda okundu; 40 birimde 4,5 birim kayma hesaplandı</small>','Ekran kapalıyken kamera doğrudan doğma noktasına konur.'],
+['Oda geçişi 1 saniye kilitli','Kamera kayarken oyuncu donuyor, ardından 0,3 saniye daha yeni geçiş başlamıyor.<small>Sahnedeki ayar</small>','0,6 saniye öneriyorum. Kesin süre gamepad ile seçilmeli.'],
+['Sarsıntı kapatılamıyor','Her dash 0,5, her sapan 1 birim sallıyor. Ayarlarda karşılığı yok.<small>Kodda okundu</small>','Ayarlara şiddet kaydırıcısı eklenir.']]);
+rows('rooms',[
+['43 oda: yatay kilit','Kayma payı çok küçük, 44 birimlik odada yalnız 1,3 birim.','Yatayda ortada durur, yalnız dikeyde takip eder. En geniş kazanç bu.'],
+['Oda 3, 13, 33 ve 65: çalışmayan bölge','Elle konmuş kamera bölgesi odanın dışında ya da duvarın içinde kalmış, hiç devreye girmiyor.','Bölge odanın içine taşınır ya da silinir. Oda oda sana sorarım.'],
+['Oda 48 ve 79: yanlış ayar','48\'de çerçevenin bir kısmında oyuncu görünmüyor. 79\'da yakınlık girilmiş ama kapalı kalmış.','48\'in çerçevesi düzeltilir. 79 bilerek kapalıysa öyle kalır.'],
+['Oda 61, 59, 77, 52, 85: kör düşüş','Tehlike ekranın 14 ile 30 birim altında kalıyor.','Kamerayı uzaklaştırmak yetmiyor. Buralara aşağı bakan kamera bölgesi gerekir.'],
+['Geniş ekran (21:9): 54 oda','Belgeye göre kamera odanın ortasına kilitlenebilir; 50 odada oda ekrandan büyük, oyuncu kadrajdan çıkabilir.','Kod tarafında tek bir koruma yeter. Oyunda denenmedi.']]);
+const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const PULL={x0:10.5,x1:40,y0:4,y1:20,x:46,y:18,w:.45},KER=L('https://www.gamedeveloper.com/design/scroll-back-the-theory-and-practice-of-cameras-in-side-scrollers','Itay Keren, Scroll Back');
+const inV=(f,x,y,m=.6)=>Math.abs(x-f.cx)<W-m&&Math.abs(y-f.cy)<H-m,first=(tr,x,y)=>tr.find(f=>inV(f,x,y))?.t,yR=tr=>{const y=tr.map(f=>f.cy);return Math.max(...y)-Math.min(...y)};
+const DM=[
+{id:'cerceve',ad:'Node çerçevesi',s:'swing',off:{swing:false},on:{},t:"Tutununca kamera oyuncuyu bırakır, node'u ve yayı kadraja alır. Node zincirinde ve çift kancada da aynı kural çalışır.",res:(a,b)=>`Kameranın aldığı yol: ${f1(a.m.path,0)} yerine ${f1(b.m.path,0)} birim.`,src:"ChainStaff'ın geliştiricisi hızlı sallanmada aynı çözüme gitmiş. "+L('https://mommysbest.blogspot.com/2024/11/how-i-fixed-camera-in-my-2d-platformer.html','Geliştirici yazısı')},
+{id:'varis',ad:'Sapanın varışını önden göster',s:'sling',from:2.7,off:{sling:false},on:{},t:'Sapanın yönü ve yolu gerilme başlarken belli. Kamera oraya oyuncudan önce yönelir. Çarpı, varış noktasını işaretliyor.',mark:tr=>{const i=tr.findIndex(f=>f.mode==='sling'),e=tr.slice(i).find(f=>f.mode!=='sling');return[e.x,e.y]},lab:['Varış ekranda','Varış ekran dışında'],res:(a,b)=>`Varış noktası ${f1(a.m.seen,2)} yerine ${f1(b.m.seen,2)} saniye önce görünüyor.`,src:'Celeste hızlı uçuşlarda kamerayı hareket yönüne kaydırıyor. '+L('https://github.com/NoelFB/Celeste/blob/master/Source/Player/Player.cs','Kaynak kodu')},
+{id:'hedef',ad:'Sıradaki hedefe çekim',s:'next',off:{},on:{pull:PULL},t:"Elle konan bir bölgede kamera sıradaki node'a doğru kayar, oyuncu kadrajda kalır. Yalnız hedefin görünmediği yerlere konur.",mark:()=>[46,18],ring:1,lab:['Sıradaki node ekranda','Sıradaki node ekran dışında'],res:(a,b)=>`Node ${f1(first(a.tr,46,18))} yerine ${f1(first(b.tr,46,18))}. saniyede görünüyor.`,src:"Mushroom 11 önemli noktaları böyle gösteriyor. "+KER},
+{id:'sarsinti',ad:'Sarsıntı ayarı',s:'sling',from:3,off:{},on:{},shake:1,t:'Solda bugünkü güç var. Sağdakini kaydırıcıyla ayarla: aynı sapan, istediğin sarsıntı.',res:()=>'',src:'Celeste %50 kademesi ekleyip varsayılan yaptı. '+L('https://maddymakesgamesinc.itch.io/celeste/devlog/237097/v1400-changelog','Celeste 1.4 notları')+' · Xbox rehberi kapatılabilmesini istiyor. '+L('https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117','Rehber 117')},
+{id:'sakin',ad:'Sakin kamera ayarı',s:'hop',off:{},on:{calm:true},t:'Hareketten rahatsız olan oyuncular için ayar. Öne bakış yok, oyuncu ortadaki pencerede gezerken kamera hiç kıpırdamaz. Node çerçevesi ve sapan aynı kalır.',res:(a,b)=>`Kameranın hızlanması ${f1(a.m.arms,0)} yerine ${f1(b.m.arms,0)}. Bedeli: önünde görünen süre en az ${f1(a.m.ahead,2)} yerine ${f1(b.m.ahead,2)} saniye. Bu yüzden varsayılan kapalı.`,src:'Xbox rehberi otomatik kamera hareketinin kapatılabilmesini istiyor. '+L('https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117','Rehber 117')}];
+let dP=paused,dS=false,dT=false,dShake=.5;
+$('adds').innerHTML=DM.map(d=>`<article class="demo" id="${d.id}"><div class="top"><div><h3>${d.ad}</h3><p>${d.t}</p></div></div>
+${d.shake?`<div class="row"><label class="chk" for="ds">Sağdaki sarsıntı <input type="range" id="ds" min="0" max="100" step="10" value="50"><span id="dsv">%50</span></label></div>`:''}
+<div class="views"><figure><figcaption>${d.shake?'Bugün, %100':d.id==='sakin'?'Ayar kapalı':'Bu parça yokken'}<span class="tag"></span></figcaption><canvas></canvas></figure><figure><figcaption>${d.shake?'Senin ayarın':d.id==='sakin'?'Ayar açık':'Bu parça varken'}<span class="tag"></span></figcaption><canvas></canvas></figure></div>
+<p class="res"></p><p>${d.src}</p></article>`).join('');
+const seenD=new Set(),dio=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?seenD.add(e.target.id):seenD.delete(e.target.id)),{rootMargin:'100px'});
+for(const d of DM){const el=$(d.id);d.cv=[...el.querySelectorAll('canvas')];d.tg=[...el.querySelectorAll('.tag')];d.sd=[d.off,d.on].map(o=>{const tr=KAM.run(d.s,KAM.NewCam,HZ,{...KAM.OPT,...o});return{tr,m:KAM.metrics(tr,HZ)}});d.time=d.from||0;const x=d.res(...d.sd),p=el.querySelector('.res');if(x)p.textContent=x;else p.remove();if(d.mark)d.pt=d.mark(d.sd[1].tr);dio.observe(el)}
+function demos(dt){for(const d of DM){if(!seenD.has(d.id))continue;const n=d.sd[0].tr.length;if(!dP)d.time+=dt*(dS?.3:1);if(d.time>n/HZ+.6)d.time=d.from||0;const i=Math.min(n-1,d.time*HZ|0);
+ d.sd.forEach(({tr},k)=>{const f=tr[i],z=d.shake?(k?dShake:1):0,q=z?shakeAt(tr,i,z):[0,0],g={...f,cx:f.cx+q[0],cy:f.cy+q[1]},c=d.cv[k];draw(c,g,dT?tr:null,i);
+  if(d.pt){const [x,y]=d.pt,G=c.getContext('2d'),s=c.width/(2*W),X=(x-g.cx+W)*s,Y=(g.cy+H-y)*s,vis=inV(f,x,y);G.strokeStyle='#ffd23f';G.lineWidth=.3*s;G.beginPath();if(d.ring)G.arc(X,Y,1.7*s,0,7);else{G.moveTo(X-s,Y-s);G.lineTo(X+s,Y+s);G.moveTo(X+s,Y-s);G.lineTo(X-s,Y+s)}G.stroke();d.tg[k].textContent=d.lab[vis?0:1];
+   if(!vis){const a=Math.atan2(-(y-g.cy),x-g.cx),ex=Math.max(-W+1.6,Math.min(W-1.6,x-g.cx)),ey=Math.max(-H+1.6,Math.min(H-1.6,y-g.cy));G.save();G.translate((ex+W)*s,(H-ey)*s);G.rotate(a);G.fillStyle='#ffd23f';G.beginPath();G.moveTo(1.1*s,0);G.lineTo(-.8*s,-.9*s);G.lineTo(-.8*s,.9*s);G.fill();G.restore()}}})}}
+$('dpause').onclick=e=>{dP=!dP;e.target.textContent=dP?'Hepsini oynat':'Hepsini durdur'};if(dP)$('dpause').textContent='Hepsini oynat';
+$('dslow').onclick=e=>{dS=!dS;e.target.setAttribute('aria-pressed',dS)};$('dtrail').onclick=e=>{dT=!dT;e.target.setAttribute('aria-pressed',dT)};
+$('ds').oninput=e=>{dShake=e.target.value/100;$('dsv').textContent='%'+e.target.value};
+rows('avoid',[
+['Zemin kilidi ve yön kilidi','Gösterimleri gördün, istemedin.','Kamera kilitsiz yeniden ayarlandı.'],
+['Her an hıza göre öne bakmak','Sarkaçta hız her salınımda yön değiştirir, kamera iki yana savrulur.','Öne bakış yalnız yerde ve serbest uçuşta.'],
+['Hıza göre sürekli yakınlaşıp uzaklaşmak','Mesafe algısını ve node nişanını bozar, 2 birimlik karakteri küçültür.','Yakınlık oda ve bölgeye bağlı kalır.'],
+['Tek ve ağır bir yumuşatma','Gecikme hızla birlikte büyür. En hızlı anda önünü göremezsin.','Yay hız telafisiyle çalışır.']]);
+rows('plan',[
+['Önce hatalar','Sapan sıçraması, yeniden doğma, çalışmayan bölgeler, 21:9 koruması.','Küçük ve ayrı değişiklikler. Diğerleri gecikse de tek başına fark ettirir.'],
+['Sonra yeni kamera','Tek yay, node çerçevesi, sapanın varışı. Eski kamera bir ayarla geri açılabilir.','Aynı odada ikisi arasında gamepad ile geçip karşılaştırırsın.'],
+['Son olarak odalar ve ayarlar','Sarsıntı ve sakin kamera ayarı, sıradaki hedefe çekim bölgeleri, en sert 6 yakınlık farkı.','Odalar tek tek, sen onayladıkça.']]);
+rows('dec',[['Sallanırken kamera','Node ve yay çerçevelenir.','Tek node, zincir ve çift kanca.'],['Oda geçişi','0,6 saniye.','Bugün 1 saniye.'],['Yakınlık farkı','Yalnız en sert 6 geçiş düzeltilir.','Her oda için önce sana sorulur.'],['Eklemeler','Node çerçevesi, sapanın varışı, sıradaki hedefe çekim, sarsıntı ayarı (varsayılan %50), sakin kamera ayarı.','Zemin kilidi ve yön kilidi yok.']]);
+calc();requestAnimationFrame(n=>{last=n;loop(n)});
+}</script></body></html>

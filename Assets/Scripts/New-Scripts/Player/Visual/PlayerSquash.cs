@@ -13,6 +13,8 @@ namespace New_Scripts.Player.Visual
         private PlayerController _player;
         private Vector2 _scale = Vector2.one;
         private Vector2 _pose = Vector2.one;
+        // Donma bitince uygulanacak ölçek (dash'li pad: temasta ezilme, fırlatmada uzama).
+        private Vector2? _release;
 
         public PlayerSquashSettingsSO Settings => settings;
 
@@ -21,8 +23,16 @@ namespace New_Scripts.Player.Visual
         /// <summary>Ölçeği bir kerede ayarlar; sonra kendiliğinden 1'e döner.</summary>
         public void Squash(Vector2 scale)
         {
+            _release = null;
             _scale = scale;
             Apply();
+        }
+
+        /// <summary>Hemen <paramref name="contact"/> ölçeği; donma (hit-stop) bitince <paramref name="release"/>.</summary>
+        public void Squash(Vector2 contact, Vector2 release)
+        {
+            Squash(contact);
+            _release = release;
         }
 
         /// <summary>Kalıcı taban ölçek (çömelik duruş); esneme bunun üstüne çarpılır.</summary>
@@ -38,6 +48,11 @@ namespace New_Scripts.Player.Visual
         {
             // Hit-stop'ta donar (Celeste Freeze gibi).
             if (_player != null && _player.IsPaused) return;
+            if (_release is { } release)
+            {
+                Squash(release);
+                return;
+            }
             _scale = SquashMath.Step(_scale, settings.ReturnRate, Time.deltaTime);
             Apply();
         }

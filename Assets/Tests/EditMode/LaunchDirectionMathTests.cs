@@ -71,6 +71,67 @@ namespace RockTheGame.Tests
             Assert.That(Vector2.Angle(fan[0], Vector2.up), Is.EqualTo(60f).Within(1e-3f));
         }
 
+        private const float Grace = 0.1f;
+
+        private static bool Dashed(Vector2 dash, Vector2 launch, float since = 0f) =>
+            LaunchDirectionMath.IsDashLaunch(dash, launch, since, Grace);
+
+        private static Vector2 Dir(float degrees) =>
+            new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
+
+        [Test]
+        public void DashLaunch_FlatPad_DownAndDiagonalDownCount()
+        {
+            Assert.IsTrue(Dashed(Vector2.down, Vector2.up));
+            Assert.IsTrue(Dashed(new Vector2(1f, -1f).normalized, Vector2.up));
+            Assert.IsTrue(Dashed(new Vector2(-1f, -1f).normalized, Vector2.up));
+        }
+
+        [Test]
+        public void DashLaunch_FlatPad_HorizontalAndUpDoNotCount()
+        {
+            Assert.IsFalse(Dashed(Vector2.right, Vector2.up));
+            Assert.IsFalse(Dashed(Vector2.left, Vector2.up));
+            Assert.IsFalse(Dashed(new Vector2(1f, 1f).normalized, Vector2.up));
+            Assert.IsFalse(Dashed(Vector2.up, Vector2.up));
+        }
+
+        [Test]
+        public void DashLaunch_SixtyDegreeLimitIsIncluded()
+        {
+            Assert.IsTrue(Dashed(Dir(-30f), Vector2.up));
+            Assert.IsFalse(Dashed(Dir(-29f), Vector2.up));
+        }
+
+        [Test]
+        public void DashLaunch_GraceLimit_CountedInFixedSteps()
+        {
+            float since = 0f;
+            for (int i = 0; i < 5; i++) since += 0.02f;
+            Assert.IsTrue(Dashed(Vector2.down, Vector2.up, since), "5 adım = 0,1 sn");
+            Assert.IsFalse(Dashed(Vector2.down, Vector2.up, since + 0.02f));
+        }
+
+        [Test]
+        public void DashLaunch_DiagonalPad_UsesLaunchDirection()
+        {
+            Vector2 upRight = new Vector2(1f, 1f).normalized;
+            Assert.IsTrue(Dashed(new Vector2(-1f, -1f).normalized, upRight));
+            Assert.IsTrue(Dashed(Vector2.down, upRight));
+            Assert.IsTrue(Dashed(Vector2.left, upRight));
+            Assert.IsFalse(Dashed(new Vector2(1f, -1f).normalized, upRight));
+            Assert.IsFalse(Dashed(new Vector2(-1f, 1f).normalized, upRight));
+        }
+
+        [Test]
+        public void DashLaunch_UpsideDownPad_UpwardDashCounts()
+        {
+            Assert.IsTrue(Dashed(Vector2.up, Vector2.down));
+            Assert.IsTrue(Dashed(new Vector2(1f, 1f).normalized, Vector2.down));
+            Assert.IsFalse(Dashed(Vector2.down, Vector2.down));
+            Assert.IsFalse(Dashed(Vector2.right, Vector2.down));
+        }
+
         [Test]
         public void FanDirections_SingleCount_IsJustUp()
         {

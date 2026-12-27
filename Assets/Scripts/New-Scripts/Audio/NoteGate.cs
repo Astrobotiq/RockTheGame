@@ -31,21 +31,38 @@ namespace New_Scripts.Audio
         public bool TryAcquire(float now, out bool chained)
         {
             chained = false;
-            if (now < lastAccepted)
-            {
-                voiceStarts.Clear();
-                lastAccepted = float.NegativeInfinity;
-            }
-
-            if (now - lastAccepted < minInterval) return false;
-
-            voiceStarts.RemoveAll(start => now - start >= voiceDuration);
-            if (voiceStarts.Count >= maxVoices) return false;
+            ResetIfClockWentBack(now);
+            if (now - lastAccepted < minInterval || !HasFreeVoice(now)) return false;
 
             chained = now - lastAccepted <= chainWindow;
             voiceStarts.Add(now);
             lastAccepted = now;
             return true;
+        }
+
+        /// <summary>
+        /// Çalmış bir notanın üstüne binen ek ses (dash'li pad'in oktavı): yalnız ses sınırına uyar ve bir ses
+        /// sayılır. Zinciri ve en kısa aralığı etkilemez.
+        /// </summary>
+        public bool TryAcquireExtraVoice(float now)
+        {
+            ResetIfClockWentBack(now);
+            if (!HasFreeVoice(now)) return false;
+            voiceStarts.Add(now);
+            return true;
+        }
+
+        private void ResetIfClockWentBack(float now)
+        {
+            if (now >= lastAccepted) return;
+            voiceStarts.Clear();
+            lastAccepted = float.NegativeInfinity;
+        }
+
+        private bool HasFreeVoice(float now)
+        {
+            voiceStarts.RemoveAll(start => now - start >= voiceDuration);
+            return voiceStarts.Count < maxVoices;
         }
     }
 }

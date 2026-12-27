@@ -67,6 +67,37 @@ namespace RockTheGame.Tests
         }
 
         [Test]
+        public void ExtraVoice_IsRejected_WhenVoicesAreFull_AndCountsAsVoice()
+        {
+            var g = Gate();
+            g.TryAcquire(10.0f, out _);
+            g.TryAcquire(10.2f, out _);
+            Assert.That(g.TryAcquireExtraVoice(10.3f), Is.True);
+            Assert.That(g.TryAcquireExtraVoice(10.35f), Is.False, "3 ses dolu");
+            Assert.That(g.TryAcquire(10.5f, out _), Is.False, "ek ses de sınırda sayılır");
+        }
+
+        [Test]
+        public void ExtraVoice_DoesNotExtendTheChain()
+        {
+            var g = Gate();
+            g.TryAcquire(10f, out _);
+            g.TryAcquireExtraVoice(10.14f);
+            g.TryAcquire(11.55f, out bool chained);
+            Assert.That(chained, Is.False, "pencere ilk notadan (10.0) sayılır");
+        }
+
+        [Test]
+        public void ExtraVoice_DoesNotBlockTheNextNote()
+        {
+            var g = Gate();
+            g.TryAcquire(10f, out _);
+            g.TryAcquireExtraVoice(10.14f);
+            Assert.That(g.TryAcquire(10.15f, out bool chained), Is.True);
+            Assert.That(chained, Is.True);
+        }
+
+        [Test]
         public void ClockGoingBackwards_ResetsMemory()
         {
             var g = Gate();

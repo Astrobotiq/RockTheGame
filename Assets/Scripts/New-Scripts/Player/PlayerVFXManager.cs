@@ -251,7 +251,7 @@ namespace New_Scripts.Player
                     return effects.SwingTrail;
                 case NormalState { IsOnGround: false } air:
                     float up = playerContext.Velocity.y * playerContext.GravitySign;
-                    if (air.LastEntry == AirEntryKind.LaunchPad && up > 0f) return effects.LaunchPadTrail;
+                    if (air.LastEntry == AirEntryKind.LaunchPad && up > 0f) return air.IsDashLaunchFlight ? effects.LaunchPadDashTrail : effects.LaunchPadTrail;
                     // Hız koşuya düşünce hyper bitmiştir; uzun düşüşte iz sürmesin.
                     if (air.LastEntry == AirEntryKind.Hyper && air.IsHyperFlight
                         && Mathf.Abs(playerContext.Velocity.x) > playerContext.Stats.MaxRun * 1.02f) return effects.HyperTrail;

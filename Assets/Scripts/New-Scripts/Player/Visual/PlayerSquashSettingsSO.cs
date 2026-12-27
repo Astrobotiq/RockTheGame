@@ -21,6 +21,8 @@ namespace New_Scripts.Player.Visual
         public Vector2 LaunchPadVertical = new Vector2(0.5f, 1.5f);
         [Tooltip("Yana fırlatan launch pad (Celeste yandan yay).")]
         public Vector2 LaunchPadSide = new Vector2(1.5f, 0.5f);
+        [Tooltip("Dash'li launch pad'de temas ve donma sırasında; donma bitince yukarıdaki pad ölçeği.")]
+        public Vector2 DashLaunchContact = new Vector2(1.4f, 0.6f);
 
         [Header("Çömelme (KH6)")]
         [Tooltip("Çömelme ve kalkış anlık esnemesi. Sprite bunları çizdiği için 1, 1 (yoksa iki kez ezilir).")]

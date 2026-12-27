@@ -59,8 +59,8 @@ namespace RockTheGame.Tests.PlayMode
 
             _shortHopEnabled = Player.Stats.ShortHopEnabled;
             Player.Stats.ShortHopEnabled = false;
-            // Sallanma vitesi (SV): testler varsayılan vites 4'te koşar; vites testleri kendi kurar, TearDown geri alır.
-            SwingGear.Reset();
+            // Sallanma vitesi (SV): testler vites 4'te (dünya yerçekimi) koşar, oyunun varsayılanı 3 olsa da; vites testleri kendi kurar, TearDown geri alır.
+            SwingGear.Configure(Player.Stats.SwingGearScales, SwingGear.MaxLevel);
             _modePrefs = SavedModePrefs.Capture();
             GameplaySettingsSO.Instance.NodeAimMode = NodeAimMode.Classic;
             GameplaySettingsSO.Instance.SwingStickMode = SwingStickMode.EachArm;
@@ -313,6 +313,23 @@ namespace RockTheGame.Tests.PlayMode
 
         protected IEnumerator TouchLaunchPad()
         {
+            var clone = SpawnLaunchPad(Player.PlayerRigidbody.position);
+            Teleport(LaunchPadTouchPoint(clone));
+
+            yield return WaitFixedSteps(3);
+        }
+
+        /// <summary>Pedin algılama kutusunun merkezi: oyuncu buradayken pad fırlatır.</summary>
+        protected static Vector2 LaunchPadTouchPoint(LaunchPad pad)
+        {
+            var offset = typeof(LaunchPad).GetField("detectionOffset", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(offset, "LaunchPad.detectionOffset alani bulunamadi");
+            return pad.transform.TransformPoint((Vector2)offset.GetValue(pad));
+        }
+
+        /// <summary>Düz (yukarı bakan) bir pad'i verilen yere kopyalar; TearDown siler.</summary>
+        protected LaunchPad SpawnLaunchPad(Vector2 position)
+        {
             LaunchPad source = null;
             // Hep ayni ped (oda 13'un tek, duz pedi): sahnedeki ucgen/daire pedler kopyalaninca oyuncuyu firlatmiyor
             // ve FindObjectsByType sirasi belirsiz.
@@ -324,15 +341,11 @@ namespace RockTheGame.Tests.PlayMode
             }
             Assert.IsNotNull(source, "NewScene'de oda 13'un LaunchPad'i bulunamadi");
 
-            var clone = Object.Instantiate(source, Player.PlayerRigidbody.position, Quaternion.identity);
+            var clone = Object.Instantiate(source, position, Quaternion.identity);
             _spawned.Add(clone.gameObject);
             clone.gameObject.SetActive(true);
-
-            var offset = typeof(LaunchPad).GetField("detectionOffset", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsNotNull(offset, "LaunchPad.detectionOffset alani bulunamadi");
-            Teleport(clone.transform.TransformPoint((Vector2)offset.GetValue(clone)));
-
-            yield return WaitFixedSteps(3);
+            Physics2D.SyncTransforms();
+            return clone;
         }
 
         // ---- Geometri ----

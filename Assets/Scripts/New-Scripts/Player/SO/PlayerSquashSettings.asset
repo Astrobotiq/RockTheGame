@@ -18,6 +18,7 @@ MonoBehaviour:
   ClimbHop: {x: 1, y: 1}
   LaunchPadVertical: {x: 0.5, y: 1.5}
   LaunchPadSide: {x: 1.5, y: 0.5}
+  DashLaunchContact: {x: 1.4, y: 0.6}
   DuckEnter: {x: 1, y: 1}
   DuckExit: {x: 1, y: 1}
   DuckPose: {x: 1, y: 1}

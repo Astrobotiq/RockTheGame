@@ -58,6 +58,11 @@ namespace New_Scripts.Player.Visual
         {
             Seconds = 0.16f, HalfWidth = 0.4875f, Spread = 1.1f, ToothLength = 1.975f, ToothDepth = 0.233f, CopyInterval = 0.3f, CopyLimit = 2
         };
+        [field: Tooltip("Dash'li launch pad yükselişi: daha uzun ve geniş, 4 gövde kopyası.")]
+        [field: SerializeField] public PaperTrailStyle LaunchPadDashTrail { get; private set; } = new PaperTrailStyle
+        {
+            Seconds = 0.24f, HalfWidth = 0.6f, Spread = 1.2f, ToothLength = 1.975f, ToothDepth = 0.284f, CopyInterval = 0.1f, CopyLimit = 4
+        };
         [field: SerializeField] public PaperTrailStyle SlingshotTrail { get; private set; } = new PaperTrailStyle
         {
             Shape = TrailShape.Ribbon, Seconds = 0.459f, HalfWidth = 1.26f, Spread = 1f, ToothLength = 3.3f, PaperEdge = 0.05f,

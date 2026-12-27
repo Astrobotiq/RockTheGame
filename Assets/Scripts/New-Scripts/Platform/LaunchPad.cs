@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using New_Scripts.Audio;
 using New_Scripts.Player;
+using New_Scripts.Player.IFramePauseable;
 using New_Scripts.Player.States;
 using UnityEngine;
 using UnityEngine.Events;
@@ -14,6 +15,8 @@ namespace New_Scripts.Platform
     /// Fırlatma yönünü objenin kendi 'transform.up' yönünden alır.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
+    // Pad oyuncunun FixedUpdate'inden önce: yoksa pad üstünde dash + zıplama hyper/super olur. Hareketli platformlardan (-100) sonra.
+    [DefaultExecutionOrder(-10)]
     public class LaunchPad : MonoBehaviour
     {
         [Header("Settings")]
@@ -100,8 +103,12 @@ namespace New_Scripts.Platform
         /// <summary>Fırlatmada bir nota çalındığında tetiklenir (renk, enstrüman, frekans bilgisiyle).</summary>
         public event Action<NoteInfo> NotePlayed;
 
-        /// <summary>Her fırlatmada tetiklenir (nota çalmasa bile); varsa <see cref="NotePlayed"/> bundan hemen önce gelir.</summary>
-        public event Action Launched;
+        /// <summary>Her fırlatmada tetiklenir (nota çalmasa bile); varsa <see cref="NotePlayed"/> bundan hemen önce gelir.
+        /// Değer: fırlatma dash'li mi.</summary>
+        public event Action<bool> Launched;
+
+        /// <summary>Son fırlatmanın çarpma donması (sn); dash'siz fırlatmada 0.</summary>
+        public float LaunchFreeze { get; private set; }
 
         /// <summary>Atış yönünün yatay bileşeni bunun üstündeyse çapraz sayılır ve yatay kilit uygulanır.</summary>
         private const float DiagonalThreshold = 0.2f;
@@ -115,6 +122,7 @@ namespace New_Scripts.Platform
         private ContactFilter2D _detectionFilter;
         private readonly Collider2D[] _detectionBuffer = new Collider2D[8];
         private float _cooldownTimer;
+        private bool _octavePending; // dash'li fırlatmada nota çaldı, oktavı ikinci dalgayı bekliyor
         private Vector3 _originalVisualScale;
         private CancellationTokenSource _cts;
 
@@ -136,6 +144,7 @@ namespace New_Scripts.Platform
 
         private void OnDisable()
         {
+            _octavePending = false;
             CancelScaleTween();
         }
 
@@ -188,7 +197,12 @@ namespace New_Scripts.Platform
             Vector2 launchDirection = LaunchDirectionMath.Resolve(directionMode,
                 transform.TransformPoint(outwardCenterOffset), hit.bounds.center, LaunchUp);
             PlayerStatsSO stats = playerStats != null ? playerStats : player.Stats;
+            // Dash bilgisi geçişten önce okunur; geçiş onu siler.
+            bool dashed = player.TryGetRecentDash(out Vector2 dashDirection, out float sinceDashEnd)
+                && LaunchDirectionMath.IsDashLaunch(dashDirection, launchDirection, sinceDashEnd, stats.LaunchPadDashGrace);
+            player.ClearDashRecord();
             Vector2 launchVelocity = launchDirection * LaunchSpeedOf(stats);
+            if (dashed) launchVelocity *= stats.LaunchPadDashMultiplier; // taban sabit: art arda birikmez
 
             // 1. Oyuncunun hareket yeteneklerini yenile
             player.ResetDash();
@@ -204,7 +218,10 @@ namespace New_Scripts.Platform
             player.Velocity = launchVelocity;
             // Çapraz atışta yatay kilit (yan yay): hız stick'le hemen sönmesin. Dikey pad'de yatay yön serbest.
             float lockout = Mathf.Abs(launchDirection.x) > DiagonalThreshold ? stats.LaunchPadLockout : 0f;
-            player.TransitionToState(new NormalState(player, launchVelocity, AirEntry.LaunchPad(lockout)));
+            player.TransitionToState(new NormalState(player, launchVelocity, AirEntry.LaunchPad(lockout, dashed)));
+            // FreezeForImpact değil: o ayrıca HighImpact titreşimi verir.
+            LaunchFreeze = dashed ? stats.LaunchPadDashFreeze : 0f;
+            if (dashed) HitStopEvents.RequestHitStop?.Invoke(LaunchFreeze);
 
             // 3. Efektleri tetikle
             if (launchVFXPrefab != null)
@@ -226,8 +243,9 @@ namespace New_Scripts.Platform
                 LastNote = note;
                 NotePlayed?.Invoke(note);
             }
-            VibrateLaunch(notePlayed, note);
-            Launched?.Invoke();
+            VibrateLaunch(dashed, notePlayed, note);
+            _octavePending = dashed && notePlayed; // Launched'dan önce: gecikmesiz dalga hemen çalabilsin
+            Launched?.Invoke(dashed);
 
             onLaunch?.Invoke();
 
@@ -243,12 +261,24 @@ namespace New_Scripts.Platform
             }
         }
 
-        /// <summary>Vuruş titreşimi; nota çaldıysa sönüşü aynı profile kuyruk olarak eklenir.</summary>
-        private void VibrateLaunch(bool notePlayed, in NoteInfo note)
+        /// <summary>
+        /// Dash'li fırlatmanın notasını bir oktav üstten tekrarlar. İkinci dalga çıkarken çağırır
+        /// (<see cref="LiquidLightBurst"/>), yani anı tek yerde: dalganın <c>delay</c>'i. İkinci dalgası olmayan
+        /// pad'de oktav çalmaz.
+        /// </summary>
+        public void PlayDashOctave()
+        {
+            if (!_octavePending || !isActiveAndEnabled) return;
+            _octavePending = false;
+            noteSystem.TryPlayOctave(LastNote);
+        }
+
+        /// <summary>Vuruş titreşimi (dash'lide güçlüsü); nota çaldıysa sönüşü aynı profile kuyruk olarak eklenir.</summary>
+        private void VibrateLaunch(bool dashed, bool notePlayed, in NoteInfo note)
         {
             if (vibrationSettings == null || HapticManager.Instance == null) return;
 
-            RumbleProfile profile = vibrationSettings.LaunchPadProfile;
+            RumbleProfile profile = dashed ? vibrationSettings.LaunchPadDashProfile : vibrationSettings.LaunchPadProfile;
             if (notePlayed && vibrationSettings.NoteRumbleEnabled)
             {
                 profile = NoteRumble.Compose(profile, note.Envelope, note.PitchMultiplier, note.Midi,
@@ -405,9 +435,16 @@ namespace New_Scripts.Platform
         {
             if (playerStats == null) return;
 
-            Gizmos.color = new Color(0f, 0.8f, 1f, 0.8f);
+            float speed = LaunchSpeedOf(playerStats);
+            DrawTrajectory(startPos, direction, speed, new Color(0f, 0.8f, 1f, 0.8f));
+            DrawTrajectory(startPos, direction, speed * playerStats.LaunchPadDashMultiplier, new Color(1f, 0.55f, 0.1f, 0.8f)); // dash'li
+        }
+
+        private void DrawTrajectory(Vector2 startPos, Vector2 direction, float speed, Color color)
+        {
+            Gizmos.color = color;
             Vector2 currentPos = startPos;
-            Vector2 currentVel = direction.normalized * LaunchSpeedOf(playerStats);
+            Vector2 currentVel = direction.normalized * speed;
 
             float airDrag = playerStats.RunAccel * playerStats.AirMult; // stick boşken havada durma ivmesi (K2)
             float lockout = Mathf.Abs(direction.normalized.x) > DiagonalThreshold ? playerStats.LaunchPadLockout : 0f;

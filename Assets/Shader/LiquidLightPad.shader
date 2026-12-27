@@ -34,6 +34,7 @@ Shader "Sprites/LiquidLightPad"
         _FrameOffset ("Frame Center Offset (world, 1 px)", Float) = 0.0188
         _FrameWidth ("Frame Width Idle (world, 5 px)", Float) = 0.0941
         _FrameWidthHit ("Frame Width Hit (world, 8 px)", Float) = 0.1506
+        _FrameWidthDash ("Frame Width Hit, dash launch (world)", Float) = 0.24
         _FrameSpin ("Frame Palette Spin (rad per flow)", Float) = 0.8
         _OutlineOffset ("Outer Ring Offset (world, 4.5 px)", Float) = 0.0847
         _OutlineWidth ("Outer Ring Width (world, 1.5 px)", Float) = 0.0282
@@ -42,6 +43,8 @@ Shader "Sprites/LiquidLightPad"
         _Flow ("Flow Time (script)", Float) = 0
         _Hit ("Hit Envelope 0..1 (script)", Range(0, 1)) = 0
         _HueShift ("Hue Shift Radians (script)", Float) = 0
+        _Dash ("Dash Launch (script)", Float) = 0
+        _SpinOffset ("Frame Spin Offset (script)", Float) = 0
 
         [HideInInspector] _StencilComp ("Stencil Comparison", Float) = 8
         [HideInInspector] _Stencil ("Stencil ID", Float) = 0
@@ -107,7 +110,7 @@ Shader "Sprites/LiquidLightPad"
             float _Dim, _HitBrightness, _InnerInset;
             fixed4 _InkColor;
             float _FrameOffset, _FrameWidth, _FrameWidthHit, _FrameSpin, _OutlineOffset, _OutlineWidth;
-            float _Flow, _Hit, _HueShift;
+            float _Flow, _Hit, _HueShift, _Dash, _SpinOffset, _FrameWidthDash;
 
             v2f vert(appdata_t IN)
             {
@@ -127,7 +130,7 @@ Shader "Sprites/LiquidLightPad"
                 float bodyMask = 1.0 - aastep(0.0, sd);
                 float fillMask = 1.0 - aastep(0.0, sd + _InnerInset);
 
-                float frameHalf = 0.5 * lerp(_FrameWidth, _FrameWidthHit, _Hit);
+                float frameHalf = 0.5 * lerp(_FrameWidth, lerp(_FrameWidthHit, _FrameWidthDash, _Dash), _Hit);
                 float frameMask = 1.0 - aastep(frameHalf, abs(sd - _FrameOffset));
                 float ringMask = 1.0 - aastep(_OutlineWidth * 0.5, abs(sd - _OutlineOffset));
 
@@ -140,7 +143,7 @@ Shader "Sprites/LiquidLightPad"
                 float3 fill = hueRotate(liquidPalette(v), _HueShift) * (_Dim + (1.0 - _Dim) * _Hit);
 
                 // Akan palet çerçeve: pedin merkezi etrafında dönen konik gradyan, palet iki yönde yansıtılmış (dikişsiz).
-                float t = frac((atan2(p.y, p.x) - _Flow * _FrameSpin) / TAU);
+                float t = frac((atan2(p.y, p.x) - (_Flow + _SpinOffset) * _FrameSpin) / TAU);
                 float s = 1.0 - abs(2.0 * t - 1.0);
                 float3 frame = hueRotate(liquidPalette(s), _HueShift);
 

@@ -41,6 +41,20 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | DK6 | Yerden ayrılınca (düşme), dash, kanca, launch pad ve duvar zıplamasında yer varsa kalkılır. Respawn ayakta başlar. |
 | DK7 | Çömelikken duvara tutunulmaz. |
 
+## Dash'li pad
+
+*(26 Aralık 2026; plan: [`dash-pad-plani.md`](dash-pad-plani.md). Üç sayı (`LaunchPadDashMultiplier`, `LaunchPadDashGrace`, `LaunchPadDashFreeze`) gamepad onayı bekliyor.)*
+
+| ID | Kural |
+|---|---|
+| PD1 | Pad'e bakan dash'le girilen fırlatma daha hızlıdır ve temasta kısa bir donma vardır; dash'siz fırlatma değişmez. "Bakmak": dash yönü fırlatma yönünün tersiyle en çok 60° (düz pad'de aşağı ve çapraz aşağı sayılır, yatay sayılmaz). Ek tuş yoktur. |
+| PD2 | Dash kendi süresi dolarak bittiyse kısa bir tolerans boyunca hâlâ sayılır. Tolerans fizik adımında sayılır, hit-stop'ta azalmaz. |
+| PD3 | Araya kanca, sapan, duvar, iniş, başka fırlatma, oda geçişi ya da respawn girerse biten dash sayılmaz. |
+| PD4 | Pad oyuncudan önce çalışır: pad'in üstünde dash + zıplama hyper ya da super'a dönüşmez. |
+| PD5 | Art arda dash'li zıplama birikmez: her biri aynı yüksekliğe atar. |
+
+Testler: `LaunchPadDashRulesTests` (PD1–PD5), `LaunchDirectionMathTests` (PD1, PD2 sınırları).
+
 ## Swing
 
 | ID | Kural |
@@ -49,7 +63,7 @@ Sayısal değerler `PlayerStats.asset`'ten gelir ve buraya yazılmaz; ayarlanabi
 | S2 | Çarpılan yüzey daha dikse (örneğin duvar) kanca kopar ve karakter havaya geçer. |
 | S3 | Sallanırken dash atılamaz. |
 | S4 | Sallanırken duvara tutunulamaz. |
-| S5 | Sarkaç dünya yerçekimiyle (`CoreGravity`) sallanır (test vitesi (SV, `docs/sallanma-vitesi-plani.md`) sarkaç yerçekimini geçici değiştirebilir; varsayılan vites 4 bu kuraldır). Bırakışın tepesi, salınımın o hızla çıkabileceği yükseklikle aynıdır (v²/2g, ±%5). *(10 Aralık 2026, kanca v3)* |
+| S5 | Sarkaç dünya yerçekimiyle (`CoreGravity`) sallanır (test vitesi (SV, `docs/sallanma-vitesi-plani.md`) sarkaç yerçekimini değiştirir; bu kural vites 4'tür ve testler orada koşar, oyun 2026-12-26'dan beri vites 3 ile açılır: yerçekimi × 0,75). Bırakışın tepesi, salınımın o hızla çıkabileceği yükseklikle aynıdır (v²/2g, ±%5). *(10 Aralık 2026, kanca v3)* |
 | S6 | Sarkaç enerji korur: girdisiz tam turda hız kaybı %1'in altındadır, ip boyundan ve hızdan bağımsız. *(10 Aralık 2026, kanca v3)* |
 | S7 | Kancaya girerken hızın ipe teğet bileşeni korunur, ip doğrultusundaki bileşen atılır. *(10 Aralık 2026, kanca v3)* |
 | S8 | Stick'le pompalamak hızı yalnızca `MaxSwingSpeed`'e kadar artırır; yerçekimiyle kazanılan hız kesilmez. *(10 Aralık 2026, kanca v3)* |

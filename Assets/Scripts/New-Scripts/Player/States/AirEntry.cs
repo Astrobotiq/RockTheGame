@@ -25,7 +25,7 @@ namespace New_Scripts.Player.States
     /// | Hyper               | var             | IsHyper (super de)                      | HY       |
     /// | Wallbounce          | var (kendi süresi) |                                      | HY10     |
     /// | SwingRelease, SlingshotLaunch | yok   | taşıma (sönümlü), slingshot kanca kilidi | S10, L5 |
-    /// | LaunchPad           | var (AutoJump)  | çapraz atışta yatay kilit               | H2       |
+    /// | LaunchPad           | var (AutoJump)  | çapraz atışta yatay kilit, IsDashLaunch | H2       |
     /// | SpiralRelease       | yok             | AirBrakeHoldTime boyunca havada fren yok | SP5, SP8 |
     /// | Fall, WallDrop      | yok             | taşıma                                  | H2, W12  |
     /// </summary>
@@ -45,6 +45,8 @@ namespace New_Scripts.Player.States
         public readonly float AirBrakeHoldTime;
         /// <summary>Hyper uçuşu (iz efekti, HY kuralları). Yalnızca <see cref="Hyper"/> verir.</summary>
         public readonly bool IsHyper;
+        /// <summary>Dash'li pad fırlatışı (docs/dash-pad-plani.md). Yalnızca <see cref="LaunchPad"/> verir.</summary>
+        public readonly bool IsDashLaunch;
         /// <summary>W14 iade penceresi: yön (duvardan uzağa, 0 = yok) ve süre. Yalnızca stick boşken <see cref="ClimbJump"/> verir.</summary>
         public readonly int WallBoostDirection;
         public readonly float WallBoostTime;
@@ -62,7 +64,8 @@ namespace New_Scripts.Player.States
         private AirEntry(AirEntryKind kind, float grappleLockout = 0f, float coyote = 0f, float horizontalLockout = 0f,
             Vector2 carriedVelocity = default, bool variableJump = false, float carriedDecayTime = 0f, float airBrakeHoldTime = 0f,
             bool isHyper = false, int wallBoostDirection = 0, float wallBoostTime = 0f, int hopWaitDirection = 0,
-            float hopWaitSpeed = 0f, float neutralInputTime = 0f, float jumpHoldTime = 0f, bool autoJump = false)
+            float hopWaitSpeed = 0f, float neutralInputTime = 0f, float jumpHoldTime = 0f, bool autoJump = false,
+            bool isDashLaunch = false)
         {
             Kind = kind;
             AutoJump = autoJump;
@@ -80,6 +83,7 @@ namespace New_Scripts.Player.States
             CarriedDecayTime = carriedDecayTime;
             AirBrakeHoldTime = airBrakeHoldTime;
             IsHyper = isHyper;
+            IsDashLaunch = isDashLaunch;
         }
 
         /// <summary>Yukarı oda geçişi (Celeste BeforeUpTransition): tam zıplama, tuş basılı olmasa da tutulur (AutoJump).</summary>
@@ -128,8 +132,9 @@ namespace New_Scripts.Player.States
             new AirEntry(AirEntryKind.SlingshotLaunch, grappleLockout: grappleLockout, carriedVelocity: carriedVelocity, carriedDecayTime: carriedDecayTime);
 
         /// <summary>Launch pad (Celeste Spring): zıplama tutması tuştan bağımsız (AutoJump), çapraz atışta kısa yatay kilit (H2).</summary>
-        public static AirEntry LaunchPad(float horizontalLockout = 0f) =>
-            new AirEntry(AirEntryKind.LaunchPad, horizontalLockout: horizontalLockout, variableJump: true, autoJump: true);
+        public static AirEntry LaunchPad(float horizontalLockout = 0f, bool dashed = false) =>
+            new AirEntry(AirEntryKind.LaunchPad, horizontalLockout: horizontalLockout, variableJump: true, autoJump: true,
+                isDashLaunch: dashed);
 
         /// <summary>Tutmasız düşüş: dash sonu, kanca kopması, respawn.</summary>
         public static AirEntry Fall(Vector2 carriedVelocity = default, float carriedDecayTime = 0f) =>

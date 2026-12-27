@@ -9,6 +9,7 @@ namespace New_Scripts.Platform
     /// rengine kayar. Pad'in Visual'ından AYRI, büyük bir quad'dedir (squash/stretch'ten etkilenmez); patlama
     /// bitince renderer kapanır. Flaş şiddeti paylaşılan <see cref="FlashLimiter"/>'dan gelir: WCAG 2.3.1,
     /// saniyede en fazla 2 tam şiddetli flaş, fazlası kısık oynar.
+    /// Dash'li pad zıplamasının ikinci dalgası aynı script'in ikinci bir kopyasıdır (<c>dashOnly</c>, <c>delay</c>).
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class LiquidLightBurst : MonoBehaviour
@@ -26,6 +27,18 @@ namespace New_Scripts.Platform
         [Tooltip("Mockup: 0.22.")]
         [SerializeField] private float decay = 0.22f;
         [SerializeField] private float flowSpeed = 1.5f;
+
+        [Header("Dalga")]
+        [Tooltip("Fırlatmadan sonra dalganın çıkışına kadar (sn). Dash'li fırlatmada donma süresi buna eklenir.")]
+        [SerializeField] private float delay;
+        [Tooltip("Yalnız dash'li fırlatmada çıkar.")]
+        [SerializeField] private bool dashOnly;
+        [Tooltip("Sabit simetri sayısı; 0 = notanın enstrümanından.")]
+        [SerializeField] private int fixedSymmetry;
+        [Tooltip("Şiddet çarpanı.")]
+        [SerializeField] private float strength = 1f;
+        [Tooltip("Dalga cephesi bandının çarpanı.")]
+        [SerializeField] private float bandScale = 1f;
 
         [Header("Front speed (dünya birimi / sn)")]
         [Tooltip("Mockup: 270 px/sn = 5.082 birim/sn.")]
@@ -51,6 +64,7 @@ namespace New_Scripts.Platform
         private static readonly int QuadSizeId = Shader.PropertyToID("_QuadSize");
         private static readonly int BodySizeId = Shader.PropertyToID("_BodySize");
         private static readonly int BodyOffsetId = Shader.PropertyToID("_BodyOffset");
+        private static readonly int BandScaleId = Shader.PropertyToID("_BandScale");
 
         // Pad'ler arası ortak: art arda farklı pad'lere vuran oyuncunun toplam flaşı sınırlanır.
         private static FlashLimiter _limiter;
@@ -68,6 +82,8 @@ namespace New_Scripts.Platform
         private Vector2 _restBody;
         private MaterialPropertyBlock _block;
         private float _age = float.PositiveInfinity;
+        // Dalganın çıkışına kalan süre (sn); negatif = bekleyen dalga yok.
+        private float _wait = -1f;
         private float _intensity = 1f;
         private float _flow;
         private int _symmetry = 3;
@@ -104,6 +120,7 @@ namespace New_Scripts.Platform
 
         private void OnDisable()
         {
+            _wait = -1f;
             if (pad == null) return;
             pad.NotePlayed -= OnNotePlayed;
             pad.Launched -= OnLaunched;
@@ -115,16 +132,11 @@ namespace New_Scripts.Platform
             _hasPendingNote = true;
         }
 
-        private void OnLaunched()
+        private void OnLaunched(bool dashed)
         {
-            if (_limiter == null || _limiterMax != maxFullFlashesPerSecond)
-            {
-                _limiterMax = maxFullFlashesPerSecond;
-                _limiter = new FlashLimiter(maxFullFlashesPerSecond, 1f, reducedIntensity);
-            }
-
-            _intensity = _limiter.Acquire(Time.unscaledTime);
-            _age = 0f;
+            // Önceki fırlatmanın dalgası (ya da bekleyeni) silinir.
+            _renderer.enabled = false;
+            _wait = LiquidLightMath.BurstDelay(dashed, dashOnly, delay, pad.LaunchFreeze);
 
             if (_hasPendingNote)
             {
@@ -139,14 +151,38 @@ namespace New_Scripts.Platform
                 _hueRadians = 0f; // nota çalmadıysa simetri bir öncekinde kalır, renk varsayılan palet
             }
             _hasPendingNote = false;
+            if (fixedSymmetry > 0) _symmetry = fixedSymmetry;
+
+            if (_wait == 0f) Begin(0f);
+        }
+
+        private void Begin(float age)
+        {
+            _wait = -1f;
+            if (_limiter == null || _limiterMax != maxFullFlashesPerSecond)
+            {
+                _limiterMax = maxFullFlashesPerSecond;
+                _limiter = new FlashLimiter(maxFullFlashesPerSecond, 1f, reducedIntensity);
+            }
+
+            _intensity = _limiter.Acquire(Time.unscaledTime) * strength;
+            _age = age;
             _renderer.enabled = true;
+            if (dashOnly) pad.PlayDashOctave(); // dash'li notanın oktavı bu dalgayla aynı anda
         }
 
         private void Update()
         {
+            float dt = Time.deltaTime;
+            // Hit-stop timeScale'e dokunmaz: bekleme donma sırasında da sayar (donma süresi BurstDelay'de bir kez eklenir).
+            if (_wait > 0f)
+            {
+                _wait -= dt;
+                if (_wait <= 0f) Begin(0f);
+                return;
+            }
             if (!_renderer.enabled) return;
 
-            float dt = Time.deltaTime;
             _age += dt;
             if (_age > life)
             {
@@ -170,6 +206,7 @@ namespace New_Scripts.Platform
             _block.SetFloat(SymmetryId, _symmetry);
             _block.SetFloat(FlowId, _flow);
             _block.SetFloat(HueShiftId, _hueRadians);
+            _block.SetFloat(BandScaleId, bandScale);
             _renderer.SetPropertyBlock(_block);
         }
     }

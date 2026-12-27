@@ -104,5 +104,22 @@ namespace RockTheGame.Tests
         {
             Assert.That(LiquidLightMath.SmoothHue(0f, 90f, 1f, 10f), Is.EqualTo(90f).Within(1e-3f));
         }
+
+        [TestCase(false, false, 0f, 0f)]
+        [TestCase(true, false, 0f, 0.05f)]
+        [TestCase(true, true, 0.09f, 0.14f)]
+        [TestCase(false, true, 0.09f, -1f)]
+        public void BurstDelay_DashAddsFreeze_DashOnlySkipsNormal(bool dashed, bool dashOnly, float delay, float expected)
+        {
+            Assert.That(LiquidLightMath.BurstDelay(dashed, dashOnly, delay, dashed ? 0.05f : 0f), Is.EqualTo(expected).Within(1e-6f));
+        }
+
+        [Test]
+        public void SpinOffset_ReversesOnlyWhileDashHit_AndNeverJumps()
+        {
+            float offset = LiquidLightMath.AdvanceSpinOffset(0f, 1f, true);
+            Assert.That(1f + offset, Is.EqualTo(LiquidLightMath.DashSpinRate).Within(1e-6f), "açı ters yöne 2.2 kat ilerler");
+            Assert.That(LiquidLightMath.AdvanceSpinOffset(offset, 1f, false), Is.EqualTo(offset), "bitince olduğu yerde kalır");
+        }
     }
 }

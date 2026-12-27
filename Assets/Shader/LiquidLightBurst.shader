@@ -28,6 +28,7 @@ Shader "Sprites/LiquidLightBurst"
         [Header(Script driven)]
         _Flow ("Flow Time (script)", Float) = 0
         _HueShift ("Hue Shift Radians (script)", Float) = 0
+        _BandScale ("Front Band Multiplier (script)", Float) = 1
 
         [HideInInspector] _StencilComp ("Stencil Comparison", Float) = 8
         [HideInInspector] _Stencil ("Stencil ID", Float) = 0
@@ -91,7 +92,7 @@ Shader "Sprites/LiquidLightBurst"
 
             float4 _QuadSize, _BodyOffset;
             float _BurstSpeed, _BurstLife, _BurstStartRadius, _BurstSymmetry, _BurstAge, _BurstEnv;
-            float _Flow, _HueShift;
+            float _Flow, _HueShift, _BandScale;
 
             v2f vert(appdata_t IN)
             {
@@ -125,7 +126,7 @@ Shader "Sprites/LiquidLightBurst"
                 float3 col = hueRotate(liquidPalette(saturate(val)), _HueShift);
 
                 float behind = front - sd;
-                float band = min(1.0, behind / 0.565) * max(0.0, 1.0 - behind / 2.259);   // dışa giden dalga cephesi
+                float band = min(1.0, behind / 0.565) * max(0.0, 1.0 - behind / 2.259) * _BandScale;   // dışa giden dalga cephesi
                 float halo = 0.7 * exp(-sd / 0.847);                                     // pedin çevresinde kalan parıltı
                 float fall = exp(-sd / 4.141);
                 float alpha = saturate(_BurstEnv * (band * fall + halo) * 1.3);

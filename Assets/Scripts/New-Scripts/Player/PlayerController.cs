@@ -373,10 +373,43 @@ namespace New_Scripts.Player
             return nodeDetector.TryFindBestNode(direction, PlayerRigidbody.position, out hitPoint, out node);
         }
 
+            // Adımın sonunda: bu adımda biten dash sıradaki adımda bir adım eski okunur; hit-stop'ta sayılmaz.
+            _sinceDashEnd += Time.fixedDeltaTime;
+        }
+
+        // --- Dash kaydı (dash'li pad, docs/dash-pad-plani.md) ---
+
+        private Vector2 _endedDashDirection;
+        private float _sinceDashEnd = float.PositiveInfinity;
+
+        /// <summary>Dash kendi süresi dolarak bitti.</summary>
+        public void RecordDashEnd(Vector2 direction)
+        {
+            _endedDashDirection = direction;
+            _sinceDashEnd = 0f;
+        }
+
+        public void ClearDashRecord() => _sinceDashEnd = float.PositiveInfinity;
+
+        /// <summary>Süren dash (geçen süre 0) ya da kaydı silinmemiş son dash'in yönü ve bitişinden geçen süre.</summary>
+        public bool TryGetRecentDash(out Vector2 direction, out float sinceEnd)
+        {
+            if (CurrentState is DashState dash)
+            {
+                direction = dash.Direction;
+                sinceEnd = 0f;
+                return true;
+            }
+
+            direction = _endedDashDirection;
+            sinceEnd = _sinceDashEnd;
+            return !float.IsPositiveInfinity(sinceEnd);
         // --- Assisted nişan (docs/otomatik-nisan-plani.md) ---
 
         /// <summary>Oyuncu assisted modu seçti mi.</summary>
         public bool IsAssistedAim => GameplaySettingsSO.Instance.NodeAimMode == NodeAimMode.Auto;
+            // Kanca, sapan, duvar, dash, oda geçişi: normal hareketten çıkmak biten dash'in kaydını siler.
+            if (newState is not NormalState) ClearDashRecord();
 
         /// <summary>
         /// Assisted modda boştaki kolun tutunacağı nokta; normal modda, iki kol bağlıyken ya da aday yokken null.
@@ -792,6 +825,7 @@ namespace New_Scripts.Player
         
         public void OnEndRespawn(){
             // Işınlanılan konumun yerçekimi, havaya geçmeden önce.
+            ClearDashRecord();
             _gravityTracker.Recompute();
             TransitionToState(new NormalState(this, Vector2.zero, AirEntry.Fall()));
             _isPaused = false;

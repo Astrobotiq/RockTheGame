@@ -195,6 +195,7 @@ namespace New_Scripts.Player.States
         {
             Vector2 exitVelocity = EndVelocity(_dashDirection, _context.Velocity, _stats.EndDashSpeed, _stats.EndDashUpMult,
                 SpeedScale, _context.GravitySign);
+            _context.RecordDashEnd(_dashDirection);
             _context.TransitionToState(new NormalState(_context, exitVelocity, AirEntry.Fall()));
         }
     }

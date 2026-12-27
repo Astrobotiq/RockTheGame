@@ -46,6 +46,8 @@ namespace New_Scripts.Platform
         private static readonly int HueShiftId = Shader.PropertyToID("_HueShift");
         private static readonly int QuadSizeId = Shader.PropertyToID("_QuadSize");
         private static readonly int BodySizeId = Shader.PropertyToID("_BodySize");
+        private static readonly int DashId = Shader.PropertyToID("_Dash");
+        private static readonly int SpinOffsetId = Shader.PropertyToID("_SpinOffset");
 
         /// <summary>Squash/stretch oranı: şu anki ölçek / dinlenme ölçeği (x, y). Patlama bunu izleyerek ezilmiş pedin şeklinden doğar.</summary>
         public Vector2 SquashRatio => _restLocalScale.x > 0f && _restLocalScale.y > 0f
@@ -61,6 +63,8 @@ namespace New_Scripts.Platform
         private Vector3 _restLocalScale;
         private Vector2 _bodySize;
         private float _flow;
+        private bool _dashed;
+        private float _spinOffset;
         private float _hitAge = float.PositiveInfinity;
         private float _hueDegrees;
         private float _hueTarget;
@@ -118,9 +122,10 @@ namespace New_Scripts.Platform
             _hasPendingNote = true;
         }
 
-        private void OnLaunched()
+        private void OnLaunched(bool dashed)
         {
             _hitAge = 0f;
+            _dashed = dashed;
             // NotePlayed, Launched'tan hemen önce gelir; nota çalmadıysa palet nota rengine kaymaz.
             _hueTarget = rotateToNoteColor && _hasPendingNote
                 ? LiquidLightMath.HueShiftDegrees(HueOf(_pendingNote.Color))
@@ -135,7 +140,9 @@ namespace New_Scripts.Platform
             if (!float.IsPositiveInfinity(_hitAge)) _hitAge += dt;
 
             float env = LiquidLightMath.Envelope(_hitAge, attack, decay);
+            float previousFlow = _flow;
             _flow = LiquidLightMath.AdvanceFlow(_flow, dt, idleFlowSpeed, hitFlowBoost, env);
+            _spinOffset = LiquidLightMath.AdvanceSpinOffset(_spinOffset, _flow - previousFlow, _dashed && env > 0.02f);
 
             // Zarf söndüğünde palet de eski haline döner; vuruş sürerken hedefe yaklaşır.
             float target = env > 0.01f ? _hueTarget : 0f;
@@ -159,6 +166,8 @@ namespace New_Scripts.Platform
             _block.SetFloat(FlowId, _flow);
             _block.SetFloat(HitId, env);
             _block.SetFloat(HueShiftId, _hueDegrees * Mathf.Deg2Rad);
+            _block.SetFloat(DashId, _dashed ? 1f : 0f);
+            _block.SetFloat(SpinOffsetId, _spinOffset);
             _renderer.SetPropertyBlock(_block);
         }
 

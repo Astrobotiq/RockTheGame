@@ -35,6 +35,10 @@ namespace New_Scripts.Player.States
         public bool IsHyperFlight => !IsOnGround && _isHyperFlight;
         private bool _isHyperFlight;
 
+        /// <summary>Dash'li pad uçuşu sürüyor (AirEntry.IsDashLaunch); yere inince biter.</summary>
+        public bool IsDashLaunchFlight => !IsOnGround && _isDashLaunchFlight;
+        private bool _isDashLaunchFlight;
+
         // ---- Hava alanları: her havaya girişte BeginAir sıfırlar ----
         private Vector2 _currentVelocity;
         private float _grappleLockoutTimer;
@@ -114,7 +118,10 @@ namespace New_Scripts.Player.States
             if (kind != AirEntryKind.Jump) _context.TryUnduck();
             var squash = _context.Squash;
             if (squash != null && squash.Settings.TryGetEntryScale(kind, _context.Velocity, _context.GravitySign, out Vector2 scale))
-                squash.Squash(scale);
+            {
+                if (_isDashLaunchFlight) squash.Squash(squash.Settings.DashLaunchContact, scale);
+                else squash.Squash(scale);
+            }
             // Esnemeden sonra: dinleyen (seri zıplama) ölçeği değiştirebilir.
             if (JumpSignal.FromEntry(kind) is { } jump) _context.RaiseJumped(jump);
         }
@@ -174,6 +181,7 @@ namespace New_Scripts.Player.States
             IsOnGround = true;
             IsSlingshotFlight = false;
             _autoJump = false;
+            _context.ClearDashRecord();
 
             Vector2 currentVelocity = _context.Velocity;
             currentVelocity.y = 0f;
@@ -210,6 +218,8 @@ namespace New_Scripts.Player.States
             IsOnGround = false;
             IsSlingshotFlight = false;
             _isHyperFlight = entry.IsHyper;
+            _isDashLaunchFlight = entry.IsDashLaunch;
+            if (entry.Kind == AirEntryKind.WallJump) _context.ClearDashRecord();
             _currentVelocity = inheritedVelocity + new Vector2(0f, entry.CarriedVelocity.y);
             _carriedVelocityX = entry.CarriedVelocity.x;
             _carriedDecayRate = entry.CarriedDecayTime > 0f ? Mathf.Abs(_carriedVelocityX) / entry.CarriedDecayTime : 0f;

@@ -297,6 +297,8 @@ Takip (yaptım / eledim / not) bu dosyada değil, takip sayfasında tutulur.
 
 ## Bounce pad (8)
 
+Pad'e doğru dash atmak daha güçlü fırlatır (2026-12-26, [`dash-pad-plani.md`](dash-pad-plani.md)): dash hakkı veren ya da harcatan her eşte bu yol da hesaba katılır.
+
 | Eşi | | Oda | Not |
 |---|---|---|---|
 | Takas bloğu | ✅ | 21 |  |

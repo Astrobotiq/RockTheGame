@@ -90,6 +90,12 @@ namespace New_Scripts.Player
         public float LaunchPadSpeed = 36f;
         [Tooltip("Çapraz launch pad sonrası yatay girdinin yok sayıldığı süre (sn). Dikey pad'de uygulanmaz. Celeste Spring.SideBounce forceMoveX.")]
         public float LaunchPadLockout = CelesteReference.SpringForceTime;
+        [Tooltip("Pad'e dash'le girilince fırlatma hızının çarpanı (docs/dash-pad-plani.md).")]
+        public float LaunchPadDashMultiplier = 1.25f;
+        [Tooltip("Dash kendi süresi dolarak bittikten sonra pad'in onu hâlâ dash'li saydığı süre (sn). Fizik adımında sayılır.")]
+        public float LaunchPadDashGrace = 0.1f;
+        [Tooltip("Dash'li fırlatmanın çarpma donması (sn).")]
+        public float LaunchPadDashFreeze = 0.05f;
         [Header("Çömelme (KH6)")]
         [Tooltip("Çömelik kutu boyu / ayakta kutu boyu; ayak sabit kalır. Celeste 6/11.")]
         [Range(0.3f, 1f)] public float DuckHeightRatio = 0.55f;

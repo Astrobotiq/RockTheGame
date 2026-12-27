@@ -8,6 +8,8 @@ namespace New_Scripts.Platform
     {
         [Header("LaunchPad Profiles")]
         public RumbleProfile LaunchPadProfile;
+        [Tooltip("Dash'li pad fırlatmasının vuruşu (LaunchPadProfile'ın yerine).")]
+        public RumbleProfile LaunchPadDashProfile;
 
         [Header("LaunchPad Note Tail")]
         [Tooltip("Vuruşun ardından çalan notanın sönüşünü de titreşim olarak ver.")]

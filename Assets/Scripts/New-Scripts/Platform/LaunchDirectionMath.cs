@@ -29,6 +29,14 @@ namespace New_Scripts.Platform
         }
 
         /// <summary>
+        /// Dash'li fırlatma mı (docs/dash-pad-plani.md): dash pad'e bakıyor (fırlatmanın tersiyle en çok 60°) ve
+        /// bitişinden en çok <paramref name="grace"/> sn geçmiş (dash sürerken 0). Sınırlar kayan nokta payıyla dahil.
+        /// </summary>
+        public static bool IsDashLaunch(Vector2 dashDirection, Vector2 launchDirection, float sinceDashEnd, float grace) =>
+            sinceDashEnd <= grace + 1e-4f
+            && Vector2.Dot(dashDirection.normalized, -launchDirection.normalized) >= 0.5f - 1e-4f;
+
+        /// <summary>
         /// Gizmo için daire pad'in olası fırlatma yönleri: <paramref name="up"/> etrafında <paramref name="halfAngle"/>
         /// derece açıyla eşit aralıklı <paramref name="count"/> yön (count tekse yalnızca up).
         /// </summary>

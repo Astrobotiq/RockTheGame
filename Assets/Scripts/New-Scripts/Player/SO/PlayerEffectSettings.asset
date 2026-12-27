@@ -106,6 +106,25 @@ MonoBehaviour:
     Ink: {r: 0.11372549, g: 0.101960786, b: 0.14117648, a: 1}
     CopyInterval: 0.3
     CopyLimit: 2
+  <LaunchPadDashTrail>k__BackingField:
+    Shape: 0
+    Seconds: 0.24
+    HalfWidth: 0.6
+    Spread: 1.2
+    ToothLength: 1.975
+    ToothDepth: 0.284
+    PaperEdge: 0.0525
+    Strands: 3
+    StrandWidth: 0.3
+    Dryness: 0.09
+    Seed: 52
+    Outer: {r: 1, g: 0.31764707, b: 0.87058824, a: 1}
+    Middle: {r: 1, g: 0.40392157, b: 0.21176471, a: 1}
+    Core: {r: 1, g: 0.94509804, b: 0.34117648, a: 1}
+    Paper: {r: 1, g: 0.972549, b: 0.9019608, a: 1}
+    Ink: {r: 0.11372549, g: 0.101960786, b: 0.14117648, a: 1}
+    CopyInterval: 0.1
+    CopyLimit: 4
   <SlingshotTrail>k__BackingField:
     Shape: 1
     Seconds: 0.459

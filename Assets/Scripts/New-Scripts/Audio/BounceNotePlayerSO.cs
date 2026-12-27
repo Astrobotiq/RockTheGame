@@ -63,10 +63,28 @@ namespace New_Scripts.Audio
             note = palette.Resolve(sequencer.Next(chained));
             if (note.Cue == null) return false;
 
-            var playParams = AudioCuePlayParams.Default;
-            playParams.PitchMultiplier = note.PitchMultiplier;
-            sfxPlayChannel.RaisePlayEvent(note.Cue, playParams);
+            Raise(note.Cue, note.PitchMultiplier);
             return true;
+        }
+
+        /// <summary>
+        /// <see cref="TryPlay"/>'in döndürdüğü notayı bir oktav üstten bir kez daha çalar (dash'li pad). Sıradaki
+        /// notayı seçmez, zinciri ilerletmez; ses sınırı doluysa false döner ve çalmaz.
+        /// </summary>
+        public bool TryPlayOctave(in NoteInfo note)
+        {
+            if (gate == null || note.Cue == null || sfxPlayChannel == null) return false;
+            if (!gate.TryAcquireExtraVoice(Time.unscaledTime)) return false;
+
+            Raise(note.Cue, note.PitchMultiplier * 2f);
+            return true;
+        }
+
+        private void Raise(AudioCueSO cue, float pitch)
+        {
+            var playParams = AudioCuePlayParams.Default;
+            playParams.PitchMultiplier = pitch;
+            sfxPlayChannel.RaisePlayEvent(cue, playParams);
         }
 
         private void OnValidate()

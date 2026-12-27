@@ -34,6 +34,26 @@ namespace New_Scripts.Platform
         public static float BurstEnvelope(float age, float attack, float decay)
             => Envelope(age * 0.75f, attack, decay);
 
+        /// <summary>
+        /// Fırlatmadan dalganın çıkışına kadar geçecek süre (sn); dalga hiç çıkmayacaksa −1.
+        /// Dash'li fırlatmada pad'in donması (<paramref name="freeze"/>) kadar gecikir.
+        /// </summary>
+        public static float BurstDelay(bool dashed, bool dashOnly, float delay, float freeze)
+        {
+            if (dashOnly && !dashed) return -1f;
+            return delay + (dashed ? freeze : 0f);
+        }
+
+        /// <summary>Dash'li vuruşta çerçeve paletinin dönüş hızı: normalin tersine, 2.2 katı.</summary>
+        public const float DashSpinRate = -2.2f;
+
+        /// <summary>
+        /// Çerçeve dönüşünün akıştan ayrıldığı miktar (akış birimi). Shader açısı (akış + bu) × dönüş hızıdır; ters dönüş
+        /// sürerken burada biriktirilir, bitince olduğu yerde kalır: palet sıçramaz.
+        /// </summary>
+        public static float AdvanceSpinOffset(float offset, float flowDelta, bool reversed)
+            => reversed ? offset + flowDelta * (DashSpinRate - 1f) : offset;
+
         /// <summary>Akış zamanı artışı: boşta <paramref name="idleSpeed"/>, vuruşta zarfla orantılı ek hız.</summary>
         public static float AdvanceFlow(float flow, float deltaTime, float idleSpeed, float hitBoost, float envelope)
             => flow + deltaTime * (idleSpeed + hitBoost * envelope);

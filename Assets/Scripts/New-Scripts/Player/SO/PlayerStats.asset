@@ -53,6 +53,9 @@ MonoBehaviour:
   SuperWallJumpVarTime: 0.25
   LaunchPadSpeed: 36
   LaunchPadLockout: 0.3
+  LaunchPadDashMultiplier: 1.25
+  LaunchPadDashGrace: 0.1
+  LaunchPadDashFreeze: 0.05
   DuckHeightRatio: 0.55
   DuckFriction: 71.42857
   DuckCorrectCheck: 0.5714286
